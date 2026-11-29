@@ -257,10 +257,11 @@ function makeEnemy(archetype='Scout'){
  }
  const armL=makeArm(-1),armR=makeArm(1);
 
- addPart(g,new THREE.CylinderGeometry(.052,.064,.12,8),skin,0,1.51,0);
+ addPart(g,new THREE.CylinderGeometry(.070,.078,.17,10),skin,0,1.49,0);
+  addPart(g,new THREE.CylinderGeometry(.090,.102,.09,10),suit,0,1.43,0);
  const neck=new THREE.Group();neck.position.set(0,1.58,0);g.add(neck);
- const head=addPart(neck,new THREE.SphereGeometry(profile.head,10,8),skin,0,.18,0);
- head.scale.set(archetype==='Heavy'?1.02:archetype==='Medic'?.90:.94,archetype==='Medic'?1.12:1.06,.92);
+ const head=addPart(neck,new THREE.SphereGeometry(profile.head,12,9),skin,0,.16,0);
+ head.scale.set(archetype==='Heavy'?1.02:archetype==='Medic'?.94:.96,archetype==='Medic'?1.08:1.04,.94);
 
  if(archetype==='Scout'){
   addPart(neck,new THREE.SphereGeometry(.145,10,7,0,6.283,0,Math.PI*.58),gear,0,.19,-.01).scale.set(1.14,.92,1.08);
