@@ -181,8 +181,8 @@ function makeEnemy(archetype='Scout'){
  const broad=style==='juggernaut'?1.24:style==='welder'?1.12:style==='riot'?1.08:style==='officer'?1.04:style==='hood'?.94:1;
  const shoulderX=style==='juggernaut'?.3:style==='welder'?.262:style==='riot'?.252:style==='officer'?.246:style==='medic'?.228:style==='hood'?.214:.236;
  // Pelvis and tapered torso.
- const pelvis=addPart(g,new THREE.CapsuleGeometry(.155,.1,5,10),suit,0,1.0,0);pelvis.scale.set(1.2*broad,.8,.84);
- const torso=addPart(g,new THREE.CapsuleGeometry(.18,.24,7,12),suit,0,1.32,0);torso.scale.set(1.06*broad,1,.76);
+ const pelvis=addPart(g,new THREE.CapsuleGeometry(.145,.12,5,10),suit,0,1.02,0);pelvis.scale.set(.92*broad,.9,.76);
+ const torso=addPart(g,new THREE.CapsuleGeometry(.19,.38,7,12),suit,0,1.39,0);torso.scale.set(1.02*broad,1.08,.74);
  // Chest rigs are cut differently for each skin.
  if(style==='juggernaut'){
   addPart(g,new THREE.BoxGeometry(.5,.42,.3),armor,0,1.3,.02);
@@ -240,10 +240,10 @@ function makeEnemy(archetype='Scout'){
  }
  const belt=addPart(g,new THREE.CylinderGeometry(.17*broad,.17*broad,.05,14),gear,0,1.06,0);belt.scale.z=.8;
  // Neck, head and face.
- addPart(g,new THREE.CylinderGeometry(.055,.06,.09,10),skin,0,1.58,0);
- addPart(g,new THREE.CylinderGeometry(.09,.095,.045,10),gear,0,1.565,0);
- const head=addPart(g,new THREE.SphereGeometry(.105,16,12),skin,0,1.7,.005);head.scale.set(.92,1.05,.95);
- const faceMask=addPart(g,new THREE.SphereGeometry(.09,12,8),gear,0,1.61,.03);faceMask.scale.set(.9,.5,.88);
+ addPart(g,new THREE.CylinderGeometry(.052,.057,.12,10),skin,0,1.66,0);
+ addPart(g,new THREE.CylinderGeometry(.082,.088,.045,10),gear,0,1.65,0);
+ const head=addPart(g,new THREE.SphereGeometry(.112,16,12),skin,0,1.78,.005);head.scale.set(.88,1.08,.92);
+ const faceMask=addPart(g,new THREE.SphereGeometry(.095,12,8),gear,0,1.69,.03);faceMask.scale.set(.9,.48,.88);
  if(!masked){
   for(const side of [-1,1])addPart(g,new THREE.SphereGeometry(.021,8,6),metalMat,side*.075,1.72,.085);
   const nose=addPart(g,new THREE.ConeGeometry(.018,.045,7),skin,0,1.69,.105);nose.rotation.x=Math.PI/2;
@@ -305,20 +305,20 @@ function makeEnemy(archetype='Scout'){
  }
  // Legs: hip -> knee -> boot.
  function makeLeg(side){
-  const hipX=style==='juggernaut'?.14:style==='hood'?.11:.115;
-  const hip=new THREE.Group();hip.position.set(side*hipX,.95,0);hip.rotation.y=side*.05;g.add(hip);
-  addPart(hip,new THREE.CapsuleGeometry(style==='juggernaut'?.104:.092,.24,5,9),suit,0,-.2,0);
+  const hipX=style==='juggernaut'?.12:style==='hood'?.105:.11;
+  const hip=new THREE.Group();hip.position.set(side*hipX,.98,0);hip.rotation.y=side*.05;g.add(hip);
+  addPart(hip,new THREE.CapsuleGeometry(style==='juggernaut'?.105:.088,.34,5,9),suit,0,-.23,0);
   addPart(hip,new THREE.BoxGeometry(.065,.12,.055),gear,side*.078,-.18,.02);
   if(style==='mohawk'||style==='riot'||style==='officer'||style==='medic')addPart(hip,new THREE.BoxGeometry(.04,.2,.03),trim,side*.075,-.18,.065);
-  const knee=new THREE.Group();knee.position.set(0,-.4,0);hip.add(knee);
-  addPart(knee,new THREE.CapsuleGeometry(style==='juggernaut'?.078:.068,.26,5,9),suit,0,-.19,0);
-  const calf=addPart(knee,new THREE.SphereGeometry(.072,10,8),suit,0,-.14,-.015);calf.scale.set(1,1.35,.9);
+  const knee=new THREE.Group();knee.position.set(0,-.48,0);hip.add(knee);
+  addPart(knee,new THREE.CapsuleGeometry(style==='juggernaut'?.076:.066,.34,5,9),suit,0,-.24,0);
+  const calf=addPart(knee,new THREE.SphereGeometry(.068,10,8),suit,0,-.18,-.015);calf.scale.set(.92,1.22,.86);
   const pad=addPart(knee,new THREE.BoxGeometry(.105,.13,.06),armor,0,-.015,.07);pad.rotation.x=-.12;
-  const boot=addPart(knee,new THREE.BoxGeometry(.135,.11,.25),gear,0,-.45,.04);boot.rotation.y=side*.06;
+  const boot=addPart(knee,new THREE.BoxGeometry(.13,.105,.27),gear,0,-.55,.045);boot.rotation.y=side*.06;
   if(style==='juggernaut')boot.scale.set(1.15,1.1,1.15);
-  addPart(knee,new THREE.BoxGeometry(.14,.03,.27),gear,0,-.51,.04);
-  const toe=addPart(knee,new THREE.SphereGeometry(.068,10,8),gear,0,-.47,.16);toe.scale.set(.98,.7,.95);
-  addPart(knee,new THREE.BoxGeometry(.032,.04,.05),trim,0,-.44,.18);
+  addPart(knee,new THREE.BoxGeometry(.135,.028,.29),gear,0,-.607,.045);
+  const toe=addPart(knee,new THREE.SphereGeometry(.065,10,8),gear,0,-.57,.17);toe.scale.set(.98,.68,.98);
+  addPart(knee,new THREE.BoxGeometry(.032,.04,.05),trim,0,-.54,.19);
   hip.userData.rest={x:side<0?-.08:.07,y:side*.05,z:0};knee.userData.rest={x:side<0?.09:.16,y:0,z:0};
   hip.rotation.x=hip.userData.rest.x;knee.rotation.x=knee.userData.rest.x;
   return {hip,knee};
@@ -329,16 +329,16 @@ function makeEnemy(archetype='Scout'){
  if(style==='juggernaut'){for(const leg of [legL,legR])addPart(leg.hip,new THREE.BoxGeometry(.13,.18,.12),armor,0,-.18,.02)}
  // Arms posed in a low-ready stance.
  function makeArm(side){
-  const sh=new THREE.Group();sh.position.set(side*shoulderX,1.46,0);g.add(sh);
-  const deltoid=addPart(sh,new THREE.SphereGeometry(style==='juggernaut'?.1:.078,10,8),suit,0,-.01,0);deltoid.scale.set(1,.92,.9);
-  addPart(sh,new THREE.CapsuleGeometry(style==='juggernaut'?.07:.062,.2,5,9),suit,0,-.15,0);
+  const sh=new THREE.Group();sh.position.set(side*shoulderX,1.54,0);g.add(sh);
+  const deltoid=addPart(sh,new THREE.SphereGeometry(style==='juggernaut'?.098:.076,10,8),suit,0,-.01,0);deltoid.scale.set(1,.9,.88);
+  addPart(sh,new THREE.CapsuleGeometry(style==='juggernaut'?.068:.06,.26,5,9),suit,0,-.18,0);
   if(side<0){const band=new THREE.Mesh(new THREE.TorusGeometry(.064,.011,6,12),trim);band.position.set(0,-.09,0);band.rotation.x=Math.PI/2;band.castShadow=true;sh.add(band);
   addPart(sh,new THREE.BoxGeometry(.012,.04,.045),trim,side*.062,-.09,0);}
-  const el=new THREE.Group();el.position.set(0,-.3,0);sh.add(el);
-  addPart(el,new THREE.CapsuleGeometry(.054,.18,5,9),suit,0,-.13,0);
+  const el=new THREE.Group();el.position.set(0,-.38,0);sh.add(el);
+  addPart(el,new THREE.CapsuleGeometry(.052,.25,5,9),suit,0,-.16,0);
   const pad=addPart(el,new THREE.SphereGeometry(.062,10,8),armor,0,-.02,0);pad.scale.set(1.05,.7,1.05);
-  const glove=addPart(el,new THREE.SphereGeometry(.06,10,8),gear,0,-.26,.01);glove.scale.set(.9,1.2,.9);
-  addPart(el,new THREE.BoxGeometry(.05,.05,.07),gear,0,-.29,.045);
+  const glove=addPart(el,new THREE.SphereGeometry(.058,10,8),gear,0,-.34,.01);glove.scale.set(.9,1.2,.9);
+  addPart(el,new THREE.BoxGeometry(.048,.048,.07),gear,0,-.37,.045);
   sh.rotation.set(-.85,0,side<0?.55:-.3);el.rotation.x=-1.25;
   sh.userData.rest={x:sh.rotation.x,y:0,z:sh.rotation.z};el.userData.rest={x:el.rotation.x,y:0,z:0};
   return {sh,el};
