@@ -24,19 +24,14 @@ scene.add(new THREE.HemisphereLight(0xcfe9df,0x2f4a37,2.2));const sun=new THREE.
 scene.background=new THREE.Color(0x78b5b1);scene.fog=new THREE.Fog(0x78b5b1,42,96);
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(180,180,1,1),new THREE.MeshStandardMaterial({color:0x1e747d,roughness:.22,metalness:.08}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.18;scene.add(ocean);
 const oceanGrid=new THREE.GridHelper(160,32,0x78bfc0,0x4a9da1);oceanGrid.position.y=-.12;oceanGrid.material.transparent=true;oceanGrid.material.opacity=.22;scene.add(oceanGrid);
-// Detailed tropical island: irregular shelf, wet shoreline, inland plateau and coastal ridges.
-const islandShape=new THREE.Shape();islandShape.moveTo(-24,20);islandShape.quadraticCurveTo(-35,15,-34,-2);islandShape.quadraticCurveTo(-37,-18,-29,-31);islandShape.quadraticCurveTo(-24,-42,-16,-46);islandShape.quadraticCurveTo(-7,-57,7,-53);islandShape.quadraticCurveTo(20,-50,27,-40);islandShape.quadraticCurveTo(35,-29,38,-15);islandShape.quadraticCurveTo(40,-3,34,11);islandShape.quadraticCurveTo(31,23,18,29);islandShape.quadraticCurveTo(3,38,-12,31);islandShape.quadraticCurveTo(-20,27,-24,20);
-const sandGeo=new THREE.ShapeGeometry(islandShape,24);sandGeo.rotateX(-Math.PI/2);sandGeo.rotateZ(-.02);const sand=new THREE.Mesh(sandGeo,new THREE.MeshStandardMaterial({color:0xd1c38a,roughness:.96}));sand.position.y=-.04;sand.receiveShadow=true;scene.add(sand);
-// Wet sand rim and scattered beach rock make the island read clearly from above.
-const shoreShape=new THREE.Shape();shoreShape.moveTo(-21,17);shoreShape.quadraticCurveTo(-31,7,-30,-8);shoreShape.quadraticCurveTo(-29,-26,-20,-35);shoreShape.quadraticCurveTo(-11,-48,2,-48);shoreShape.quadraticCurveTo(16,-46,23,-35);shoreShape.quadraticCurveTo(31,-21,31,-7);shoreShape.quadraticCurveTo(30,9,21,21);shoreShape.quadraticCurveTo(4,31,-10,26);shoreShape.quadraticCurveTo(-17,22,-21,17);
-const shoreGeo=new THREE.ShapeGeometry(shoreShape,18);shoreGeo.rotateX(-Math.PI/2);const shore=new THREE.Mesh(shoreGeo,new THREE.MeshStandardMaterial({color:0xa98f62,roughness:.7,metalness:.04}));shore.position.y=-.015;shore.receiveShadow=true;scene.add(shore);
+// A broad, unmistakable tropical island silhouette with a beach shelf and rugged interior.
+const islandShape=new THREE.Shape();islandShape.moveTo(-24,20);islandShape.quadraticCurveTo(-35,15,-34,-2);islandShape.quadraticCurveTo(-36,-21,-26,-34);islandShape.quadraticCurveTo(-18,-48,-4,-52);islandShape.quadraticCurveTo(10,-56,20,-48);islandShape.quadraticCurveTo(31,-39,35,-24);islandShape.quadraticCurveTo(39,-8,32,9);islandShape.quadraticCurveTo(30,22,18,29);islandShape.quadraticCurveTo(2,38,-12,31);islandShape.quadraticCurveTo(-20,27,-24,20);
+const sandGeo=new THREE.ShapeGeometry(islandShape,20);sandGeo.rotateX(-Math.PI/2);sandGeo.rotateZ(-.02);const sand=new THREE.Mesh(sandGeo,new THREE.MeshStandardMaterial({color:0xd1c38a,roughness:.96}));sand.position.y=-.04;sand.receiveShadow=true;scene.add(sand);
 // Inner vegetation plateau.
 const landShape=new THREE.Shape();landShape.moveTo(-20,16);landShape.quadraticCurveTo(-29,8,-28,-8);landShape.quadraticCurveTo(-27,-25,-18,-35);landShape.quadraticCurveTo(-9,-44,3,-46);landShape.quadraticCurveTo(15,-43,24,-31);landShape.quadraticCurveTo(29,-17,27,-4);landShape.quadraticCurveTo(24,11,16,21);landShape.quadraticCurveTo(4,29,-10,24);landShape.quadraticCurveTo(-16,21,-20,16);
 const landGeo=new THREE.ShapeGeometry(landShape,20);landGeo.rotateX(-Math.PI/2);const land=new THREE.Mesh(landGeo,new THREE.MeshStandardMaterial({color:0x587849,roughness:.98}));land.position.y=.04;land.receiveShadow=true;scene.add(land);
-// Layered northern ridge.
-for(let i=0;i<9;i++){const mound=new THREE.Mesh(new THREE.CapsuleGeometry(2.7+i*.12,4.8+i*.42,5,10),new THREE.MeshStandardMaterial({color:i%3===0?0x6f8057:i%2?0x61794e:0x4e7046,roughness:1}));mound.rotation.z=Math.PI/2;mound.scale.y=.4;mound.position.set(-20+i*5,.42,-34-(i%3)*2.4);mound.receiveShadow=true;mound.castShadow=true;scene.add(mound)}
-// Foam and shallow aqua marks make the beach/ocean boundary visible.
-for(let i=0;i<14;i++){const angle=i/14*Math.PI*2;const foam=new THREE.Mesh(new THREE.TorusGeometry(1.2+Math.random*.8,.025,4,12),new THREE.MeshBasicMaterial({color:0xcdf4e9,transparent:true,opacity:.48}));foam.rotation.x=Math.PI/2;foam.position.set(Math.cos(angle)*38, -.08, Math.sin(angle)*50);foam.scale.set(1.2,.7,.7);scene.add(foam)}
+// Raised northern ridge gives the island a map-like vertical landscape.
+for(let i=0;i<7;i++){const mound=new THREE.Mesh(new THREE.CapsuleGeometry(3.1+i*.18,5+i*.5,5,10),new THREE.MeshStandardMaterial({color:i%2?0x61794e:0x688451,roughness:1}));mound.rotation.z=Math.PI/2;mound.scale.y=.36;mound.position.set(-16+i*5,.35,-34-(i%2)*3);mound.receiveShadow=true;mound.castShadow=true;scene.add(mound)}
 // A worn coral-stone road cuts through the island.
 function roadSegment(x,z,w,d,r=0){const road=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),new THREE.MeshStandardMaterial({color:0x9b9678,roughness:1}));road.position.set(x,.09,z);road.rotation.y=r;road.receiveShadow=true;scene.add(road)}
 roadSegment(0,-2,4.2,26,0);roadSegment(0,-17,22,3.6,.08);roadSegment(0,-38,12,3,.05);
@@ -56,29 +51,19 @@ function makeEnemy(){
  const skin=new THREE.MeshStandardMaterial({color:0xb88d67,roughness:.72});
  const dark=new THREE.MeshStandardMaterial({color:0x111817,roughness:.6});
  const plate=new THREE.MeshStandardMaterial({color:0x1e2927,roughness:.42,metalness:.18});
- // Human anatomy and individual gear are deliberately asymmetrical so soldiers read naturally at range.
- const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.42,7,12),fabric);pelvis.scale.set(1.12,.85,.72);pelvis.position.y=1.22;pelvis.castShadow=true;g.add(pelvis);
- const crotch=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.34),dark);crotch.position.set(0,1.08,.04);g.add(crotch);
+ // Human-like proportions: broad chest, narrow waist, longer legs and natural head position.
+ const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.42,6,10),fabric);pelvis.scale.set(1.12,.85,.72);pelvis.position.y=1.22;pelvis.castShadow=true;g.add(pelvis);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.58,.96,8,12),fabric);torso.scale.set(1.06,1,.68);torso.position.y=1.92;torso.castShadow=true;g.add(torso);
- const abdomen=new THREE.Mesh(new THREE.CylinderGeometry(.43,.48,.42,12),fabric);abdomen.position.y=1.43;abdomen.scale.z=.72;abdomen.castShadow=true;g.add(abdomen);
  const vest=new THREE.Mesh(new THREE.BoxGeometry(1.28,1.08,.42),armor);vest.position.set(0,1.92,-.04);vest.castShadow=true;g.add(vest);
- const vestTop=new THREE.Mesh(new THREE.BoxGeometry(.88,.18,.46),plate);vestTop.position.set(0,2.39,.01);vestTop.castShadow=true;g.add(vestTop);
- // MOLLE grid: front pouches, radio, hydration hose and shoulder closures.
- for(const x of [-.38,.38])for(const y of [1.5,1.83,2.16]){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.27,.20,.16),plate);pouch.position.set(x,y,.34);pouch.castShadow=true;g.add(pouch);const molle=new THREE.Mesh(new THREE.BoxGeometry(.19,.018,.175),dark);molle.position.set(x,y,.43);g.add(molle)}
- const radio=new THREE.Mesh(new THREE.BoxGeometry(.20,.34,.12),dark);radio.position.set(-.64,1.86,.32);radio.rotation.z=.06;g.add(radio);
- const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.72,6),dark);antenna.position.set(-.68,2.35,.31);antenna.rotation.z=.08;g.add(antenna);
- const straps=new THREE.Mesh(new THREE.BoxGeometry(.12,1.28,.08),plate);straps.position.set(-.28,1.96,.43);straps.rotation.z=.12;g.add(straps);const strapsR=straps.clone();strapsR.position.x=.28;strapsR.rotation.z=-.12;g.add(strapsR);
+ const vestTop=new THREE.Mesh(new THREE.BoxGeometry(.88,.18,.46),plate);vestTop.position.set(0,2.39,.01);g.add(vestTop);
+ for(const x of [-.38,.38])for(const y of [1.5,1.83,2.16]){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.27,.20,.16),plate);pouch.position.set(x,y,.34);pouch.castShadow=true;g.add(pouch)}
  // Belt and side equipment.
  const belt=new THREE.Mesh(new THREE.CylinderGeometry(.59,.59,.11,16),dark);belt.scale.z=.72;belt.position.y=1.34;belt.castShadow=true;g.add(belt);
  for(const x of [-.32,.32]){const buckle=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.08),plate);buckle.position.set(x,1.34,.43);g.add(buckle)}
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.24,12),skin);neck.position.y=2.64;neck.castShadow=true;g.add(neck);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.37,20,14),skin);head.scale.set(.88,1.08,.92);head.position.set(0,3.05,.02);head.castShadow=true;g.add(head);
- // Brow, cheek, nose and facial stubble add readable facial structure beneath the visor.
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.055,.12,8),skin);nose.rotation.x=Math.PI/2;nose.position.set(0,3.01,.38);g.add(nose);
- const brow=new THREE.Mesh(new THREE.BoxGeometry(.38,.055,.06),new THREE.MeshStandardMaterial({color:0x5b493b,roughness:.9}));brow.position.set(0,3.16,.34);g.add(brow);
- const stubble=new THREE.Mesh(new THREE.BoxGeometry(.34,.10,.035),new THREE.MeshStandardMaterial({color:0x69584a,roughness:1}));stubble.position.set(0,2.82,.33);g.add(stubble);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.44,20,12,0,Math.PI*2,0,Math.PI*.64),dark);helmet.scale.set(1.02,1.02,.98);helmet.position.set(0,3.16,.01);helmet.castShadow=true;g.add(helmet);
- const helmetBand=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,6,18,Math.PI*1.55),plate);helmetBand.rotation.set(Math.PI/2,0,.2);helmetBand.position.set(0,3.09,.02);g.add(helmetBand);
  const visor=new THREE.Mesh(new THREE.BoxGeometry(.56,.09,.07),new THREE.MeshStandardMaterial({color:0x070b0b,metalness:.75,roughness:.16}));visor.position.set(0,3.06,.37);visor.castShadow=true;g.add(visor);
  // Detailed segmented limbs with tapered joints.
  function limb(x,y,z,scale=[.16,.68,.16]){const joint=new THREE.Group();const upper=new THREE.Mesh(new THREE.CapsuleGeometry(scale[0],scale[1],7,10),armor);upper.position.y=-scale[1]*.5;upper.castShadow=true;joint.position.set(x,y,z);joint.add(upper);g.add(joint);return joint}
