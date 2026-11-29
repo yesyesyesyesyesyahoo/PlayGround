@@ -180,11 +180,11 @@ function makeEnemy(archetype='Scout'){
  const hair=new THREE.MeshStandardMaterial({color:archetype==='Medic'?0xd2b08a:0xd8d1bd,roughness:.82});
 
  const profile={
-  Scout:{tw:.68,sw:.18,head:.105,leg:.90}, Ranger:{tw:.82,sw:.21,head:.115,leg:.98},
-  Sapper:{tw:1.02,sw:.28,head:.12,leg:.92}, Assault:{tw:.88,sw:.24,head:.112,leg:.96},
-  Heavy:{tw:1.25,sw:.34,head:.125,leg:1.03}, Breacher:{tw:1.12,sw:.31,head:.118,leg:.98},
-  Infantry:{tw:.92,sw:.24,head:.115,leg:1.02}, Sniper:{tw:.70,sw:.18,head:.108,leg:1.12},
-  Medic:{tw:.74,sw:.19,head:.112,leg:.94}, Officer:{tw:.98,sw:.26,head:.122,leg:1.04}
+  Scout:{tw:.68,sw:.18,head:.112,leg:.94}, Ranger:{tw:.82,sw:.21,head:.116,leg:1.00},
+  Sapper:{tw:1.02,sw:.28,head:.118,leg:.96}, Assault:{tw:.88,sw:.24,head:.114,leg:1.00},
+  Heavy:{tw:1.25,sw:.34,head:.122,leg:1.00}, Breacher:{tw:1.12,sw:.31,head:.116,leg:1.00},
+  Infantry:{tw:.92,sw:.24,head:.116,leg:1.04}, Sniper:{tw:.70,sw:.18,head:.112,leg:1.10},
+  Medic:{tw:.74,sw:.19,head:.112,leg:.98}, Officer:{tw:.98,sw:.26,head:.118,leg:1.04}
  }[archetype];
 
  addPart(g,new THREE.BoxGeometry(.34*profile.tw,.22,.26),gear,0,.76,0);
