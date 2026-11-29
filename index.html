@@ -156,16 +156,16 @@ const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roug
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 const rifleAccentMat=new THREE.MeshStandardMaterial({color:0x7d7458,roughness:.62});
 const archetypes={
- Scout:{hp:65,detection:32,speed:.98,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:3,damage:4,burst:1,cooldown:1.5}},
- Ranger:{hp:82,detection:28,speed:.82,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:1.2,damage:8,burst:1,cooldown:1.9}},
- Sapper:{hp:125,detection:17,speed:.68,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:1.1,damage:6,burst:1,cooldown:2.1}},
- Assault:{hp:85,detection:30,speed:.9,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:7,damage:1.6,burst:5,cooldown:1.6}},
- Heavy:{hp:190,detection:24,speed:.5,weapon:'M249',drop:'m249',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:6,damage:1.8,burst:10,cooldown:2.4}},
- Breacher:{hp:100,detection:26,speed:.74,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:3,damage:2.6,burst:3,cooldown:2.0}},
- Infantry:{hp:95,detection:30,speed:.86,weapon:'M4A1',drop:'m4',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:8,damage:1.8,burst:7,cooldown:1.7}},
- Sniper:{hp:55,detection:38,speed:.86,weapon:'AWM',drop:'awm',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.8,damage:14,burst:1,cooldown:2.8}},
- Medic:{hp:90,detection:26,speed:.88,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:9,damage:1.3,burst:5,cooldown:1.6}},
- Officer:{hp:120,detection:29,speed:1.02,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:1.2,damage:9,burst:1,cooldown:1.8}}
+ Scout:{hp:65,detection:32,speed:1.96,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:3,damage:4,burst:1,cooldown:1.5}},
+ Ranger:{hp:82,detection:28,speed:1.64,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:1.2,damage:8,burst:1,cooldown:1.9}},
+ Sapper:{hp:125,detection:17,speed:1.36,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:1.1,damage:6,burst:1,cooldown:2.1}},
+ Assault:{hp:85,detection:30,speed:1.8,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:7,damage:1.6,burst:5,cooldown:1.6}},
+ Heavy:{hp:190,detection:24,speed:1,weapon:'M249',drop:'m249',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:6,damage:1.8,burst:10,cooldown:2.4}},
+ Breacher:{hp:100,detection:26,speed:1.48,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:3,damage:2.6,burst:3,cooldown:2.0}},
+ Infantry:{hp:95,detection:30,speed:1.72,weapon:'M4A1',drop:'m4',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:8,damage:1.8,burst:7,cooldown:1.7}},
+ Sniper:{hp:55,detection:38,speed:1.72,weapon:'AWM',drop:'awm',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.8,damage:14,burst:1,cooldown:2.8}},
+ Medic:{hp:90,detection:26,speed:1.76,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:9,damage:1.3,burst:5,cooldown:1.6}},
+ Officer:{hp:120,detection:29,speed:2.04,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:1.2,damage:9,burst:1,cooldown:1.8}}
 };
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function makeEnemy(archetype='Scout'){
