@@ -178,6 +178,10 @@ function makeEnemy(archetype='Scout'){
  const white=new THREE.MeshStandardMaterial({color:0xf0eee0,roughness:.72});
  const dark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
  const hair=new THREE.MeshStandardMaterial({color:archetype==='Medic'?0xd2b08a:0xd8d1bd,roughness:.82});
+ const eye=new THREE.MeshBasicMaterial({color:0xf0e8cf});
+ const pupil=new THREE.MeshBasicMaterial({color:0x111516});
+ const iris=new THREE.MeshBasicMaterial({color:archetype==='Medic'?0x63a8a2:0x5f6d58});
+ const faceDark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.7});
 
  const profile={
   Scout:{tw:.68,sw:.18,head:.112,leg:.94}, Ranger:{tw:.82,sw:.21,head:.116,leg:1.00},
@@ -262,6 +266,17 @@ function makeEnemy(archetype='Scout'){
  const neck=new THREE.Group();neck.position.set(0,1.58,0);g.add(neck);
  const head=addPart(neck,new THREE.SphereGeometry(profile.head,12,9),skin,0,.10,0);
  head.scale.set(archetype==='Heavy'?1.30:archetype==='Medic'?1.22:1.25,archetype==='Medic'?1.34:1.30,1.18);
+ // Compact face features remain attached to the neck hook for ragdolls and revives.
+ const faceZ=.137;
+ for(const side of [-1,1]){
+  const eyeWhite=addPart(neck,new THREE.SphereGeometry(.034,8,6),eye,side*.049,.125,faceZ);eyeWhite.scale.set(1.12,.72,.38);
+  addPart(neck,new THREE.SphereGeometry(.018,8,6),iris,side*.049,.125,faceZ+.018).scale.set(.75,1,.35);
+  addPart(neck,new THREE.SphereGeometry(.010,7,5),pupil,side*.049,.125,faceZ+.024);
+  const brow=addPart(neck,new THREE.BoxGeometry(.065,.012,.018),archetype==='Medic'?hair:faceDark,side*.049,.168,faceZ-.002);brow.rotation.z=side*(archetype==='Sapper'||archetype==='Heavy'?-.12:.05);
+ }
+ addPart(neck,new THREE.ConeGeometry(.026,.055,5),skin,0,.095,faceZ+.014).rotation.x=Math.PI/2;
+ const mouth=addPart(neck,new THREE.BoxGeometry(archetype==='Heavy'||archetype==='Sapper'||archetype==='Breacher'?.076:.055,.012,.018),faceDark,0,.045,faceZ+.005);
+ mouth.rotation.z=(archetype==='Medic'||archetype==='Officer'?.04:-.03);
 
  if(archetype==='Scout'){
   addPart(neck,new THREE.SphereGeometry(.145,10,7,0,6.283,0,Math.PI*.58),gear,0,.19,-.01).scale.set(1.14,.92,1.08);
@@ -520,6 +535,20 @@ const weaponSpecs={
 };
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 let playing=false,kills=0,keys={x:0,y:0};let last=0;
+// Small procedural sound bank. It needs no downloads and is created on first interaction.
+let audioCtx=null,masterGain=null;
+function initAudio(){
+ if(audioCtx)return;if(!window.AudioContext&&!window.webkitAudioContext)return;
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=.18;masterGain.connect(audioCtx.destination);
+}
+function sfx(type,weapon=''){
+ initAudio();if(!audioCtx||!masterGain)return;if(audioCtx.state==='suspended')audioCtx.resume();
+ const now=audioCtx.currentTime,noise=()=>{const length=Math.max(1,Math.floor(audioCtx.sampleRate*(type==='explosion'?.18:.07)));const buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,.55);const src=audioCtx.createBufferSource();src.buffer=buffer;const filt=audioCtx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=type==='knife'?900:1400;const gain=audioCtx.createGain();gain.gain.setValueAtTime(type==='hit'?.32:.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='explosion'?.18:.07));src.connect(filt);filt.connect(gain);gain.connect(masterGain);src.start(now)};
+ if(type==='gun'||type==='enemyGun'||type==='explosion'){noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='square';osc.frequency.setValueAtTime(type==='explosion'?58:110,now);osc.frequency.exponentialRampToValueAtTime(type==='enemyGun'?62:48,now+.08);gain.gain.setValueAtTime(type==='enemyGun'?.12:.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.11);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.12)}
+ else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='death'||type==='win'||type==='empty'){
+  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,death:55,win:440,empty:130}[type]||200;osc.type=type==='hurt'||type==='death'?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
+ }
+}
 function updateHud(){document.getElementById('kills').textContent=kills;document.getElementById('ammo').textContent=player.weapon==='knife'?'—':player.ammo;document.getElementById('hpText').textContent=Math.ceil(player.hp);document.getElementById('hpBar').style.width=Math.max(0,player.hp)+'%' }
 equip('knife',0);
 const islandPts=islandShapeAt(1).getPoints(120);
@@ -532,6 +561,7 @@ function blocked(x,z){
 // Weapon slots are replaced by dropped-weapon pickups.
 function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.ragdoll=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.ragdollPivot)e.userData.ragdollPivot.position.y=0;e.rotation.set(0,0,0);e.visible=true;resetPose(e)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
+document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 function beginRagdoll(e,fallDir){
  if(!e.userData.ragdollPivot){
   const visual=new THREE.Group();
@@ -565,7 +595,7 @@ function updateRagdoll(e,dt){
  if(bounds.min.y<0){e.position.y-=bounds.min.y;if(!r.grounded&&r.vy<0){r.grounded=true;r.vy=0;r.vx*=.3;r.vz*=.3;r.wx*=.25;r.wy*=.25;r.wz*=.25}}
  e.visible=true;
 }
-function killEnemy(e){if(!e||!e.userData||!e.userData.alive)return;e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;const dir=Math.random()<.5?-1:1;e.userData.ragdoll=beginRagdoll(e,dir);dropWeapon(e);kills++;updateHud();if(kills===enemies.length)end(true)}
+function killEnemy(e){if(!e||!e.userData||!e.userData.alive)return;e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;const dir=Math.random()<.5?-1:1;e.userData.ragdoll=beginRagdoll(e,dir);dropWeapon(e);sfx('death');kills++;updateHud();if(kills===enemies.length)end(true)}
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.ragdoll=null;
@@ -576,7 +606,7 @@ function reviveEnemy(e,medic){
  if(e.userData.flash)e.userData.flash.visible=false;
  if(e.userData.rifle)e.userData.rifle.visible=true;
  if(e.userData.dropPickup){const pi=pickups.indexOf(e.userData.dropPickup);if(pi>=0){scene.remove(e.userData.dropPickup);pickups.splice(pi,1)}e.userData.dropPickup=null}
- kills=Math.max(0,kills-1);updateHud();
+ sfx('revive');kills=Math.max(0,kills-1);updateHud();
  return true;
 }
 function shoot(){
