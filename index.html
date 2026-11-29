@@ -413,6 +413,13 @@ function makeEnemy(archetype='Scout'){
   addPart(rifle,new THREE.CylinderGeometry(.055,.055,.14,10),trim,0,.015,.52).rotation.x=Math.PI/2;
   addPart(rifle,new THREE.CylinderGeometry(.05,.05,.1,10),metalMat,0,-.06,.06).rotation.x=Math.PI/2;
  }
+ // A continuous top rail, selector pins, and receiver details unify the enemy weapon family.
+ addPart(rifle,new THREE.BoxGeometry(.035,.014,.28),metalMat,0,.057,.055);
+ for(let i=0;i<6;i++)addPart(rifle,new THREE.BoxGeometry(.046,.009,.018),trim,0,.067,-.055+i*.044);
+ for(const side of [-1,1]){
+  addPart(rifle,new THREE.BoxGeometry(.009,.04,.075),gear,side*.047,.018,.02);
+  const pin=addPart(rifle,new THREE.CylinderGeometry(.009,.009,.008,8),trim,side*.052,.008,-.055);pin.rotation.z=Math.PI/2;
+ }
  // Muzzle flash shown briefly when the soldier fires.
  const flash=new THREE.Mesh(new THREE.SphereGeometry(.075,6,4),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));flash.position.set(0,.012,{Scout:.3,Ranger:.75,Sapper:.66,Assault:.47,Heavy:.79,Breacher:.6,Infantry:.58,Sniper:.95,Medic:.32,Officer:.3}[archetype]||.7);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
  g.userData.flash=flash;g.userData.flashT=0;
@@ -446,6 +453,16 @@ gunPart(new THREE.BoxGeometry(.05,.12,.05),polyMat,0,-.1,-.68);
 gunPart(new THREE.BoxGeometry(.05,.04,.17),gunMat,0,.11,-.2);
 const fpSight=gunPart(new THREE.CylinderGeometry(.035,.035,.12,10),gunMat,0,.155,-.2);fpSight.rotation.x=Math.PI/2;
 gunPart(new THREE.CircleGeometry(.03,12),new THREE.MeshBasicMaterial({color:0x5ad6c8}),0,.155,-.262);
+// Raised optics rail, ejection port, textured handguard, and a shaped magazine make the rifle read at close range.
+gunPart(new THREE.BoxGeometry(.055,.018,.63),gunMat,0,.105,-.62);
+for(let i=0;i<9;i++)gunPart(new THREE.BoxGeometry(.072,.012,.025),accentMat,0,.119,-.37-i*.065);
+gunPart(new THREE.BoxGeometry(.012,.055,.12),polyMat,.073,.018,-.36);
+gunPart(new THREE.BoxGeometry(.012,.048,.12),polyMat,-.073,.018,-.36);
+gunPart(new THREE.BoxGeometry(.008,.038,.085),gunMat,.081,.035,-.35);
+gunPart(new THREE.BoxGeometry(.08,.2,.13),polyMat,0,-.17,-.55,.08);
+gunPart(new THREE.BoxGeometry(.09,.025,.18),gunMat,0,-.265,-.55,.08);
+for(const side of [-1,1])for(let i=0;i<4;i++)gunPart(new THREE.BoxGeometry(.012,.018,.035),gunMat,side*.075,.02,-.58-i*.07);
+const triggerGuard=gunPart(new THREE.TorusGeometry(.065,.009,6,14),gunMat,0,-.095,-.36);triggerGuard.rotation.x=Math.PI/2;
 // Gloved hands anchor the first-person rifle.
 const gloveFP=new THREE.MeshStandardMaterial({color:0x3f3a2e,roughness:.92});
 function fpHand(gx,gy,gz){
@@ -467,6 +484,12 @@ pistolPart(new THREE.BoxGeometry(.09,.21,.13),pistolGripMat,0,-.15,-.02,.17,0,0)
 pistolPart(new THREE.BoxGeometry(.065,.045,.32),pistolBodyMat,0,.08,-.2);
 pistolPart(new THREE.BoxGeometry(.02,.03,.035),pistolBodyMat,0,.115,-.34);
 pistolPart(new THREE.BoxGeometry(.05,.02,.12),pistolGripMat,0,-.045,-.36);
+const pistolBarrel=pistolPart(new THREE.CylinderGeometry(.026,.026,.13,12),pistolBodyMat,0,.025,-.405,Math.PI/2);pistolBarrel.rotation.x=Math.PI/2;
+pistolPart(new THREE.BoxGeometry(.025,.025,.045),pistolBodyMat,0,.105,-.34);
+pistolPart(new THREE.BoxGeometry(.025,.018,.035),pistolBodyMat,0,.105,-.07);
+for(let i=0;i<5;i++)pistolPart(new THREE.BoxGeometry(.012,.012,.018),pistolGripMat,.054,.045,-.12-i*.045);
+const pistolGuard=pistolPart(new THREE.TorusGeometry(.045,.007,5,12),pistolBodyMat,0,-.07,-.19);pistolGuard.rotation.x=Math.PI/2;
+for(const side of [-1,1])pistolPart(new THREE.BoxGeometry(.008,.1,.09),pistolGripMat,side*.048,-.15,-.015,.17);
 pistol.position.set(.42,-.36,-.98);pistol.rotation.set(.02,.03,.02);pistol.scale.setScalar(.8);pistol.visible=false;camera.add(pistol);
 const pistolFlash=new THREE.Mesh(new THREE.SphereGeometry(.04,6,4),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));pistolFlash.position.set(0,.02,-.52);pistolFlash.visible=false;pistol.add(pistolFlash);
 
@@ -608,7 +631,7 @@ function blocked(x,z){
 // Weapon slots are replaced by dropped-weapon pickups.
 function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.ragdoll=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);e.rotation.set(0,0,0);e.visible=true;resetPose(e)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
-function killEnemy(e){if(!e||!e.userData||!e.userData.alive)return;e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;e.userData.ragdoll={vx:(Math.random()-.5)*2.6,vz:(Math.random()-.5)*2,fallDir:Math.random()<.5?-1:1,pitch:(Math.random()-.5)*.5,t:0};dropWeapon(e);kills++;updateHud();if(kills===enemies.length)end(true)}
+function killEnemy(e){if(!e||!e.userData||!e.userData.alive)return;e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;const dir=Math.random()<.5?-1:1;e.userData.ragdoll={vx:(Math.random()-.5)*1.7,vz:(Math.random()-.5)*1.4,vy:.5,fallDir:dir,pitch:(Math.random()-.5)*.28,yaw:(Math.random()-.5)*.5,t:0,phase:Math.random()*6.28};dropWeapon(e);kills++;updateHud();if(kills===enemies.length)end(true)}
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.ragdoll=null;
@@ -673,16 +696,21 @@ let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t 
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0;
 function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateBlood(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-36,Math.min(37,nx));if(!blocked(player.x,nz))player.z=Math.max(-55,Math.min(34,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
- enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.dying!==undefined&&!e.userData.alive){const r=e.userData.ragdoll;e.userData.dying+=dt;r.t+=dt;const damp=Math.pow(.16,dt);r.vx*=damp;r.vz*=damp;e.position.x+=r.vx*dt;e.position.z+=r.vz*dt;e.position.y=-.03*Math.min(1,r.t*2.2);e.rotation.z+=(r.fallDir*1.5-e.rotation.z)*Math.min(1,dt*6);e.rotation.x+=(r.pitch-e.rotation.x)*Math.min(1,dt*4);const f=Math.min(1,r.t*2.4);
+ enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.dying!==undefined&&!e.userData.alive){const r=e.userData.ragdoll;e.userData.dying+=dt;r.t+=dt;const damp=Math.pow(.24,dt);r.vx*=damp;r.vz*=damp;e.position.x+=r.vx*dt;e.position.z+=r.vz*dt;const fall=Math.min(1,r.t/.82),ease=fall*fall*(3-2*fall);e.position.y=.045*Math.sin(Math.min(1,r.t/.72)*Math.PI)-.035*ease;e.rotation.z+=(r.fallDir*1.43-e.rotation.z)*Math.min(1,dt*(4.2+ease*2.4));e.rotation.x+=(r.pitch-e.rotation.x)*Math.min(1,dt*3.2);e.rotation.y+=(r.yaw-e.rotation.y)*Math.min(1,dt*2);const f=Math.min(1,r.t*1.8),jolt=Math.sin(r.t*15+r.phase)*Math.exp(-r.t*2.6);
  const L=e.userData.leftLeg,R=e.userData.rightLeg,LK=e.userData.leftKnee,RK=e.userData.rightKnee,LA=e.userData.leftArm,RA=e.userData.rightArm,LE=e.userData.leftElbow,RE=e.userData.rightElbow;
- L.rotation.z=L.userData.rest.z-r.fallDir*.55*f+Math.sin(r.t*9)*.12*f;
- R.rotation.z=R.userData.rest.z-r.fallDir*.5*f-Math.sin(r.t*8)*.1*f;
- LK.rotation.x=LK.userData.rest.x+.9*f;RK.rotation.x=RK.userData.rest.x+.7*f;
- LK.rotation.z=LK.userData.rest.z-r.fallDir*.14*f;RK.rotation.z=RK.userData.rest.z+r.fallDir*.14*f;
- LA.rotation.z=LA.userData.rest.z+.9*f;RA.rotation.z=RA.userData.rest.z-.9*f;
- LA.rotation.x=LA.userData.rest.x-.5*f;RA.rotation.x=RA.userData.rest.x-.45*f;
- if(LE&&LE.userData.rest){LE.rotation.x=LE.userData.rest.x-.75*f-r.fallDir*.12*f;LE.rotation.z=LE.userData.rest.z+r.fallDir*.18*f}
- if(RE&&RE.userData.rest){RE.rotation.x=RE.userData.rest.x-.75*f+r.fallDir*.12*f;RE.rotation.z=RE.userData.rest.z-r.fallDir*.18*f}
+ const settle=Math.min(1,Math.max(0,(r.t-.8)/1.8)),blend=Math.min(1,dt*(1.4+settle*2));
+ L.rotation.z+=(L.userData.rest.z-r.fallDir*(.78*f+jolt*.08)-L.rotation.z)*blend;
+ R.rotation.z+=(R.userData.rest.z+r.fallDir*(.32*f-jolt*.1)-R.rotation.z)*blend;
+ LK.rotation.x+=(LK.userData.rest.x+1.05*f+Math.max(0,jolt)*.12-LK.rotation.x)*blend;
+ RK.rotation.x+=(RK.userData.rest.x+.68*f-Math.max(0,jolt)*.1-RK.rotation.x)*blend;
+ LK.rotation.z+=(LK.userData.rest.z-r.fallDir*.18*f-LK.rotation.z)*blend;
+ RK.rotation.z+=(RK.userData.rest.z+r.fallDir*.12*f-RK.rotation.z)*blend;
+ LA.rotation.z+=(LA.userData.rest.z+r.fallDir*(.92*f+jolt*.12)-LA.rotation.z)*blend;
+ RA.rotation.z+=(RA.userData.rest.z-r.fallDir*(.58*f-jolt*.1)-RA.rotation.z)*blend;
+ LA.rotation.x+=(LA.userData.rest.x-.28*f-LA.rotation.x)*blend;
+ RA.rotation.x+=(RA.userData.rest.x-.48*f-RA.rotation.x)*blend;
+ if(LE&&LE.userData.rest){LE.rotation.x+=(LE.userData.rest.x-.88*f-r.fallDir*.12*f-LE.rotation.x)*blend;LE.rotation.z+=(LE.userData.rest.z+r.fallDir*.2*f-LE.rotation.z)*blend}
+ if(RE&&RE.userData.rest){RE.rotation.x+=(RE.userData.rest.x-.55*f+r.fallDir*.16*f-RE.rotation.x)*blend;RE.rotation.z+=(RE.userData.rest.z-r.fallDir*.14*f-RE.rotation.z)*blend}
  if(r.t>1.9){const settle=Math.min(1,(r.t-1.9)/2.2);L.rotation.z+=(L.userData.rest.z-L.rotation.z)*settle*.12;R.rotation.z+=(R.userData.rest.z-R.rotation.z)*settle*.12;LK.rotation.x+=(LK.userData.rest.x-LK.rotation.x)*settle*.12;RK.rotation.x+=(RK.userData.rest.x-RK.rotation.x)*settle*.12;if(LE&&LE.userData.rest)LE.rotation.x+=(LE.userData.rest.x-LE.rotation.x)*settle*.1;if(RE&&RE.userData.rest)RE.rotation.x+=(RE.userData.rest.x-RE.rotation.x)*settle*.1}
  if(e.userData.dying>7)e.visible=false;return}if(!e.userData.alive)return;
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
