@@ -713,12 +713,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  if(RE&&RE.userData.rest){RE.rotation.x+=(RE.userData.rest.x-.55*f+r.fallDir*.16*f-RE.rotation.x)*blend;RE.rotation.z+=(RE.userData.rest.z-r.fallDir*.14*f-RE.rotation.z)*blend}
  if(r.grounded){
   r.settleT+=dt;
-  e.position.y=.08;
-  const settle=Math.min(1,r.settleT/1.8);
-  e.rotation.z+=(r.fallDir*1.57-e.rotation.z)*Math.min(1,dt*(3.2+settle*2));
-  e.rotation.x+=(r.pitch*.35-e.rotation.x)*Math.min(1,dt*2.8);
-  e.rotation.y+=(r.yaw-e.rotation.y)*Math.min(1,dt*2.2);
-  const collapse=Math.min(1,r.settleT/1.4);
+  e.position.y=.02;
+  e.rotation.x=0;
+  e.rotation.z=0;
+  e.rotation.y=r.yaw;
+  const collapse=Math.min(1,r.settleT/1.25);
   L.rotation.z+=(L.userData.rest.z-r.fallDir*.12*collapse-L.rotation.z)*blend;
   R.rotation.z+=(R.userData.rest.z+r.fallDir*.12*collapse-R.rotation.z)*blend;
   LK.rotation.x+=(LK.userData.rest.x+.18*collapse-LK.rotation.x)*blend;
