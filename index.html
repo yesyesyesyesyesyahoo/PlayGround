@@ -627,10 +627,33 @@ function shoot(){
  if(!playing)return;
  const spec=weaponSpecs[player.weapon];
  if(player.weapon==='knife'){
-  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
-  const hits=ray.intersectObjects(enemies,true);
-  knife.rotation.z=-.7;setTimeout(()=>knife.rotation.z=-.14,180);
-  for(const hit of hits){let o=hit.object;while(o&&o.userData.hp===undefined)o=o.parent;if(o&&o.userData.alive&&hit.distance<2.1){o.userData.hp-=spec.damage;spawnBlood(hit.point,ray.ray.direction);if(o.userData.hp<=0)killEnemy(o);break}}
+  knife.rotation.z=-.7;knife.position.z=-.62;
+  setTimeout(()=>{knife.rotation.z=-.14;knife.position.z=-.78},180);
+
+  // Melee check: find the closest living enemy within arm's reach and in
+  // the player's forward view cone, independent of tiny mesh intersections.
+  const forward=new THREE.Vector3();camera.getWorldDirection(forward);
+  let target=null,bestScore=Infinity;
+  for(const e of enemies){
+   if(!e.userData.alive)continue;
+   const toEnemy=new THREE.Vector3(e.position.x-player.x,1.25-camera.position.y,e.position.z-player.z);
+   const distance=toEnemy.length();
+   if(distance>2.25)continue;
+   const direction=toEnemy.clone().normalize();
+   const forwardDot=direction.dot(forward);
+   if(forwardDot<.55)continue;
+   const los=new THREE.Raycaster(camera.position,direction,0,distance);
+   if(los.intersectObjects(coverMeshes,false).length)continue;
+   const score=distance-(forwardDot*.35);
+   if(score<bestScore){bestScore=score;target=e}
+  }
+  if(target){
+   const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
+   target.userData.hp-=spec.damage;
+   spawnBlood(point,forward);
+   const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
+   if(target.userData.hp<=0)killEnemy(target);
+  }
   updateHud();return;
  }
  if(player.ammo<=0){equip('knife',0);return}
