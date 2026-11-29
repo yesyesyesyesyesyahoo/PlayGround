@@ -394,6 +394,19 @@ function makeEnemy(archetype='Scout'){
   addPart(rifle,new THREE.CylinderGeometry(.035,.035,.1,10),rifleAccentMat,0,-.005,.02).rotation.x=Math.PI/2;
   addPart(rifle,new THREE.CylinderGeometry(.013,.013,.16,8),metalMat,0,.012,.2).rotation.x=Math.PI/2;
   addPart(rifle,new THREE.BoxGeometry(.04,.12,.05),gear,0,-.08,-.01).rotation.x=.18;
+ }else if(archetype==='Breacher'){
+  // AA-12: compact receiver, 12-gauge drum, muzzle brake and reinforced stock.
+  addPart(rifle,new THREE.BoxGeometry(.12,.1,.36),metalMat,0,.005,.06);
+  addPart(rifle,new THREE.BoxGeometry(.08,.11,.16),gear,0,.018,-.16);
+  addPart(rifle,new THREE.CylinderGeometry(.026,.026,.38,8),metalMat,0,.015,.36).rotation.x=Math.PI/2;
+  addPart(rifle,new THREE.CylinderGeometry(.055,.055,.14,12),trim,0,.015,.53).rotation.x=Math.PI/2;
+  // Drum magazine with visible radial retaining ridges.
+  addPart(rifle,new THREE.CylinderGeometry(.052,.052,.1,12),metalMat,0,-.06,.02).rotation.x=Math.PI/2;
+  addPart(rifle,new THREE.CylinderGeometry(.049,.049,.11,12),gear,0,-.06,.1).rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;addPart(rifle,new THREE.BoxGeometry(.006,.018,.045),rifleAccentMat,Math.cos(a)*.038,-.06+Math.sin(a)*.038,.105)}
+  addPart(rifle,new THREE.BoxGeometry(.13,.055,.22),gear,0,-.11,-.16).rotation.x=.12;
+  addPart(rifle,new THREE.BoxGeometry(.065,.18,.08),armor,0,-.105,-.16).rotation.z=.12;
+  for(const side of [-1,1])addPart(rifle,new THREE.BoxGeometry(.018,.035,.22),trim,side*.065,.065,.06);
  }else{
   addPart(rifle,new THREE.BoxGeometry(.11,.1,.34),gear,0,0,.1);
   addPart(rifle,new THREE.CylinderGeometry(.026,.026,.34,8),metalMat,0,.015,.36).rotation.x=Math.PI/2;
@@ -661,12 +674,16 @@ const stick=document.getElementById('stick'),knob=document.getElementById('knob'
 let lastShot=0;
 function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateBlood(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-36,Math.min(37,nx));if(!blocked(player.x,nz))player.z=Math.max(-55,Math.min(34,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.dying!==undefined&&!e.userData.alive){const r=e.userData.ragdoll;e.userData.dying+=dt;r.t+=dt;const damp=Math.pow(.16,dt);r.vx*=damp;r.vz*=damp;e.position.x+=r.vx*dt;e.position.z+=r.vz*dt;e.position.y=-.03*Math.min(1,r.t*2.2);e.rotation.z+=(r.fallDir*1.5-e.rotation.z)*Math.min(1,dt*6);e.rotation.x+=(r.pitch-e.rotation.x)*Math.min(1,dt*4);const f=Math.min(1,r.t*2.4);
- const L=e.userData.leftLeg,R=e.userData.rightLeg,LK=e.userData.leftKnee,RK=e.userData.rightKnee,LA=e.userData.leftArm,RA=e.userData.rightArm;
+ const L=e.userData.leftLeg,R=e.userData.rightLeg,LK=e.userData.leftKnee,RK=e.userData.rightKnee,LA=e.userData.leftArm,RA=e.userData.rightArm,LE=e.userData.leftElbow,RE=e.userData.rightElbow;
  L.rotation.z=L.userData.rest.z-r.fallDir*.55*f+Math.sin(r.t*9)*.12*f;
  R.rotation.z=R.userData.rest.z-r.fallDir*.5*f-Math.sin(r.t*8)*.1*f;
  LK.rotation.x=LK.userData.rest.x+.9*f;RK.rotation.x=RK.userData.rest.x+.7*f;
+ LK.rotation.z=LK.userData.rest.z-r.fallDir*.14*f;RK.rotation.z=RK.userData.rest.z+r.fallDir*.14*f;
  LA.rotation.z=LA.userData.rest.z+.9*f;RA.rotation.z=RA.userData.rest.z-.9*f;
  LA.rotation.x=LA.userData.rest.x-.5*f;RA.rotation.x=RA.userData.rest.x-.45*f;
+ if(LE&&LE.userData.rest){LE.rotation.x=LE.userData.rest.x-.75*f-r.fallDir*.12*f;LE.rotation.z=LE.userData.rest.z+r.fallDir*.18*f}
+ if(RE&&RE.userData.rest){RE.rotation.x=RE.userData.rest.x-.75*f+r.fallDir*.12*f;RE.rotation.z=RE.userData.rest.z-r.fallDir*.18*f}
+ if(r.t>1.9){const settle=Math.min(1,(r.t-1.9)/2.2);L.rotation.z+=(L.userData.rest.z-L.rotation.z)*settle*.12;R.rotation.z+=(R.userData.rest.z-R.rotation.z)*settle*.12;LK.rotation.x+=(LK.userData.rest.x-LK.rotation.x)*settle*.12;RK.rotation.x+=(RK.userData.rest.x-RK.rotation.x)*settle*.12;if(LE&&LE.userData.rest)LE.rotation.x+=(LE.userData.rest.x-LE.rotation.x)*settle*.1;if(RE&&RE.userData.rest)RE.rotation.x+=(RE.userData.rest.x-RE.rotation.x)*settle*.1}
  if(e.userData.dying>7)e.visible=false;return}if(!e.userData.alive)return;
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
  const eye=new THREE.Vector3(e.position.x,1.3,e.position.z),toPlayer=new THREE.Vector3(player.x,1.4,player.z).sub(eye);
