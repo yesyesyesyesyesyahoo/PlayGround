@@ -537,6 +537,7 @@ const fpModels={knife,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
+let boltNeedsCycling=false,boltCycleT=0;
 function equip(type,ammo){
  const spec=weaponSpecs[type];if(!spec)return;
  boltNeedsCycling=false;boltCycleT=0;
@@ -667,7 +668,7 @@ const bloodEffects=[];
 function spawnBlood(point,direction,amount=.75){const material=new THREE.MeshBasicMaterial({color:0x7a0c12,transparent:true,opacity:.88});for(let i=0;i<16;i++){if(i>11&&amount<.5)break;const drop=new THREE.Mesh(new THREE.SphereGeometry(.007+.011*Math.random(),5,4),material.clone());drop.position.copy(point);const spread=new THREE.Vector3((Math.random()-.5)*1.4,(Math.random()-.15)*1,(Math.random()-.5)*1.4);drop.userData.velocity=direction.clone().multiplyScalar(-.7).add(spread).multiplyScalar(1.5);drop.userData.life=0.4+Math.random()*.5;bloodEffects.push(drop);scene.add(drop)}}
 function updateBlood(dt){for(let i=bloodEffects.length-1;i>=0;i--){const drop=bloodEffects[i];drop.userData.life-=dt;if(drop.userData.life<=0){scene.remove(drop);drop.geometry.dispose();drop.material.dispose();bloodEffects.splice(i,1);continue}drop.userData.velocity.y-=dt*4.2;drop.position.addScaledVector(drop.userData.velocity,dt);drop.scale.multiplyScalar(.985)}}
 function end(win){playing=false;firing=false;fpFlash.visible=false;document.querySelector('.crosshair').classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=document.getElementById('menu');m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
-let firing=false,fireId=null,boltNeedsCycling=false,boltCycleT=0;
+let firing=false,fireId=null;
 const fireButton=document.getElementById('fire');
 function pressFire(){
  if(!playing)return;
