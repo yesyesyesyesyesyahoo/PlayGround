@@ -957,6 +957,7 @@ function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
  if(zone==='head')return 3;
  if(zone==='torso')return 1.5;
+ if((zone==='arm'||zone==='leg')&&player.weapon==='glock')return 1.5;
  return 1;
 }
 // A skinned body is one mesh, so recover which rig region owns the hit face
@@ -1360,6 +1361,11 @@ function shotDirection(spread=0){
    if(player.weapon==='revolver'&&zone==='head')target.userData.hp=0;
    else target.userData.hp-=record.damage;
    target.userData.targetPlayer=true;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
+  if(player.weapon==='sks'&&target.userData.hp>0){
+   const knockback=record.direction.clone().setY(0).normalize();
+   knockback.multiplyScalar(.12);
+   target.position.add(knockback);
+  }
   if(target.userData.hp>0)beginHitReact(target,zone,rigGroup);
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup})
  }
