@@ -160,10 +160,10 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// All enemy archetypes share Elle's skinned model. Archetype-specific materials
-// and cosmetic geometry below provide visual variety without changing its rig.
+// Scout uses Dai Wu Shuang; the other archetypes share Elle's skinned model.
+// Archetype-specific materials and cosmetic geometry below provide visual variety.
 const ANIME_MODELS={
- Scout:'models/anime/ElleSciFiAnimeGirl.glb',
+ Scout:'models/anime/AnimeCharacterDaiWuShuang.glb',
  Ranger:'models/anime/ElleSciFiAnimeGirl.glb',
  Sapper:'models/anime/ElleSciFiAnimeGirl.glb',
  Assault:'models/anime/ElleSciFiAnimeGirl.glb',
@@ -196,6 +196,14 @@ function quaterniusBoneGroup(name){
   return 'root';
  }
  if(/^(bone_?(face|eyeball|tongue)|bone_hair|socket_head|.*(face|hair))/i.test(n))return 'neck';
+ if(/^(Left|Right)\s+(shoulder|arm|elbow|wrist|hand|finger|thumb)\b/i.test(b)){
+  const side=/^Left/i.test(b)?'right':'left';
+  return /\b(shoulder|arm)\b/i.test(b)?side+'Arm':side+'Elbow';
+ }
+ if(/^(Left|Right)\s+(leg|knee|ankle|toe)\b/i.test(b)){
+  const side=/^Left/i.test(b)?'right':'left';
+  return /\bleg\b/i.test(b)?side+'Leg':side+'Knee';
+ }
  if(/^J_Bip_C_(Neck|Head)/i.test(n))return 'neck';
  if(/^J_Bip_C_(Hips|Spine|Chest|UpperChest)/i.test(n))return 'root';
  if(/^J_Bip_[LR]_(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot)/i.test(n)){
@@ -332,10 +340,10 @@ function prepareQuaterniusModel(gltf){
   const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z);
  };
  const rawNames={
-  leftLeg:['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg'],rightLeg:['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg'],
-  leftKnee:['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg'],rightKnee:['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg'],
-  leftArm:['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm'],rightArm:['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm'],
-  leftElbow:['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],rightElbow:['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],
+  leftLeg:['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg','Right leg'],rightLeg:['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg','Left leg'],
+  leftKnee:['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg','Right knee'],rightKnee:['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg','Left knee'],
+  leftArm:['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm','Right arm'],rightArm:['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm','Left arm'],
+  leftElbow:['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm','Right elbow'],rightElbow:['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm','Left elbow'],
   neck:['Neck','Bip001 Neck','J_Bip_C_Neck'],head:['Head','Bip001 Head','J_Bip_C_Head'],hips:['Hips','Bip001 Pelvis','J_Bip_C_Hips'],
   chest:['Chest','Bip001 Spine2','Bip001 Spine1','J_Bip_C_UpperChest']
  };
@@ -432,7 +440,7 @@ function makeEnemy(archetype='Scout'){
  modelRoot.position.set(-model.cx*model.scale,-model.minY*model.scale,-model.cz*model.scale);
  modelRoot.add(skm);
  g.add(modelRoot);
- // Cosmetics: tint Elle's shared texture-derived materials by archetype.
+ // Cosmetics: tint the shared model's texture-derived materials by archetype.
  const paletteMix={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
  const mix=paletteMix[archetype]||.35;
  for(const entry of tintMats){
@@ -485,16 +493,16 @@ function makeEnemy(archetype='Scout'){
   if(armRot){part.armRot=armRot;part.armRotInv=armRot.clone().invert()}
   grp.parts.push(part);
  };
- addRig('plain',leftLeg,['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg']);addRig('plain',rightLeg,['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg']);
- addRig('plain',leftKnee,['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg']);addRig('plain',rightKnee,['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg']);
- addRig('shoulder',leftArm,['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm'],armRotL);addRig('elbow',leftElbow,['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],armRotL);
- addRig('shoulder',rightArm,['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm'],armRotR);addRig('elbow',rightElbow,['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],armRotR);
+ addRig('plain',leftLeg,['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg','Right leg']);addRig('plain',rightLeg,['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg','Left leg']);
+ addRig('plain',leftKnee,['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg','Right knee']);addRig('plain',rightKnee,['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg','Left knee']);
+ addRig('shoulder',leftArm,['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm','Right arm'],armRotL);addRig('elbow',leftElbow,['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm','Right elbow'],armRotL);
+ addRig('shoulder',rightArm,['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm','Left arm'],armRotR);addRig('elbow',rightElbow,['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm','Left elbow'],armRotR);
  addRig('plain',neck,['Neck','Bip001 Neck','J_Bip_C_Neck']);
- addRig('plain',spine.abdomen,['Abdomen','Bip001 Spine','J_Bip_C_Spine']);
+ addRig('plain',spine.abdomen,['Abdomen','Bip001 Spine','J_Bip_C_Spine','Spine']);
  addRig('plain',spine.torso,['Torso','Bip001 Spine1','J_Bip_C_Chest','J_Bip_C_Spine']);
  addRig('plain',spine.chest,['Chest','Bip001 Spine2','J_Bip_C_UpperChest','J_Bip_C_Chest','J_Bip_C_Spine']);
- addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot']);
- addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
+ addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot','Right ankle']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot','Left ankle']);
+ addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand','Right wrist']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand','Left wrist']);
  const addForearmFill=(elbowNames,handNames)=>{
   const elbowBone=findBone(...elbowNames),handBone=findBone(...handNames);
   if(!elbowBone||!handBone)return;
@@ -513,7 +521,7 @@ function makeEnemy(archetype='Scout'){
  addForearmFill(['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],['HandR','Bip001 R Hand','J_Bip_R_Hand']);
  addForearmFill(['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
- // Added role gear makes archetypes readable at combat distance while keeping Elle's rig.
+ // Added role gear makes archetypes readable at combat distance while keeping the character rig.
  // Use stronger, multi-angle silhouettes and larger marks for quick role recognition.
  const chest=p.chest||new THREE.Vector3(0,1.32,.02);
  const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
@@ -650,7 +658,7 @@ function resetPose(e){
  const sp=e.userData.spine;if(sp)for(const k in sp)sp[k].rotation.set(0,0,0);
  syncPose(e);
 }
-// Location-specific recoil poses. These procedural reactions work across every Elle archetype.
+// Location-specific recoil poses. These procedural reactions work across every archetype.
 function beginHitReact(e,zone,rigGroup=null){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.hitReact=zone||'torso';

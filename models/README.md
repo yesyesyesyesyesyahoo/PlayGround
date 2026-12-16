@@ -1,10 +1,10 @@
 # Enemy models
 
-## Shared Elle - Sci-Fi Anime Girl assignment
+## Enemy model assignment
 
-All ten enemy archetypes use `models/anime/ElleSciFiAnimeGirl.glb`.
-This keeps one shared skinned character and procedural J_Bip_* rig for every enemy
-while archetype-specific materials and small geometry pieces distinguish their roles:
+Scout uses `models/anime/AnimeCharacterDaiWuShuang.glb`. The other nine enemy
+archetypes use `models/anime/ElleSciFiAnimeGirl.glb`. Archetype-specific materials
+and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
 | --- | --- |
@@ -19,9 +19,20 @@ while archetype-specific materials and small geometry pieces distinguish their r
 | Medic | Pale suit, red trim, nurse cap, and prominent chest/hat red cross |
 | Officer | Navy suit, gold trim, peaked command cap, badge, and shoulder armor |
 
-Scout, Ranger, Sapper, Sniper, and Medic use the lighter silhouette treatment:
+Ranger, Sapper, Sniper, and Medic use the lighter silhouette treatment:
 Elle's jacket/coat/vest/armor-like materials are removed or hidden when such named
 materials are present, reducing bulk without changing the shared mesh rig or skeleton.
+Scout removes its clothing materials on death the same way while keeping the body,
+hair, and face visible.
+
+Scout's model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterdai-wu-shuang-v1unity-3d-8e8b534bee1f46a5897c3c6b33ab99eb
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterDaiWuShuang.glb.attribution.json`
+- Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
 
 Elle is by Kai Sama and distributed under CC Attribution:
 
