@@ -1,10 +1,9 @@
-# Quaternius Ultimate Modular Women + Men (enemy models)
+# Quaternius Ultimate Modular Women (enemy models)
 
 These GLB files come from the [Quaternius Showcase](https://github.com/trebeljahr/quaternius-showcase)
 mirror of Quaternius's free packs:
 
 - Ultimate Modular Women Pack: https://quaternius.com/packs/ultimatemodularwomen.html
-- Ultimate Modular Men Pack: https://quaternius.com/packs/ultimatemodularcharacters.html
 
 License: CC0-1.0 (see https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -14,12 +13,12 @@ maps to one file:
 | Archetype | Model |
 | --- | --- |
 | Scout | `women/SciFi.glb` |
-| Ranger | `men/Adventurer.glb` |
-| Sapper | `men/Worker.glb` |
-| Assault | `men/Punk.glb` |
-| Heavy | `men/Swat.glb` |
-| Breacher | `men/Spacesuit.glb` |
+| Ranger | `women/Adventurer.glb` |
+| Sapper | `women/Worker.glb` |
+| Assault | `women/Punk.glb` |
+| Heavy | `women/Medieval.glb` |
+| Breacher | `women/Suit.glb` |
 | Infantry | `women/Soldier.glb` |
-| Sniper | `men/Farmer.glb` |
+| Sniper | `women/Formal.glb` |
 | Medic | `women/Casual.glb` |
-| Officer | `men/Suit.glb` |
+| Officer | `women/Witch.glb` |

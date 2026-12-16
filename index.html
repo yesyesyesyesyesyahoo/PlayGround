@@ -161,15 +161,15 @@ const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roug
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 const QUATERNIUS_MODELS={
  Scout:'models/quaternius/women/SciFi.glb',
- Ranger:'models/quaternius/men/Adventurer.glb',
- Sapper:'models/quaternius/men/Worker.glb',
- Assault:'models/quaternius/men/Punk.glb',
- Heavy:'models/quaternius/men/Swat.glb',
- Breacher:'models/quaternius/men/Spacesuit.glb',
+ Ranger:'models/quaternius/women/Adventurer.glb',
+ Sapper:'models/quaternius/women/Worker.glb',
+ Assault:'models/quaternius/women/Punk.glb',
+ Heavy:'models/quaternius/women/Medieval.glb',
+ Breacher:'models/quaternius/women/Suit.glb',
  Infantry:'models/quaternius/women/Soldier.glb',
- Sniper:'models/quaternius/men/Farmer.glb',
+ Sniper:'models/quaternius/women/Formal.glb',
  Medic:'models/quaternius/women/Casual.glb',
- Officer:'models/quaternius/men/Suit.glb'
+ Officer:'models/quaternius/women/Witch.glb'
 };
 const ENEMY_RIG_HEIGHT=1.82;
 const RIG_GROUP_NAMES=['root','leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
@@ -204,7 +204,11 @@ function prepareQuaterniusModel(gltf){
   const wpos=new Float32Array(count*3),wnor=new Float32Array(count*3);
   const skinIndex=geo.attributes.skinIndex,skinWeight=geo.attributes.skinWeight;
   for(let i=0;i<count;i++){
-   _v.fromBufferAttribute(pos,i);mesh.applyBoneTransform(i,_v);_v.applyMatrix4(mesh.matrixWorld);
+   _v.fromBufferAttribute(pos,i);
+   const base=_v.clone();
+   mesh.applyBoneTransform(i,_v);
+   if(!isFinite(_v.x)||!isFinite(_v.y)||!isFinite(_v.z))_v.copy(base);
+   _v.applyMatrix4(mesh.matrixWorld);
    wpos[i*3]=_v.x;wpos[i*3+1]=_v.y;wpos[i*3+2]=_v.z;
    if(nor){
     _n.fromBufferAttribute(nor,i);
@@ -214,12 +218,13 @@ function prepareQuaterniusModel(gltf){
      const w=skinWeight.getComponent(i,j);
      if(!w)continue;
      const bi=skinIndex.getComponent(i,j);
+     if(bi<0||bi>=mesh.skeleton.bones.length)continue;
      _m4.multiplyMatrices(mesh.skeleton.bones[bi].matrixWorld,mesh.skeleton.boneInverses[bi]);
      _tmp.copy(_n).transformDirection(_m4);
      _acc.addScaledVector(_tmp,w);
     }
     _acc.transformDirection(mesh.bindMatrixInverse).transformDirection(mesh.matrixWorld);
-    if(_acc.lengthSq()<1e-8)_acc.set(0,1,0);else _acc.normalize();
+    if(!isFinite(_acc.x)||!isFinite(_acc.y)||!isFinite(_acc.z)||_acc.lengthSq()<1e-8)_acc.set(0,1,0);else _acc.normalize();
     _n.copy(_acc);
    }else _n.set(0,1,0);
    wnor[i*3]=_n.x;wnor[i*3+1]=_n.y;wnor[i*3+2]=_n.z;
