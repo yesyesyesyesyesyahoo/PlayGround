@@ -798,6 +798,18 @@ const weaponSpecs={
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};let last=0;
+// Reusable frame hot-path objects. Avoid allocating vectors/raycasters for every enemy and shot.
+const frameScratch={
+ forward:new THREE.Vector3(),right:new THREE.Vector3(),up:new THREE.Vector3(),
+ direction:new THREE.Vector3(),eye:new THREE.Vector3(),toPlayer:new THREE.Vector3(),
+ hitPoint:new THREE.Vector3(),spread:new THREE.Vector3(),end:new THREE.Vector3()
+};
+const sharedRaycaster=new THREE.Raycaster();
+// Short UI/weapon timers are tracked together so restarts and retries do not leave stale callbacks.
+const timedEffects=[];
+function scheduleEffect(delay,callback){timedEffects.push({t:delay,callback})}
+function updateTimedEffects(dt){for(let i=timedEffects.length-1;i>=0;i--){const effect=timedEffects[i];effect.t-=dt*1000;if(effect.t<=0){timedEffects.splice(i,1);try{effect.callback()}catch(error){console.warn('Timed effect callback failed',error)}}}}
+function clearTimedEffects(){timedEffects.length=0}
 // Small procedural sound bank. It needs no downloads and is created on first interaction.
 let audioCtx=null,masterGain=null;
 function initAudio(){
@@ -824,7 +836,7 @@ function blocked(x,z){
  return obstacles.some(v=>x>v.x&&x<v.z&&z>v.y&&z<v.w)
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;clearTimedEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;for(let i=bloodEffects.length-1;i>=0;i--){const drop=bloodEffects[i];scene.remove(drop);drop.geometry.dispose();drop.material.dispose()}bloodEffects.length=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -1195,12 +1207,13 @@ function reviveEnemy(e,medic){
  return true;
 }
 function shotDirection(spread=0){
-  const direction=camera.getWorldDirection(new THREE.Vector3());
+  const direction=frameScratch.direction;
+  camera.getWorldDirection(direction);
   if(spread>0){
    const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random())*spread;
-   const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
-   const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
-   direction.addScaledVector(right,Math.cos(angle)*radius).addScaledVector(up,Math.sin(angle)*radius).normalize();
+   frameScratch.right.setFromMatrixColumn(camera.matrixWorld,0);
+   frameScratch.up.setFromMatrixColumn(camera.matrixWorld,1);
+   direction.addScaledVector(frameScratch.right,Math.cos(angle)*radius).addScaledVector(frameScratch.up,Math.sin(angle)*radius).normalize();
   }
   return direction;
  }
@@ -1288,9 +1301,9 @@ function collectPickups(now,dt){
 const bloodEffects=[];
 const tracers=[];
 function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
- const end=origin.clone().addScaledVector(direction,maxDistance);
- const ray=new THREE.Raycaster(origin,direction,0,maxDistance);
- const obstacles=ray.intersectObjects(enemies.concat(coverMeshes),true);
+ const end=frameScratch.end.copy(origin).addScaledVector(direction,maxDistance);
+ sharedRaycaster.set(origin,direction);sharedRaycaster.near=0;sharedRaycaster.far=maxDistance;
+ const obstacles=sharedRaycaster.intersectObjects(enemies.concat(coverMeshes),true);
  if(obstacles.length)end.copy(obstacles[0].point);
  const geometry=new THREE.BufferGeometry().setFromPoints([origin,end]);
  const material=new THREE.LineBasicMaterial({color,transparent:true,opacity:1,depthTest:true,depthWrite:false});
@@ -1340,7 +1353,7 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateBlood(dt);updateTracers(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);return}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
  const eye=new THREE.Vector3(e.position.x,1.3,e.position.z),toPlayer=new THREE.Vector3(player.x,1.4,player.z).sub(eye);
