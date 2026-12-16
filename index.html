@@ -1355,7 +1355,8 @@ function shotDirection(spread=0){
   if(!hits.length)continue;
   const hit=hits[0];
   let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
-  if(!target||!target.userData.alive)continue;
+  if(!target)continue;
+   if(!target.userData.alive){if(!damageByEnemy.has(target))damageByEnemy.set(target,{dead:true,hit,direction});continue;}
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
   record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
@@ -1364,6 +1365,7 @@ function shotDirection(spread=0){
  let anyHit=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
+   if(record.dead){spawnBlood(record.hit.point,record.direction,.75);continue}
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
    if(player.weapon==='revolver'&&zone==='head')target.userData.hp=0;
