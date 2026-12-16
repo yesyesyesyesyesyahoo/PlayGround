@@ -937,7 +937,6 @@ function sfx(type,weapon=''){
 const healthEl=document.querySelector('.health');let healFlashT=0;
 function flashHeal(){healthEl.classList.add('heal');clearTimeout(healFlashT);healFlashT=setTimeout(()=>healthEl.classList.remove('heal'),280)}
 function updateHud(){document.getElementById('kills').textContent=kills;document.getElementById('ammo').textContent=player.weapon==='knife'?'—':player.ammo;document.getElementById('hpText').textContent=Math.ceil(player.hp);document.getElementById('hpBar').style.width=Math.max(0,player.hp)+'%' }
-equip('knife',0);
 const islandPts=islandShapeAt(1).getPoints(120);
 function pointInPoly(x,z,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=-pts[i].y,xj=pts[j].x,zj=-pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside}return inside}
 function blocked(x,z){
@@ -1589,6 +1588,7 @@ const sees=d<=spec.detection&&(inFront||e.userData.targetPlayer)&&!los.intersect
   e.userData.burstLeft=0;
  }
  const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0;e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+Math.sin(ph)*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-Math.sin(ph)*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-Math.sin(ph))*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,Math.sin(ph))*.5*walk;e.userData.leftArm.rotation.x=e.userData.leftArm.userData.rest.x+Math.sin(ph)*.03;e.userData.rightArm.rotation.x=e.userData.rightArm.userData.rest.x-Math.sin(ph)*.03;syncPose(e)})}else{enemies.forEach(e=>{if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)})}renderer.render(scene,camera)}
+equip('knife',0);
 camera.position.set(player.x,1.7,player.z);requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
