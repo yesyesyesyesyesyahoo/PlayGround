@@ -2,8 +2,9 @@
 
 ## Enemy model assignment
 
-Ranger uses `models/anime/AnimeCharacterChloeCheongsamV2.glb`; the other nine
-enemy archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
+Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb` and Ranger uses
+`models/anime/AnimeCharacterChloeCheongsamV2.glb`; the other eight enemy
+archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -22,6 +23,15 @@ Archetype-specific materials and small geometry pieces distinguish their roles:
 Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
+
+The Scout model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60chiya-ninja-v3-abe7a8a3244d480f8eb96da29247c678
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterChiyaNinjaV3.glb.attribution.json`
+- Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
 
 The Ranger model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
