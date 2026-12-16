@@ -1,4 +1,15 @@
-# Quaternius Ultimate Modular Women (enemy models)
+# Enemy models
+
+## Anime School Girl trial
+
+`anime/AnimeSchoolGirl.glb` is currently assigned to every enemy archetype. It is
+“Anime School Girl (rigged)” by TopNotch Assets, used under CC Attribution 4.0.
+Source: https://sketchfab.com/3d-models/anime-school-girl-rigged-bea3dca0fa2a47b8a65faf37e810dbf7
+License: https://creativecommons.org/licenses/by/4.0/
+
+The previous modular models remain under `quaternius/women/` and are documented below.
+
+## Quaternius Ultimate Modular Women (enemy models)
 
 These GLB files come from the [Quaternius Showcase](https://github.com/trebeljahr/quaternius-showcase)
 mirror of Quaternius's free packs:
