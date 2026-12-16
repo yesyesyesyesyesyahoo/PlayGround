@@ -601,7 +601,7 @@ function resetPose(e){
 function beginHitReact(e,zone,rigGroup=null){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.hitReact=zone||'torso';
- e.userData.hitReactT={head:.34,torso:.40,arm:.36,leg:.42}[e.userData.hitReact]||.40;
+ e.userData.hitReactT={head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60;
  e.userData.hitReactZone=rigGroup||zone||'root';e.userData.burstLeft=0;e.userData.flashT=0;
  if(e.userData.flash)e.userData.flash.visible=false;
 }
@@ -610,27 +610,39 @@ function updateHitReact(e,dt){
  u.hitReactT-=dt;
  if(u.hitReactT<=0){u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;resetPose(e);return false}
  resetPose(e);
- const progress=Math.min(1,u.hitReactT/(u.hitReact==='leg'?0.42:u.hitReact==='head'?0.34:u.hitReact==='arm'?0.36:0.40));
- const blend=Math.sin(progress*Math.PI);
+ const duration=u.hitReact==='leg'?.64:u.hitReact==='head'?.58:u.hitReact==='arm'?.56:.62;
+ const progress=Math.max(0,1-u.hitReactT/duration);
+ // Sharp impact followed by a slower, visibly exaggerated recovery.
+ const blend=Math.sin(Math.PI*Math.pow(progress,.72));
+ const side=String(u.hitReactZone).startsWith('left')?'left':'right';
  const neck=e.userData.neck,leftArm=e.userData.leftArm,rightArm=e.userData.rightArm;
- const leftElbow=e.userData.leftElbow,rightElbow=e.userData.rightElbow,leftLeg=e.userData.leftLeg,rightLeg=e.userData.rightLeg;
+ const leftElbow=e.userData.leftElbow,rightElbow=e.userData.rightElbow;
+ const leftLeg=e.userData.leftLeg,rightLeg=e.userData.rightLeg;
  const spine=e.userData.spine;
  if(u.hitReact==='head'){
-  if(neck)neck.rotation.x-=.42*blend;
-  if(spine&&spine.pelvis)spine.pelvis.rotation.z+=.10*blend;
+  if(neck)neck.rotation.x-=.92*blend;
+  if(spine&&spine.chest)spine.chest.rotation.z+=(side==='left'?.22:-.22)*blend;
+  if(leftArm)leftArm.rotation.z-=.24*blend;if(rightArm)rightArm.rotation.z+=.24*blend;
  }else if(u.hitReact==='torso'){
-  if(spine&&spine.pelvis)spine.pelvis.rotation.x-=.28*blend;
-  if(neck)neck.rotation.x-=.14*blend;
-  if(leftArm)leftArm.rotation.z-=.18*blend;if(rightArm)rightArm.rotation.z+=.18*blend;
+  if(spine&&spine.abdomen)spine.abdomen.rotation.x-=.68*blend;
+  if(spine&&spine.torso)spine.torso.rotation.x-=.42*blend;
+  if(spine&&spine.chest)spine.chest.rotation.z+=(side==='left'?.30:-.30)*blend;
+  if(neck)neck.rotation.x-=.28*blend;
+  if(leftArm){leftArm.rotation.z-=.48*blend;leftArm.rotation.x-=.28*blend}
+  if(rightArm){rightArm.rotation.z+=.48*blend;rightArm.rotation.x-=.28*blend}
+  if(leftElbow)leftElbow.rotation.x-=.22*blend;if(rightElbow)rightElbow.rotation.x-=.22*blend;
  }else if(u.hitReact==='arm'){
-  const side=String(u.hitReactZone).startsWith('left')?'left':'right';
   const arm=side==='left'?leftArm:rightArm,elbow=side==='left'?leftElbow:rightElbow;
-  if(arm){arm.rotation.z+=(side==='left'?-1:1)*.42*blend;arm.rotation.x-=.16*blend}
-  if(elbow)elbow.rotation.x-=.30*blend;
+  if(arm){arm.rotation.z+=(side==='left'?-1:1)*.95*blend;arm.rotation.x-=.42*blend}
+  if(elbow)elbow.rotation.x-=.62*blend;
+  if(neck)neck.rotation.z+=(side==='left'?.18:-.18)*blend;
  }else{
-  const side=String(u.hitReactZone).startsWith('left')?'left':'right';
-  const leg=side==='left'?leftLeg:rightLeg;if(leg)leg.rotation.x+=.30*blend;
+  const leg=side==='left'?leftLeg:rightLeg,otherLeg=side==='left'?rightLeg:leftLeg;
+  if(leg){leg.rotation.x+=.78*blend;leg.rotation.z+=(side==='left'?.18:-.18)*blend}
+  if(otherLeg)otherLeg.rotation.x-=.20*blend;
+  if(spine&&spine.abdomen)spine.abdomen.rotation.z+=(side==='left'?.20:-.20)*blend;
  }
+ if(spine&&spine.abdomen)spine.abdomen.rotation.y+=(side==='left'?-.14:.14)*blend;
  syncPose(e);return true;
 }
 const DEAD_TINT=new THREE.Color(0x747b76);
