@@ -443,6 +443,14 @@ function makeEnemy(archetype='Scout'){
   if(entry.emissive&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
  }
 
+ // Elle's body mesh stops below the shoulders and resumes at the hands; the
+ // forearms exist only inside the long sleeves. Fill them with skin so removing
+ // the outfit on death still leaves complete, visible arms.
+ const bodySkinTint=tintMats.find(entry=>/body.*skin/i.test(entry.mat.name||''));
+ const forearmSkin=new THREE.MeshStandardMaterial({color:new THREE.Color(0xf9e6d8).multiply(bodySkinTint?bodySkinTint.mat.color:new THREE.Color(0xffffff)),roughness:.78,metalness:0});
+ tintMats.push({mat:forearmSkin,color:forearmSkin.color.clone(),emissive:null,emissiveIntensity:0});
+ const bodyFillMeshes=[];
+
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
  // so AI, reset and revival keep using the same rest rotations and names.
  const rest={
@@ -487,6 +495,23 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.chest,['Chest','Bip001 Spine2','J_Bip_C_UpperChest','J_Bip_C_Chest','J_Bip_C_Spine']);
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
+ const addForearmFill=(elbowNames,handNames)=>{
+  const elbowBone=findBone(...elbowNames),handBone=findBone(...handNames);
+  if(!elbowBone||!handBone)return;
+  g.updateMatrixWorld(true);
+  const p0=new THREE.Vector3().setFromMatrixPosition(elbowBone.matrixWorld);
+  const p1=new THREE.Vector3().setFromMatrixPosition(handBone.matrixWorld);
+  const len=p0.distanceTo(p1);if(len<.02)return;
+  const dir=p1.clone().sub(p0).normalize();
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.034,.043,len+.055,14,1),forearmSkin);
+  mesh.position.copy(p0).add(p1).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  g.add(mesh);elbowBone.updateMatrixWorld(true);elbowBone.attach(mesh);
+  bodyFillMeshes.push(mesh);
+ };
+ addForearmFill(['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],['HandR','Bip001 R Hand','J_Bip_R_Hand']);
+ addForearmFill(['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
  // Added role gear makes archetypes readable at combat distance while keeping Elle's rig.
  // Use stronger, multi-angle silhouettes and larger marks for quick role recognition.
@@ -591,12 +616,13 @@ function makeEnemy(archetype='Scout'){
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
  g.userData.elleWear=[];g.userData.cosmetics=[];
- const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor|brow|lash/i;
+ const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
  for(const entry of tintMats){
   if(elleWearNames.test(entry.mat.name||''))g.userData.elleWear.push(entry.mat);
  }
  const elleSkinnedMeshes=new Set();skm.traverse(o=>{if(o.isMesh)elleSkinnedMeshes.add(o)});
- g.traverse(o=>{if(o.isMesh&&o!==flash&&!elleSkinnedMeshes.has(o))g.userData.cosmetics.push(o)});
+ const bodyFillSet=new Set(bodyFillMeshes);
+ g.traverse(o=>{if(o.isMesh&&o!==flash&&!elleSkinnedMeshes.has(o)&&!bodyFillSet.has(o))g.userData.cosmetics.push(o)});
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
  syncPose(g);
