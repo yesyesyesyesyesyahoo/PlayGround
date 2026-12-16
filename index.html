@@ -419,11 +419,14 @@ function makeEnemy(archetype='Scout'){
  // Cosmetics: tint Elle's shared texture-derived materials by archetype.
  const paletteMix={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
  const mix=paletteMix[archetype]||.35;
+ const lightRoles=new Set(['Scout','Ranger','Sapper','Sniper','Medic']);
  for(const entry of tintMats){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
   if(/skin|face|body|head/.test(name))entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.skin),.18);
   else entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.suit),mix);
+  // Lighter archetypes lose jacket/coat/plate materials while keeping Elle's rig.
+  if(lightRoles.has(archetype)&&(/jacket|coat|vest|armor|plate|belt/.test(name)||entry.mat.metalness>.25))entry.mat.visible=false;
   if(entry.emissive&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
  }
 
@@ -472,22 +475,63 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
- // Lightweight added geometry differentiates Elle by role while remaining in
- // the shared rig and scaling pipeline. No archetype switches to a separate model.
+ // Added role gear makes archetypes readable at combat distance while keeping Elle's rig.
  const chest=p.chest||new THREE.Vector3(0,1.32,.02);
+ const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
+
+ // Headwear: ranger fedora, sapper hood/visor, sniper boonie, medic cap,
+ // officer peaked cap, assault mohawk, and armored breacher/riot helmets.
+ if(archetype==='Ranger'){
+  addPart(neck,new THREE.CylinderGeometry(.19,.22,.075,20),gear,0,hy+.15,hz).scale.set(1.08,.55,.92);
+  addPart(neck,new THREE.CylinderGeometry(.155,.155,.19,20),gear,0,hy+.25,hz);
+  addPart(neck,rounded(.50,.018,.22,.008,3),gear,0,hy+.12,hz+.04);
+ }
+ if(archetype==='Sapper'||archetype==='Breacher'||archetype==='Heavy'){
+  const helmetMat=archetype==='Breacher'?dark:gear;
+  addPart(neck,new THREE.SphereGeometry(archetype==='Heavy'? .19:.16,20,12,0,Math.PI*2,0,Math.PI*.55),helmetMat,0,hy+.16,hz).scale.set(1.08,.72,1.08);
+  addPart(neck,rounded(.26,.055,.075,.018,3),trim,0,hy+.09,hz+.14);
+ }
+ if(archetype==='Sniper'){
+  addPart(neck,new THREE.CylinderGeometry(.19,.22,.09,18),gear,0,hy+.16,hz);
+  addPart(neck,rounded(.48,.018,.24,.008,3),gear,0,hy+.12,hz+.02);
+  addPart(neck,rounded(.12,.028,.035,.008,2),trim,.13,hy+.17,hz+.12);
+ }
+ if(archetype==='Officer'||archetype==='Infantry'){
+  addPart(neck,new THREE.CylinderGeometry(.18,.21,.095,20),gear,0,hy+.16,hz);
+  addPart(neck,rounded(archetype==='Officer'? .44:.38,.025,.20,.008,3),gear,0,hy+.12,hz+.03);
+  addPart(neck,rounded(.055,.055,.018,.012,3),trim,0,hy+.10,hz+.13);
+ }
+ if(archetype==='Scout'){
+  addPart(neck,new THREE.TorusGeometry(.155,.034,8,24,Math.PI),gear,0,hy+.08,hz+.02).rotation.x=Math.PI*.08;
+  addPart(neck,rounded(.22,.085,.16,.025,3),gear,0,hy+.055,hz+.01);
+ }
+ if(archetype==='Assault'){
+  for(let i=-2;i<=2;i++)addPart(neck,rounded(.035,.095,.10,.012,2),trim,i*.065,hy+.19,hz+.02).rotation.z=i*.10;
+ }
+
+ // Chest emblems: compact glowing marks for fast faction-role recognition.
+ if(archetype==='Scout'){
+  addPart(g,rounded(.09,.025,.018,.006,2),trim,0,chest.y+.01,chest.z+.205);
+ }
+ if(archetype==='Ranger'){
+  addPart(g,new THREE.CylinderGeometry(.045,.045,.018,8),trim,0,chest.y+.01,chest.z+.205).rotation.x=Math.PI/2;
+ }
+ if(archetype==='Sapper'){
+  addPart(g,rounded(.08,.018,.018,.005,2),trim,0,chest.y+.01,chest.z+.205);
+  addPart(g,rounded(.018,.08,.018,.005,2),trim,0,chest.y+.01,chest.z+.205);
+ }
+ if(archetype==='Sniper'){
+  addPart(g,new THREE.TorusGeometry(.040,.008,7,18),trim,0,chest.y+.01,chest.z+.205);
+ }
+
+ // Heavy armor and shoulder silhouettes.
  if(archetype==='Heavy'||archetype==='Breacher'||archetype==='Infantry'||archetype==='Assault'||archetype==='Officer'){
-  addPart(g,rounded(.34,.22,.095,.045,3),gear,-.20,chest.y+.03,chest.z+.03).rotation.z=.08;
-  addPart(g,rounded(.34,.22,.095,.045,3),gear,.20,chest.y+.03,chest.z+.03).rotation.z=-.08;
- }
- if(archetype==='Scout'||archetype==='Sapper'||archetype==='Medic'||archetype==='Ranger'){
-  addPart(neck,rounded(.22,.075,.16,.025,3),gear,0,.035,.02);
- }
- if(archetype==='Sniper'||archetype==='Ranger'||archetype==='Officer'){
-  addPart(neck,rounded(.20,.055,.22,.018,3),gear,0,.18,.005);
+  addPart(g,rounded(.36,.24,.11,.055,3),gear,-.21,chest.y+.03,chest.z+.03).rotation.z=.10;
+  addPart(g,rounded(.36,.24,.11,.055,3),gear,.21,chest.y+.03,chest.z+.03).rotation.z=-.10;
  }
  if(archetype==='Assault'||archetype==='Heavy'||archetype==='Breacher'){
-  addPart(neck,rounded(.13,.08,.14,.025,3),trim,-.10,.10,.04).rotation.z=.45;
-  addPart(neck,rounded(.13,.08,.14,.025,3),trim,.10,.10,.04).rotation.z=-.45;
+  addPart(neck,rounded(.14,.08,.15,.025,3),trim,-.11,hy+.04,hz+.03).rotation.z=.45;
+  addPart(neck,rounded(.14,.08,.15,.025,3),trim,.11,hy+.04,hz+.03).rotation.z=-.45;
  }
 
  if(archetype==='Medic'){
