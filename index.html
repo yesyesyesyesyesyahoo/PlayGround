@@ -161,12 +161,13 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout and Ranger use their own models; the remaining archetypes use Armor Female.
+// Scout, Ranger, and Sniper use their own models; the remaining archetypes use Armor Female.
 // Archetype-specific materials and cosmetic geometry below provide visual variety.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const ENEMY_MODEL_OVERRIDES={
  Scout:'models/anime/AnimeCharacterChiyaNinjaV3.glb',
- Ranger:'models/anime/AnimeCharacterChloeCheongsamV2.glb'
+ Ranger:'models/anime/AnimeCharacterChloeCheongsamV2.glb',
+ Sniper:'models/anime/AnimeCharacterFemale010.glb'
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
