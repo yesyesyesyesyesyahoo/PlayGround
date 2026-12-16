@@ -818,6 +818,7 @@ function equip(type,ammo){
 }
 
 
+const PLAYER_WEAPON_DAMAGE_MULTIPLIER=.75;
 const weaponSpecs={
  knife:{name:'COMBAT KNIFE',mag:0,damage:70,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
@@ -1288,7 +1289,7 @@ function shotDirection(spread=0){
   }
   if(target){
    const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
-   target.userData.hp-=spec.damage*1.5;
+   target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
    beginHitReact(target,'torso','root');
    sfx('hit');spawnBlood(point,forward);
    const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
@@ -1302,7 +1303,7 @@ function shotDirection(spread=0){
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
- const pelletCount=spec.pellets||1,pelletDamage=spec.damage/pelletCount,damageByEnemy=new Map();
+ const pelletCount=spec.pellets||1,pelletDamage=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
  const ray=new THREE.Raycaster();ray.far=100;
  for(let i=0;i<pelletCount;i++){
   const direction=shotDirection(spec.spread||0);ray.set(camera.position,direction);
