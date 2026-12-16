@@ -155,6 +155,7 @@ const archetypes={
  Medic:{hp:95,detection:13,speed:3.25,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:.5,damage:1,burst:1,cooldown:.5,accuracy:.35}},
  Officer:{hp:120,detection:14.5,speed:3.5,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:.5,damage:9,burst:1,cooldown:1,accuracy:.62}}
 };
+const enemyTypes=Object.keys(archetypes);
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,segments,Math.min(r,Math.min(w,h,d)*.46))}
 // ---------- Anime modular enemy characters ----------
@@ -162,19 +163,11 @@ const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roug
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 // All enemy archetypes use the Armor Female skinned model.
 // Archetype-specific materials and cosmetic geometry below provide visual variety.
-const ANIME_MODELS={
- Scout:'models/anime/AnimeCharacterArmorFemale.glb',
- Ranger:'models/anime/AnimeCharacterArmorFemale.glb',
- Sapper:'models/anime/AnimeCharacterArmorFemale.glb',
- Assault:'models/anime/AnimeCharacterArmorFemale.glb',
- Heavy:'models/anime/AnimeCharacterArmorFemale.glb',
- Breacher:'models/anime/AnimeCharacterArmorFemale.glb',
- Infantry:'models/anime/AnimeCharacterArmorFemale.glb',
- Sniper:'models/anime/AnimeCharacterArmorFemale.glb',
- Medic:'models/anime/AnimeCharacterArmorFemale.glb',
- Officer:'models/anime/AnimeCharacterArmorFemale.glb'
-};
-const QUATERNIUS_MODELS=ANIME_MODELS;
+const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
+const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,SHARED_ENEMY_MODEL]));
+const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
+const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
+const ENEMY_SKIN_NAME=/skin|face|body|head/;
 const ENEMY_RIG_HEIGHT=1.82;
 const RIG_GROUP_NAMES=['root','leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
 // The internal joint names keep their original convention: "left" is screen-left
@@ -230,34 +223,49 @@ function quaterniusBoneGroup(name){
 // during deaths, so rebuild their weights from the nearest valid bind-pose
 // vertices in the same character before the model is cloned.
 function repairSkinnedWeights(skinnedMeshes){
- const entries=[],samples=[];
- let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
- const p=new THREE.Vector3();
+ const entries=[];
  for(const mesh of skinnedMeshes){
   const geo=mesh.geometry,pos=geo.attributes.position,sw=geo.attributes.skinWeight,si=geo.attributes.skinIndex;
   if(!pos||!sw||!si)continue;
-  const bones=mesh.skeleton&&mesh.skeleton.bones||[],names=bones.map(b=>b.name);
-  const count=pos.count,bad=[];
+  const bones=mesh.skeleton&&mesh.skeleton.bones||[],count=pos.count,bad=[];
   for(let i=0;i<count;i++){
-   let ok=true,sum=0;const items=[];
+   let ok=true,sum=0;
    for(let j=0;j<4;j++){
     const w=sw.getComponent(i,j);
     if(!Number.isFinite(w)||w<0){ok=false;break}
     if(w===0)continue;
     const bi=si.getComponent(i,j);
     if(!Number.isFinite(bi)||bi<0||bi>=bones.length){ok=false;break}
-    sum+=w;items.push([names[bi],w]);
+    sum+=w;
    }
-   if(!ok||!(sum>1e-5)){bad.push(i);continue}
+   if(!ok||!(sum>1e-5))bad.push(i);
+  }
+  entries.push({mesh,pos,sw,si,bones,bad});
+ }
+ if(!entries.some(entry=>entry.bad.length))return;
+ const samples=[];
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ const p=new THREE.Vector3();
+ for(const entry of entries){
+  const {mesh,pos,sw,si,bones,bad}=entry,names=bones.map(b=>b.name);
+  const skip=new Uint8Array(pos.count);
+  for(const i of bad)skip[i]=1;
+  for(let i=0;i<pos.count;i++){
+   if(skip[i])continue;
+   const items=[];let sum=0;
+   for(let j=0;j<4;j++){
+    const w=sw.getComponent(i,j);
+    if(w===0)continue;
+    sum+=w;items.push([names[si.getComponent(i,j)],w]);
+   }
    p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
    const item=items.map(([name,w])=>[name,w/sum]);
    samples.push({x:p.x,y:p.y,z:p.z,item});
    if(p.x<minX)minX=p.x;if(p.y<minY)minY=p.y;if(p.z<minZ)minZ=p.z;
    if(p.x>maxX)maxX=p.x;if(p.y>maxY)maxY=p.y;if(p.z>maxZ)maxZ=p.z;
   }
-  entries.push({mesh,pos,sw,si,bones,bad});
  }
- if(!samples.length||!entries.some(e=>e.bad.length))return;
+ if(!samples.length)return;
  const span=Math.max(maxX-minX,maxY-minY,maxZ-minZ,.2),cell=Math.max(.03,span/28);
  const key=(ix,iy,iz)=>ix+','+iy+','+iz;
  const grid=new Map();
@@ -303,20 +311,20 @@ function repairSkinnedWeights(skinnedMeshes){
 }
 // Quaternius ships smooth skinned meshes in a T-pose. Keep the real skeleton so
 // joints deform continuously instead of tearing into rigid chunks.
-function prepareQuaterniusModel(gltf){
+function prepareEnemyModel(gltf){
  const sceneRoot=gltf.scene;sceneRoot.updateMatrixWorld(true);
  const skinnedMeshes=[],staticMeshes=[];
  sceneRoot.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o);else if(o.isMesh)staticMeshes.push(o)});
  repairSkinnedWeights(skinnedMeshes);
- const _v=new THREE.Vector3();
+ const _v=new THREE.Vector3(),_base=new THREE.Vector3();
  const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
  for(const mesh of skinnedMeshes){
   const pos=mesh.geometry.attributes.position,count=pos.count;
   for(let i=0;i<count;i++){
    _v.fromBufferAttribute(pos,i);
-   const base=_v.clone();
+   _base.copy(_v);
    mesh.applyBoneTransform(i,_v);
-   if(!isFinite(_v.x)||!isFinite(_v.y)||!isFinite(_v.z))_v.copy(base);
+   if(!isFinite(_v.x)||!isFinite(_v.y)||!isFinite(_v.z))_v.copy(_base);
    _v.applyMatrix4(mesh.matrixWorld);
    min.min(_v);max.max(_v);
   }
@@ -372,19 +380,19 @@ function prepareQuaterniusModel(gltf){
  pivots.rightElbow=(raw.rightElbow||new THREE.Vector3(.115,1.22,0)).clone().sub(pivots.rightArm).applyQuaternion(armRot.right).add(pivots.rightArm);
  return {scene:sceneRoot,scale,cx,cz,minY,pivots,armRot};
 }
-async function loadQuaterniusEnemyModels(){
+async function loadEnemyModels(){
  const loader=new GLTFLoader();
- const cache=new Map();
- const results=await Promise.allSettled(Object.entries(QUATERNIUS_MODELS).map(async([type,url])=>{
-  try{
-   if(!cache.has(url))cache.set(url,loader.loadAsync(url).then(gltf=>prepareQuaterniusModel(gltf)));
-   return [type,await cache.get(url)];
-  }
-  catch(err){console.error('[enemy models] failed to load '+url,err);return [type,null]}
- }));
- const assets={};for(const result of results){
-  if(result.status==='fulfilled'&&result.value){const [type,asset]=result.value;if(asset)assets[type]=asset}
-  else if(result.status==='rejected')console.error('[enemy models] unexpected load failure',result.reason);
+ const urls=[...new Set(Object.values(ANIME_MODELS))];
+ const loaded=await Promise.allSettled(urls.map(async url=>[url,prepareEnemyModel(await loader.loadAsync(url))]));
+ const byUrl=new Map();
+ loaded.forEach((result,i)=>{
+  if(result.status==='fulfilled')byUrl.set(result.value[0],result.value[1]);
+  else console.error('[enemy models] failed to load '+urls[i],result.reason);
+ });
+ const assets={};
+ for(const [type,url] of Object.entries(ANIME_MODELS)){
+  const asset=byUrl.get(url);
+  if(asset)assets[type]=asset;
  }
  window.__QM=assets;
  return assets;
@@ -445,23 +453,15 @@ function makeEnemy(archetype='Scout'){
  modelRoot.add(skm);
  g.add(modelRoot);
  // Cosmetics: tint the shared model's texture-derived materials by archetype.
- const paletteMix={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
- const mix=paletteMix[archetype]||.35;
+ const mix=ENEMY_PALETTE_MIX[archetype]||.35;
+ const skinTint=new THREE.Color(spec.skin),suitTint=new THREE.Color(spec.suit);
  for(const entry of tintMats){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
-  if(/skin|face|body|head/.test(name))entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.skin),.18);
-  else entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.suit),mix);
+  if(ENEMY_SKIN_NAME.test(name))entry.mat.color.copy(entry.color).lerp(skinTint,.18);
+  else entry.mat.color.copy(entry.color).lerp(suitTint,mix);
   if(entry.emissive&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
  }
-
- // Elle's body mesh stops below the shoulders and resumes at the hands; the
- // forearms exist only inside the long sleeves. Fill them with skin so removing
- // the outfit on death still leaves complete, visible arms.
- const bodySkinTint=tintMats.find(entry=>/body.*skin/i.test(entry.mat.name||''));
- const forearmSkin=new THREE.MeshStandardMaterial({color:new THREE.Color(0xf9e6d8).multiply(bodySkinTint?bodySkinTint.mat.color:new THREE.Color(0xffffff)),roughness:.78,metalness:0});
- tintMats.push({mat:forearmSkin,color:forearmSkin.color.clone(),emissive:null,emissiveIntensity:0});
- const bodyFillMeshes=[];
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
  // so AI, reset and revival keep using the same rest rotations and names.
@@ -507,23 +507,6 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.chest,['Chest','Bip001 Spine2','J_Bip_C_UpperChest','J_Bip_C_Chest','J_Bip_C_Spine']);
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot','Right ankle']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot','Left ankle']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand','Right wrist']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand','Left wrist']);
- const addForearmFill=(elbowNames,handNames)=>{
-  const elbowBone=findBone(...elbowNames),handBone=findBone(...handNames);
-  if(!elbowBone||!handBone)return;
-  g.updateMatrixWorld(true);
-  const p0=new THREE.Vector3().setFromMatrixPosition(elbowBone.matrixWorld);
-  const p1=new THREE.Vector3().setFromMatrixPosition(handBone.matrixWorld);
-  const len=p0.distanceTo(p1);if(len<.02)return;
-  const dir=p1.clone().sub(p0).normalize();
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.034,.043,len+.055,14,1),forearmSkin);
-  mesh.position.copy(p0).add(p1).multiplyScalar(.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
-  mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
-  g.add(mesh);elbowBone.updateMatrixWorld(true);elbowBone.attach(mesh);
-  bodyFillMeshes.push(mesh);
- };
- addForearmFill(['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],['HandR','Bip001 R Hand','J_Bip_R_Hand']);
- addForearmFill(['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
  // Added role gear makes archetypes readable at combat distance while keeping the character rig.
  // Use stronger, multi-angle silhouettes and larger marks for quick role recognition.
@@ -627,15 +610,13 @@ function makeEnemy(archetype='Scout'){
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
  g.userData.elleWear=[];g.userData.cosmetics=[];
- const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
  for(const entry of tintMats){
-  if(!elleWearNames.test(entry.mat.name||''))continue;
+  if(!ENEMY_WEAR_NAME.test(entry.mat.name||''))continue;
   entry.mat.transparent=false;entry.mat.opacity=1;entry.mat.alphaTest=0;entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
   g.userData.elleWear.push(entry.mat);
  }
- const elleSkinnedMeshes=new Set();skm.traverse(o=>{if(o.isMesh)elleSkinnedMeshes.add(o)});
- const bodyFillSet=new Set(bodyFillMeshes);
- g.traverse(o=>{if(o.isMesh&&o!==flash&&!elleSkinnedMeshes.has(o)&&!bodyFillSet.has(o))g.userData.cosmetics.push(o)});
+ const modelMeshes=new Set();skm.traverse(o=>{if(o.isMesh)modelMeshes.add(o)});
+ g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
  syncPose(g);
@@ -721,9 +702,8 @@ function setEnemyFace(e,dead){
  }
 }
 const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-24,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-25,-34],[0,-18]];
-const enemyTypes=['Scout','Ranger','Sapper','Assault','Heavy','Breacher','Infantry','Sniper','Medic','Officer'];
 const enemySpots=spots.slice(0,10);
-const enemyModelAssets=await loadQuaterniusEnemyModels();
+const enemyModelAssets=await loadEnemyModels();
 const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
 // first-person weapon
 const weapon=new THREE.Group();
