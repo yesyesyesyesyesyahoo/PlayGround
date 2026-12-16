@@ -1,0 +1,18 @@
+{
+  "title": "Elle - Sci-Fi Anime Girl",
+  "author": "Kai Sama",
+  "authorUrl": "https://sketchfab.com/kaisamafab",
+  "sourceUrl": "https://sketchfab.com/3d-models/elle-sci-fi-anime-girl-e16bf07a62e54b8ea99ca2653675bb41",
+  "license": "CC Attribution",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "downloadedAt": "2026-12-16",
+  "uid": "e16bf07a62e54b8ea99ca2653675bb41",
+  "glbFile": "ElleSciFiAnimeGirl.glb",
+  "glbBytes": 4060652,
+  "glbSha256": "c871f509eb82576e40f3018adf89412a586130a8d7dbd97d8d05c422e2f2e11c",
+  "faceCount": 37807,
+  "vertexCount": 25231,
+  "textureCount": 28,
+  "animationCount": 0,
+  "notes": "Assigned only to Scout. The GLB contains no embedded animations; gameplay retains the procedural rig and behavior."
+}
