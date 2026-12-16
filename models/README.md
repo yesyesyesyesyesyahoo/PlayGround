@@ -10,6 +10,19 @@ comparison as “Anime School Girl (rigged)” by TopNotch Assets, used under CC
 Source: https://sketchfab.com/3d-models/anime-school-girl-rigged-bea3dca0fa2a47b8a65faf37e810dbf7
 License: https://creativecommons.org/licenses/by/4.0/
 
+## Scout trial: Lowpoly anime girl (Rigged)
+
+`models/anime/LowpolyAnimeGirlRigged.glb` is currently trialed only for Scout.
+It is by darknessvoid403 and distributed under CC Attribution 4.0:
+
+- Source: https://sketchfab.com/3d-models/lowpoly-anime-girl-rigged-2dcc08114c274ad69d746ceeb692ad4b
+- Author: https://sketchfab.com/darknessvoid403
+- License: https://creativecommons.org/licenses/by/4.0/
+- Metadata: `LowpolyAnimeGirlRigged.attribution.json`
+
+The candidate contains 104 skinning joints and 10 embedded animations. Other
+archetypes remain assigned to the Quaternius reset until validation completes.
+
 ## Quaternius Ultimate Modular Women (enemy models)
 
 These GLB files come from the [Quaternius Showcase](https://github.com/trebeljahr/quaternius-showcase)
