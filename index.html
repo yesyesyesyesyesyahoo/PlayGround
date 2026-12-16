@@ -1484,7 +1484,7 @@ fireButton.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pressFi
 fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFire()});
 // mobile look: drag anywhere on right side, or drag the held fire button; movement uses the left stick
 let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.28&&!look){look={id:t.identifier,x:t.clientX,y:t.clientY};break}}},{passive:true});
-function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){player.angle-=((t.clientX-look.x)/innerWidth)*2.5;camera.rotation.x=Math.max(-.7,Math.min(.7,camera.rotation.x-((t.clientY-look.y)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}}
+function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){player.angle-=((t.clientX-look.x)/innerWidth)*2.5;camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-((t.clientY-look.y)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}}
 renderer.domElement.addEventListener('touchmove',moveLookTouch,{passive:true});
 fireButton.addEventListener('touchmove',moveLookTouch,{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null},{passive:true});
