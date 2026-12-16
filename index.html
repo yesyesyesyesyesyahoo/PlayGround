@@ -1464,7 +1464,10 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
  const eye=new THREE.Vector3(e.position.x,1.3,e.position.z),toPlayer=new THREE.Vector3(player.x,1.4,player.z).sub(eye);
  const los=new THREE.Raycaster(eye,toPlayer.clone().normalize(),0,toPlayer.length());
- const sees=d<=spec.detection&&!los.intersectObjects(coverMeshes,false).length;
+   const enemyForward=new THREE.Vector3(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
+  const playerDirection=new THREE.Vector3(dx,0,dz).normalize();
+  const inFront=enemyForward.dot(playerDirection)>.25;
+const sees=d<=spec.detection&&inFront&&!los.intersectObjects(coverMeshes,false).length;
  e.userData.sees=sees;
  if(sees){
   e.rotation.y=Math.atan2(dx,dz);
