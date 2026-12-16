@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 const root=document.getElementById('scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x7fa0a1);scene.fog=new THREE.Fog(0x7fa0a1,24,72);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,260);
@@ -190,67 +191,114 @@ function quaterniusBoneGroup(name){
  if(/^(Neck|Head)/.test(n))return 'neck';
  return 'root';
 }
-// Quaternius ships skinned meshes in a T-pose. For this game, each character is
-// baked once into rigid chunks attached to the existing articulated rig. That
-// keeps the original AI poses, weapon hooks and enemy death hooks intact.
+// Some Quaternius exports contain meshes whose WEIGHTS_0 accessor is corrupt
+// (NaN). Those vertices would vanish in the skinning shader and poison bounds
+// during deaths, so rebuild their weights from the nearest valid bind-pose
+// vertices in the same character before the model is cloned.
+function repairSkinnedWeights(skinnedMeshes){
+ const entries=[],samples=[];
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ const p=new THREE.Vector3();
+ for(const mesh of skinnedMeshes){
+  const geo=mesh.geometry,pos=geo.attributes.position,sw=geo.attributes.skinWeight,si=geo.attributes.skinIndex;
+  if(!pos||!sw||!si)continue;
+  const bones=mesh.skeleton&&mesh.skeleton.bones||[],names=bones.map(b=>b.name);
+  const count=pos.count,bad=[];
+  for(let i=0;i<count;i++){
+   let ok=true,sum=0;const items=[];
+   for(let j=0;j<4;j++){
+    const w=sw.getComponent(i,j);
+    if(!Number.isFinite(w)||w<0){ok=false;break}
+    if(w===0)continue;
+    const bi=si.getComponent(i,j);
+    if(!Number.isFinite(bi)||bi<0||bi>=bones.length){ok=false;break}
+    sum+=w;items.push([names[bi],w]);
+   }
+   if(!ok||!(sum>1e-5)){bad.push(i);continue}
+   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+   const item=items.map(([name,w])=>[name,w/sum]);
+   samples.push({x:p.x,y:p.y,z:p.z,item});
+   if(p.x<minX)minX=p.x;if(p.y<minY)minY=p.y;if(p.z<minZ)minZ=p.z;
+   if(p.x>maxX)maxX=p.x;if(p.y>maxY)maxY=p.y;if(p.z>maxZ)maxZ=p.z;
+  }
+  entries.push({mesh,pos,sw,si,bones,bad});
+ }
+ if(!samples.length||!entries.some(e=>e.bad.length))return;
+ const span=Math.max(maxX-minX,maxY-minY,maxZ-minZ,.2),cell=Math.max(.03,span/28);
+ const key=(ix,iy,iz)=>ix+','+iy+','+iz;
+ const grid=new Map();
+ for(const s of samples){
+  const k=key(Math.floor(s.x/cell),Math.floor(s.y/cell),Math.floor(s.z/cell));
+  let arr=grid.get(k);if(!arr){arr=[];grid.set(k,arr)}arr.push(s);
+ }
+ const maxR=Math.ceil(Math.hypot(maxX-minX,maxY-minY,maxZ-minZ)/cell)+1;
+ for(const entry of entries){
+  if(!entry.bad.length)continue;
+  const {mesh,pos,sw,si,bones,bad}=entry;
+  const idxByName=new Map();bones.forEach((b,i)=>{if(!idxByName.has(b.name))idxByName.set(b.name,i)});
+  for(const i of bad){
+   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+   const px=p.x,py=p.y,pz=p.z,ci=Math.floor(px/cell),cj=Math.floor(py/cell),ck=Math.floor(pz/cell);
+   const best=[];let worst=Infinity;
+   for(let r=0;r<=maxR;r++){
+    for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++){
+     if(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))!==r)continue;
+     const arr=grid.get(key(ci+dx,cj+dy,ck+dz));if(!arr)continue;
+     for(const s of arr){
+      const ex=s.x-px,ey=s.y-py,ez=s.z-pz,d2=ex*ex+ey*ey+ez*ez;
+      if(best.length<4||d2<worst){
+       best.push({d2,s});best.sort((a,b)=>a.d2-b.d2);if(best.length>4)best.pop();worst=best[best.length-1].d2;
+      }
+     }
+    }
+    if(best.length&&r*cell>=Math.sqrt(worst))break;
+   }
+   if(!best.length)continue;
+   const acc=new Map();
+   for(const b of best){const fw=1/(b.d2+1e-5);for(const [name,w] of b.s.item)acc.set(name,(acc.get(name)||0)+fw*w)}
+   const top=[...acc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4)
+    .map(([name,w])=>[idxByName.get(name),w]).filter(([idx])=>idx!==undefined);
+   for(let j=0;j<4;j++){
+    const pick=top[j];let idx=0,w=0;
+    if(pick){idx=pick[0];w=pick[1]/(top.reduce((sum,e)=>sum+e[1],0)||1)}
+    sw.array[i*4+j]=w;si.array[i*4+j]=idx;
+   }
+  }
+  sw.needsUpdate=true;si.needsUpdate=true;
+ }
+}
+// Quaternius ships smooth skinned meshes in a T-pose. Keep the real skeleton so
+// joints deform continuously instead of tearing into rigid chunks.
 function prepareQuaterniusModel(gltf){
  const sceneRoot=gltf.scene;sceneRoot.updateMatrixWorld(true);
  const skinnedMeshes=[],staticMeshes=[];
  sceneRoot.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o);else if(o.isMesh)staticMeshes.push(o)});
- const _v=new THREE.Vector3(),_n=new THREE.Vector3(),_tmp=new THREE.Vector3(),_acc=new THREE.Vector3(),_m4=new THREE.Matrix4();
- const meshData=[];
+ repairSkinnedWeights(skinnedMeshes);
+ const _v=new THREE.Vector3();
+ const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
  for(const mesh of skinnedMeshes){
-  const geo=mesh.geometry,pos=geo.attributes.position,nor=geo.attributes.normal,count=pos.count;
-  const wpos=new Float32Array(count*3),wnor=new Float32Array(count*3);
-  const skinIndex=geo.attributes.skinIndex,skinWeight=geo.attributes.skinWeight;
+  const pos=mesh.geometry.attributes.position,count=pos.count;
   for(let i=0;i<count;i++){
    _v.fromBufferAttribute(pos,i);
    const base=_v.clone();
    mesh.applyBoneTransform(i,_v);
    if(!isFinite(_v.x)||!isFinite(_v.y)||!isFinite(_v.z))_v.copy(base);
    _v.applyMatrix4(mesh.matrixWorld);
-   wpos[i*3]=_v.x;wpos[i*3+1]=_v.y;wpos[i*3+2]=_v.z;
-   if(nor){
-    _n.fromBufferAttribute(nor,i);
-    _n.transformDirection(mesh.bindMatrix);
-    _acc.set(0,0,0);
-    for(let j=0;j<4;j++){
-     const w=skinWeight.getComponent(i,j);
-     if(!w)continue;
-     const bi=skinIndex.getComponent(i,j);
-     if(bi<0||bi>=mesh.skeleton.bones.length)continue;
-     _m4.multiplyMatrices(mesh.skeleton.bones[bi].matrixWorld,mesh.skeleton.boneInverses[bi]);
-     _tmp.copy(_n).transformDirection(_m4);
-     _acc.addScaledVector(_tmp,w);
-    }
-    _acc.transformDirection(mesh.bindMatrixInverse).transformDirection(mesh.matrixWorld);
-    if(!isFinite(_acc.x)||!isFinite(_acc.y)||!isFinite(_acc.z)||_acc.lengthSq()<1e-8)_acc.set(0,1,0);else _acc.normalize();
-    _n.copy(_acc);
-   }else _n.set(0,1,0);
-   wnor[i*3]=_n.x;wnor[i*3+1]=_n.y;wnor[i*3+2]=_n.z;
+   min.min(_v);max.max(_v);
   }
-  meshData.push({mesh,wpos,wnor,count,skinned:true});
  }
  for(const mesh of staticMeshes){
-  const geo=mesh.geometry,pos=geo.attributes.position,nor=geo.attributes.normal,count=pos.count;
-  const wpos=new Float32Array(count*3),wnor=new Float32Array(count*3);
+  const pos=mesh.geometry.attributes.position,count=pos.count;
   for(let i=0;i<count;i++){
    _v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
-   wpos[i*3]=_v.x;wpos[i*3+1]=_v.y;wpos[i*3+2]=_v.z;
-   if(nor)_n.fromBufferAttribute(nor,i).transformDirection(mesh.matrixWorld);else _n.set(0,1,0);
-   wnor[i*3]=_n.x;wnor[i*3+1]=_n.y;wnor[i*3+2]=_n.z;
+   min.min(_v);max.max(_v);
   }
-  meshData.push({mesh,wpos,wnor,count,skinned:false});
- }
- const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
- for(const md of meshData)for(let i=0;i<md.count;i++){
-  _v.set(md.wpos[i*3],md.wpos[i*3+1],md.wpos[i*3+2]);min.min(_v);max.max(_v);
  }
  const rawHeight=Math.max(.001,max.y-min.y),scale=ENEMY_RIG_HEIGHT/rawHeight;
  const cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,minY=min.y;
  const normPos=(x,y,z)=>new THREE.Vector3((x-cx)*scale,(y-minY)*scale,(z-cz)*scale);
  const bones={};
- for(const md of meshData)if(md.skinned)for(const b of md.mesh.skeleton.bones)if(!bones[b.name])bones[b.name]=b;
+ sceneRoot.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
  const rawPivot=name=>{const b=bones[name];if(!b)return null;const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z)};
  const rawNames={leftLeg:'UpperLegR',rightLeg:'UpperLegL',leftKnee:'LowerLegR',rightKnee:'LowerLegL',leftArm:'UpperArmR',rightArm:'UpperArmL',leftElbow:'LowerArmR',rightElbow:'LowerArmL',neck:'Neck',head:'Head',hips:'Hips',chest:'Chest'};
  const raw={};for(const [k,name] of Object.entries(rawNames)){const p=rawPivot(name);if(p)raw[k]=p}
@@ -266,85 +314,12 @@ function prepareQuaterniusModel(gltf){
   head:raw.head||new THREE.Vector3(0,1.57,0),
   chest:raw.chest||new THREE.Vector3(0,1.32,.02)
  };
- // Bring the T-pose arms down to the sides, matching the procedural rig's bind pose.
+ // Elbow pivots keep the procedural rig's arm-down bind convention.
  const zAxis=new THREE.Vector3(0,0,1);
  const armRot={left:new THREE.Quaternion().setFromAxisAngle(zAxis,Math.PI/2),right:new THREE.Quaternion().setFromAxisAngle(zAxis,-Math.PI/2)};
  pivots.leftElbow=(raw.leftElbow||new THREE.Vector3(-.115,1.22,0)).clone().sub(pivots.leftArm).applyQuaternion(armRot.left).add(pivots.leftArm);
  pivots.rightElbow=(raw.rightElbow||new THREE.Vector3(.115,1.22,0)).clone().sub(pivots.rightArm).applyQuaternion(armRot.right).add(pivots.rightArm);
- const groupPivot={root:pivots.root,leftLeg:pivots.leftLeg,rightLeg:pivots.rightLeg,leftKnee:pivots.leftKnee,rightKnee:pivots.rightKnee,leftArm:pivots.leftArm,rightArm:pivots.rightArm,leftElbow:pivots.leftElbow,rightElbow:pivots.rightElbow,neck:pivots.neck};
- const armForGroup={leftArm:'left',leftElbow:'left',rightArm:'right',rightElbow:'right'};
- const materialList=[],materialIds=new Map();
- const matId=mat=>{let id=materialIds.get(mat);if(id===undefined){id=materialList.length;materialList.push(mat);materialIds.set(mat,id)}return id};
- const builders=new Map();
- function getBuilder(group,mid){const key=group+'|'+mid;let b=builders.get(key);if(!b){b={group,mid,pos:[],nor:[],uv:[]};builders.set(key,b)}return b}
- const _p=new THREE.Vector3(),_pn=new THREE.Vector3();
- function appendVertex(builder,vd,vi,group,arm,quat,hasUv){
-  const pivot=groupPivot[group]||groupPivot.root;
-  _p.set((vd.wpos[vi*3]-cx)*scale,(vd.wpos[vi*3+1]-minY)*scale,(vd.wpos[vi*3+2]-cz)*scale);
-  if(quat){
-   // Rotate the whole T-pose arm about the shoulder into its hanging bind pose.
-   const shoulder=arm==='left'?pivots.leftArm:pivots.rightArm;
-   _p.sub(shoulder).applyQuaternion(quat).add(shoulder);
-  }
-  builder.pos.push(_p.x-pivot.x,_p.y-pivot.y,_p.z-pivot.z);
-  _pn.set(vd.wnor[vi*3],vd.wnor[vi*3+1],vd.wnor[vi*3+2]);
-  if(quat)_pn.applyQuaternion(quat).normalize();
-  builder.nor.push(_pn.x,_pn.y,_pn.z);
-  if(hasUv){const uv=vd.mesh.geometry.attributes.uv;builder.uv.push(uv.getX(vi),uv.getY(vi))}else builder.uv.push(0,0);
- }
- for(const vd of meshData){
-  const mesh=vd.mesh,geo=mesh.geometry,idx=geo.index,count=vd.count;
-  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-  const ranges=geo.groups.length?geo.groups:[{start:0,count:idx?idx.count:count,materialIndex:0}];
-  const uvAttr=geo.attributes.uv,hasUv=!!uvAttr;
-  const skinIndex=vd.skinned?geo.attributes.skinIndex:null,skinWeight=vd.skinned?geo.attributes.skinWeight:null;
-  const boneGroups=vd.skinned?mesh.skeleton.bones.map(b=>quaterniusBoneGroup(b.name)):null;
-  const total=idx?idx.count:count;
-  for(const range of ranges){
-   const mat=mats[range.materialIndex]||mats[0];if(!mat)continue;const mid=matId(mat);
-   const start=Math.max(0,range.start),end=Math.min(total,range.start+range.count);
-   for(let k=start;k+2<end;k+=3){
-    const ia=idx?idx.getX(k):k,ib=idx?idx.getX(k+1):k+1,ic=idx?idx.getX(k+2):k+2;
-    let triGroup='root';
-    if(vd.skinned){
-     const scores={};
-     for(const vi of [ia,ib,ic])for(let j=0;j<4;j++){
-      const w=skinWeight.getComponent(vi,j);if(!w)continue;
-      const bi=skinIndex.getComponent(vi,j),g=boneGroups[bi]||'root';
-      scores[g]=(scores[g]||0)+w;
-     }
-     let best=-1;for(const g in scores)if(scores[g]>best){best=scores[g];triGroup=g}
-    }
-    const arm=armForGroup[triGroup],quat=arm?armRot[arm]:null;
-    const b=getBuilder(triGroup,mid);
-    appendVertex(b,vd,ia,triGroup,arm,quat,hasUv);
-    appendVertex(b,vd,ib,triGroup,arm,quat,hasUv);
-    appendVertex(b,vd,ic,triGroup,arm,quat,hasUv);
-   }
-  }
- }
- const chunks={};
- for(const group of RIG_GROUP_NAMES){
-  const entries=[...builders.values()].filter(b=>b.group===group&&b.pos.length).sort((a,b)=>a.mid-b.mid);
-  if(!entries.length)continue;
-  const positions=[],normals=[],uvs=[],materials=[],groups=[];
-  for(const b of entries){
-   const start=positions.length/3;
-   for(let i=0;i<b.pos.length;i++)positions.push(b.pos[i]);
-   for(let i=0;i<b.nor.length;i++)normals.push(b.nor[i]);
-   for(let i=0;i<b.uv.length;i++)uvs.push(b.uv[i]);
-   const materialIndex=materials.length;materials.push(materialList[b.mid]);
-   groups.push({start,count:positions.length/3-start,materialIndex});
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  for(const g of groups)geometry.addGroup(g.start,g.count,g.materialIndex);
-  geometry.computeBoundingBox();geometry.computeBoundingSphere();
-  chunks[group]={geometry,materials};
- }
- return {chunks,pivots};
+ return {scene:sceneRoot,scale,cx,cz,minY,pivots};
 }
 async function loadQuaterniusEnemyModels(){
  const loader=new GLTFLoader();
@@ -359,7 +334,7 @@ async function loadQuaterniusEnemyModels(){
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const model=enemyModelAssets[archetype]||enemyModelAssets.Scout||Object.values(enemyModelAssets)[0];
- if(!model)throw new Error('No anime enemy models loaded');
+ if(!model||!model.scene)throw new Error('No anime enemy models loaded');
  const gear=new THREE.MeshStandardMaterial({color:new THREE.Color(spec.gear).lerp(new THREE.Color(0x6f756c),.12).getHex(),roughness:.76,metalness:.10});
  const trim=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.35,metalness:.30,emissive:spec.accent,emissiveIntensity:.12});
  const dark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
@@ -376,22 +351,30 @@ function makeEnemy(archetype='Scout'){
  leftLeg.add(leftKnee);rightLeg.add(rightKnee);leftArm.add(leftElbow);rightArm.add(rightElbow);
 
  const tintMats=[];
- const attach=(parent,name)=>{
-  const chunk=model.chunks[name];if(!chunk)return;
-  const mats=chunk.materials.map(src=>{
-   const mat=src.clone();
-   tintMats.push({mat,color:mat.color?mat.color.clone():null,emissive:mat.emissive?mat.emissive.clone():null,emissiveIntensity:mat.emissiveIntensity});
+ const armMat=new Map();
+ const skm=cloneSkinned(model.scene);
+ skm.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+  const srcMats=Array.isArray(o.material)?o.material:[o.material];
+  const clonedMats=srcMats.map(src=>{
+   let mat=armMat.get(src);
+   if(!mat){
+    mat=src.clone();armMat.set(src,mat);
+    tintMats.push({mat,color:mat.color?mat.color.clone():null,emissive:mat.emissive?mat.emissive.clone():null,emissiveIntensity:mat.emissiveIntensity});
+   }
    return mat;
   });
-  const mesh=new THREE.Mesh(chunk.geometry,mats.length===1?mats[0]:mats);
-  mesh.userData.rigGroup=name;
-  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
- };
- attach(g,'root');
- attach(leftLeg,'leftLeg');attach(rightLeg,'rightLeg');attach(leftKnee,'leftKnee');attach(rightKnee,'rightKnee');
- attach(leftArm,'leftArm');attach(rightArm,'rightArm');attach(leftElbow,'leftElbow');attach(rightElbow,'rightElbow');
- attach(neck,'neck');
+  o.material=Array.isArray(o.material)?clonedMats:clonedMats[0];
+ });
+ const modelRoot=new THREE.Group();
+ modelRoot.scale.setScalar(model.scale);
+ modelRoot.position.set(-model.cx*model.scale,-model.minY*model.scale,-model.cz*model.scale);
+ modelRoot.add(skm);
+ g.add(modelRoot);
 
+ // Smooth skeleton joints are driven from the existing lightweight joint hooks,
+ // so AI, reset and revival keep using the same rest rotations and names.
  const rest={
   leftLeg:{x:-.06,y:-.035,z:0},rightLeg:{x:.06,y:.035,z:0},
   leftKnee:{x:.08,y:0,z:0},rightKnee:{x:.14,y:0,z:0},
@@ -402,6 +385,28 @@ function makeEnemy(archetype='Scout'){
  for(const [key,joint] of Object.entries({leftLeg,rightLeg,leftKnee,rightKnee,leftArm,rightArm,leftElbow,rightElbow,neck})){
   const r=rest[key];joint.rotation.set(r.x,r.y,r.z);joint.userData.rest={x:r.x,y:r.y,z:r.z};
  }
+ const spine={abdomen:new THREE.Object3D(),torso:new THREE.Object3D(),chest:new THREE.Object3D(),leftFoot:new THREE.Object3D(),rightFoot:new THREE.Object3D(),leftHand:new THREE.Object3D(),rightHand:new THREE.Object3D()};
+
+ g.updateMatrixWorld(true);
+ const bones={};skm.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
+ const zAxis=new THREE.Vector3(0,0,1);
+ const armRotL=new THREE.Quaternion().setFromAxisAngle(zAxis,Math.PI/2),armRotR=new THREE.Quaternion().setFromAxisAngle(zAxis,-Math.PI/2);
+ const rig=[];
+ const addRig=(kind,proxy,boneName,armRot)=>{
+  const bone=bones[boneName];if(!bone)return;
+  const P0=new THREE.Quaternion();if(bone.parent)bone.parent.getWorldQuaternion(P0);
+  const ent={kind,proxy,bone,P0,P0Inv:P0.clone().invert(),L0:bone.quaternion.clone()};
+  if(armRot){ent.armRot=armRot;ent.armRotInv=armRot.clone().invert()}
+  rig.push(ent);
+ };
+ addRig('plain',leftLeg,'UpperLegR');addRig('plain',rightLeg,'UpperLegL');
+ addRig('plain',leftKnee,'LowerLegR');addRig('plain',rightKnee,'LowerLegL');
+ addRig('shoulder',leftArm,'UpperArmR',armRotL);addRig('elbow',leftElbow,'LowerArmR',armRotL);
+ addRig('shoulder',rightArm,'UpperArmL',armRotR);addRig('elbow',rightElbow,'LowerArmL',armRotR);
+ addRig('plain',neck,'Neck');
+ addRig('plain',spine.abdomen,'Abdomen');addRig('plain',spine.torso,'Torso');addRig('plain',spine.chest,'Chest');
+ addRig('plain',spine.leftFoot,'FootR');addRig('plain',spine.rightFoot,'FootL');
+ addRig('plain',spine.leftHand,'HandR');addRig('plain',spine.rightHand,'HandL');
 
  if(archetype==='Medic'){
   // Keep the Medic instantly readable in play: a white nurse cap with a red
@@ -438,12 +443,33 @@ function makeEnemy(archetype='Scout'){
  g.userData.flash=flash;g.userData.flashT=0;g.userData.rifle=rifle;g.userData.tints=tintMats;
  g.userData.leftLeg=leftLeg;g.userData.rightLeg=rightLeg;g.userData.leftKnee=leftKnee;g.userData.rightKnee=rightKnee;
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
+ g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
+ syncPose(g);
  return g;
 }
 
-function resetPose(e){for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck']){const p=e.userData[k];if(p&&p.userData.rest)p.rotation.set(p.userData.rest.x,p.userData.rest.y,p.userData.rest.z)}}
+const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion();
+function syncPose(e){
+ const rig=e.userData&&e.userData.rig;if(!rig)return;
+ for(const ent of rig){
+  _syncD.setFromEuler(ent.proxy.rotation);
+  if(ent.kind==='shoulder'){
+   _syncT.copy(ent.armRot);_syncD.multiply(_syncT);
+  }else if(ent.kind==='elbow'){
+   _syncT.copy(ent.armRotInv).multiply(_syncD).multiply(ent.armRot);_syncD.copy(_syncT);
+  }
+  ent.bone.quaternion.copy(ent.P0Inv).multiply(_syncD).multiply(ent.P0).multiply(ent.L0);
+ }
+}
+function resetPose(e){
+ for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck']){
+  const p=e.userData[k];if(p&&p.userData.rest)p.rotation.set(p.userData.rest.x,p.userData.rest.y,p.userData.rest.z);
+ }
+ const sp=e.userData.spine;if(sp)for(const k in sp)sp[k].rotation.set(0,0,0);
+ syncPose(e);
+}
 const DEAD_TINT=new THREE.Color(0x747b76);
 function setEnemyFace(e,dead){
  const tints=e.userData&&e.userData.tints;if(!tints)return;
@@ -674,7 +700,7 @@ function blocked(x,z){
 function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
-const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion()};
+const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
 const easeOutCubic=x=>1-Math.pow(1-x,3);
 const easeInOutQuad=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 function deathBounds(e){
@@ -682,9 +708,21 @@ function deathBounds(e){
  e.traverse(o=>{
   if(!o.isMesh)return;
   for(let p=o;p&&p!==e;p=p.parent)if(p.visible===false)return;
-  if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
-  if(!o.geometry.boundingBox)return;
-  deathScratch.meshBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);box.union(deathScratch.meshBox);
+  if(o.isSkinnedMesh){
+   const pos=o.geometry&&o.geometry.attributes.position;if(!pos)return;
+   const count=pos.count,step=Math.max(1,Math.floor(count/70));
+   for(let i=0;i<count;i+=step){
+    deathScratch.v.fromBufferAttribute(pos,i);
+    o.applyBoneTransform(i,deathScratch.v);
+    deathScratch.v.applyMatrix4(o.matrixWorld);
+    box.expandByPoint(deathScratch.v);
+   }
+   if(count){const i=count-1;deathScratch.v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,deathScratch.v);deathScratch.v.applyMatrix4(o.matrixWorld);box.expandByPoint(deathScratch.v)}
+  }else{
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+   if(!o.geometry.boundingBox)return;
+   deathScratch.meshBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);box.union(deathScratch.meshBox);
+  }
  });
  return box;
 }
@@ -711,6 +749,26 @@ function rigGroupToZone(group){
  if(/Leg|Knee/.test(group))return 'leg';
  return 'torso';
 }
+// A skinned body is one mesh, so recover which rig region owns the hit face
+// from the dominant skin weights of its three corners.
+function hitRigGroup(hit){
+ const mesh=hit&&hit.object,face=hit&&hit.face;
+ if(!mesh||!mesh.isSkinnedMesh||!face)return null;
+ const geo=mesh.geometry,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton&&mesh.skeleton.bones;
+ if(!si||!sw||!bones)return null;
+ const scores={};
+ for(const vi of [face.a,face.b,face.c]){
+  for(let j=0;j<4;j++){
+   const w=sw.getComponent(vi,j);if(!w||!Number.isFinite(w))continue;
+   const bi=si.getComponent(vi,j),bone=bones[bi];if(!bone)continue;
+   const group=quaterniusBoneGroup(bone.name);
+   scores[group]=(scores[group]||0)+w;
+  }
+ }
+ let best=null,score=-1;
+ for(const group in scores)if(scores[group]>score){best=group;score=scores[group]}
+ return best;
+}
 function pointDeathZone(e,point){
  if(!point)return 'torso';
  const localY=(point.y-e.position.y)/Math.max(.001,e.scale.y);
@@ -721,57 +779,159 @@ function pointDeathZone(e,point){
 // Preset death poses. Each preset is a short, authored collapse: the location of the
 // finishing shot selects the preset, while negative overkill scales the launch,
 // travel, spin/tumble and landing bounce.
+const DEATH_ARM_Z=new THREE.Vector3(0,0,1);
+const DEATH_ARM_ROT={
+ left:new THREE.Quaternion().setFromAxisAngle(DEATH_ARM_Z,Math.PI/2),
+ right:new THREE.Quaternion().setFromAxisAngle(DEATH_ARM_Z,-Math.PI/2)
+};
+const DEATH_ARM_INV={left:DEATH_ARM_ROT.left.clone().invert(),right:DEATH_ARM_ROT.right.clone().invert()};
+function deathPoseQuat(key,spec){
+ const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.x||0,spec.y||0,spec.z||0,'XYZ'));
+ if(key==='leftArm')return q.multiply(DEATH_ARM_INV.left);
+ if(key==='rightArm')return q.multiply(DEATH_ARM_INV.right);
+ if(key==='leftElbow')return DEATH_ARM_ROT.left.clone().multiply(q).multiply(DEATH_ARM_INV.left);
+ if(key==='rightElbow')return DEATH_ARM_ROT.right.clone().multiply(q).multiply(DEATH_ARM_INV.right);
+ return q;
+}
+// Each preset is a short authored collapse. Hit location selects the fall pattern;
+// overkill scales launch, travel, bounce and only adds an acrobatic roll at extreme
+// overkill. Poses are keyed in character-space joint deltas so limbs fall together
+// in a readable, natural order instead of snapping into a single rigid pose.
 const DEATH_PRESETS={
- // Backward collapses (head/torso): rest rotations point the arms forward, so the
- // poses lay the limbs out in the body plane instead of pointing at the sky.
  head:{
-  kind:'back',dur:.72,durOver:.26,angleMul:1.03,travel:.34,travelOver:.95,
-  lift:.05,liftOver:.52,bounce:.035,bounceOver:.075,flipAt:.68,flipCount:1,spinAt:99,yawJitter:.25,
-  pose:{
-   neck:{x:-.28,y:.12,z:.35},
-   leftArm:{x:-.12,y:-.12,z:1.02},rightArm:{x:-.1,y:.14,z:-.95},
-   leftElbow:{x:-.1,y:0,z:.35},rightElbow:{x:-.15,y:0,z:-.25},
-   leftLeg:{x:-.1,y:-.05,z:-.28},rightLeg:{x:-.14,y:.05,z:.32},
-   leftKnee:{x:-.14,y:0,z:.08},rightKnee:{x:-.05,y:0,z:-.08}
-  }
+  kind:'back',dur:.86,durOver:.24,angleMul:1.0,travel:.24,travelOver:.85,
+  lift:.03,liftOver:.40,bounce:.015,bounceOver:.06,flipAt:1.04,flipCount:1,spinAt:99,yawJitter:.22,
+  keys:[
+   {t:.13,pose:{
+    abdomen:{x:-.20,z:.04},torso:{x:-.18,z:.02},chest:{x:-.10},neck:{x:-.30,y:.06,z:.09},
+    leftArm:{x:-.40,z:.92},rightArm:{x:-.36,z:-.86},
+    leftElbow:{y:.32},rightElbow:{y:-.30},
+    leftLeg:{x:-.15,z:-.03},rightLeg:{x:-.12,z:.03},leftKnee:{x:.26},rightKnee:{x:.24}
+   }},
+   {t:.48,pose:{
+    abdomen:{x:-.07,y:.03,z:.04},torso:{x:-.02,y:.05,z:.03},chest:{x:.02,y:.06,z:0},neck:{x:-.16,y:-.10,z:.06},
+    leftLeg:{x:-.50,z:-.14},rightLeg:{x:-.26,z:.06},leftKnee:{x:.86},rightKnee:{x:.58},
+    leftArm:{x:-.08,z:1.10},rightArm:{x:-.06,z:-1.02},
+    leftElbow:{y:.20},rightElbow:{y:-.20}
+   }},
+   {t:.82,pose:{
+    abdomen:{x:-.06,y:.05,z:.08},torso:{x:-.04,y:.08,z:.06},chest:{x:.02,y:.10,z:-.04},
+    neck:{x:-.04,y:-.55,z:.10},
+    leftLeg:{x:-.74,y:-.10,z:-.22},leftKnee:{x:1.34},leftFoot:{x:.05},
+    rightLeg:{x:-.02,z:.10},rightKnee:{x:.12},rightFoot:{x:.10},
+    leftArm:{x:.02,z:1.18},leftElbow:{y:.12},leftHand:{x:.05},
+    rightArm:{x:.02,z:-1.10},rightElbow:{y:-.14},rightHand:{x:.05}
+   }},
+   {t:.95,pose:{
+    leftLeg:{x:-.72,y:-.10,z:-.23},leftKnee:{x:1.30},
+    leftArm:{z:1.20},rightArm:{z:-1.12}
+   }}
+  ]
  },
  torso:{
-  kind:'back',dur:.68,durOver:.3,angleMul:1.0,travel:.55,travelOver:1.25,
-  lift:.04,liftOver:.62,bounce:.03,bounceOver:.08,flipAt:.82,flipCount:1,spinAt:1.12,yawJitter:.35,
-  pose:{
-   neck:{x:.12,y:.15,z:.28},
-   leftArm:{x:-.12,y:-.12,z:.95},rightArm:{x:-.18,y:.14,z:-.85},
-   leftElbow:{x:-.12,y:0,z:.4},rightElbow:{x:-.22,y:0,z:-.3},
-   leftLeg:{x:-.08,y:-.04,z:-.3},rightLeg:{x:-.2,y:.06,z:.36},
-   leftKnee:{x:-.12,y:0,z:.06},rightKnee:{x:-.2,y:0,z:-.08}
-  }
+  kind:'back',dur:.9,durOver:.26,angleMul:1.0,travel:.34,travelOver:1.05,
+  lift:.035,liftOver:.46,bounce:.018,bounceOver:.075,flipAt:1.06,flipCount:1,spinAt:1.15,yawJitter:.3,
+  keys:[
+   {t:.13,pose:{
+    abdomen:{x:.18,z:.02},torso:{x:.22,z:-.02},chest:{x:.12,z:.03},neck:{x:.18,y:.04,z:.04},
+    leftArm:{x:-.62,z:1.24},leftElbow:{y:.78},
+    rightArm:{x:-.30,z:-1.06},rightElbow:{y:-.32},
+    leftLeg:{x:-.20,z:-.04},rightLeg:{x:-.16,z:.04},leftKnee:{x:.30},rightKnee:{x:.26}
+   }},
+   {t:.47,pose:{
+    abdomen:{x:.04,y:-.04,z:.04},torso:{x:-.02,y:-.07,z:.03},chest:{x:.03,y:-.09,z:.02},neck:{x:.02,y:.06,z:.04},
+    leftLeg:{x:-.36,y:.06,z:-.16},leftKnee:{x:.66},rightLeg:{x:-.12,z:.09},rightKnee:{x:.36},
+    leftArm:{x:-.16,z:1.62},leftElbow:{y:.46},
+    rightArm:{x:-.04,z:-1.04},rightElbow:{y:-.18}
+   }},
+   {t:.83,pose:{
+    abdomen:{x:-.04,y:-.06,z:.06},torso:{x:0,y:-.12,z:.04},chest:{x:.05,y:-.16,z:.06},
+    neck:{x:.02,y:.50,z:.08},
+    leftLeg:{x:-.34,y:.08,z:-.17},leftKnee:{x:.64},leftFoot:{x:.06},
+    rightLeg:{x:.02,z:.11},rightKnee:{x:.14},rightFoot:{x:.08},
+    leftArm:{x:.02,z:2.02},leftElbow:{y:.18},leftHand:{x:.06},
+    rightArm:{x:.02,z:-1.15},rightElbow:{y:-.12},rightHand:{x:.05}
+   }},
+   {t:.96,pose:{leftLeg:{x:-.36},leftKnee:{x:.60},leftArm:{z:1.98},leftElbow:{y:.16}}}
+  ]
  },
- // Leg hits buckle and topple face down toward the shooter.
+ // Leg hits buckle at the knees, pitch forward and finish prone with the head turned aside.
  leg:{
-  kind:'forward',dur:.94,durOver:.32,angleMul:1.02,travel:.16,travelOver:.5,
-  lift:.02,liftOver:.26,bounce:.02,bounceOver:.05,flipAt:1.28,flipCount:1,spinAt:99,yawJitter:.28,
-  pose:{
-   neck:{x:.08,y:.42,z:.12},
-   leftArm:{x:.1,y:-.1,z:.95},rightArm:{x:.16,y:.1,z:-.85},
-   leftElbow:{x:.12,y:0,z:.35},rightElbow:{x:.1,y:0,z:-.28},
-   leftLeg:{x:.08,y:-.04,z:-.3},rightLeg:{x:.14,y:.05,z:.36},
-   leftKnee:{x:.28,y:0,z:.06},rightKnee:{x:.12,y:0,z:-.06}
-  }
+  kind:'forward',dur:.96,durOver:.24,angleMul:1.0,travel:.16,travelOver:.46,
+  lift:.018,liftOver:.24,bounce:.012,bounceOver:.05,flipAt:1.12,flipCount:1,spinAt:99,yawJitter:.22,
+  keys:[
+   {t:.15,pose:{
+    abdomen:{x:.26,z:.02},torso:{x:.22,z:0},chest:{x:.16},neck:{x:.16},
+    leftLeg:{x:-.58,z:-.08},rightLeg:{x:-.46,z:.08},leftKnee:{x:1.10},rightKnee:{x:.94},
+    leftArm:{x:-.50,z:1.02},leftElbow:{y:.35},rightArm:{x:-.46,z:-.96},rightElbow:{y:-.34}
+   }},
+   {t:.40,pose:{
+    abdomen:{x:.20},torso:{x:.16,y:.04,z:.02},chest:{x:.10,y:.05},neck:{x:.06,y:.16,z:.04},
+    leftLeg:{x:-.42,y:-.08,z:-.10},rightLeg:{x:-.32,y:.06,z:.08},leftKnee:{x:.94},rightKnee:{x:.80},
+    leftArm:{x:-.80,z:.76},leftElbow:{y:.56},rightArm:{x:-.72,z:-.74},rightElbow:{y:-.50}
+   }},
+   {t:.72,pose:{
+    abdomen:{x:.08,y:.04,z:.03},torso:{x:-.02,y:.10,z:.03},chest:{x:-.02,y:.10,z:-.02},neck:{x:-.06,y:.46,z:.08},
+    leftLeg:{x:-.08,y:-.24,z:-.16},rightLeg:{x:-.04,y:.08,z:.10},leftKnee:{x:.34},rightKnee:{x:.18},
+    leftArm:{x:-.06,z:-.18},leftElbow:{y:.16},rightArm:{x:-.06,z:-.90},rightElbow:{y:-.16}
+   }},
+   {t:.86,pose:{
+    abdomen:{x:.04,y:.05,z:.04},torso:{x:-.04,y:.14,z:.04},chest:{x:-.03,y:.12,z:-.03},neck:{x:-.08,y:.64,z:.10},
+    leftLeg:{x:.02,y:-.26,z:-.18},leftKnee:{x:.18},leftFoot:{x:.18},
+    rightLeg:{x:.02,y:.08,z:.12},rightKnee:{x:.08},rightFoot:{x:.18},
+    leftArm:{x:0,z:-.55},leftElbow:{y:.12},leftHand:{x:-.08},
+    rightArm:{x:0,z:-.98},rightElbow:{y:-.12},rightHand:{x:-.06}
+   }},
+   {t:.97,pose:{leftKnee:{x:.16},leftArm:{z:-.57},rightArm:{z:-.96}}}
+  ]
  },
- // Arm hits spin and collapse sideways toward the side that was hit.
+ // Arm hits turn the body and collapse sideways into a loose curl.
  arm:{
-  kind:'side',dur:.7,durOver:.3,angleMul:1.0,travel:.38,travelOver:.85,
-  lift:.03,liftOver:.42,bounce:.025,bounceOver:.065,flipAt:1.22,flipCount:1,spinAt:.34,yawJitter:.5,
-  pose:{
-   neck:{x:.15,y:.22,z:.2},
-   leftArm:{x:-.25,y:-.12,z:.05},rightArm:{x:-.55,y:.12,z:-.05},
-   leftElbow:{x:-.35,y:0,z:0},rightElbow:{x:-.25,y:0,z:0},
-   leftLeg:{x:-.25,y:-.04,z:0},rightLeg:{x:.28,y:.05,z:0},
-   leftKnee:{x:.65,y:0,z:0},rightKnee:{x:.35,y:0,z:0}
-  }
+  kind:'side',dur:.92,durOver:.24,angleMul:1.0,travel:.26,travelOver:.78,
+  lift:.024,liftOver:.38,bounce:.014,bounceOver:.055,flipAt:1.10,flipCount:1,spinAt:.92,yawJitter:.38,
+  keys:[
+   {t:.14,pose:{
+    abdomen:{x:.06,y:.16,z:.06},torso:{x:.08,y:.22,z:.08},chest:{x:.06,y:.16,z:.04},neck:{x:.14,y:-.20,z:.08},
+    leftArm:{x:-.52,z:1.42},leftElbow:{y:.36},rightArm:{x:-.62,z:-1.38},rightElbow:{y:-.52},
+    leftLeg:{x:-.22,z:-.06},rightLeg:{x:-.16,z:.08},leftKnee:{x:.36},rightKnee:{x:.30}
+   }},
+   {t:.45,pose:{
+    abdomen:{x:.16,y:.12,z:.04},torso:{x:.16,y:.16,z:.04},chest:{x:.10,y:.14,z:.02},neck:{x:.18,y:-.28,z:.06},
+    leftLeg:{x:-.58,y:-.08,z:-.10},rightLeg:{x:-.34,y:.04,z:.10},leftKnee:{x:.96},rightKnee:{x:.72},
+    leftArm:{x:-.72,z:1.48},leftElbow:{y:.46},rightArm:{x:-.60,z:-1.44},rightElbow:{y:-.52}
+   }},
+   {t:.82,pose:{
+    abdomen:{x:.24,y:.08,z:.02},torso:{x:.20,y:.10,z:.02},chest:{x:.12,y:.12,z:0},neck:{x:.20,y:-.35,z:.08},
+    leftLeg:{x:-.78,y:-.10,z:-.12},leftKnee:{x:1.18},leftFoot:{x:.12},
+    rightLeg:{x:-.42,y:.05,z:.10},rightKnee:{x:.86},rightFoot:{x:.10},
+    leftArm:{x:-.86,z:1.50},leftElbow:{y:.48},leftHand:{x:.06},
+    rightArm:{x:-.56,z:-1.48},rightElbow:{y:-.52},rightHand:{x:.06}
+   }},
+   {t:.96,pose:{leftLeg:{x:-.74},leftKnee:{x:1.12},rightLeg:{x:-.44},rightKnee:{x:.80},leftArm:{z:1.52},rightArm:{z:-1.46}}}
+  ]
  }
 };
-const DEATH_JOINT_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
+const DEATH_JOINT_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck','abdomen','torso','chest','leftFoot','rightFoot','leftHand','rightHand'];
+function deathJointFor(e,key){
+ if(key==='abdomen'||key==='torso'||key==='chest'||key==='leftFoot'||key==='rightFoot'||key==='leftHand'||key==='rightHand')return e.userData.spine&&e.userData.spine[key]||null;
+ return e.userData[key]||null;
+}
+function buildDeathTracks(e,cfg){
+ const cur={},tracks=[];
+ for(const key of DEATH_JOINT_KEYS){
+  const joint=deathJointFor(e,key);if(!joint)continue;
+  const q=joint.quaternion.clone();
+  cur[key]=q;tracks.push({key,joint,q:q.clone(),frames:[{t:0,q:q.clone()}]});
+ }
+ for(const kf of cfg.keys||[]){
+  for(const [key,spec] of Object.entries(kf.pose||{})){
+   if(!cur[key])continue;
+   cur[key]=deathPoseQuat(key,spec);
+  }
+  for(const tr of tracks)tr.frames.push({t:kf.t,q:cur[tr.key].clone()});
+ }
+ return tracks;
+}
 function beginDeathAnim(e,hit){
  const pivot=ensureDeathPivot(e);
  const dir=hit.dir.clone().setY(0);if(dir.lengthSq()<1e-6)dir.set(0,0,1);dir.normalize();
@@ -794,11 +954,11 @@ function beginDeathAnim(e,hit){
   }
   if(!side)side=hit.side==='left'?-1:1;
   fallWorld.set(side,0,0).applyQuaternion(e.quaternion).setY(0).normalize();
-  travelWorld.copy(fallWorld).multiplyScalar(.9).addScaledVector(dir,.38).normalize();
+  travelWorld.copy(fallWorld).multiplyScalar(.82).addScaledVector(dir,.38).normalize();
  }else if(cfg.kind==='forward'){
   // Legs buckle and topple forward, toward the shooter.
   fallWorld.copy(dir).negate();
-  travelWorld.copy(fallWorld).multiplyScalar(.32);
+  travelWorld.copy(fallWorld).multiplyScalar(.28);
  }else{
   // Head/torso hits throw the body backward, away from the shooter.
   fallWorld.copy(dir);
@@ -809,23 +969,32 @@ function beginDeathAnim(e,hit){
  const baseAngle=Math.PI*.5*cfg.angleMul;
  const extraFlips=s>=cfg.flipAt?cfg.flipCount:0;
  const totalAngle=baseAngle+extraFlips*Math.PI*2;
- const spinTurns=cfg.kind==='side'?(s>=.86?2:(s>=cfg.spinAt?1:0)):(s>=cfg.spinAt?1:0);
+ const spinTurns=cfg.kind==='side'?(s>=.9?2:(s>=cfg.spinAt?1:0)):(s>=cfg.spinAt?1:0);
  const finalYaw=(Math.random()-.5)*cfg.yawJitter;
  const finalQuat=new THREE.Quaternion().setFromAxisAngle(up,finalYaw).multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,baseAngle));
- const joints=DEATH_JOINT_KEYS.map(key=>{
-  const joint=e.userData[key]||(key==='neck'?e.userData.neck:null);if(!joint)return null;
-  const rest=joint.userData.rest||{x:joint.rotation.x,y:joint.rotation.y,z:joint.rotation.z};
-  const t=cfg.pose[key]||{};
-  return {key,joint,rest:{x:rest.x,y:rest.y,z:rest.z},target:{x:t.x??rest.x,y:t.y??rest.y,z:t.z??rest.z}};
- }).filter(Boolean);
+ const tracks=buildDeathTracks(e,cfg);
  return {
   zone,cfg,pivot,severity:s,t:0,dur:cfg.dur+cfg.durOver*s,
   startX:e.position.x,startZ:e.position.z,
   travelDir:travelWorld,travelDist:cfg.travel+cfg.travelOver*s,
   liftH:cfg.lift+cfg.liftOver*s,bounceH:cfg.bounce+cfg.bounceOver*s,
   fallAxis,totalAngle,spinTurns,spinAxis:up.clone(),finalYaw,finalQuat,
-  joints,done:false
+  tracks,done:false
  };
+}
+function poseAtRaw(track,raw){
+ const fr=track.frames;
+ if(!fr.length)return null;
+ if(raw<=fr[0].t)return fr[0].q;
+ for(let i=0;i<fr.length-1;i++){
+  const a=fr[i],b=fr[i+1];
+  if(raw<=b.t){
+   let u=(raw-a.t)/Math.max(1e-4,b.t-a.t);
+   u=u*u*(3-2*u);
+   return deathScratch.qJoint.copy(a.q).slerp(b.q,u);
+  }
+ }
+ return fr[fr.length-1].q;
 }
 function updateDeath(e,dt){
  const d=e.userData.death;if(!d||d.done)return;
@@ -833,8 +1002,8 @@ function updateDeath(e,dt){
  const raw=Math.min(1,d.t/d.dur);
  const coreEnd=.82;
  const p=Math.min(1,raw/coreEnd);
- const fallEase=easeInOutQuad(p);
- const travelEase=easeOutCubic(Math.min(1,raw/.9));
+ const fallEase=d.cfg.kind==='forward'?p*p*(3-2*p):easeInOutQuad(p);
+ const travelEase=easeOutCubic(Math.min(1,raw/.92));
  const yawAngle=d.finalYaw+d.spinTurns*Math.PI*2*easeOutCubic(p);
  deathScratch.qFall.setFromAxisAngle(d.fallAxis,d.totalAngle*fallEase);
  deathScratch.qYaw.setFromAxisAngle(d.spinAxis,yawAngle);
@@ -843,15 +1012,11 @@ function updateDeath(e,dt){
  const nz=d.startZ+d.travelDir.z*d.travelDist*travelEase;
  if(!blocked(nx,e.position.z))e.position.x=nx;
  if(!blocked(e.position.x,nz))e.position.z=nz;
- const poseP=Math.min(1,raw/.68);
- const poseEase=easeOutCubic(poseP);
- const wobble=Math.sin(raw*Math.PI*3.4)*Math.exp(-raw*3.6)*.1*Math.min(1.4,d.severity)*(1-poseEase*.4);
- for(const j of d.joints){
-  const w=wobble*(/Knee|Elbow/.test(j.key)?1.7:1);
-  j.joint.rotation.x=j.rest.x+(j.target.x-j.rest.x)*poseEase+w*.55;
-  j.joint.rotation.y=j.rest.y+(j.target.y-j.rest.y)*poseEase+w*.35;
-  j.joint.rotation.z=j.rest.z+(j.target.z-j.rest.z)*poseEase+w*.45;
+ for(const tr of d.tracks){
+  const q=poseAtRaw(tr,raw);
+  if(q)tr.joint.quaternion.copy(q);
  }
+ syncPose(e);
  let lift;
  if(raw<=coreEnd){lift=d.liftH*Math.sin(Math.PI*p)}
  else{
@@ -863,7 +1028,8 @@ function updateDeath(e,dt){
  e.position.y=-box.min.y+Math.max(0,lift);
  if(raw>=1){
   d.pivot.quaternion.copy(d.finalQuat);
-  for(const j of d.joints){j.joint.rotation.x=j.target.x;j.joint.rotation.y=j.target.y;j.joint.rotation.z=j.target.z}
+  for(const tr of d.tracks)tr.joint.quaternion.copy(tr.frames[tr.frames.length-1].q);
+  syncPose(e);
   const fx=d.startX+d.travelDir.x*d.travelDist,fz=d.startZ+d.travelDir.z*d.travelDist;
   if(!blocked(fx,e.position.z))e.position.x=fx;
   if(!blocked(e.position.x,fz))e.position.z=fz;
@@ -946,7 +1112,7 @@ function shoot(){
  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
  const hits=ray.intersectObjects(enemies.concat(coverMeshes),true);
  let hit=null,e=null;if(hits.length){let o=hits[0].object;while(o&&o.userData.hp===undefined)o=o.parent;if(o&&o.userData.alive){hit=hits[0];e=o}}
- if(e){e.userData.hp-=spec.damage;sfx('hit');spawnBlood(hit.point,ray.ray.direction);const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);if(e.userData.hp<=0)killEnemy(e,{zone:rigGroupToZone(hit.object.userData.rigGroup),point:hit.point,dir:ray.ray.direction,rigGroup:hit.object.userData.rigGroup})}
+ if(e){e.userData.hp-=spec.damage;sfx('hit');spawnBlood(hit.point,ray.ray.direction);const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);if(e.userData.hp<=0){const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);killEnemy(e,{zone:rigGroupToZone(rigGroup),point:hit.point,dir:ray.ray.direction,rigGroup})}}
  if(player.ammo<=0)setTimeout(()=>{if(playing&&player.weapon===spent&&player.ammo<=0)equip('knife',0)},140);
 }
 const pickups=[];
@@ -1029,7 +1195,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
   e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.3;
   e.userData.burstLeft=0;
  }
- const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0;e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+Math.sin(ph)*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-Math.sin(ph)*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-Math.sin(ph))*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,Math.sin(ph))*.5*walk;e.userData.leftArm.rotation.x=e.userData.leftArm.userData.rest.x+Math.sin(ph)*.03;e.userData.rightArm.rotation.x=e.userData.rightArm.userData.rest.x-Math.sin(ph)*.03})}else{enemies.forEach(e=>{if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)})}renderer.render(scene,camera)}
+ const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0;e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+Math.sin(ph)*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-Math.sin(ph)*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-Math.sin(ph))*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,Math.sin(ph))*.5*walk;e.userData.leftArm.rotation.x=e.userData.leftArm.userData.rest.x+Math.sin(ph)*.03;e.userData.rightArm.rotation.x=e.userData.rightArm.userData.rest.x-Math.sin(ph)*.03;syncPose(e)})}else{enemies.forEach(e=>{if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)})}renderer.render(scene,camera)}
 camera.position.set(player.x,1.7,player.z);requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
