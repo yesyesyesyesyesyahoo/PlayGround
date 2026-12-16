@@ -176,12 +176,26 @@ const ENEMY_RIG_HEIGHT=1.82;
 const RIG_GROUP_NAMES=['root','leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
 // The internal joint names keep their original convention: "left" is screen-left
 // (-X) when the enemy faces the player, matching the side signs in the death animation code.
-// Quaternius bones use anatomical left/right, so their L/R sides are swapped here.
+// Quaternius and 3ds Max Biped bones use anatomical left/right, so their L/R sides are swapped here.
+function boneKey(name){return name.replace(/\./g,'').replace(/_\d+$/,'').replace(/_/g,' ').replace(/\s+/g,' ').trim().toLowerCase()}
 function quaterniusBoneGroup(name){
  const n=name.replace(/\./g,'');
- if(/^(Hips|Abdomen|Torso|Chest|Shoulder[LR]|Root|RootNode|CharacterArmature)$/.test(n))return 'root';
- if(n==='UpperLegR')return 'leftLeg';
- if(n==='UpperLegL')return 'rightLeg';
+ const b=name.replace(/_\d+$/,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+ if(/^bip001\b/i.test(b)){
+  const sideMatch=b.match(/^bip001(?:[_\s]+b)?[_\s]+([lr])\b/i);
+  const side=sideMatch?(sideMatch[1].toUpperCase()==='R'?'left':'right'):null;
+  if(/thigh$/i.test(b))return side==='left'?'leftLeg':'rightLeg';
+  if(/(calf|foot|toe)/i.test(b))return side==='left'?'leftKnee':'rightKnee';
+  if(/upperarm$/i.test(b))return side==='left'?'leftArm':'rightArm';
+  if(/(forearm|hand|finger|thumb)/i.test(b))return side==='left'?'leftElbow':'rightElbow';
+  if(/(clavicle|deltoid|upperarm twist)/i.test(b))return side==='left'?'leftArm':'rightArm';
+  if(/(neck|head)/i.test(b))return 'neck';
+  return 'root';
+ }
+ if(/^(bone_?(face|eyeball|tongue)|bone_hair|socket_head|.*(face|hair))/i.test(n))return 'neck';
+ if(/^(Hips|Pelvis|Abdomen|Spine|Torso|Chest|Shoulder[LR]|Clavicle|Root|RootNode|CharacterArmature)$/i.test(n))return 'root';
+ if(/^(UpperLegR|R Thigh)|^Bip001 R Thigh$/i.test(n))return 'leftLeg';
+ if(/^(UpperLegL|L Thigh)|^Bip001 L Thigh$/i.test(n))return 'rightLeg';
  if(/^(LowerLegR|FootR)/.test(n))return 'leftKnee';
  if(/^(LowerLegL|FootL)/.test(n))return 'rightKnee';
  if(n==='UpperArmR')return 'leftArm';
@@ -299,9 +313,21 @@ function prepareQuaterniusModel(gltf){
  const normPos=(x,y,z)=>new THREE.Vector3((x-cx)*scale,(y-minY)*scale,(z-cz)*scale);
  const bones={};
  sceneRoot.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
- const rawPivot=name=>{const b=bones[name];if(!b)return null;const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z)};
- const rawNames={leftLeg:'UpperLegR',rightLeg:'UpperLegL',leftKnee:'LowerLegR',rightKnee:'LowerLegL',leftArm:'UpperArmR',rightArm:'UpperArmL',leftElbow:'LowerArmR',rightElbow:'LowerArmL',neck:'Neck',head:'Head',hips:'Hips',chest:'Chest'};
- const raw={};for(const [k,name] of Object.entries(rawNames)){const p=rawPivot(name);if(p)raw[k]=p}
+ const boneByKey=new Map();for(const [name,b] of Object.entries(bones)){const k=boneKey(name);if(!boneByKey.has(k))boneByKey.set(k,b)}
+ const rawPivot=(...names)=>{
+  let b=null;for(const name of names){b=boneByKey.get(boneKey(name));if(b)break}
+  if(!b)return null;
+  const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z);
+ };
+ const rawNames={
+  leftLeg:['UpperLegR','Bip001 R Thigh'],rightLeg:['UpperLegL','Bip001 L Thigh'],
+  leftKnee:['LowerLegR','Bip001 R Calf'],rightKnee:['LowerLegL','Bip001 L Calf'],
+  leftArm:['UpperArmR','Bip001 R UpperArm'],rightArm:['UpperArmL','Bip001 L UpperArm'],
+  leftElbow:['LowerArmR','Bip001 R Forearm'],rightElbow:['LowerArmL','Bip001 L Forearm'],
+  neck:['Neck','Bip001 Neck'],head:['Head','Bip001 Head'],hips:['Hips','Bip001 Pelvis'],
+  chest:['Chest','Bip001 Spine2','Bip001 Spine1']
+ };
+ const raw={};for(const [k,names] of Object.entries(rawNames)){const p=rawPivot(...names);if(p)raw[k]=p}
  const pivots={
   root:new THREE.Vector3(),
   leftLeg:raw.leftLeg||new THREE.Vector3(-.105,1.02,0),
@@ -314,12 +340,17 @@ function prepareQuaterniusModel(gltf){
   head:raw.head||new THREE.Vector3(0,1.57,0),
   chest:raw.chest||new THREE.Vector3(0,1.32,.02)
  };
- // Elbow pivots keep the procedural rig's arm-down bind convention.
+ // Arm-down bind convention: measure how far each rest arm is above vertical so
+ // T-pose and A-pose models both lower into the same procedural rest pose.
  const zAxis=new THREE.Vector3(0,0,1);
- const armRot={left:new THREE.Quaternion().setFromAxisAngle(zAxis,Math.PI/2),right:new THREE.Quaternion().setFromAxisAngle(zAxis,-Math.PI/2)};
+ const restArmAngle=(arm,elbow)=>elbow&&arm?Math.atan2(-(elbow.x-arm.x),-(elbow.y-arm.y)):0;
+ const armRot={
+  left:new THREE.Quaternion().setFromAxisAngle(zAxis,raw.leftArm&&raw.leftElbow?restArmAngle(raw.leftArm,raw.leftElbow):Math.PI/2),
+  right:new THREE.Quaternion().setFromAxisAngle(zAxis,raw.rightArm&&raw.rightElbow?restArmAngle(raw.rightArm,raw.rightElbow):-Math.PI/2)
+ };
  pivots.leftElbow=(raw.leftElbow||new THREE.Vector3(-.115,1.22,0)).clone().sub(pivots.leftArm).applyQuaternion(armRot.left).add(pivots.leftArm);
  pivots.rightElbow=(raw.rightElbow||new THREE.Vector3(.115,1.22,0)).clone().sub(pivots.rightArm).applyQuaternion(armRot.right).add(pivots.rightArm);
- return {scene:sceneRoot,scale,cx,cz,minY,pivots};
+ return {scene:sceneRoot,scale,cx,cz,minY,pivots,armRot};
 }
 async function loadQuaterniusEnemyModels(){
  const loader=new GLTFLoader();
@@ -361,6 +392,7 @@ function makeEnemy(archetype='Scout'){
    let mat=armMat.get(src);
    if(!mat){
     mat=src.clone();armMat.set(src,mat);
+    if(mat.isMeshStandardMaterial&&mat.metalness>.6&&!mat.metalnessMap){mat.metalness=.04;mat.roughness=Math.max(mat.roughness||.6,.65)}
     tintMats.push({mat,color:mat.color?mat.color.clone():null,emissive:mat.emissive?mat.emissive.clone():null,emissiveIntensity:mat.emissiveIntensity});
    }
    return mat;
@@ -389,24 +421,34 @@ function makeEnemy(archetype='Scout'){
 
  g.updateMatrixWorld(true);
  const bones={};skm.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
+ const boneByKey=new Map();for(const [name,b] of Object.entries(bones)){const k=boneKey(name);if(!boneByKey.has(k))boneByKey.set(k,b)}
+ const findBone=(...names)=>{for(const name of names){const b=boneByKey.get(boneKey(name));if(b)return b}return null};
  const zAxis=new THREE.Vector3(0,0,1);
- const armRotL=new THREE.Quaternion().setFromAxisAngle(zAxis,Math.PI/2),armRotR=new THREE.Quaternion().setFromAxisAngle(zAxis,-Math.PI/2);
- const rig=[];
- const addRig=(kind,proxy,boneName,armRot)=>{
-  const bone=bones[boneName];if(!bone)return;
-  const P0=new THREE.Quaternion();if(bone.parent)bone.parent.getWorldQuaternion(P0);
-  const ent={kind,proxy,bone,P0,P0Inv:P0.clone().invert(),L0:bone.quaternion.clone()};
-  if(armRot){ent.armRot=armRot;ent.armRotInv=armRot.clone().invert()}
-  rig.push(ent);
+ const armRotL=model.armRot?model.armRot.left.clone():new THREE.Quaternion().setFromAxisAngle(zAxis,Math.PI/2);
+ const armRotR=model.armRot?model.armRot.right.clone():new THREE.Quaternion().setFromAxisAngle(zAxis,-Math.PI/2);
+ const rig=[],rigByBone=new Map();
+ const addRig=(kind,proxy,boneNames,armRot)=>{
+  const bone=findBone(...boneNames);if(!bone)return;
+  let grp=rigByBone.get(bone);
+  if(!grp){
+   const P0=new THREE.Quaternion();if(bone.parent)bone.parent.getWorldQuaternion(P0);
+   grp={bone,P0,P0Inv:P0.clone().invert(),L0:bone.quaternion.clone(),parts:[]};
+   rigByBone.set(bone,grp);rig.push(grp);
+  }
+  const part={kind,proxy};
+  if(armRot){part.armRot=armRot;part.armRotInv=armRot.clone().invert()}
+  grp.parts.push(part);
  };
- addRig('plain',leftLeg,'UpperLegR');addRig('plain',rightLeg,'UpperLegL');
- addRig('plain',leftKnee,'LowerLegR');addRig('plain',rightKnee,'LowerLegL');
- addRig('shoulder',leftArm,'UpperArmR',armRotL);addRig('elbow',leftElbow,'LowerArmR',armRotL);
- addRig('shoulder',rightArm,'UpperArmL',armRotR);addRig('elbow',rightElbow,'LowerArmL',armRotR);
- addRig('plain',neck,'Neck');
- addRig('plain',spine.abdomen,'Abdomen');addRig('plain',spine.torso,'Torso');addRig('plain',spine.chest,'Chest');
- addRig('plain',spine.leftFoot,'FootR');addRig('plain',spine.rightFoot,'FootL');
- addRig('plain',spine.leftHand,'HandR');addRig('plain',spine.rightHand,'HandL');
+ addRig('plain',leftLeg,['UpperLegR','Bip001 R Thigh']);addRig('plain',rightLeg,['UpperLegL','Bip001 L Thigh']);
+ addRig('plain',leftKnee,['LowerLegR','Bip001 R Calf']);addRig('plain',rightKnee,['LowerLegL','Bip001 L Calf']);
+ addRig('shoulder',leftArm,['UpperArmR','Bip001 R UpperArm'],armRotL);addRig('elbow',leftElbow,['LowerArmR','Bip001 R Forearm'],armRotL);
+ addRig('shoulder',rightArm,['UpperArmL','Bip001 L UpperArm'],armRotR);addRig('elbow',rightElbow,['LowerArmL','Bip001 L Forearm'],armRotR);
+ addRig('plain',neck,['Neck','Bip001 Neck']);
+ addRig('plain',spine.abdomen,['Abdomen','Bip001 Spine']);
+ addRig('plain',spine.torso,['Torso','Bip001 Spine1','Bip001 Spine']);
+ addRig('plain',spine.chest,['Chest','Bip001 Spine2','Bip001 Spine1','Bip001 Spine']);
+ addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot']);
+ addRig('plain',spine.leftHand,['HandR','Bip001 R Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand']);
 
  if(archetype==='Medic'){
   // Keep the Medic instantly readable in play: a white nurse cap with a red
@@ -450,17 +492,18 @@ function makeEnemy(archetype='Scout'){
  return g;
 }
 
-const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion();
+const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion(),_syncAcc=new THREE.Quaternion();
 function syncPose(e){
  const rig=e.userData&&e.userData.rig;if(!rig)return;
- for(const ent of rig){
-  _syncD.setFromEuler(ent.proxy.rotation);
-  if(ent.kind==='shoulder'){
-   _syncT.copy(ent.armRot);_syncD.multiply(_syncT);
-  }else if(ent.kind==='elbow'){
-   _syncT.copy(ent.armRotInv).multiply(_syncD).multiply(ent.armRot);_syncD.copy(_syncT);
+ for(const grp of rig){
+  _syncAcc.identity();
+  for(const part of grp.parts){
+   _syncD.setFromEuler(part.proxy.rotation);
+   if(part.kind==='shoulder')_syncD.multiply(part.armRot);
+   else if(part.kind==='elbow'){_syncT.copy(part.armRotInv).multiply(_syncD).multiply(part.armRot);_syncD.copy(_syncT)}
+   _syncAcc.multiply(_syncD);
   }
-  ent.bone.quaternion.copy(ent.P0Inv).multiply(_syncD).multiply(ent.P0).multiply(ent.L0);
+  grp.bone.quaternion.copy(grp.P0Inv).multiply(_syncAcc).multiply(grp.P0).multiply(grp.L0);
  }
 }
 function resetPose(e){
