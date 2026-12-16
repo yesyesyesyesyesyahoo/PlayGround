@@ -156,7 +156,7 @@ const archetypes={
 };
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,segments,Math.min(r,Math.min(w,h,d)*.46))}
-// ---------- Quaternius modular enemy characters ----------
+// ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 const QUATERNIUS_MODELS={
@@ -353,12 +353,13 @@ async function loadQuaterniusEnemyModels(){
   catch(err){console.error('[enemy models] failed to load '+url,err);return [type,null]}
  }));
  const assets={};for(const [type,asset] of results)if(asset)assets[type]=asset;
+ window.__QM=assets;
  return assets;
 }
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const model=enemyModelAssets[archetype]||enemyModelAssets.Scout||Object.values(enemyModelAssets)[0];
- if(!model)throw new Error('No Quaternius enemy models loaded');
+ if(!model)throw new Error('No anime enemy models loaded');
  const gear=new THREE.MeshStandardMaterial({color:new THREE.Color(spec.gear).lerp(new THREE.Color(0x6f756c),.12).getHex(),roughness:.76,metalness:.10});
  const trim=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.35,metalness:.30,emissive:spec.accent,emissiveIntensity:.12});
  const dark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
@@ -403,7 +404,7 @@ function makeEnemy(archetype='Scout'){
 
  if(archetype==='Medic'){
   // Keep the Medic instantly readable in play: a white nurse cap with a red
-  // cross over the Quaternius Casual character's white top.
+  // cross over the anime Casual character's white top.
   const white=new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.72});
   const red=new THREE.MeshStandardMaterial({color:0xd93a3a,roughness:.48,emissive:0x5c0e0e,emissiveIntensity:.22});
   const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
