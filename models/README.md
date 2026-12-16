@@ -25,6 +25,10 @@ Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
+The Scout, Ranger, and Sniper GLBs preserve the Sketchfab viewer's material
+tints (hair, eyebrows, eyeliner, and eyelashes) as glTF `baseColorFactor`
+values, so their grayscale mask textures render with the intended colors.
+
 The Scout model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
