@@ -593,6 +593,9 @@ function makeEnemy(archetype='Scout'){
  g.userData.leftLeg=leftLeg;g.userData.rightLeg=rightLeg;g.userData.leftKnee=leftKnee;g.userData.rightKnee=rightKnee;
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
+ g.userData.elleMeshes=[];g.userData.cosmetics=[];
+ skm.traverse(o=>{if(o.isMesh)g.userData.elleMeshes.push(o)});
+ g.traverse(o=>{if(o.isMesh&&o!==flash&&!g.userData.elleMeshes.includes(o))g.userData.cosmetics.push(o)});
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
  syncPose(g);
@@ -1261,7 +1264,8 @@ function updateDeath(e,dt){
 function setEnemyWearVisible(e,visible){
  if(!e||!e.userData)return;
  const u=e.userData;
- if(u.elleWear)for(const mat of u.elleWear)mat.visible=visible;
+ if(u.elleMeshes)for(const mesh of u.elleMeshes){if(mesh)mesh.visible=visible}
+ if(u.elleWear)for(const mat of u.elleWear){if(mat)mat.visible=visible}
  if(u.cosmetics)for(const part of u.cosmetics){if(part)part.visible=visible}
  if(u.rifle)u.rifle.visible=visible;
 }
@@ -1287,7 +1291,7 @@ function reviveEnemy(e,medic){
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6));
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
- resetPose(e);setEnemyFace(e,false);
+ resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
  if(e.userData.flash)e.userData.flash.visible=false;
  if(e.userData.rifle)e.userData.rifle.visible=true;
  if(e.userData.dropPickup){const pi=pickups.indexOf(e.userData.dropPickup);if(pi>=0){scene.remove(e.userData.dropPickup);pickups.splice(pi,1)}e.userData.dropPickup=null}
