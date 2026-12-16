@@ -885,7 +885,7 @@ function blocked(x,z){
  return obstacles.some(v=>x>v.x&&x<v.z&&z>v.y&&z<v.w)
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;clearTimedEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;for(let i=bloodEffects.length-1;i>=0;i--){const drop=bloodEffects[i];scene.remove(drop);drop.geometry.dispose();drop.material.dispose()}bloodEffects.length=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;clearTimedEffects();for(let i=bulletHoles.length-1;i>=0;i--){const decal=bulletHoles[i];if(decal.parent)decal.parent.remove(decal)}bulletHoles.length=0;for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;for(let i=bloodEffects.length-1;i>=0;i--){const drop=bloodEffects[i];scene.remove(drop);drop.geometry.dispose();drop.material.dispose()}bloodEffects.length=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -1316,13 +1316,14 @@ function shotDirection(spread=0){
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
  const pelletCount=spec.pellets||1,pelletDamage=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
- const ray=new THREE.Raycaster();ray.far=100;
+ sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
-  const direction=shotDirection(spec.spread||0);ray.set(camera.position,direction);
+  const direction=shotDirection(spec.spread||0);sharedRaycaster.set(camera.position,direction);
   spawnTracer(camera.position,direction,100,0xffcf58);
-  const hits=ray.intersectObjects(enemies.concat(coverMeshes),true);
+  const hits=sharedRaycaster.intersectObjects(enemies.concat(coverMeshes),true);
   if(!hits.length)continue;
-  const hit=hits[0];let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
+  const hit=hits[0];spawnBulletHole(hit);
+  let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
   if(!target||!target.userData.alive)continue;
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
@@ -1359,6 +1360,35 @@ function collectPickups(now,dt){
  }
 }
 const bloodEffects=[];
+const bulletHoles=[];
+const bulletHoleGeometry=new THREE.CircleGeometry(.032,10);
+const bulletHoleSurfaceMaterial=new THREE.MeshBasicMaterial({color:0x17130f,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const bulletHoleEnemyMaterial=new THREE.MeshBasicMaterial({color:0x26090a,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const MAX_BULLET_HOLES=160;
+function spawnBulletHole(hit){
+ if(!hit||!hit.point)return;
+ let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
+ const enemyHit=target&&target.userData.alive;
+ const normal=hit.face?.normal?.clone();
+ if(normal&&hit.object.isMesh){normal.transformDirection(hit.object.matrixWorld)}
+ else if(hit.normal)normal?.copy(hit.normal);
+ if(!normal||normal.lengthSq()<.0001)normal=new THREE.Vector3(0,0,1);
+ const decal=new THREE.Mesh(bulletHoleGeometry,enemyHit?bulletHoleEnemyMaterial:bulletHoleSurfaceMaterial);
+ decal.position.copy(hit.point).addScaledVector(normal,.002);
+ decal.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal.clone().normalize());
+ decal.renderOrder=4;
+ decal.userData.enemyHit=!!enemyHit;
+ if(enemyHit&&hit.object.isMesh){
+  // Convert the world-space impact into the hit mesh's local frame before attaching.
+  hit.object.worldToLocal(decal.position);
+  decal.quaternion.premultiply(hit.object.quaternion.clone().invert());
+  hit.object.add(decal);
+ }else scene.add(decal);
+ bulletHoles.push(decal);
+ if(bulletHoles.length>MAX_BULLET_HOLES){
+  const old=bulletHoles.shift();scene.remove(old);if(old.parent)old.parent.remove(old);
+ }
+}
 const tracers=[];
 function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
  const end=frameScratch.end.copy(origin).addScaledVector(direction,maxDistance);
