@@ -3,8 +3,9 @@
 ## Enemy model assignment
 
 Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
-`models/anime/AnimeCharacterChloeCheongsamV2.glb`, and Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`; the other seven enemy archetypes
+`models/anime/AnimeCharacterChloeCheongsamV2.glb`, Assault uses
+`models/anime/AnimeCharacterEldaSailor.glb`, and Sniper uses
+`models/anime/AnimeCharacterFemale010.glb`; the other six enemy archetypes
 use `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
@@ -25,9 +26,10 @@ Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
-The Scout, Ranger, and Sniper GLBs preserve the Sketchfab viewer's material
-tints (hair, eyebrows, eyeliner, and eyelashes) as glTF `baseColorFactor`
-values, so their grayscale mask textures render with the intended colors.
+The Scout, Ranger, Assault, and Sniper GLBs preserve the Sketchfab viewer's
+material tints (hair, eyebrows, eyeliner, and eyelashes) as glTF
+`baseColorFactor` values, so their grayscale mask textures render with the
+intended colors.
 
 The Scout model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
@@ -37,6 +39,15 @@ Sketchfab Standard license:
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterChiyaNinjaV3.glb.attribution.json`
 - Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
+
+The Assault model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60elda-sailor-065225dd9b3848d58a5e264b88861f2e
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterEldaSailor.glb.attribution.json`
+- Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
 The Sniper model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:

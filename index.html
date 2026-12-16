@@ -161,12 +161,13 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout, Ranger, and Sniper use their own models; the remaining archetypes use Armor Female.
+// Scout, Ranger, Assault, and Sniper use their own models; the remaining archetypes use Armor Female.
 // Archetype-specific materials and cosmetic geometry below provide visual variety.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const ENEMY_MODEL_OVERRIDES={
  Scout:'models/anime/AnimeCharacterChiyaNinjaV3.glb',
  Ranger:'models/anime/AnimeCharacterChloeCheongsamV2.glb',
+ Assault:'models/anime/AnimeCharacterEldaSailor.glb',
  Sniper:'models/anime/AnimeCharacterFemale010.glb'
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
@@ -457,15 +458,17 @@ function makeEnemy(archetype='Scout'){
  modelRoot.position.set(-model.cx*model.scale,-model.minY*model.scale,-model.cz*model.scale);
  modelRoot.add(skm);
  g.add(modelRoot);
- // Cosmetics: tint the shared model's texture-derived materials by archetype.
+ // Preserve the Sketchfab hair/face/eye/base texture colors. Only clothing
+ // materials receive an archetype tint; tinting skin or grayscale masks would
+ // visibly alter the reference character.
  const mix=ENEMY_PALETTE_MIX[archetype]||.35;
- const skinTint=new THREE.Color(spec.skin),suitTint=new THREE.Color(spec.suit);
+ const suitTint=new THREE.Color(spec.suit);
  for(const entry of tintMats){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
-  if(ENEMY_SKIN_NAME.test(name))entry.mat.color.copy(entry.color).lerp(skinTint,.18);
-  else entry.mat.color.copy(entry.color).lerp(suitTint,mix);
-  if(entry.emissive&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
+  const isClothing=/(_cloth$|cloth|tops|bottoms|shoes|outfit|uniform|dress)/i.test(name);
+  if(isClothing)entry.mat.color.copy(entry.color).lerp(suitTint,mix);
+  if(entry.emissive&&isClothing&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
  }
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
