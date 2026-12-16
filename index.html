@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#101518" />
+  <title>LAST LIGHT // FPS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game"></canvas>
+    <div class="scanlines"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">L</span><span>LAST LIGHT <i>//</i> COMBAT SIM</span></div>
+      <div class="top-meta"><span class="live-dot"></span> LIVE SIMULATION <span class="divider">|</span><span id="clock">00:00</span></div>
+    </header>
+    <section class="hud" id="hud" aria-live="polite">
+      <div class="mission"><div class="eyebrow">OPERATION 01 <span>•</span> FREE FOR ALL</div><div class="mission-title">DUST<span>FALL</span></div><div class="mission-sub">ELIMINATE ALL HOSTILES</div></div>
+      <div class="scoreboard"><div class="score-block"><span class="eyebrow">ELIMINATIONS</span><strong id="kills">00</strong></div><div class="score-sep"></div><div class="score-block"><span class="eyebrow">HOSTILES LEFT</span><strong id="remaining">04</strong></div></div>
+      <div class="right-stack"><div class="wave-chip">ROUND <b id="round">01</b></div><div class="status-chip"><span class="status-dot"></span> <span id="status">STANDBY</span></div></div>
+      <div class="center-message" id="center-message"><span class="msg-line"></span><span id="message-text">HOSTILE DOWN</span><span class="msg-line"></span></div>
+      <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="hit-marker" id="hit-marker">×</div>
+      <div class="damage-vignette" id="damage-vignette"></div>
+      <div class="bottom-left"><div class="health-label"><span>VITALS</span><b id="health-value">100</b></div><div class="health-track"><div id="health-fill"></div><span></span></div><div class="player-state"><span class="state-pip"></span> FIELD OPERATIVE <span class="state-sep">/</span> <span id="player-state">READY</span></div></div>
+      <div class="bottom-right"><div class="weapon-top"><span>PRIMARY / 01</span><span class="weapon-icon">⌁</span></div><div class="weapon-name">VANGUARD <i>AR</i></div><div class="ammo-row"><strong id="ammo">30</strong><span class="ammo-slash">/</span><span id="reserve">120</span><span class="ammo-label">ROUNDS</span></div><div class="reload-track"><div id="reload-fill"></div></div></div>
+      <div class="prompt" id="prompt"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE <span>·</span> <kbd>SHIFT</kbd> SPRINT <span>·</span> <kbd>SPACE</kbd> JUMP</div>
+      <aside class="radar"><div class="radar-title">TACTICAL <span>SCAN</span></div><canvas id="radar-canvas" width="132" height="132"></canvas><div class="radar-foot"><span class="radar-you">▲ YOU</span><span class="radar-hostile">● HOSTILE</span></div></aside>
+      <div class="toast" id="toast"></div>
+    </section>
+    <section class="overlay" id="start-screen">
+      <div class="overlay-card">
+        <div class="eyebrow"><span class="live-dot"></span> TRAINING SIMULATION <span class="eyebrow-code">LL-01 / DUSTFALL</span></div>
+        <h1>LAST<br><span>LIGHT</span></h1>
+        <p class="intro">Four hostiles. One extraction window.<br>Make every round count.</p>
+        <div class="briefing"><div><span>01</span><b>ELIMINATE</b><small>Clear the arena</small></div><div><span>02</span><b>SURVIVE</b><small>Hostiles fight back</small></div><div><span>03</span><b>ADAPT</b><small>Each round gets harder</small></div></div>
+        <button id="start-button"><span>DEPLOY TO DUSTFALL</span><b>↗</b></button>
+        <div class="controls-note"><span>MOUSE</span> AIM <i>·</i> <span>CLICK</span> FIRE <i>·</i> <span>R</span> RELOAD <i>·</i> <span>ESC</span> PAUSE</div>
+        <div class="card-footer"><span>PROCEDURAL COMBAT ENGINE</span><span>BUILD 0.9.4</span></div>
+      </div>
+      <div class="overlay-aside"><span>01—04</span><i></i><span>OPERATOR</span></div>
+    </section>
+    <section class="overlay hidden" id="end-screen">
+      <div class="overlay-card end-card"><div class="eyebrow"><span class="live-dot"></span> SIMULATION COMPLETE <span class="eyebrow-code">AFTER ACTION REPORT</span></div><h1 id="end-title">ROUND<br><span>CLEARED</span></h1><p class="intro" id="end-copy">The arena is quiet. For now.</p><div class="result-stats"><div><span>ELIMINATIONS</span><b id="final-kills">04</b></div><div><span>ACCURACY</span><b id="accuracy">—%</b></div><div><span>TIME</span><b id="final-time">00:00</b></div></div><button id="continue-button"><span>RUN IT BACK</span><b>↗</b></button><div class="card-footer"><span>THEY'LL BE WAITING</span><span>LL-01</span></div></div>
+    </section>
+    <div class="pause-tag" id="pause-tag">SIMULATION PAUSED <span>· CLICK TO RESUME</span></div>
+    <div class="touch-controls" id="touch-controls"><div class="touch-stick" id="touch-stick"><span></span></div><button id="touch-fire">FIRE</button><button id="touch-reload">↻</button></div>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
