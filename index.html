@@ -1250,6 +1250,7 @@ function shotDirection(spread=0){
  const ray=new THREE.Raycaster();ray.far=100;
  for(let i=0;i<pelletCount;i++){
   const direction=shotDirection(spec.spread||0);ray.set(camera.position,direction);
+  spawnTracer(camera.position,direction,100,0xffcf58);
   const hits=ray.intersectObjects(enemies.concat(coverMeshes),true);
   if(!hits.length)continue;
   const hit=hits[0];let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
@@ -1285,6 +1286,18 @@ function collectPickups(now,dt){
  }
 }
 const bloodEffects=[];
+const tracers=[];
+function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
+ const end=origin.clone().addScaledVector(direction,maxDistance);
+ const ray=new THREE.Raycaster(origin,direction,0,maxDistance);
+ const obstacles=ray.intersectObjects(enemies.concat(coverMeshes),true);
+ if(obstacles.length)end.copy(obstacles[0].point);
+ const geometry=new THREE.BufferGeometry().setFromPoints([origin,end]);
+ const material=new THREE.LineBasicMaterial({color,transparent:true,opacity:.95,depthTest:true});
+ const line=new THREE.Line(geometry,material);
+ line.userData.life=.075;tracers.push(line);scene.add(line);
+}
+function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.075);if(line.userData.life<=0){scene.remove(line);line.geometry.dispose();line.material.dispose();tracers.splice(i,1)}}}
 function spawnBlood(point,direction,amount=.75){const material=new THREE.MeshBasicMaterial({color:0x7a0c12,transparent:true,opacity:.88});for(let i=0;i<16;i++){if(i>11&&amount<.5)break;const drop=new THREE.Mesh(new THREE.SphereGeometry(.007+.011*Math.random(),5,4),material.clone());drop.position.copy(point);const spread=new THREE.Vector3((Math.random()-.5)*1.4,(Math.random()-.15)*1,(Math.random()-.5)*1.4);drop.userData.velocity=direction.clone().multiplyScalar(-.7).add(spread).multiplyScalar(1.5);drop.userData.life=0.4+Math.random()*.5;bloodEffects.push(drop);scene.add(drop)}}
 function updateBlood(dt){for(let i=bloodEffects.length-1;i>=0;i--){const drop=bloodEffects[i];drop.userData.life-=dt;if(drop.userData.life<=0){scene.remove(drop);drop.geometry.dispose();drop.material.dispose();bloodEffects.splice(i,1);continue}drop.userData.velocity.y-=dt*4.2;drop.position.addScaledVector(drop.userData.velocity,dt);drop.scale.multiplyScalar(.985)}}
 function end(win){sfx(win?'win':'hurt');playing=false;firing=false;fpFlash.visible=false;document.querySelector('.crosshair').classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=document.getElementById('menu');m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
@@ -1315,7 +1328,7 @@ fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFi
 let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.28&&!look){look={id:t.identifier,x:t.clientX,y:t.clientY};break}}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){player.angle-=((t.clientX-look.x)/innerWidth)*2.5;camera.rotation.x=Math.max(-.7,Math.min(.7,camera.rotation.x-((t.clientY-look.y)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}},{passive:true});renderer.domElement.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null},{passive:true});renderer.domElement.addEventListener('touchcancel',()=>look=null,{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateBlood(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateBlood(dt);updateTracers(dt);if(firing&&playing&&now-lastShot>weaponSpecs[player.weapon].interval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);return}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
  const eye=new THREE.Vector3(e.position.x,1.3,e.position.z),toPlayer=new THREE.Vector3(player.x,1.4,player.z).sub(eye);
@@ -1335,6 +1348,10 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
    if(e.userData.burstLeft>0&&e.userData.fireCd<=0){
     e.userData.flashT=.08;e.userData.flash.visible=true;
     sfx('enemyGun');
+    const targetDirection=new THREE.Vector3(player.x- eye.x,1.4-eye.y,player.z-eye.z).normalize();
+    targetDirection.x+=(Math.random()-.5)*.035;targetDirection.y+=(Math.random()-.5)*.035;targetDirection.z+=(Math.random()-.5)*.035;targetDirection.normalize();
+    const tracerColor=pellets>1?0xff9a38:0xff5a46;
+    for(let p=0;p<(fireSpec.pellets||1);p++)spawnTracer(eye,targetDirection,100,tracerColor);
     const pellets=fireSpec.pellets||1,chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection)));
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
     if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4);sfx('hurt');updateHud();
