@@ -435,8 +435,8 @@ function makeEnemy(archetype='Scout'){
  const rest={
   leftLeg:{x:-.06,y:-.035,z:0},rightLeg:{x:.06,y:.035,z:0},
   leftKnee:{x:.08,y:0,z:0},rightKnee:{x:.14,y:0,z:0},
-  leftArm:{x:-.82,y:0,z:.52},rightArm:{x:-.82,y:0,z:-.30},
-  leftElbow:{x:-1.10,y:0,z:0},rightElbow:{x:-1.10,y:0,z:0},
+   leftArm:{x:-.94,y:0,z:.42},rightArm:{x:-.94,y:0,z:-.34},
+   leftElbow:{x:-.96,y:0,z:0},rightElbow:{x:-1.08,y:0,z:0},
   neck:{x:0,y:0,z:0}
  };
  for(const [key,joint] of Object.entries({leftLeg,rightLeg,leftKnee,rightKnee,leftArm,rightArm,leftElbow,rightElbow,neck})){
@@ -549,7 +549,7 @@ function makeEnemy(archetype='Scout'){
  }
 
  const shoulderY=p.leftArm.y;
- const rifleMount=new THREE.Group();rifleMount.position.set(0,Math.max(.98,shoulderY-.24),.25);rifleMount.rotation.set(.12,.48,-.06);g.add(rifleMount);
+  const rifleMount=new THREE.Group();rifleMount.position.set(.02,Math.max(.98,shoulderY-.21),.30);rifleMount.rotation.set(.04,.48,-.06);g.add(rifleMount);
  const rifle=new THREE.Group();rifle.scale.setScalar(archetype==='Heavy'?1.14:archetype==='Sniper'||archetype==='Ranger'?1.10:1);rifleMount.add(rifle);
  const weaponW=archetype==='Breacher'||archetype==='Heavy'?.12:archetype==='Scout'||archetype==='Medic'||archetype==='Officer'?.06:.07;
  const weaponL=archetype==='Sniper'?.72:archetype==='Ranger'?.54:archetype==='Sapper'||archetype==='Heavy'?.48:.36;
