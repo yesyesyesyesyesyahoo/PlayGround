@@ -2,7 +2,8 @@
 
 ## Enemy model assignment
 
-All ten enemy archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
+Ranger uses `models/anime/AnimeCharacterChloeCheongsamV2.glb`; the other nine
+enemy archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -22,7 +23,16 @@ Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
-The shared enemy model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+The Ranger model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60chloe-cheongsamv2-59d01b9f8d924ca19f4100bc789b1f05
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterChloeCheongsamV2.glb.attribution.json`
+- Asset: 13 meshes, 13 materials, 13 embedded textures, rigged skeleton, no embedded animations
+
+The shared Armor Female model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
 - Source: https://sketchfab.com/3d-models/anime-characterarmor-female-v2unity-3d-7debfe4baac9435aaa2d15ddc42747b0
