@@ -2,7 +2,7 @@
 
 ## Enemy model assignment
 
-Scout uses `models/anime/AnimeCharacterCasualFemale.glb`. The other nine enemy
+Scout uses `models/anime/AnimeCharacterArmorFemale.glb`. The other nine enemy
 archetypes use `models/anime/ElleSciFiAnimeGirl.glb`. Archetype-specific materials
 and small geometry pieces distinguish their roles:
 
@@ -28,11 +28,11 @@ hair, and face visible.
 Scout's model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
-- Source: https://sketchfab.com/3d-models/anime-charactercasual-female-v1unity-3d-8057f1c2cb4347f2ae58ad2c1fc42c07
+- Source: https://sketchfab.com/3d-models/anime-characterarmor-female-v2unity-3d-7debfe4baac9435aaa2d15ddc42747b0
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
-- Metadata: `AnimeCharacterCasualFemale.glb.attribution.json`
-- Asset: 17 meshes, 17 materials, 17 embedded textures, rigged skeleton, no embedded animations
+- Metadata: `AnimeCharacterArmorFemale.glb.attribution.json`
+- Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
 Elle is by Kai Sama and distributed under CC Attribution:
 
@@ -51,6 +51,15 @@ comparison as “Anime School Girl (rigged)” by TopNotch Assets, used under CC
 
 - Source: https://sketchfab.com/3d-models/anime-school-girl-rigged-bea3dca0fa2a47b8a65faf37e810dbf7
 - License: https://creativecommons.org/licenses/by/4.0/
+
+The previously trialed `anime/AnimeCharacterCasualFemale.glb` remains available
+for comparison as “【Anime Character】Casual Female (V1/Unity 3D)” by
+3D動漫風角色屋 / 3D Anime Character Store under the Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-charactercasual-female-v1unity-3d-8057f1c2cb4347f2ae58ad2c1fc42c07
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterCasualFemale.glb.attribution.json`
 
 The previously trialed `anime/AnimeCharacterDaiWuShuang.glb` also remains available
 for comparison as “【Anime Character】Dai Wu Shuang (V1/Unity 3D)” by
