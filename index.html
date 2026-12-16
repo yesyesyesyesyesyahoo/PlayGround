@@ -881,9 +881,9 @@ function equip(type,ammo){
  const spec=weaponSpecs[type];if(!spec)return;
  boltNeedsCycling=false;boltCycleT=0;
  player.weapon=type;player.ammo=ammo;
- firing=false;
- lastShot=0;
- if(type==='knife')lastKnifeAttack=-Infinity;
+ if(typeof firing!=='undefined')firing=false;
+ if(typeof lastShot!=='undefined')lastShot=0;
+ if(type==='knife'&&typeof lastKnifeAttack!=='undefined')lastKnifeAttack=-Infinity;
  for(const k in fpModels)fpModels[k].visible=false;
  activeFp=fpModels[spec.model]||knife;activeFp.visible=true;
  document.getElementById('weaponLabel').textContent=spec.name;
