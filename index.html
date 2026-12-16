@@ -196,6 +196,15 @@ function quaterniusBoneGroup(name){
   return 'root';
  }
  if(/^(bone_?(face|eyeball|tongue)|bone_hair|socket_head|.*(face|hair))/i.test(n))return 'neck';
+ if(/^J_Bip_C_(Neck|Head)/i.test(n))return 'neck';
+ if(/^J_Bip_C_(Hips|Spine|Chest|UpperChest)/i.test(n))return 'root';
+ if(/^J_Bip_[LR]_(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot)/i.test(n)){
+  const side=n.match(/^J_Bip_([LR])_/i)[1].toUpperCase()==='R'?'left':'right';
+  if(/UpperLeg/.test(n))return side+'Leg';
+  if(/(LowerLeg|Foot)/.test(n))return side+'Knee';
+  if(/(Shoulder|UpperArm)/.test(n))return side+'Arm';
+  return side+'Elbow';
+ }
  if(/^(Hips|Pelvis|Abdomen|Spine|Torso|Chest|Shoulder[LR]|Clavicle|Root|RootNode|CharacterArmature)$/i.test(n))return 'root';
  if(/^(UpperLegR|R Thigh)|^Bip001 R Thigh$/i.test(n))return 'leftLeg';
  if(/^(UpperLegL|L Thigh)|^Bip001 L Thigh$/i.test(n))return 'rightLeg';
@@ -323,12 +332,12 @@ function prepareQuaterniusModel(gltf){
   const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z);
  };
  const rawNames={
-  leftLeg:['UpperLegR','Bip001 R Thigh'],rightLeg:['UpperLegL','Bip001 L Thigh'],
-  leftKnee:['LowerLegR','Bip001 R Calf'],rightKnee:['LowerLegL','Bip001 L Calf'],
-  leftArm:['UpperArmR','Bip001 R UpperArm'],rightArm:['UpperArmL','Bip001 L UpperArm'],
-  leftElbow:['LowerArmR','Bip001 R Forearm'],rightElbow:['LowerArmL','Bip001 L Forearm'],
-  neck:['Neck','Bip001 Neck'],head:['Head','Bip001 Head'],hips:['Hips','Bip001 Pelvis'],
-  chest:['Chest','Bip001 Spine2','Bip001 Spine1']
+  leftLeg:['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg'],rightLeg:['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg'],
+  leftKnee:['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg'],rightKnee:['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg'],
+  leftArm:['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm'],rightArm:['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm'],
+  leftElbow:['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],rightElbow:['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],
+  neck:['Neck','Bip001 Neck','J_Bip_C_Neck'],head:['Head','Bip001 Head','J_Bip_C_Head'],hips:['Hips','Bip001 Pelvis','J_Bip_C_Hips'],
+  chest:['Chest','Bip001 Spine2','Bip001 Spine1','J_Bip_C_UpperChest']
  };
  const raw={};for(const [k,names] of Object.entries(rawNames)){const p=rawPivot(...names);if(p)raw[k]=p}
  const pivots={
@@ -442,16 +451,16 @@ function makeEnemy(archetype='Scout'){
   if(armRot){part.armRot=armRot;part.armRotInv=armRot.clone().invert()}
   grp.parts.push(part);
  };
- addRig('plain',leftLeg,['UpperLegR','Bip001 R Thigh']);addRig('plain',rightLeg,['UpperLegL','Bip001 L Thigh']);
- addRig('plain',leftKnee,['LowerLegR','Bip001 R Calf']);addRig('plain',rightKnee,['LowerLegL','Bip001 L Calf']);
- addRig('shoulder',leftArm,['UpperArmR','Bip001 R UpperArm'],armRotL);addRig('elbow',leftElbow,['LowerArmR','Bip001 R Forearm'],armRotL);
- addRig('shoulder',rightArm,['UpperArmL','Bip001 L UpperArm'],armRotR);addRig('elbow',rightElbow,['LowerArmL','Bip001 L Forearm'],armRotR);
- addRig('plain',neck,['Neck','Bip001 Neck']);
- addRig('plain',spine.abdomen,['Abdomen','Bip001 Spine']);
- addRig('plain',spine.torso,['Torso','Bip001 Spine1','Bip001 Spine']);
- addRig('plain',spine.chest,['Chest','Bip001 Spine2','Bip001 Spine1','Bip001 Spine']);
- addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot']);
- addRig('plain',spine.leftHand,['HandR','Bip001 R Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand']);
+ addRig('plain',leftLeg,['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg']);addRig('plain',rightLeg,['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg']);
+ addRig('plain',leftKnee,['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg']);addRig('plain',rightKnee,['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg']);
+ addRig('shoulder',leftArm,['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm'],armRotL);addRig('elbow',leftElbow,['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm'],armRotL);
+ addRig('shoulder',rightArm,['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm'],armRotR);addRig('elbow',rightElbow,['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm'],armRotR);
+ addRig('plain',neck,['Neck','Bip001 Neck','J_Bip_C_Neck']);
+ addRig('plain',spine.abdomen,['Abdomen','Bip001 Spine','J_Bip_C_Spine']);
+ addRig('plain',spine.torso,['Torso','Bip001 Spine1','J_Bip_C_Chest','J_Bip_C_Spine']);
+ addRig('plain',spine.chest,['Chest','Bip001 Spine2','J_Bip_C_UpperChest','J_Bip_C_Chest','J_Bip_C_Spine']);
+ addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot']);
+ addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
  if(archetype==='Medic'){
   // Keep the Medic instantly readable in play: a white nurse cap with a red
