@@ -620,7 +620,11 @@ function makeEnemy(archetype='Scout'){
  g.userData.elleWear=[];g.userData.cosmetics=[];
  for(const entry of tintMats){
   if(!ENEMY_WEAR_NAME.test(entry.mat.name||''))continue;
-  entry.mat.transparent=false;entry.mat.opacity=1;entry.mat.alphaTest=0;entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
+  const hadBlendAlpha=entry.mat.transparent;
+  entry.mat.transparent=false;entry.mat.opacity=1;
+  // Keep BLEND-authored clothing fully opaque, but clip transparent texels so
+  // their black RGB padding does not render as a solid dark patch.
+  entry.mat.alphaTest=hadBlendAlpha ? 0.5 : 0;entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
   g.userData.elleWear.push(entry.mat);
  }
  const modelMeshes=new Set();skm.traverse(o=>{if(o.isMesh)modelMeshes.add(o)});
