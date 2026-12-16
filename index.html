@@ -160,18 +160,21 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-const QUATERNIUS_MODELS={
- Scout:'models/quaternius/women/SciFi.glb',
- Ranger:'models/quaternius/women/Adventurer.glb',
- Sapper:'models/quaternius/women/Worker.glb',
- Assault:'models/quaternius/women/Punk.glb',
- Heavy:'models/quaternius/women/Medieval.glb',
- Breacher:'models/quaternius/women/Suit.glb',
- Infantry:'models/quaternius/women/Soldier.glb',
- Sniper:'models/quaternius/women/Formal.glb',
- Medic:'models/quaternius/women/Casual.glb',
- Officer:'models/quaternius/women/Witch.glb'
+// Trial the downloadable anime character across all enemy archetypes. The
+// existing procedural pose/death/revival rig remains the shared gameplay rig.
+const ANIME_MODELS={
+ Scout:'models/anime/AnimeSchoolGirl.glb',
+ Ranger:'models/anime/AnimeSchoolGirl.glb',
+ Sapper:'models/anime/AnimeSchoolGirl.glb',
+ Assault:'models/anime/AnimeSchoolGirl.glb',
+ Heavy:'models/anime/AnimeSchoolGirl.glb',
+ Breacher:'models/anime/AnimeSchoolGirl.glb',
+ Infantry:'models/anime/AnimeSchoolGirl.glb',
+ Sniper:'models/anime/AnimeSchoolGirl.glb',
+ Medic:'models/anime/AnimeSchoolGirl.glb',
+ Officer:'models/anime/AnimeSchoolGirl.glb'
 };
+const QUATERNIUS_MODELS=ANIME_MODELS;
 const ENEMY_RIG_HEIGHT=1.82;
 const RIG_GROUP_NAMES=['root','leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
 // The internal joint names keep their original convention: "left" is screen-left
