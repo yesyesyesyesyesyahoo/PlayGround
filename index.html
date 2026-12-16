@@ -1354,9 +1354,12 @@ function shotDirection(spread=0){
  }
  let anyHit=false;
  for(const [target,record] of damageByEnemy){
-  anyHit=true;target.userData.hp-=record.damage;target.userData.targetPlayer=true;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
-  const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
-  const zone=rigGroupToZone(rigGroup);
+  anyHit=true;
+   const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
+   const zone=rigGroupToZone(rigGroup);
+   if(player.weapon==='revolver'&&zone==='head')target.userData.hp=0;
+   else target.userData.hp-=record.damage;
+   target.userData.targetPlayer=true;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
   if(target.userData.hp>0)beginHitReact(target,zone,rigGroup);
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup})
  }
