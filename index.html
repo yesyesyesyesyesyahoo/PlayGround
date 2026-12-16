@@ -160,19 +160,19 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout uses Armor Female; the other archetypes share Elle's skinned model.
+// All enemy archetypes use the Armor Female skinned model.
 // Archetype-specific materials and cosmetic geometry below provide visual variety.
 const ANIME_MODELS={
  Scout:'models/anime/AnimeCharacterArmorFemale.glb',
- Ranger:'models/anime/ElleSciFiAnimeGirl.glb',
- Sapper:'models/anime/ElleSciFiAnimeGirl.glb',
- Assault:'models/anime/ElleSciFiAnimeGirl.glb',
- Heavy:'models/anime/ElleSciFiAnimeGirl.glb',
- Breacher:'models/anime/ElleSciFiAnimeGirl.glb',
- Infantry:'models/anime/ElleSciFiAnimeGirl.glb',
- Sniper:'models/anime/ElleSciFiAnimeGirl.glb',
- Medic:'models/anime/ElleSciFiAnimeGirl.glb',
- Officer:'models/anime/ElleSciFiAnimeGirl.glb'
+ Ranger:'models/anime/AnimeCharacterArmorFemale.glb',
+ Sapper:'models/anime/AnimeCharacterArmorFemale.glb',
+ Assault:'models/anime/AnimeCharacterArmorFemale.glb',
+ Heavy:'models/anime/AnimeCharacterArmorFemale.glb',
+ Breacher:'models/anime/AnimeCharacterArmorFemale.glb',
+ Infantry:'models/anime/AnimeCharacterArmorFemale.glb',
+ Sniper:'models/anime/AnimeCharacterArmorFemale.glb',
+ Medic:'models/anime/AnimeCharacterArmorFemale.glb',
+ Officer:'models/anime/AnimeCharacterArmorFemale.glb'
 };
 const QUATERNIUS_MODELS=ANIME_MODELS;
 const ENEMY_RIG_HEIGHT=1.82;
@@ -374,8 +374,12 @@ function prepareQuaterniusModel(gltf){
 }
 async function loadQuaterniusEnemyModels(){
  const loader=new GLTFLoader();
+ const cache=new Map();
  const results=await Promise.allSettled(Object.entries(QUATERNIUS_MODELS).map(async([type,url])=>{
-  try{const gltf=await loader.loadAsync(url);return [type,prepareQuaterniusModel(gltf)]}
+  try{
+   if(!cache.has(url))cache.set(url,loader.loadAsync(url).then(gltf=>prepareQuaterniusModel(gltf)));
+   return [type,await cache.get(url)];
+  }
   catch(err){console.error('[enemy models] failed to load '+url,err);return [type,null]}
  }));
  const assets={};for(const result of results){
@@ -389,7 +393,7 @@ function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const model=enemyModelAssets[archetype]||enemyModelAssets.Scout||Object.values(enemyModelAssets)[0];
  if(!model||!model.scene){
-  console.error('[enemy models] No Elle GLB assets loaded; using procedural fallback');
+  console.error('[enemy models] No enemy GLB assets loaded; using procedural fallback');
   g.userData.proceduralFallback=true;
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.05,5,10),new THREE.MeshStandardMaterial({color:spec.suit||0x55705a,roughness:.72}));
   body.position.y=1.08;body.castShadow=true;g.add(body);
@@ -588,8 +592,7 @@ function makeEnemy(archetype='Scout'){
  }
 
  if(archetype==='Medic'){
-  // Keep the Medic instantly readable in play: a white nurse cap with a red
-  // cross over the anime Casual character's white top.
+  // Keep the shared character's top visible under the read-Medic nurse cap.
   const white=new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.72});
   const red=new THREE.MeshStandardMaterial({color:0xd93a3a,roughness:.48,emissive:0x5c0e0e,emissiveIntensity:.22});
   const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
@@ -626,7 +629,9 @@ function makeEnemy(archetype='Scout'){
  g.userData.elleWear=[];g.userData.cosmetics=[];
  const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
  for(const entry of tintMats){
-  if(elleWearNames.test(entry.mat.name||''))g.userData.elleWear.push(entry.mat);
+  if(!elleWearNames.test(entry.mat.name||''))continue;
+  entry.mat.transparent=false;entry.mat.opacity=1;entry.mat.alphaTest=0;entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
+  g.userData.elleWear.push(entry.mat);
  }
  const elleSkinnedMeshes=new Set();skm.traverse(o=>{if(o.isMesh)elleSkinnedMeshes.add(o)});
  const bodyFillSet=new Set(bodyFillMeshes);

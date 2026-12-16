@@ -2,9 +2,8 @@
 
 ## Enemy model assignment
 
-Scout uses `models/anime/AnimeCharacterArmorFemale.glb`. The other nine enemy
-archetypes use `models/anime/ElleSciFiAnimeGirl.glb`. Archetype-specific materials
-and small geometry pieces distinguish their roles:
+All ten enemy archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
+Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
 | --- | --- |
@@ -19,13 +18,11 @@ and small geometry pieces distinguish their roles:
 | Medic | Pale suit, red trim, nurse cap, and prominent chest/hat red cross |
 | Officer | Navy suit, gold trim, peaked command cap, badge, and shoulder armor |
 
-Ranger, Sapper, Sniper, and Medic use the lighter silhouette treatment:
-Elle's jacket/coat/vest/armor-like materials are removed or hidden when such named
-materials are present, reducing bulk without changing the shared mesh rig or skeleton.
-Scout removes its clothing materials on death the same way while keeping the body,
-hair, and face visible.
+Clothing materials are rendered at 100% opacity and hidden on enemy death while
+keeping the body, hair, and face visible. Gameplay retains the procedural bone
+mapping, pose, combat, death, revival, and restart behavior.
 
-Scout's model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+The shared enemy model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
 - Source: https://sketchfab.com/3d-models/anime-characterarmor-female-v2unity-3d-7debfe4baac9435aaa2d15ddc42747b0
@@ -34,7 +31,8 @@ Sketchfab Standard license:
 - Metadata: `AnimeCharacterArmorFemale.glb.attribution.json`
 - Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
-Elle is by Kai Sama and distributed under CC Attribution:
+The previously shared `anime/ElleSciFiAnimeGirl.glb` remains available for
+comparison. Elle is by Kai Sama and distributed under CC Attribution:
 
 - Source: https://sketchfab.com/3d-models/elle-sci-fi-anime-girl-e16bf07a62e54b8ea99ca2653675bb41
 - Author: https://sketchfab.com/kaisamafab
@@ -42,9 +40,6 @@ Elle is by Kai Sama and distributed under CC Attribution:
 - Metadata: `ElleSciFiAnimeGirl.attribution.json`
 
 The GLB contains 302-joint skinning, 28 textures, and no embedded animations.
-Gameplay retains the procedural J_Bip_* bone mapping, pose, combat, death, revival,
-and restart behavior. Color and cosmetic geometry changes do not replace the rig or
-alter enemy archetype stats and AI behavior.
 
 The previously trialed `anime/AnimeSchoolGirl.glb` remains available for later
 comparison as “Anime School Girl (rigged)” by TopNotch Assets, used under CC Attribution 4.0:
