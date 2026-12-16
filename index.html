@@ -1340,12 +1340,14 @@ function shotDirection(spread=0){
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
+ const m4Now=performance.now();
+ if(player.weapon==='m4'){if(m4Now-m4LastShot>1000)m4FirstShot=true;m4LastShot=m4Now}else{m4FirstShot=true;m4LastShot=-Infinity}
  const mp5Moving=player.weapon==='mp5'&&Math.hypot(keys.x,keys.y)>.18;
  const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=Math.hypot(keys.x,keys.y)>.18;
-  const effectiveSpread=player.weapon==='mp5'&&playerMoving?(spec.spread||0)*.75:player.weapon==='m249'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
+  const effectiveSpread=player.weapon==='m4'&&m4FirstShot?0:player.weapon==='mp5'&&playerMoving?(spec.spread||0)*.75:player.weapon==='m249'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   spawnTracer(camera.position,direction,100,0xffcf58);
   const hits=sharedRaycaster.intersectObjects(enemies.concat(coverMeshes),true);
@@ -1357,6 +1359,7 @@ function shotDirection(spread=0){
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
   record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
+ if(player.weapon==='m4')m4FirstShot=false;
  let anyHit=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
@@ -1475,7 +1478,7 @@ renderer.domElement.addEventListener('touchcancel',()=>look=null,{passive:true})
 fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null},{passive:true});
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
-let lastShot=0;
+let lastShot=0,m4FirstShot=true,m4LastShot=-Infinity;
 function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const fireInterval=player.weapon==='aa12'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):baseFireInterval;if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);return}
   const reacting=updateHitReact(e,dt);
