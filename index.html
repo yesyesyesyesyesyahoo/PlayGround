@@ -591,7 +591,7 @@ function makeEnemy(archetype='Scout'){
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
  g.userData.elleWear=[];g.userData.cosmetics=[];
- const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor|hair|brow|lash/i;
+ const elleWearNames=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor|brow|lash/i;
  for(const entry of tintMats){
   if(elleWearNames.test(entry.mat.name||''))g.userData.elleWear.push(entry.mat);
  }
