@@ -160,19 +160,19 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Reset enemy models to the existing generic Quaternius women before testing
-// any replacement candidate. The shared procedural pose/death/revival rig remains intact.
+// All enemy archetypes share Elle's skinned model. Archetype-specific materials
+// and cosmetic geometry below provide visual variety without changing its rig.
 const ANIME_MODELS={
  Scout:'models/anime/ElleSciFiAnimeGirl.glb',
- Ranger:'models/quaternius/women/Adventurer.glb',
- Sapper:'models/quaternius/women/Worker.glb',
- Assault:'models/quaternius/women/Punk.glb',
- Heavy:'models/quaternius/women/Medieval.glb',
- Breacher:'models/quaternius/women/Suit.glb',
- Infantry:'models/quaternius/women/Soldier.glb',
- Sniper:'models/quaternius/women/Formal.glb',
- Medic:'models/quaternius/women/Casual.glb',
- Officer:'models/quaternius/women/Witch.glb'
+ Ranger:'models/anime/ElleSciFiAnimeGirl.glb',
+ Sapper:'models/anime/ElleSciFiAnimeGirl.glb',
+ Assault:'models/anime/ElleSciFiAnimeGirl.glb',
+ Heavy:'models/anime/ElleSciFiAnimeGirl.glb',
+ Breacher:'models/anime/ElleSciFiAnimeGirl.glb',
+ Infantry:'models/anime/ElleSciFiAnimeGirl.glb',
+ Sniper:'models/anime/ElleSciFiAnimeGirl.glb',
+ Medic:'models/anime/ElleSciFiAnimeGirl.glb',
+ Officer:'models/anime/ElleSciFiAnimeGirl.glb'
 };
 const QUATERNIUS_MODELS=ANIME_MODELS;
 const ENEMY_RIG_HEIGHT=1.82;
@@ -416,6 +416,16 @@ function makeEnemy(archetype='Scout'){
  modelRoot.position.set(-model.cx*model.scale,-model.minY*model.scale,-model.cz*model.scale);
  modelRoot.add(skm);
  g.add(modelRoot);
+ // Cosmetics: tint Elle's shared texture-derived materials by archetype.
+ const paletteMix={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
+ const mix=paletteMix[archetype]||.35;
+ for(const entry of tintMats){
+  if(!entry.mat.color)continue;
+  const name=(entry.mat.name||'').toLowerCase();
+  if(/skin|face|body|head/.test(name))entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.skin),.18);
+  else entry.mat.color.copy(entry.color).lerp(new THREE.Color(spec.suit),mix);
+  if(entry.emissive&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
+ }
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
  // so AI, reset and revival keep using the same rest rotations and names.
@@ -461,6 +471,24 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.chest,['Chest','Bip001 Spine2','J_Bip_C_UpperChest','J_Bip_C_Chest','J_Bip_C_Spine']);
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
+
+ // Lightweight added geometry differentiates Elle by role while remaining in
+ // the shared rig and scaling pipeline. No archetype switches to a separate model.
+ const chest=p.chest||new THREE.Vector3(0,1.32,.02);
+ if(archetype==='Heavy'||archetype==='Breacher'||archetype==='Infantry'||archetype==='Assault'||archetype==='Officer'){
+  addPart(g,rounded(.34,.22,.095,.045,3),gear,-.20,chest.y+.03,chest.z+.03).rotation.z=.08;
+  addPart(g,rounded(.34,.22,.095,.045,3),gear,.20,chest.y+.03,chest.z+.03).rotation.z=-.08;
+ }
+ if(archetype==='Scout'||archetype==='Sapper'||archetype==='Medic'||archetype==='Ranger'){
+  addPart(neck,rounded(.22,.075,.16,.025,3),gear,0,.035,.02);
+ }
+ if(archetype==='Sniper'||archetype==='Ranger'||archetype==='Officer'){
+  addPart(neck,rounded(.20,.055,.22,.018,3),gear,0,.18,.005);
+ }
+ if(archetype==='Assault'||archetype==='Heavy'||archetype==='Breacher'){
+  addPart(neck,rounded(.13,.08,.14,.025,3),trim,-.10,.10,.04).rotation.z=.45;
+  addPart(neck,rounded(.13,.08,.14,.025,3),trim,.10,.10,.04).rotation.z=-.45;
+ }
 
  if(archetype==='Medic'){
   // Keep the Medic instantly readable in play: a white nurse cap with a red
