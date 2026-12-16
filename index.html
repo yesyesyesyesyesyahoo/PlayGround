@@ -13,15 +13,9 @@
 <body>
   <main id="game-shell">
     <canvas id="game"></canvas>
-    <div class="scanlines"></div>
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark">L</span><span>LAST LIGHT <i>//</i> COMBAT SIM</span></div>
-      <div class="top-meta"><span class="live-dot"></span> LIVE SIMULATION <span class="divider">|</span><span id="clock">00:00</span></div>
-    </header>
     <section class="hud" id="hud" aria-live="polite">
-      <div class="mission"><div class="eyebrow">OPERATION 01 <span>•</span> FREE FOR ALL</div><div class="mission-title">DUST<span>FALL</span></div><div class="mission-sub">ELIMINATE ALL HOSTILES</div></div>
       <div class="scoreboard"><div class="score-block"><span class="eyebrow">ELIMINATIONS</span><strong id="kills">00</strong></div><div class="score-sep"></div><div class="score-block"><span class="eyebrow">HOSTILES LEFT</span><strong id="remaining">04</strong></div></div>
-      <div class="right-stack"><div class="wave-chip">ROUND <b id="round">01</b></div><div class="status-chip"><span class="status-dot"></span> <span id="status">STANDBY</span></div></div>
+      <div class="right-stack"><div class="wave-chip">ROUND <b id="round">01</b></div></div>
       <div class="center-message" id="center-message"><span class="msg-line"></span><span id="message-text">HOSTILE DOWN</span><span class="msg-line"></span></div>
       <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
       <div class="hit-marker" id="hit-marker">×</div>
@@ -29,8 +23,6 @@
       <div class="bottom-left"><div class="health-label"><span>VITALS</span><b id="health-value">100</b></div><div class="health-track"><div id="health-fill"></div><span></span></div><div class="player-state"><span class="state-pip"></span> FIELD OPERATIVE <span class="state-sep">/</span> <span id="player-state">READY</span></div></div>
       <div class="bottom-right"><div class="weapon-top"><span>PRIMARY / 01</span><span class="weapon-icon">⌁</span></div><div class="weapon-name">VANGUARD <i>AR</i></div><div class="ammo-row"><strong id="ammo">30</strong><span class="ammo-slash">/</span><span id="reserve">120</span><span class="ammo-label">ROUNDS</span></div><div class="reload-track"><div id="reload-fill"></div></div></div>
       <div class="prompt" id="prompt"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE <span>·</span> <kbd>SHIFT</kbd> SPRINT <span>·</span> <kbd>SPACE</kbd> JUMP</div>
-      <aside class="radar"><div class="radar-title">TACTICAL <span>SCAN</span></div><canvas id="radar-canvas" width="132" height="132"></canvas><div class="radar-foot"><span class="radar-you">▲ YOU</span><span class="radar-hostile">● HOSTILE</span></div></aside>
-      <div class="toast" id="toast"></div>
     </section>
     <section class="overlay" id="start-screen">
       <div class="overlay-card">
