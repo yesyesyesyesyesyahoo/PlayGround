@@ -1301,6 +1301,7 @@ function shotDirection(spread=0){
   }
   if(target){
    const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
+   spawnKnifeDecal(target,point,forward);
    target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
    beginHitReact(target,'torso','root');
    sfx('hit');spawnBlood(point,forward);
@@ -1362,9 +1363,32 @@ function collectPickups(now,dt){
 const bloodEffects=[];
 const bulletHoles=[];
 const bulletHoleGeometry=new THREE.CircleGeometry(.032,10);
-const bulletHoleSurfaceMaterial=new THREE.MeshBasicMaterial({color:0x17130f,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-const bulletHoleEnemyMaterial=new THREE.MeshBasicMaterial({color:0x26090a,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const knifeHoleGeometry=new THREE.CircleGeometry(.032,10);
+knifeHoleGeometry.scale(.32,1.65,1);
+const bulletHoleSurfaceMaterial=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const bulletHoleEnemyMaterial=new THREE.MeshBasicMaterial({color:0xc02020,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const MAX_BULLET_HOLES=160;
+function spawnKnifeDecal(target,point,normalDirection){
+ if(!target||!point)return;
+ const normal=normalDirection?.clone()?.normalize()||new THREE.Vector3(0,0,1);
+ normal.multiplyScalar(-1);
+ const enemyHit=!!(target.userData?.alive);
+ const meshTarget=target.getObjectByProperty('isSkinnedMesh',true)||target.getObjectByProperty('isMesh',true);
+ const decal=new THREE.Mesh(knifeHoleGeometry,enemyHit?bulletHoleEnemyMaterial:bulletHoleSurfaceMaterial);
+ decal.position.copy(point).addScaledVector(normal,.002);
+ decal.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);
+ decal.renderOrder=4;
+ decal.userData.enemyHit=enemyHit;
+ if(enemyHit&&meshTarget){
+  meshTarget.worldToLocal(decal.position);
+  decal.quaternion.premultiply(meshTarget.quaternion.clone().invert());
+  meshTarget.add(decal);
+ }else scene.add(decal);
+ bulletHoles.push(decal);
+ if(bulletHoles.length>MAX_BULLET_HOLES){
+  const old=bulletHoles.shift();if(old.parent)old.parent.remove(old);
+ }
+}
 function spawnBulletHole(hit){
  if(!hit||!hit.point)return;
  let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
