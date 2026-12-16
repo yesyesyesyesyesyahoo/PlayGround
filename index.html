@@ -1318,12 +1318,17 @@ function shotDirection(spread=0){
   if(target){
    const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
 
-   target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
+   const undetected=!target.userData.targetPlayer&&!target.userData.sees;
+   if(undetected){
+    killEnemy(target,{zone:'torso',point,dir:forward});
+   }else{
+    target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
     target.userData.targetPlayer=true;
-   beginHitReact(target,'torso','root');
-   sfx('hit');spawnBlood(point,forward);
-   const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
-   if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
+    beginHitReact(target,'torso','root');
+    sfx('hit');spawnBlood(point,forward);
+    const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
+    if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
+   }
   }
   updateHud();return;
  }
