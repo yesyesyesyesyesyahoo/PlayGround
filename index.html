@@ -492,6 +492,7 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand']);
 
  // Added role gear makes archetypes readable at combat distance while keeping Elle's rig.
+ // Use stronger, multi-angle silhouettes and larger marks for quick role recognition.
  const chest=p.chest||new THREE.Vector3(0,1.32,.02);
  const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
 
@@ -499,6 +500,7 @@ function makeEnemy(archetype='Scout'){
  // officer peaked cap, assault mohawk, and armored breacher/riot helmets.
  if(archetype==='Ranger'){
   addPart(neck,new THREE.CylinderGeometry(.19,.22,.075,20),gear,0,hy+.15,hz).scale.set(1.08,.55,.92);
+  addPart(neck,new THREE.CylinderGeometry(.158,.158,.028,20),trim,0,hy+.25,hz);
   addPart(neck,new THREE.CylinderGeometry(.155,.155,.19,20),gear,0,hy+.25,hz);
   addPart(neck,rounded(.50,.018,.22,.008,3),gear,0,hy+.12,hz+.04);
  }
@@ -509,11 +511,14 @@ function makeEnemy(archetype='Scout'){
  }
  if(archetype==='Sniper'){
   addPart(neck,new THREE.CylinderGeometry(.19,.22,.09,18),gear,0,hy+.16,hz);
+  addPart(neck,rounded(.15,.055,.20,.018,3),gear,-.13,hy+.12,hz+.02).rotation.z=.12;
+  addPart(neck,rounded(.15,.055,.20,.018,3),gear,.13,hy+.12,hz+.02).rotation.z=-.12;
   addPart(neck,rounded(.48,.018,.24,.008,3),gear,0,hy+.12,hz+.02);
   addPart(neck,rounded(.12,.028,.035,.008,2),trim,.13,hy+.17,hz+.12);
  }
  if(archetype==='Officer'||archetype==='Infantry'){
   addPart(neck,new THREE.CylinderGeometry(.18,.21,.095,20),gear,0,hy+.16,hz);
+  if(archetype==='Officer')addPart(neck,rounded(.31,.045,.035,.01,3),trim,0,hy+.205,hz+.02);
   addPart(neck,rounded(archetype==='Officer'? .44:.38,.025,.20,.008,3),gear,0,hy+.12,hz+.03);
   addPart(neck,rounded(.055,.055,.018,.012,3),trim,0,hy+.10,hz+.13);
  }
@@ -522,7 +527,8 @@ function makeEnemy(archetype='Scout'){
   addPart(neck,rounded(.22,.085,.16,.025,3),gear,0,hy+.055,hz+.01);
  }
  if(archetype==='Assault'){
-  for(let i=-2;i<=2;i++)addPart(neck,rounded(.035,.095,.10,.012,2),trim,i*.065,hy+.19,hz+.02).rotation.z=i*.10;
+  for(let i=-2;i<=2;i++)addPart(neck,rounded(.038,.125,.11,.012,2),trim,i*.060,hy+.20,hz+.02).rotation.z=i*.10;
+  addPart(neck,rounded(.22,.035,.08,.012,3),gear,0,hy+.14,hz+.02);
  }
 
  // Chest emblems: compact glowing marks for fast faction-role recognition.
@@ -542,8 +548,9 @@ function makeEnemy(archetype='Scout'){
 
  // Heavy armor and shoulder silhouettes.
  if(archetype==='Heavy'||archetype==='Breacher'||archetype==='Infantry'||archetype==='Assault'||archetype==='Officer'){
-  addPart(g,rounded(.36,.24,.11,.055,3),gear,-.21,chest.y+.03,chest.z+.03).rotation.z=.10;
-  addPart(g,rounded(.36,.24,.11,.055,3),gear,.21,chest.y+.03,chest.z+.03).rotation.z=-.10;
+  const plateW=archetype==='Heavy'||archetype==='Breacher'?.42:.36;
+  addPart(g,rounded(plateW,.24,.12,.055,3),gear,-.21,chest.y+.03,chest.z+.03).rotation.z=.10;
+  addPart(g,rounded(plateW,.24,.12,.055,3),gear,.21,chest.y+.03,chest.z+.03).rotation.z=-.10;
  }
  if(archetype==='Assault'||archetype==='Heavy'||archetype==='Breacher'){
   addPart(neck,rounded(.14,.08,.15,.025,3),trim,-.11,hy+.04,hz+.03).rotation.z=.45;
@@ -560,8 +567,8 @@ function makeEnemy(archetype='Scout'){
   addPart(neck,new THREE.SphereGeometry(.132,24,14,0,Math.PI*2,0,Math.PI*.52),white,0,capY,hz).scale.set(1.04,.60,1.06);
   addPart(neck,rounded(.028,.086,.022,.008,2),red,0,capY+.040,hz+.113);
   addPart(neck,rounded(.086,.028,.022,.008,2),red,0,capY+.040,hz+.113);
-  addPart(g,rounded(.090,.028,.018,.006,2),red,0,p.chest.y+.01,p.chest.z+.205);
-  addPart(g,rounded(.028,.090,.018,.006,2),red,0,p.chest.y+.01,p.chest.z+.205);
+  addPart(g,rounded(.14,.035,.022,.008,2),red,0,p.chest.y+.01,p.chest.z+.205);
+  addPart(g,rounded(.035,.14,.022,.008,2),red,0,p.chest.y+.01,p.chest.z+.205);
  }
 
  const shoulderY=p.leftArm.y;
@@ -576,7 +583,7 @@ function makeEnemy(archetype='Scout'){
  addPart(rifle,rounded(.062,.105,.150,.020,3),dark,0,-.010,-weaponL*.48).rotation.x=-.10;
  addPart(rifle,rounded(.038,.052,.070,.010,2),metalMat,0,.068,.095);
  addPart(rifle,new THREE.CylinderGeometry(archetype==='Breacher'?.055:.018,.018,weaponL*.92,22),metalMat,0,.012,weaponL*.42+.12).rotation.x=Math.PI/2;
- if(archetype==='Heavy'||archetype==='Infantry'||archetype==='Assault'||archetype==='Breacher')addPart(rifle,rounded(.14,.16,.18,.035,3),gear,0,-.11,.02);
+ if(archetype==='Heavy'||archetype==='Infantry'||archetype==='Assault'||archetype==='Breacher')addPart(rifle,rounded(archetype==='Heavy'||archetype==='Breacher'?.18:.14,.16,.18,.035,3),gear,0,-.11,.02);
  if(archetype==='Sniper'||archetype==='Ranger')addPart(rifle,new THREE.CylinderGeometry(.032,.032,.26,22),lensMat,0,.09,.12).rotation.x=Math.PI/2;
  if(archetype==='Breacher')addPart(rifle,new THREE.CylinderGeometry(.060,.060,.12,22),trim,0,.01,.50).rotation.x=Math.PI/2;
  const muzzleZ=weaponL*.42+.12;
