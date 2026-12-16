@@ -1340,10 +1340,13 @@ function shotDirection(spread=0){
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
- const pelletCount=spec.pellets||1,pelletDamage=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
+ const mp5Moving=player.weapon==='mp5'&&Math.hypot(keys.x,keys.y)>.18;
+ const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
-  const direction=shotDirection(spec.spread||0);sharedRaycaster.set(camera.position,direction);
+  const playerMoving=Math.hypot(keys.x,keys.y)>.18;
+  const effectiveSpread=player.weapon==='mp5'&&playerMoving?(spec.spread||0)*.75:player.weapon==='m249'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
+  const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   spawnTracer(camera.position,direction,100,0xffcf58);
   const hits=sharedRaycaster.intersectObjects(enemies.concat(coverMeshes),true);
   if(!hits.length)continue;
