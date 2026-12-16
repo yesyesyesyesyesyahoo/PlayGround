@@ -170,6 +170,231 @@ const archetypes={
 };
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,segments,Math.min(r,Math.min(w,h,d)*.46))}
+// Procedural face textures. The painted canvas is mapped onto a spherical cap
+// that hugs the front of the skull, so the eyes, brows, lips and skin detail
+// read at a much higher resolution than tiny 3D primitives can.
+const faceTexCache={};
+function cssColor(hex){return '#'+new THREE.Color(hex).getHexString()}
+function mixColor(a,b,t){return cssColor(new THREE.Color(a).lerp(new THREE.Color(b),t))}
+function rgbColor(hex){const h=new THREE.Color(hex).getHexString();return parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)}
+function softEllipse(ctx,cx,cy,rx,ry,color,alpha){
+ ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'rgba('+color+','+alpha+')');
+ g.addColorStop(.55,'rgba('+color+','+(alpha*.5)+')');
+ g.addColorStop(1,'rgba('+color+',0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,6.283);ctx.fill();ctx.restore();
+}
+function eyeAlmond(ctx,ex,ey,w,h){
+ ctx.beginPath();ctx.moveTo(ex-w/2,ey+1);
+ ctx.bezierCurveTo(ex-w*.30,ey-h*.62,ex+w*.30,ey-h*.62,ex+w/2,ey+1);
+ ctx.bezierCurveTo(ex+w*.30,ey+h*.55,ex-w*.30,ey+h*.55,ex-w/2,ey+1);
+ ctx.closePath();
+}
+function makeFaceTexture(spec,archetype,dead){
+ const W=512,H=400,cx=256,exL=152,exR=360,eyeY=192;
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d');
+ const base=dead?mixColor(spec.skin,0x9c9c8e,.52):cssColor(spec.skin);
+ const deep=mixColor(base,0x3a2418,.55),shade=mixColor(base,0x2a1a12,.42),light=mixColor(base,0xffe6cc,.42),blush=mixColor(base,0xc45a48,.28);
+ const irisHex={Scout:0x2f8f86,Ranger:0x6b5a32,Sapper:0x3f5a3a,Assault:0x4a5a2a,Heavy:0x3a2a1c,Breacher:0x3a6a8a,Infantry:0x4a6a3a,Sniper:0x5a7a4a,Medic:0x3f8a84,Officer:0x4a5a6a}[archetype]||0x5f6d58;
+ const browRaw={Scout:0x2a1f18,Ranger:0x4a3524,Sapper:0x2a2018,Assault:0x141110,Heavy:0x171310,Breacher:0x201a16,Infantry:0x3a2a1c,Sniper:0x2e241a,Medic:0x8a5a35,Officer:0x4a4038}[archetype]||0x2a1f18;
+ const browHex=dead?mixColor(browRaw,0x9c9c8e,.35):cssColor(browRaw);
+ const lipHex=dead?mixColor(base,0x8a7a76,.4):mixColor(spec.skin,0x9c3d46,archetype==='Medic'?.58:.56);
+ const rDeep=rgbColor(deep),rShade=rgbColor(shade),rLight=rgbColor(light),rBlush=rgbColor(blush),rBrow=rgbColor(browRaw);
+ ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
+ // Broad skin shading: temple falloff, forehead lift, cheeks and chin volume.
+ let g=ctx.createLinearGradient(0,0,W,0);
+ g.addColorStop(0,'rgba('+rShade+',.32)');g.addColorStop(.18,'rgba('+rShade+',0)');g.addColorStop(.82,'rgba('+rShade+',0)');g.addColorStop(1,'rgba('+rShade+',.32)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ g=ctx.createLinearGradient(0,0,0,H*.52);
+ g.addColorStop(0,'rgba('+rDeep+',.18)');g.addColorStop(1,'rgba('+rDeep+',0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.52);
+ softEllipse(ctx,cx,112,164,94,rLight,.24);
+ softEllipse(ctx,150,262,94,82,rBlush,.24);
+ softEllipse(ctx,362,262,94,82,rBlush,.24);
+ softEllipse(ctx,cx,338,64,44,rLight,.15);
+ softEllipse(ctx,cx,362,92,52,rShade,.15);
+ // Pores and micro variation keep the surface from looking like flat paint.
+ for(let i=0;i<1250;i++){
+  const px=28+Math.random()*(W-56),py=46+Math.random()*304;
+  ctx.fillStyle=Math.random()<.55?'rgba('+rDeep+',.055)':'rgba('+rLight+',.05)';
+  ctx.beginPath();ctx.arc(px,py,.35+Math.random()*1.15,0,6.283);ctx.fill();
+ }
+ // Stubble / beard, clipped to the jaw and upper lip.
+ const facial={Heavy:2,Sapper:1.5,Ranger:1.1,Officer:.65,Infantry:.55,Assault:.3,Breacher:.25,Scout:0,Sniper:0,Medic:0}[archetype]||0;
+ if(facial>0){
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx-128,244);
+  ctx.quadraticCurveTo(cx-152,332,cx-70,368);
+  ctx.quadraticCurveTo(cx,394,cx+70,368);
+  ctx.quadraticCurveTo(cx+152,332,cx+128,244);
+  ctx.quadraticCurveTo(cx+64,292,cx+30,298);
+  ctx.quadraticCurveTo(cx,304,cx-30,298);
+  ctx.quadraticCurveTo(cx-64,292,cx-128,244);
+  ctx.closePath();ctx.clip();
+  const bg=ctx.createLinearGradient(0,248,0,390);
+  bg.addColorStop(0,'rgba('+rBrow+','+(.05*facial)+')');
+  bg.addColorStop(1,'rgba('+rBrow+','+(.24*facial)+')');
+  ctx.fillStyle=bg;ctx.fillRect(0,240,W,164);
+  const dots=Math.round(950*facial);
+  for(let i=0;i<dots;i++){
+   const px=cx-152+Math.random()*304,py=250+Math.random()*142;
+   ctx.fillStyle='rgba('+rBrow+','+(.08+Math.random()*.24)+')';
+   ctx.beginPath();ctx.arc(px,py,.35+Math.random()*1.0,0,6.283);ctx.fill();
+  }
+  ctx.restore();
+ }
+ // Archetype war paint and grime.
+ if(archetype==='Scout'){
+ }else if(archetype==='Breacher'){
+  ctx.save();ctx.globalAlpha=.32;ctx.fillStyle=cssColor(spec.accent);
+  for(const s of [-1,1]){
+   ctx.save();ctx.translate(cx+s*78,258);ctx.rotate(s*.30);ctx.fillRect(-25,-7,50,14);ctx.restore();
+  }
+  ctx.restore();
+ }else if(archetype==='Assault'){
+  for(let i=0;i<16;i++){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=i%2?cssColor(0x2a3a22):cssColor(0x6a7a4a);ctx.beginPath();ctx.ellipse(40+Math.random()*432,76+Math.random()*268,10+Math.random()*24,6+Math.random()*13,Math.random()*3,0,6.283);ctx.fill();ctx.restore()}
+ }else if(archetype==='Sniper'){
+  const cam=[0x3a4a2a,0x6a5a3a,0x2a3320];
+  for(let i=0;i<12;i++){ctx.save();ctx.globalAlpha=.14;ctx.fillStyle=cssColor(cam[i%3]);ctx.beginPath();ctx.ellipse(46+Math.random()*420,76+Math.random()*250,7+Math.random()*15,4+Math.random()*8,Math.random()*3,0,6.283);ctx.fill();ctx.restore()}
+ }else if(archetype==='Sapper'){
+  for(let i=0;i<9;i++)softEllipse(ctx,64+Math.random()*384,176+Math.random()*160,20+Math.random()*18,10+Math.random()*14,rgbColor(0x2a2620),.10);
+ }else if(archetype==='Infantry'){
+  for(let i=0;i<8;i++)softEllipse(ctx,70+Math.random()*372,198+Math.random()*152,20,12,rgbColor(0x5a4a30),.10);
+ }
+ // Old scars for the veterans.
+ if(archetype==='Ranger'||archetype==='Heavy'||archetype==='Sniper'){
+  const sx=archetype==='Heavy'?cx+132:cx-130;
+  ctx.save();ctx.strokeStyle='rgba('+rLight+',.5)';ctx.lineWidth=2.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(sx-16,152);ctx.lineTo(sx+12,196);ctx.stroke();
+  ctx.strokeStyle='rgba('+rDeep+',.32)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(sx-18,154);ctx.lineTo(sx+10,198);ctx.stroke();ctx.restore();
+ }
+ // Cheekbone and jaw modeling under the eyes.
+ for(const s of [-1,1]){
+  softEllipse(ctx,cx+s*94,286,44,24,rShade,.13);
+  softEllipse(ctx,cx+s*70,238,30,18,rLight,.10);
+  softEllipse(ctx,cx+s*58,176,46,15,rShade,.12);
+ }
+ // Eye sockets.
+ for(const ex of [exL,exR])softEllipse(ctx,ex,eyeY-2,78,42,rDeep,.34);
+ // Eyes: sclera, iris fibres, pupil, catchlights and lids.
+ for(const ex of [exL,exR]){
+  if(dead){
+   eyeAlmond(ctx,ex,eyeY+2,90,30);
+   ctx.fillStyle=mixColor(base,shade,.20);ctx.fill();
+   ctx.strokeStyle='rgba('+rBrow+',.55)';ctx.lineWidth=2.8;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(ex-42,eyeY-2);ctx.quadraticCurveTo(ex,eyeY+14,ex+42,eyeY-2);ctx.stroke();
+   ctx.strokeStyle='rgba('+rLight+',.30)';ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.moveTo(ex-32,eyeY+13);ctx.quadraticCurveTo(ex,eyeY+19,ex+32,eyeY+13);ctx.stroke();
+   continue;
+  }
+  eyeAlmond(ctx,ex,eyeY,96,32);
+  const sg=ctx.createLinearGradient(0,eyeY-20,0,eyeY+18);
+  sg.addColorStop(0,'#9c9080');sg.addColorStop(.42,'#e9e1d2');sg.addColorStop(1,'#cfc3ad');
+  ctx.fillStyle=sg;ctx.fill();
+  ctx.save();eyeAlmond(ctx,ex,eyeY,96,32);ctx.clip();
+  const ix=ex,ir=18.0;
+  const ig=ctx.createRadialGradient(ix-4,eyeY-4,1,ix,eyeY+1,ir);
+  ig.addColorStop(0,mixColor(irisHex,0xffffff,.44));ig.addColorStop(.48,cssColor(irisHex));
+  ig.addColorStop(.84,mixColor(irisHex,0x080806,.5));ig.addColorStop(1,mixColor(irisHex,0x050504,.78));
+  ctx.fillStyle=ig;ctx.beginPath();ctx.arc(ix,eyeY+1,ir,0,6.283);ctx.fill();
+  ctx.save();ctx.globalAlpha=.24;ctx.strokeStyle=mixColor(irisHex,0xffffff,.5);ctx.lineWidth=.9;
+  for(let i=0;i<14;i++){const a=i/14*6.283;ctx.beginPath();ctx.moveTo(ix+Math.cos(a)*5.5,eyeY+1+Math.sin(a)*5.5);ctx.lineTo(ix+Math.cos(a)*(ir-1.5),eyeY+1+Math.sin(a)*(ir-1.5));ctx.stroke()}
+  ctx.restore();
+  ctx.fillStyle='#080807';ctx.beginPath();ctx.arc(ix,eyeY+1,8.0,0,6.283);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(ix-4.6,eyeY-4.2,3.0,0,6.283);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.40)';ctx.beginPath();ctx.arc(ix+5.8,eyeY+6.0,1.6,0,6.283);ctx.fill();
+  const ls=ctx.createLinearGradient(0,eyeY-22,0,eyeY+4);
+  ls.addColorStop(0,'rgba('+rDeep+',.72)');ls.addColorStop(.55,'rgba('+rDeep+',.28)');ls.addColorStop(1,'rgba('+rDeep+',0)');
+  ctx.fillStyle=ls;ctx.fillRect(ex-50,eyeY-22,100,29);
+  ctx.restore();
+  // Upper lash line, lid crease and lower lid.
+  ctx.strokeStyle=mixColor(browRaw,0x000000,.18);ctx.lineWidth=3.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(ex-47,eyeY+1);ctx.bezierCurveTo(ex-30,eyeY-25,ex+30,eyeY-25,ex+47,eyeY+1);ctx.stroke();
+  ctx.strokeStyle='rgba('+rDeep+',.30)';ctx.lineWidth=2.0;
+  ctx.beginPath();ctx.moveTo(ex-44,eyeY-17);ctx.quadraticCurveTo(ex,eyeY-38,ex+44,eyeY-17);ctx.stroke();
+  ctx.strokeStyle='rgba('+rDeep+',.26)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(ex-38,eyeY+16);ctx.quadraticCurveTo(ex,eyeY+27,ex+38,eyeY+16);ctx.stroke();
+ }
+ // Brows with a few lighter hair strokes.
+ for(const s of [-1,1]){
+  const inner=cx+s*58,outer=cx+s*156,peak=cx+s*108;
+  const tilt=(archetype==='Heavy'||archetype==='Sapper')?6:archetype==='Medic'?-1:2;
+  const yIn=152+tilt,yPeak=138,yOut=147;
+  const th=archetype==='Heavy'?15:archetype==='Sapper'?13:archetype==='Assault'?12:archetype==='Medic'?9:archetype==='Scout'?11:11;
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(inner,yIn-th*.45);
+  ctx.quadraticCurveTo(peak,yPeak-th*.55,outer,yOut);
+  ctx.quadraticCurveTo(peak,yPeak+th*.55,inner,yIn+th*.45);
+  ctx.closePath();
+  ctx.fillStyle=browHex;ctx.globalAlpha=dead?.55:.96;ctx.fill();ctx.globalAlpha=1;
+  ctx.save();ctx.clip();
+  ctx.strokeStyle='rgba('+rLight+',.18)';ctx.lineWidth=1;
+  for(let i=0;i<12;i++){const t=i/11,bx=inner+(outer-inner)*t,by=yIn+(yOut-yIn)*t-Math.sin(t*Math.PI)*11;ctx.beginPath();ctx.moveTo(bx,by-4);ctx.lineTo(bx+4,by+4);ctx.stroke()}
+  ctx.restore();ctx.restore();
+ }
+ // Nose shading; the real 3D nose sits on top of this.
+ softEllipse(ctx,cx,236,16,54,rShade,.16);
+ softEllipse(ctx,cx-40,232,14,42,rShade,.10);
+ softEllipse(ctx,cx+40,232,14,42,rShade,.10);
+ softEllipse(ctx,cx,252,22,10,rLight,.16);
+ softEllipse(ctx,cx,264,40,12,rDeep,.14);
+ ctx.save();ctx.strokeStyle='rgba('+rShade+',.24)';ctx.lineWidth=3;ctx.lineCap='round';
+ for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(cx+s*38,258);ctx.quadraticCurveTo(cx+s*50,286,cx+s*44,306);ctx.stroke()}
+ ctx.restore();
+ // Mouth.
+ const my=318,mw=56;
+ if(dead){
+  ctx.beginPath();
+  ctx.moveTo(cx-mw,my+1);ctx.quadraticCurveTo(cx,my-8,cx+mw,my+1);
+  ctx.quadraticCurveTo(cx,my+18,cx-mw,my+1);ctx.closePath();
+  ctx.fillStyle=mixColor(lipHex,0x8a7a76,.3);ctx.fill();
+  ctx.fillStyle='rgba(24,12,10,.85)';ctx.beginPath();ctx.ellipse(cx,my+4,28,8,0,0,6.283);ctx.fill();
+ }else{
+  ctx.beginPath();
+  ctx.moveTo(cx-mw,my+1);
+  ctx.quadraticCurveTo(cx-mw*.58,my-10,cx-mw*.20,my-4);
+  ctx.quadraticCurveTo(cx,my-12,cx+mw*.20,my-4);
+  ctx.quadraticCurveTo(cx+mw*.58,my-10,cx+mw,my+1);
+  ctx.quadraticCurveTo(cx,my+6,cx-mw,my+1);ctx.closePath();
+  ctx.fillStyle=lipHex;ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx-mw*.92,my+2);
+  ctx.quadraticCurveTo(cx-mw*.52,my+8,cx,my+7);
+  ctx.quadraticCurveTo(cx+mw*.52,my+8,cx+mw*.92,my+2);
+  ctx.quadraticCurveTo(cx+mw*.56,my+22,cx,my+24);
+  ctx.quadraticCurveTo(cx-mw*.56,my+22,cx-mw*.92,my+2);
+  ctx.closePath();
+  ctx.fillStyle=mixColor(lipHex,0xd98f7f,.26);ctx.fill();
+  ctx.strokeStyle=mixColor(lipHex,0x2a0f0c,.66);ctx.lineWidth=2.8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-mw*.92,my+2);ctx.quadraticCurveTo(cx,my+7,cx+mw*.92,my+2);ctx.stroke();
+  softEllipse(ctx,cx,my+15,26,4,rLight,.28);
+  ctx.fillStyle='rgba('+rDeep+',.46)';
+  ctx.beginPath();ctx.arc(cx-mw,my+1,3.8,0,6.283);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+mw,my+1,3.8,0,6.283);ctx.fill();
+ }
+ // Chin crease and a little sheen.
+ ctx.strokeStyle='rgba('+rShade+',.18)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(cx-26,346);ctx.quadraticCurveTo(cx,352,cx+26,346);ctx.stroke();
+ softEllipse(ctx,120,150,30,16,rgbColor(0xffffff),.09);
+ softEllipse(ctx,392,150,30,16,rgbColor(0xffffff),.09);
+ if(dead){
+  softEllipse(ctx,cx,300,112,72,rgbColor(0x5a5a72),.09);
+  softEllipse(ctx,cx,eyeY+32,112,26,rgbColor(0x4a4a62),.10);
+ }
+ const tex=new THREE.CanvasTexture(c);
+ tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+ return tex;
+}
+function faceTextures(spec,archetype){
+ if(faceTexCache[archetype])return faceTexCache[archetype];
+ const set={alive:makeFaceTexture(spec,archetype,false),dead:makeFaceTexture(spec,archetype,true)};
+ faceTexCache[archetype]=set;return set;
+}
+
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const suit=new THREE.MeshStandardMaterial({color:spec.suit,roughness:.78});
@@ -180,11 +405,8 @@ function makeEnemy(archetype='Scout'){
  const white=new THREE.MeshStandardMaterial({color:0xf0eee0,roughness:.72});
  const dark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
  const hair=new THREE.MeshStandardMaterial({color:archetype==='Medic'?0xd2b08a:0xd8d1bd,roughness:.82});
- const eye=new THREE.MeshBasicMaterial({color:0xf0e8cf});
- const pupil=new THREE.MeshBasicMaterial({color:0x111516});
- const iris=new THREE.MeshBasicMaterial({color:archetype==='Medic'?0x63a8a2:0x5f6d58});
  const faceDark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.7});
- const glass=new THREE.MeshStandardMaterial({color:0x9adbe8,transparent:true,opacity:.30,roughness:.08,metalness:.58});
+ const glass=new THREE.MeshStandardMaterial({color:0xb4e6ee,transparent:true,opacity:.22,roughness:.12,metalness:.22});
 
  const profile={
   Scout:{tw:.68,sw:.18,head:.112,leg:.94}, Ranger:{tw:.82,sw:.21,head:.116,leg:1.00},
@@ -198,14 +420,14 @@ function makeEnemy(archetype='Scout'){
  // below add the silhouettes without turning the torso into a single box.
  const bodyW={Scout:.38,Ranger:.44,Sapper:.55,Assault:.46,Heavy:.74,Breacher:.62,Infantry:.49,Sniper:.40,Medic:.40,Officer:.50}[archetype];
  const bodyD={Scout:.25,Ranger:.27,Sapper:.33,Assault:.29,Heavy:.40,Breacher:.38,Infantry:.30,Sniper:.26,Medic:.26,Officer:.31}[archetype];
- function addShell(mat,w,h,d,y=1.19,z=0,pad=1){const m=addPart(g,new THREE.SphereGeometry(.25,24,18),mat,0,y,z);m.scale.set(w/.5*pad,h/.5*pad,d/.5*pad);return m}
+ function addShell(mat,w,h,d,y=1.19,z=0,pad=1){const m=addPart(g,new THREE.SphereGeometry(.25,32,24),mat,0,y,z);m.scale.set(w/.5*pad,h/.5*pad,d/.5*pad);return m}
  addPart(g,rounded(bodyW*.78,.23,bodyD*.86,.065,4),gear,0,.77,0);
  addPart(g,rounded(bodyW*.94,.075,bodyD*1.02,.028,3),dark,0,.875,0);
  addPart(g,rounded(.075,.052,.028,.013,2),trim,0,.875,bodyD*.52);
- addPart(g,new THREE.SphereGeometry(.21,20,16),suit,0,.99,0).scale.set(bodyW/.42,.82,bodyD/.42);
- addPart(g,new THREE.SphereGeometry(.25,22,18),suit,0,1.19,0).scale.set(bodyW/.50,.78,bodyD/.50);
- addPart(g,new THREE.SphereGeometry(.16,18,14),suit,0,1.36,-.01).scale.set(bodyW/.34,.52,bodyD/.30);
- addPart(g,new THREE.TorusGeometry(.108,.026,8,24),gear,0,1.45,0).rotation.x=Math.PI/2;
+ addPart(g,new THREE.SphereGeometry(.21,28,22),suit,0,.99,0).scale.set(bodyW/.42,.82,bodyD/.42);
+ addPart(g,new THREE.SphereGeometry(.25,30,24),suit,0,1.19,0).scale.set(bodyW/.50,.78,bodyD/.50);
+ addPart(g,new THREE.SphereGeometry(.16,26,20),suit,0,1.36,-.01).scale.set(bodyW/.34,.52,bodyD/.30);
+ addPart(g,new THREE.TorusGeometry(.108,.026,10,30),gear,0,1.45,0).rotation.x=Math.PI/2;
 
  if(archetype==='Heavy'){
   addShell(armor,bodyW*1.03,.46,bodyD*1.04,1.20,0,1);
@@ -213,40 +435,40 @@ function makeEnemy(archetype='Scout'){
   addPart(g,rounded(.095,.32,.035,.016,2),dark,0,1.21,bodyD*.54);
   addShell(armor,.36,.10,.20,1.405,0,1);
   for(const s of [-1,1]){
-   addPart(g,new THREE.SphereGeometry(.165,18,14),suit,s*.38,1.27,.01).scale.set(1.10,.96,1.02);
-   addPart(g,new THREE.SphereGeometry(.16,20,14),armor,s*.44,1.29,.01).scale.set(1.18,.82,1.48);
-   addPart(g,new THREE.SphereGeometry(.080,18,14),armor,s*.24,1.07,bodyD*.49).scale.set(1.05,1.65,.48);
+   addPart(g,new THREE.SphereGeometry(.165,26,20),suit,s*.38,1.27,.01).scale.set(1.10,.96,1.02);
+   addPart(g,new THREE.SphereGeometry(.16,28,20),armor,s*.44,1.29,.01).scale.set(1.18,.82,1.48);
+   addPart(g,new THREE.SphereGeometry(.080,26,20),armor,s*.24,1.07,bodyD*.49).scale.set(1.05,1.65,.48);
   }
   for(let i=0;i<5;i++)addPart(g,rounded(.072,.052,.035,.012,2),trim,-.22+i*.11,1.05,bodyD*.54);
-  addPart(g,new THREE.SphereGeometry(.20,20,14),gear,0,1.17,-bodyD*.55).scale.set(1.15,1.15,.48);
+  addPart(g,new THREE.SphereGeometry(.20,28,20),gear,0,1.17,-bodyD*.55).scale.set(1.15,1.15,.48);
  }else if(archetype==='Breacher'){
   addShell(gear,bodyW*1.02,.46,bodyD*1.04,1.18,0,1);
   addShell(armor,.46,.23,.12,1.30,bodyD*.50,1);
   addShell(armor,.39,.16,.11,1.08,bodyD*.51,1);
   addPart(g,rounded(.060,.26,.035,.016,2),trim,0,1.19,bodyD*.60);
   for(const s of [-1,1]){
-   addPart(g,new THREE.SphereGeometry(.145,18,14),suit,s*.35,1.30,.01).scale.set(1.06,.92,1.04);
-   addPart(g,new THREE.SphereGeometry(.13,18,14),armor,s*.42,1.28,.01).scale.set(1.05,.80,1.55);
-   addPart(g,new THREE.SphereGeometry(.10,18,14),armor,s*.39,1.12,.01).scale.set(.85,1.35,1.30);
+   addPart(g,new THREE.SphereGeometry(.145,26,20),suit,s*.35,1.30,.01).scale.set(1.06,.92,1.04);
+   addPart(g,new THREE.SphereGeometry(.13,26,20),armor,s*.42,1.28,.01).scale.set(1.05,.80,1.55);
+   addPart(g,new THREE.SphereGeometry(.10,26,20),armor,s*.39,1.12,.01).scale.set(.85,1.35,1.30);
   }
   for(let i=0;i<3;i++)addPart(g,rounded(.082,.075,.040,.016,2),trim,-.12+i*.12,.99,bodyD*.58);
-  addPart(g,new THREE.SphereGeometry(.19,20,14),gear,0,1.13,-bodyD*.58).scale.set(1.05,1.0,.48);
+  addPart(g,new THREE.SphereGeometry(.19,28,20),gear,0,1.13,-bodyD*.58).scale.set(1.05,1.0,.48);
  }else if(archetype==='Sapper'){
   addShell(armor,bodyW*.94,.42,bodyD*.98,1.19,0,1);
   addPart(g,rounded(.42,.12,.09,.035,3),trim,0,1.38,bodyD*.50);
   addShell(gear,.46,.40,.10,.99,bodyD*.52,1);
-  for(let i=0;i<4;i++)addPart(g,new THREE.CylinderGeometry(.024,.024,.15,10),dark,-.17+i*.11,1.03,bodyD*.70).rotation.z=Math.PI/2;
-  addPart(g,new THREE.SphereGeometry(.17,18,14),armor,-.30,1.31,.01).scale.set(1.05,.82,1.02);
+  for(let i=0;i<4;i++)addPart(g,new THREE.CylinderGeometry(.024,.024,.15,16),dark,-.17+i*.11,1.03,bodyD*.70).rotation.z=Math.PI/2;
+  addPart(g,new THREE.SphereGeometry(.17,26,20),armor,-.30,1.31,.01).scale.set(1.05,.82,1.02);
  }else if(archetype==='Scout'){
   addPart(g,new THREE.CylinderGeometry(.20,.28,.38,20,1,true),suit,0,1.13,-.02);
-  addPart(g,new THREE.TorusGeometry(.155,.034,8,22),gear,0,1.34,.01).rotation.x=Math.PI/2;
+  addPart(g,new THREE.TorusGeometry(.155,.034,10,28),gear,0,1.34,.01).rotation.x=Math.PI/2;
   const strap=addPart(g,rounded(.055,.52,.035,.015,2),trim,.06,1.14,.235);strap.rotation.z=-.42;
   for(const s of [-1,1])addPart(g,rounded(.085,.10,.045,.018,2),gear,s*.10,1.02,.245);
  }else if(archetype==='Medic'){
   addShell(white,.36,.43,bodyD*1.02,1.18,0,1);
   addPart(g,rounded(.095,.25,.035,.014,2),trim,0,1.20,bodyD*.56);
   addPart(g,rounded(.25,.085,.035,.014,2),trim,0,1.20,bodyD*.56);
-  addPart(g,new THREE.SphereGeometry(.13,18,14),white,-.22,.90,.05).scale.set(1.0,.72,.55);
+  addPart(g,new THREE.SphereGeometry(.13,26,20),white,-.22,.90,.05).scale.set(1.0,.72,.55);
   addPart(g,rounded(.11,.045,.02,.008,2),trim,-.22,.90,.12);
  }else if(archetype==='Officer'){
   addShell(suit,bodyW*.96,.44,bodyD*.98,1.19,0,1);
@@ -261,7 +483,7 @@ function makeEnemy(archetype='Scout'){
   addPart(g,rounded(.10,.10,.025,.01,2),trim,.18,1.30,bodyD*.57);
   addPart(g,rounded(.36,.055,.045,.012,2),dark,0,.92,.315);
   addPart(g,rounded(.065,.045,.022,.008,2),trim,0,.92,.343);
-  for(const y of [1.02,.94])addPart(g,new THREE.SphereGeometry(.014,10,8),trim,.105,y,.326);
+  for(const y of [1.02,.94])addPart(g,new THREE.SphereGeometry(.014,18,14),trim,.105,y,.326);
   addPart(g,rounded(.24,.16,.13,.035,3),gear,.24,.91,.04).rotation.z=-.10;
  }else if(archetype==='Assault'){
   addShell(suit,bodyW*.96,.45,bodyD*1.02,1.18,0,1);
@@ -275,7 +497,7 @@ function makeEnemy(archetype='Scout'){
   for(const s of [-1,1])addPart(g,rounded(.155,.17,.075,.028,3),kitBase,s*.095,1.23,bodyD*.55);
   addPart(g,rounded(.055,.30,.045,.016,2),kitBase,0,1.20,bodyD*.58);
   for(let i=0;i<3;i++)addPart(g,rounded(.105,.11,.055,.02,2),kitBase,-.13+i*.13,1.05,bodyD*.57);
-  addPart(g,new THREE.SphereGeometry(.20,20,14),kitBase,0,1.20,-bodyD*.55).scale.set(1.0,1.0,.45);
+  addPart(g,new THREE.SphereGeometry(.20,28,20),kitBase,0,1.20,-bodyD*.55).scale.set(1.0,1.0,.45);
   for(const s of [-1,1])addPart(g,rounded(.10,.34,.05,.016,2),kitBase,s*.17,1.18,bodyD*.58);
  }else if(archetype==='Ranger'){
   addShell(suit,.40,.43,bodyD*1.01,1.18,0,1);
@@ -294,21 +516,21 @@ function makeEnemy(archetype='Scout'){
   const hip=new THREE.Group();hip.position.set(side*.125*profile.tw,.68,0);g.add(hip);
   const thick=archetype==='Heavy'||archetype==='Breacher'?.105:archetype==='Scout'||archetype==='Sniper'||archetype==='Medic'?.064:.078;
   const legMat=archetype==='Infantry'?uniformBase:suit;
-  addPart(hip,new THREE.SphereGeometry(thick*1.05,16,12),legMat,0,-.01,0).scale.set(1.04,.92,1.02);
-  addPart(hip,new THREE.CapsuleGeometry(thick,.36*profile.leg,8,16),legMat,0,-.21,0);
+  addPart(hip,new THREE.SphereGeometry(thick*1.05,24,18),legMat,0,-.01,0).scale.set(1.04,.92,1.02);
+  addPart(hip,new THREE.CapsuleGeometry(thick,.36*profile.leg,10,20),legMat,0,-.21,0);
   if(archetype==='Breacher'||archetype==='Officer')addPart(hip,rounded(.16,.20,.11,.035,3),archetype==='Officer'?gear:armor,0,-.20,.065);
   if(archetype==='Heavy')addPart(hip,rounded(.20,.27,.10,.035,3),armor,0,-.21,.075);
    if(archetype==='Infantry'||archetype==='Assault'||archetype==='Ranger')addPart(hip,rounded(.090,.11,.035,.015,2),gear,side*.030,-.24,.070);
   const knee=new THREE.Group();knee.position.set(0,-.43,0);hip.add(knee);
-  addPart(knee,new THREE.SphereGeometry(thick*.92,16,12),legMat,0,0,0).scale.set(1,.94,1.02);
-  addPart(knee,new THREE.CapsuleGeometry(thick*.82,.29*profile.leg,8,16),legMat,0,-.18,0);
+  addPart(knee,new THREE.SphereGeometry(thick*.92,24,18),legMat,0,0,0).scale.set(1,.94,1.02);
+  addPart(knee,new THREE.CapsuleGeometry(thick*.82,.29*profile.leg,10,20),legMat,0,-.18,0);
   if(archetype==='Breacher'||archetype==='Heavy'||archetype==='Infantry'||archetype==='Assault'){
-   const pad=addPart(knee,new THREE.SphereGeometry(.10,16,12),archetype==='Infantry'?kitBase:armor,0,-.01,.075);pad.scale.set(thick*2.05/.20,.70,.48);
+   const pad=addPart(knee,new THREE.SphereGeometry(.10,24,18),archetype==='Infantry'?kitBase:armor,0,-.01,.075);pad.scale.set(thick*2.05/.20,.70,.48);
   }
   const boot=new THREE.Group();boot.position.set(0,-.43,.035);knee.add(boot);
-  addPart(boot,new THREE.CylinderGeometry(.075,.083,.085,16),gear,0,.055,0);
-   addPart(boot,new THREE.CapsuleGeometry(.052,.06,6,12),gear,0,.035,0);
-  const shoe=addPart(boot,new THREE.CapsuleGeometry(.066,.13,8,16),gear,0,-.018,.055);shoe.rotation.x=Math.PI/2;shoe.scale.set(1.08,.78,1);
+  addPart(boot,new THREE.CylinderGeometry(.075,.083,.085,22),gear,0,.055,0);
+   addPart(boot,new THREE.CapsuleGeometry(.052,.06,8,16),gear,0,.035,0);
+  const shoe=addPart(boot,new THREE.CapsuleGeometry(.066,.13,10,20),gear,0,-.018,.055);shoe.rotation.x=Math.PI/2;shoe.scale.set(1.08,.78,1);
    addPart(boot,rounded(.080,.055,.018,.007,2),dark,0,.006,.150).rotation.x=-.28;
   addPart(boot,rounded(.158,.034,.27,.015,3),soleMat,0,-.078,.04);
   boot.scale.x=archetype==='Heavy'||archetype==='Breacher'?1.22:1;
@@ -324,131 +546,108 @@ function makeEnemy(archetype='Scout'){
   const aw=archetype==='Heavy'?.105:archetype==='Scout'||archetype==='Medic'||archetype==='Sniper'?.055:.068;
   const armMat=archetype==='Infantry'?uniformBase:suit;
   const shoulderMat=(archetype==='Heavy'||archetype==='Breacher')?armor:armMat;
-  addPart(sh,new THREE.SphereGeometry(aw*1.04,18,14),shoulderMat,0,-.005,0).scale.set(1.22,.94,1.02);
+  addPart(sh,new THREE.SphereGeometry(aw*1.04,26,20),shoulderMat,0,-.005,0).scale.set(1.22,.94,1.02);
   if(archetype==='Heavy'||archetype==='Breacher')addPart(sh,rounded(aw*2.05,aw*1.30,aw*2.20,.040,3),armor,side*.045,.025,.01).rotation.z=side*.10;
-  addPart(sh,new THREE.CapsuleGeometry(aw*.73,.29,8,16),armMat,0,-.20,0);
+  addPart(sh,new THREE.CapsuleGeometry(aw*.73,.29,10,20),armMat,0,-.20,0);
   const el=new THREE.Group();el.position.set(0,-.38,0);sh.add(el);
-  addPart(el,new THREE.SphereGeometry(.059,14,10),armor,0,0,0).scale.set(1,.92,1.02);
-  addPart(el,new THREE.CapsuleGeometry(.052,.23,8,14),armMat,0,-.16,0);
-  addPart(el,new THREE.CylinderGeometry(.060,.053,.055,12),gear,0,-.275,.005);
+  addPart(el,new THREE.SphereGeometry(.059,22,16),armor,0,0,0).scale.set(1,.92,1.02);
+  addPart(el,new THREE.CapsuleGeometry(.052,.23,10,18),armMat,0,-.16,0);
+  addPart(el,new THREE.CylinderGeometry(.060,.053,.055,18),gear,0,-.275,.005);
   const hand=new THREE.Group();hand.position.set(0,-.315,.015);el.add(hand);
   addPart(hand,rounded(.076,.095,.057,.024,4),gear,0,-.025,0);
   for(let f=0;f<4;f++){
-   const finger=addPart(hand,new THREE.CapsuleGeometry(.0105,.032,4,8),gear,-.026+f*.0175,-.088,.012);
+   const finger=addPart(hand,new THREE.CapsuleGeometry(.0105,.032,6,12),gear,-.026+f*.0175,-.088,.012);
    finger.rotation.x=.18;
   }
-  addPart(hand,new THREE.CapsuleGeometry(.012,.032,4,8),gear,side*.041,-.036,.024).rotation.set(.35,0,side*.65);
+  addPart(hand,new THREE.CapsuleGeometry(.012,.032,6,12),gear,side*.041,-.036,.024).rotation.set(.35,0,side*.65);
   sh.rotation.set(-.82,0,side<0?.52:-.30);el.rotation.x=-1.10;
   sh.userData.rest={x:sh.rotation.x,y:0,z:sh.rotation.z};el.userData.rest={x:el.rotation.x,y:0,z:0};
   return {sh,el};
  }
  const armL=makeArm(-1),armR=makeArm(1);
 
- addPart(g,new THREE.CapsuleGeometry(.066,.10,8,16),skin,0,1.50,0);
- addPart(g,new THREE.CylinderGeometry(.088,.100,.075,18),suit,0,1.43,0);
+ addPart(g,new THREE.CapsuleGeometry(.066,.10,10,20),skin,0,1.50,0);
+ addPart(g,new THREE.CylinderGeometry(.088,.100,.075,24),suit,0,1.43,0);
  const neck=new THREE.Group();neck.position.set(0,1.58,0);g.add(neck);
- const head=addPart(neck,new THREE.SphereGeometry(profile.head,24,18),skin,0,.10,0);
- const headHalfW=profile.head*(archetype==='Heavy'?1.22:archetype==='Medic'?1.16:1.18);
- head.scale.set(archetype==='Heavy'?1.22:archetype==='Medic'?1.16:1.18,archetype==='Medic'?1.26:1.22,1.14);
- // A restrained jaw, chin, and cheek plane keep the skull human without the
- // oversized muzzle volume of the first pass. Everything stays on the neck hook.
- addPart(neck,new THREE.SphereGeometry(.060,18,14),skin,0,.052,.050).scale.set(1.05,.62,.82);
- addPart(neck,new THREE.SphereGeometry(.030,14,10),skin,0,.030,.108).scale.set(1.15,.58,.70);
+ const head=addPart(neck,new THREE.SphereGeometry(profile.head,56,40),skin,0,.10,0);
+ const headHalfW=profile.head*(archetype==='Heavy'?1.15:archetype==='Medic'?1.10:1.12);
+ const headScaleY=archetype==='Medic'?1.24:1.26;
+ head.scale.set(archetype==='Heavy'?1.15:archetype==='Medic'?1.10:1.12,headScaleY,1.14);
+ // Ears and a recessed nose add real silhouette while the skull sphere keeps
+ // the jaw and chin subtle. Everything stays on the neck hook.
  for(const side of [-1,1]){
-  addPart(neck,new THREE.SphereGeometry(.026,14,10),skin,side*.058,.090,.112).scale.set(.95,.66,.48);
-  const ear=addPart(neck,new THREE.SphereGeometry(.031,14,10),skin,side*headHalfW*.99,.104,-.002);ear.scale.set(.50,1.08,.56);
-  addPart(neck,new THREE.SphereGeometry(.016,10,8),faceDark,side*headHalfW*1.05,.104,.010).scale.set(.32,.66,.34);
+  const ear=addPart(neck,new THREE.SphereGeometry(.031,26,20),skin,side*headHalfW*.99,.104,-.002);ear.scale.set(.50,1.08,.56);
  }
  const faceZ=profile.head*1.14*.96;
- const faceParts={eyeWhites:[],irises:[],pupils:[],lids:[],brows:[],eyeMat:eye,irisMat:iris,pupilMat:pupil,skinMat:skin,skinBase:spec.skin,skinDead:new THREE.Color(spec.skin).lerp(new THREE.Color(0x9b9b8a),.42).getHex()};
- for(const side of [-1,1]){
-  const eyeWhite=addPart(neck,new THREE.SphereGeometry(.024,16,12),eye,side*.043,.124,faceZ);eyeWhite.scale.set(1.06,.70,.34);
-  const irisMesh=addPart(neck,new THREE.SphereGeometry(.0125,12,10),iris,side*.043,.124,faceZ+.010);irisMesh.scale.set(.82,1,.34);
-  const pupilMesh=addPart(neck,new THREE.SphereGeometry(.0065,10,8),pupil,side*.043,.124,faceZ+.015);
-  const lid=addPart(neck,new THREE.SphereGeometry(.026,14,10),skin,side*.043,.138,faceZ+.001);lid.scale.set(1.06,.38,.36);
-  const brow=addPart(neck,rounded(.054,.010,.014,.005,2),archetype==='Medic'?hair:faceDark,side*.043,.160,faceZ+.001);brow.rotation.z=side*(archetype==='Sapper'||archetype==='Heavy'?-.14:.06);
-  faceParts.eyeWhites.push(eyeWhite);faceParts.irises.push(irisMesh);faceParts.pupils.push(pupilMesh);
-  faceParts.lids.push({mesh:lid,y:lid.position.y,sy:lid.scale.y});
-  faceParts.brows.push({mesh:brow,z:brow.rotation.z,y:brow.position.y});
- }
- addPart(neck,rounded(.017,.054,.018,.007,2),skin,0,.112,faceZ+.004);
- addPart(neck,new THREE.SphereGeometry(.017,14,10),skin,0,.089,faceZ+.014).scale.set(1.05,.92,.95);
- for(const side of [-1,1])addPart(neck,new THREE.SphereGeometry(.0045,8,6),faceDark,side*.010,.083,faceZ+.019);
- const mouth=addPart(neck,rounded(archetype==='Heavy'||archetype==='Sapper'||archetype==='Breacher'?.056:.043,.008,.012,.004,2),faceDark,0,.052,faceZ+.004);
- mouth.rotation.z=(archetype==='Medic'||archetype==='Officer'?.05:-.035);
- faceParts.mouth=mouth;faceParts.mouthY=mouth.position.y;faceParts.mouthZ=mouth.rotation.z;
- addPart(neck,new THREE.SphereGeometry(.020,12,8),skin,0,.043,faceZ+.004).scale.set(1.15,.42,.48);
+ // The painted face lives on a spherical cap that hugs the front of the skull.
+ // Canvas detail carries the eyes, brows, lips, stubble and war paint; nose,
+ // ears, jaw and cheek volumes stay as geometry for real silhouette.
+ const faceTex=faceTextures(spec,archetype);
+ const faceMat=new THREE.MeshStandardMaterial({map:faceTex.alive,roughness:.66,metalness:0});
+ const faceCap=new THREE.Mesh(new THREE.SphereGeometry(profile.head*1.015,56,40,Math.PI/2-1.8/2,1.8,.62,1.62),faceMat);
+ faceCap.castShadow=false;faceCap.receiveShadow=false;head.add(faceCap);
+ const noseBridge=addPart(neck,rounded(.014,.034,.013,.006,3),skin,0,.118,faceZ+.003);noseBridge.rotation.x=-.42;
+ addPart(neck,new THREE.SphereGeometry(.0115,26,20),skin,0,.094,faceZ+.016).scale.set(1.18,.88,.95);
+ const faceParts={mat:faceMat,skinMat:skin,skinBase:spec.skin,skinDead:new THREE.Color(spec.skin).lerp(new THREE.Color(0x9b9b8a),.42).getHex(),aliveTex:faceTex.alive,deadTex:faceTex.dead};
  g.userData.face=faceParts;
 
  if(archetype==='Scout'){
-  addPart(neck,new THREE.SphereGeometry(.152,22,16,0,6.283,0,Math.PI*.62),gear,0,.19,-.01).scale.set(1.14,.94,1.10);
-  addPart(neck,new THREE.TorusGeometry(.139,.022,8,28),gear,0,.132,.074);
-  addPart(neck,rounded(.15,.035,.038,.014,3),trim,0,.142,.096);
-  const pin=addPart(neck,new THREE.CylinderGeometry(.012,.012,.20,8),trim,-.115,.16,.085);pin.rotation.z=.42;
+  addPart(neck,new THREE.SphereGeometry(.152,36,26,0,6.283,0,Math.PI*.57),gear,0,.204,-.012).scale.set(1.14,.94,1.10);
  }else if(archetype==='Ranger'){
-  addPart(neck,new THREE.CylinderGeometry(.21,.238,.024,24),gear,0,.185,.02);
-  addPart(neck,new THREE.CylinderGeometry(.112,.142,.17,20),gear,0,.292,.02);
-  addPart(neck,new THREE.SphereGeometry(.112,20,12),gear,0,.376,.02).scale.set(1,.28,1);
-  addPart(neck,new THREE.CylinderGeometry(.146,.146,.030,22),trim,0,.253,.02);
-  addPart(neck,rounded(.17,.045,.068,.016,3),dark,0,.132,.10);
+  addPart(neck,new THREE.CylinderGeometry(.200,.224,.020,30),gear,0,.196,.015);
+  addPart(neck,new THREE.CylinderGeometry(.106,.132,.120,28),gear,0,.264,.015);
+  addPart(neck,new THREE.SphereGeometry(.106,28,18),gear,0,.324,.015).scale.set(1,.30,1);
+  addPart(neck,new THREE.CylinderGeometry(.134,.137,.026,28),trim,0,.236,.015);
  }else if(archetype==='Sapper'){
-  addPart(neck,new THREE.SphereGeometry(.162,22,16),gear,0,.20,0).scale.set(1.12,1.12,1.08);
-  addPart(neck,rounded(.228,.132,.060,.026,4),dark,0,.158,.142);
-  addPart(neck,rounded(.205,.032,.040,.012,2),trim,0,.222,.166);
-  addPart(neck,new THREE.CylinderGeometry(.052,.060,.085,16),dark,0,.073,.145).rotation.x=Math.PI/2;
-  addPart(neck,new THREE.CylinderGeometry(.035,.042,.060,14),gear,0,.073,.208).rotation.x=Math.PI/2;
-  for(const s of [-1,1])addPart(neck,rounded(.040,.16,.060,.014,2),gear,s*.158,.16,.010);
+  addPart(neck,new THREE.SphereGeometry(.162,36,26),gear,0,.20,-.030).scale.set(1.12,1.08,.78);
+  addPart(neck,new THREE.TorusGeometry(.146,.012,12,36),gear,0,.186,.003).rotation.x=Math.PI/2;
+  addPart(neck,rounded(.126,.066,.046,.020,4),dark,0,.066,.128);
+  for(const s of [-1,1])addPart(neck,new THREE.CylinderGeometry(.024,.028,.040,20),dark,s*.052,.068,.144).rotation.x=Math.PI/2;
  }else if(archetype==='Assault'){
-  addPart(neck,new THREE.CylinderGeometry(.143,.154,.092,20),gear,0,.272,0);
+  addPart(neck,new THREE.CylinderGeometry(.118,.130,.030,28),gear,0,.188,0);
   for(let i=0;i<8;i++){
-   const h=.15+Math.sin(i/7*Math.PI)*.075;
-   addPart(neck,new THREE.ConeGeometry(.026,h,8),trim,-.105+i*.030,.335+h*.20,-.028).rotation.x=-.17;
+   const h=.105+Math.sin(i/7*Math.PI)*.060;
+   addPart(neck,new THREE.ConeGeometry(.022,h,12),trim,-.098+i*.028,.230+h*.42,-.020).rotation.x=-.13;
   }
-  for(const s of [-1,1])addPart(neck,new THREE.SphereGeometry(.048,14,10),dark,s*.146,.115,0).scale.set(.45,1,.80);
+  for(const s of [-1,1])addPart(neck,new THREE.SphereGeometry(.038,22,16),dark,s*.128,.118,.004).scale.set(.40,1,.78);
  }else if(archetype==='Heavy'){
-  addPart(neck,new THREE.SphereGeometry(.164,22,16),dark,0,.187,.018).scale.set(1.14,.88,1.08);
-  addPart(neck,rounded(.198,.040,.050,.016,3),trim,0,.168,.143);
-  for(const s of [-1,1])addPart(neck,rounded(.072,.17,.13,.030,3),armor,s*.164,.13,.012);
+  addPart(neck,new THREE.SphereGeometry(.164,36,26),dark,0,.19,-.022).scale.set(1.14,.86,.82);
+  addPart(neck,rounded(.198,.034,.050,.016,3),trim,0,.188,.143);
+  for(const s of [-1,1])addPart(neck,rounded(.046,.12,.10,.022,3),armor,s*.152,.125,-.002);
   addPart(neck,rounded(.225,.10,.105,.030,3),armor,0,.105,-.105);
  }else if(archetype==='Breacher'){
-  addPart(neck,new THREE.SphereGeometry(.148,22,16),gear,0,.20,0).scale.set(1.14,1.03,1.08);
-  addPart(neck,rounded(.248,.115,.036,.020,4),glass,0,.133,.146);
-  addPart(neck,new THREE.TorusGeometry(.158,.018,8,26),gear,0,.128,.002).rotation.x=Math.PI/2;
-  addPart(neck,rounded(.176,.066,.050,.018,3),gear,0,.061,.135);
-  for(const s of [-1,1])addPart(neck,rounded(.045,.13,.055,.014,2),gear,s*.158,.15,.008);
+  addPart(neck,new THREE.SphereGeometry(.148,36,26),gear,0,.19,-.024).scale.set(1.14,.98,.80);
+  addPart(neck,rounded(.236,.054,.032,.016,4),glass,0,.176,.138);
+  addPart(neck,new THREE.TorusGeometry(.150,.014,12,36),gear,0,.204,.002).rotation.x=Math.PI/2;
+  for(const s of [-1,1])addPart(neck,rounded(.040,.105,.050,.014,2),gear,s*.150,.155,-.006);
  }else if(archetype==='Infantry'){
-  addPart(neck,new THREE.SphereGeometry(.160,22,16),gear,0,.270,0).scale.set(1.16,.86,1.10);
-  addPart(neck,new THREE.CylinderGeometry(.171,.176,.027,24),armor,0,.230,.005);
-  addPart(neck,new THREE.TorusGeometry(.166,.016,8,26),gear,0,.225,.005).rotation.x=Math.PI/2;
+  addPart(neck,new THREE.SphereGeometry(.160,30,22),gear,0,.270,0).scale.set(1.16,.86,1.10);
+  addPart(neck,new THREE.CylinderGeometry(.171,.176,.027,30),armor,0,.230,.005);
+  addPart(neck,new THREE.TorusGeometry(.166,.016,10,32),gear,0,.225,.005).rotation.x=Math.PI/2;
   for(const s of [-1,1])addPart(neck,rounded(.022,.17,.026,.008,2),dark,s*.120,.115,.072).rotation.z=s*.13;
  }else if(archetype==='Sniper'){
-  addPart(neck,new THREE.ConeGeometry(.152,.20,20),gear,0,.312,.01).rotation.x=.10;
-  addPart(neck,rounded(.205,.075,.062,.024,3),gear,0,.112,.118);
-  addPart(neck,new THREE.ConeGeometry(.31,.20,20,1,true),gear,0,.05,-.02).scale.set(.90,1,.72);
-  for(let i=0;i<5;i++)addPart(neck,new THREE.ConeGeometry(.012,.16,5),trim,-.13+i*.065,.25,-.09).rotation.x=-.32;
+  addPart(neck,new THREE.CylinderGeometry(.188,.214,.018,30),gear,0,.206,0);
+  addPart(neck,new THREE.CylinderGeometry(.122,.136,.075,28),gear,0,.247,0);
+  addPart(neck,new THREE.SphereGeometry(.132,28,18),gear,0,.285,0).scale.set(1,.46,1);
+  addPart(neck,new THREE.TorusGeometry(.140,.010,10,30),trim,0,.226,0).rotation.x=Math.PI/2;
+  addPart(neck,new THREE.CylinderGeometry(.102,.170,.062,28,1,true),gear,0,-.050,-.004).scale.set(1,.96,.84);
  }else if(archetype==='Medic'){
-  addPart(neck,new THREE.SphereGeometry(.133,22,14,0,6.283,0,Math.PI*.60),white,0,.20,0).scale.set(1.07,1.10,1.04);
-  addPart(neck,rounded(.068,.019,.014,.005,2),trim,0,.238,.112);
-  addPart(neck,rounded(.019,.068,.014,.005,2),trim,0,.238,.112);
-  addPart(neck,new THREE.TorusGeometry(.104,.010,6,24),dark,0,-.10,.012).rotation.x=Math.PI/2;
-  addPart(g,new THREE.CylinderGeometry(.012,.012,.19,10),dark,-.070,1.35,.145).rotation.z=-.08;
-  addPart(g,new THREE.CylinderGeometry(.012,.012,.19,10),dark,.070,1.35,.145).rotation.z=.08;
-  addPart(g,new THREE.CylinderGeometry(.027,.027,.025,12),dark,0,1.24,.175).rotation.x=Math.PI/2;
-  addPart(neck,new THREE.SphereGeometry(.026,14,10),hair,-.095,.255,.030).scale.set(.72,1,.72);
-  addPart(neck,new THREE.SphereGeometry(.026,14,10),hair,.095,.255,.030).scale.set(.72,1,.72);
+  addPart(neck,new THREE.SphereGeometry(.131,34,22,0,6.283,0,Math.PI*.52),white,0,.21,0).scale.set(1.07,1.02,1.05);
+  addPart(neck,rounded(.064,.018,.014,.005,2),trim,0,.252,.138);
+  addPart(neck,rounded(.018,.064,.014,.005,2),trim,0,.252,.138);
+  addPart(neck,new THREE.TorusGeometry(.104,.010,8,30),dark,0,-.10,.012).rotation.x=Math.PI/2;
+  addPart(g,new THREE.CylinderGeometry(.012,.012,.19,16),dark,-.070,1.35,.145).rotation.z=-.08;
+  addPart(g,new THREE.CylinderGeometry(.012,.012,.19,16),dark,.070,1.35,.145).rotation.z=.08;
+  addPart(g,new THREE.CylinderGeometry(.027,.027,.025,18),dark,0,1.24,.175).rotation.x=Math.PI/2;
+  addPart(neck,new THREE.SphereGeometry(.026,22,16),hair,-.095,.255,.030).scale.set(.72,1,.72);
+  addPart(neck,new THREE.SphereGeometry(.026,22,16),hair,.095,.255,.030).scale.set(.72,1,.72);
   addPart(neck,rounded(.150,.025,.018,.008,3),hair,0,.258,-.024).scale.set(.72,.70,.60);
-  for(const side of [-1,1])addPart(neck,new THREE.SphereGeometry(.021,12,8),skin,side*.054,.132,.110).scale.set(.80,.58,.48);
  }else if(archetype==='Officer'){
-  addPart(neck,new THREE.CylinderGeometry(.142,.150,.092,22),gear,0,.278,0);
-  addPart(neck,new THREE.CylinderGeometry(.154,.166,.058,24),gear,0,.344,0);
-  addPart(neck,new THREE.SphereGeometry(.155,20,12),gear,0,.370,0).scale.set(1,.20,1);
-  addPart(neck,rounded(.245,.024,.155,.010,3),dark,0,.257,.078);
-  addPart(neck,new THREE.SphereGeometry(.026,14,10),trim,0,.300,.145).scale.set(1,.85,.55);
-  for(const s of [-1,1]){
-   addPart(neck,rounded(.054,.030,.014,.008,2),glass,s*.043,.124,faceZ+.014);
-   addPart(neck,rounded(.050,.055,.060,.016,2),white,s*.137,.125,.096).rotation.z=s*.42;
-  }
-  addPart(neck,rounded(.030,.009,.012,.004,2),dark,0,.126,faceZ+.022);
+  addPart(neck,new THREE.CylinderGeometry(.134,.142,.080,28),gear,0,.250,0);
+  addPart(neck,new THREE.CylinderGeometry(.144,.154,.048,30),gear,0,.305,0);
+  addPart(neck,new THREE.SphereGeometry(.144,28,18),gear,0,.327,0).scale.set(1,.20,1);
+  addPart(neck,rounded(.218,.020,.140,.009,3),dark,0,.230,.068);
+  addPart(neck,new THREE.SphereGeometry(.023,22,16),trim,0,.270,.132).scale.set(1,.85,.55);
  }
 
  const rifleMount=new THREE.Group();rifleMount.position.set(0,1.10,.25);rifleMount.rotation.set(.12,.48,-.06);g.add(rifleMount);
@@ -461,12 +660,12 @@ function makeEnemy(archetype='Scout'){
  addPart(rifle,rounded(.072,.11,.050,.014,3),metalMat,0,-.080,.135).rotation.x=-.10;
  addPart(rifle,rounded(.062,.105,.150,.020,3),dark,0,-.010,-weaponL*.48).rotation.x=-.10;
  addPart(rifle,rounded(.038,.052,.070,.010,2),metalMat,0,.068,.095);
- addPart(rifle,new THREE.CylinderGeometry(archetype==='Breacher'?.055:.018,.018,weaponL*.92,16),metalMat,0,.012,weaponL*.42+.12).rotation.x=Math.PI/2;
+ addPart(rifle,new THREE.CylinderGeometry(archetype==='Breacher'?.055:.018,.018,weaponL*.92,22),metalMat,0,.012,weaponL*.42+.12).rotation.x=Math.PI/2;
  if(archetype==='Heavy'||archetype==='Infantry'||archetype==='Assault'||archetype==='Breacher')addPart(rifle,rounded(.14,.16,.18,.035,3),gear,0,-.11,.02);
- if(archetype==='Sniper'||archetype==='Ranger')addPart(rifle,new THREE.CylinderGeometry(.032,.032,.26,16),lensMat,0,.09,.12).rotation.x=Math.PI/2;
- if(archetype==='Breacher')addPart(rifle,new THREE.CylinderGeometry(.060,.060,.12,16),trim,0,.01,.50).rotation.x=Math.PI/2;
+ if(archetype==='Sniper'||archetype==='Ranger')addPart(rifle,new THREE.CylinderGeometry(.032,.032,.26,22),lensMat,0,.09,.12).rotation.x=Math.PI/2;
+ if(archetype==='Breacher')addPart(rifle,new THREE.CylinderGeometry(.060,.060,.12,22),trim,0,.01,.50).rotation.x=Math.PI/2;
  const muzzleZ=weaponL*.42+.12;
- const flash=new THREE.Mesh(new THREE.SphereGeometry(.075,6,4),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));flash.position.set(0,.012,muzzleZ);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));flash.position.set(0,.012,muzzleZ);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
 
  neck.userData.rest={x:0,y:0,z:0};g.userData.neck=neck;
  g.userData.flash=flash;g.userData.flashT=0;g.userData.rifle=rifle;
@@ -481,15 +680,8 @@ function makeEnemy(archetype='Scout'){
 function resetPose(e){for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck']){const p=e.userData[k];if(p&&p.userData.rest)p.rotation.set(p.userData.rest.x,p.userData.rest.y,p.userData.rest.z)}}
 function setEnemyFace(e,dead){
  const f=e.userData&&e.userData.face;if(!f)return;
- f.eyeMat.color.setHex(dead?0x9b988b:0xf0e8cf);
- f.irisMat.color.setHex(dead?0x262626:(e.userData.type==='Medic'?0x63a8a2:0x5f6d58));
- f.pupilMat.color.setHex(dead?0x050505:0x111516);
  f.skinMat.color.setHex(dead?f.skinDead:f.skinBase);
- for(const m of f.irises)m.visible=!dead;
- for(const m of f.pupils)m.visible=!dead;
- for(const l of f.lids){l.mesh.position.y=dead?.124:l.y;l.mesh.scale.y=dead?1.08:l.sy}
- for(const b of f.brows){b.mesh.rotation.z=dead?b.z*.22:b.z;b.mesh.position.y=dead?b.y-.007:b.y}
- f.mouth.scale.y=dead?2.9:1;f.mouth.position.y=dead?f.mouthY-.007:f.mouthY;f.mouth.rotation.z=dead?0:f.mouthZ;
+ if(f.mat)f.mat.map=dead?f.deadTex:f.aliveTex;
 }
 const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-24,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-25,-34],[0,-18]];
 const enemyTypes=['Scout','Ranger','Sapper','Assault','Heavy','Breacher','Infantry','Sniper','Medic','Officer'];
