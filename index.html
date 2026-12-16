@@ -956,6 +956,7 @@ function rigGroupToZone(group){
 function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
  if(zone==='head')return 3;
+ if(player.weapon==='m1014'&&(zone==='torso'||zone==='arm'||zone==='leg'))return 2;
  if(zone==='torso')return 1.5;
  if((zone==='arm'||zone==='leg')&&player.weapon==='glock')return 1.5;
  return 1;
