@@ -1395,41 +1395,27 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
 }
 function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.14);if(line.userData.life<=0){scene.remove(line);line.geometry.dispose();line.material.dispose();tracers.splice(i,1)}}}
 function spawnBlood(point,direction,amount=.75){
- const count=amount<.5?3:6;
- const impact=new THREE.Vector3();
+ const count=amount<.5?10:18;
  for(let i=0;i<count;i++){
-  const blob=new THREE.Mesh(bloodGeometry,bloodMaterial);
-  const size=i===0?.052:.028+Math.random()*.026;
-  blob.position.copy(point);
-  const spread=new THREE.Vector3((Math.random()-.5)*.85,(Math.random()-.08)*.55,(Math.random()-.5)*.85);
-  impact.copy(direction).normalize().multiplyScalar(-1.25);
-  impact.add(spread);
-  if(i>2)impact.multiplyScalar(.72);
-  blob.userData.velocity=impact;
-  blob.userData.life=.38+Math.random()*.32;
-  blob.userData.maxLife=blob.userData.life;
-  blob.userData.spin=new THREE.Vector3((Math.random()-.5)*7,(Math.random()-.5)*7,(Math.random()-.5)*7);
-  blob.scale.set(size*(.85+Math.random()*.25),size*(1.15+Math.random()*.55),size*(.85+Math.random()*.25));
-  blob.quaternion.setFromUnitVectors(bloodUp,impact.clone().normalize());
-  blob.renderOrder=900;
-  bloodEffects.push(blob);scene.add(blob);
+  const drop=new THREE.Mesh(bloodGeometry,bloodMaterial);
+  const size=.006+Math.random()*.012;
+  drop.position.copy(point);
+  const spread=new THREE.Vector3((Math.random()-.5)*1.7,(Math.random()-.12)*1.15,(Math.random()-.5)*1.7);
+  drop.userData.velocity=direction.clone().normalize().multiplyScalar(-1.05).add(spread).multiplyScalar(.9+Math.random()*.7);
+  drop.userData.life=.32+Math.random()*.48;
+  drop.scale.setScalar(size);
+  drop.renderOrder=900;
+  bloodEffects.push(drop);scene.add(drop);
  }
 }
 function updateBlood(dt){
  for(let i=bloodEffects.length-1;i>=0;i--){
-  const blob=bloodEffects[i];
-  blob.userData.life-=dt;
-  if(blob.userData.life<=0){scene.remove(blob);bloodEffects.splice(i,1);continue}
-  const age=1-(blob.userData.life/blob.userData.maxLife);
-  blob.userData.velocity.y-=dt*5.1;
-  blob.position.addScaledVector(blob.userData.velocity,dt);
-  blob.rotation.x+=blob.userData.spin.x*dt;
-  blob.rotation.y+=blob.userData.spin.y*dt;
-  blob.rotation.z+=blob.userData.spin.z*dt;
-  const stretch=1+Math.min(.55,age*.5);
-  blob.scale.x*=1-dt*.12;
-  blob.scale.z*=1-dt*.12;
-  blob.scale.y*=1+dt*(.18*stretch);
+  const drop=bloodEffects[i];
+  drop.userData.life-=dt;
+  if(drop.userData.life<=0){scene.remove(drop);bloodEffects.splice(i,1);continue}
+  drop.userData.velocity.y-=dt*4.8;
+  drop.position.addScaledVector(drop.userData.velocity,dt);
+  drop.scale.multiplyScalar(.988);
  }
 }
 function end(win){sfx(win?'win':'hurt');playing=false;firing=false;fpFlash.visible=false;document.querySelector('.crosshair').classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=document.getElementById('menu');m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
