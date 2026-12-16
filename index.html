@@ -1261,6 +1261,7 @@ function killEnemy(e,hit){
  dir.normalize();
  const h=hit||{};
  e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right'});
+ spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
  const healed=Math.min(Math.max(0,100-player.hp),KILL_HEAL);
  if(healed>0){player.hp+=healed;flashHeal()}
@@ -1327,7 +1328,7 @@ function shotDirection(spread=0){
     target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
     target.userData.targetPlayer=true;
     beginHitReact(target,'torso','root');
-    sfx('hit');spawnBlood(point,forward);
+    sfx('hit');
     const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
     if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
    }
@@ -1378,7 +1379,7 @@ function shotDirection(spread=0){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
-   target.userData.targetPlayer=true;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
+   target.userData.targetPlayer=true;sfx('hit');
   if(player.weapon==='sks'&&target.userData.hp>0){
    const knockback=record.direction.clone().setY(0).normalize();
    knockback.multiplyScalar(.12);
