@@ -144,16 +144,16 @@ function crate(x,z,s=1,rot=0){const g=new THREE.Group();g.position.set(x,0,z);g.
 crate(3,4,1.1,.3);crate(8,6,1,.5);crate(-9,1,.9,-.3);
 shrub(3,6,.85);rock(7,6,.6);
 const archetypes={
- Scout:{hp:75,detection:32,speed:2,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:4,burst:1,cooldown:1}},
- Ranger:{hp:85,detection:28,speed:1.65,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:.5,damage:8,burst:1,cooldown:2}},
- Sapper:{hp:130,detection:17,speed:1.35,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:.5,damage:8,burst:1,cooldown:2}},
- Assault:{hp:85,detection:30,speed:1.8,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:10,damage:2,burst:5,cooldown:1}},
- Heavy:{hp:175,detection:24,speed:1,weapon:'M249',drop:'m249',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2}},
- Breacher:{hp:120,detection:26,speed:1.5,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2}},
- Infantry:{hp:100,detection:30,speed:1.7,weapon:'M4A1',drop:'m4',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:3,damage:2,burst:3,cooldown:1}},
- Sniper:{hp:60,detection:38,speed:1.7,weapon:'AWM',drop:'awm',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.5,damage:14,burst:1,cooldown:3}},
- Medic:{hp:95,detection:26,speed:1.75,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:.5,damage:1,burst:1,cooldown:.5}},
- Officer:{hp:120,detection:29,speed:1.9,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:.5,damage:9,burst:1,cooldown:1}}
+ Scout:{hp:75,detection:32,speed:2,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:4,burst:1,cooldown:1,accuracy:.48}},
+ Ranger:{hp:85,detection:28,speed:1.65,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.68}},
+ Sapper:{hp:130,detection:17,speed:1.35,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.58,pellets:6}},
+ Assault:{hp:85,detection:30,speed:1.8,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{hp:175,detection:24,speed:1,weapon:'M249',drop:'m249',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Breacher:{hp:120,detection:26,speed:1.5,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2,accuracy:.52,pellets:8}},
+ Infantry:{hp:100,detection:30,speed:1.7,weapon:'M4A1',drop:'m4',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:3,damage:2,burst:3,cooldown:1,accuracy:.55}},
+ Sniper:{hp:60,detection:38,speed:1.7,weapon:'AWM',drop:'awm',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.5,damage:14,burst:1,cooldown:3,accuracy:.78}},
+ Medic:{hp:95,detection:26,speed:1.75,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:.5,damage:1,burst:1,cooldown:.5,accuracy:.35}},
+ Officer:{hp:120,detection:29,speed:1.9,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:.5,damage:9,burst:1,cooldown:1,accuracy:.62}}
 };
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,segments,Math.min(r,Math.min(w,h,d)*.46))}
@@ -784,16 +784,16 @@ function equip(type,ammo){
 
 const weaponSpecs={
  knife:{name:'COMBAT KNIFE',mag:0,damage:70,interval:480,model:'knife',fireType:'knife'},
- glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi'},
- sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi'},
- mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full'},
- m249:{name:'M249 LMG',mag:60,damage:26,interval:85,model:'m249',fireType:'full'},
- m1014:{name:'M1014 SHOTGUN',mag:7,damage:58,interval:620,model:'m1014',fireType:'semi'},
- aa12:{name:'AA-12 SHOTGUN',mag:8,damage:48,interval:300,model:'aa12',fireType:'full'},
- m4:{name:'M4A1 RIFLE',mag:30,damage:24,interval:100,model:'m4',fireType:'full'},
- awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt'},
- uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full'},
- revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi'}
+ glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
+ sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
+ mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
+ m249:{name:'M249 LMG',mag:60,damage:26,interval:85,model:'m249',fireType:'full',spread:.05},
+ m1014:{name:'M1014 SHOTGUN',mag:7,damage:58,interval:620,model:'m1014',fireType:'semi',spread:.12,pellets:8},
+ aa12:{name:'AA-12 SHOTGUN',mag:8,damage:48,interval:300,model:'aa12',fireType:'full',spread:.14,pellets:8},
+ m4:{name:'M4A1 RIFLE',mag:30,damage:24,interval:100,model:'m4',fireType:'full',spread:.03},
+ awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt',spread:.004},
+ uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full',spread:.055},
+ revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi',spread:.028}
 };
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
@@ -1194,7 +1194,17 @@ function reviveEnemy(e,medic){
  sfx('revive');kills=Math.max(0,kills-1);updateHud();
  return true;
 }
-function shoot(){
+function shotDirection(spread=0){
+  const direction=camera.getWorldDirection(new THREE.Vector3());
+  if(spread>0){
+   const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random())*spread;
+   const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
+   const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+   direction.addScaledVector(right,Math.cos(angle)*radius).addScaledVector(up,Math.sin(angle)*radius).normalize();
+  }
+  return direction;
+ }
+ function shoot(){
  if(!playing)return;
  const spec=weaponSpecs[player.weapon];
  if(player.weapon==='knife'){
@@ -1236,10 +1246,23 @@ function shoot(){
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
- const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
- const hits=ray.intersectObjects(enemies.concat(coverMeshes),true);
- let hit=null,e=null;if(hits.length){let o=hits[0].object;while(o&&o.userData.hp===undefined)o=o.parent;if(o&&o.userData.alive){hit=hits[0];e=o}}
- if(e){e.userData.hp-=spec.damage;sfx('hit');spawnBlood(hit.point,ray.ray.direction);const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);if(e.userData.hp<=0){const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);killEnemy(e,{zone:rigGroupToZone(rigGroup),point:hit.point,dir:ray.ray.direction,rigGroup})}}
+ const pelletCount=spec.pellets||1,pelletDamage=spec.damage/pelletCount,damageByEnemy=new Map();
+ const ray=new THREE.Raycaster();ray.far=100;
+ for(let i=0;i<pelletCount;i++){
+  const direction=shotDirection(spec.spread||0);ray.set(camera.position,direction);
+  const hits=ray.intersectObjects(enemies.concat(coverMeshes),true);
+  if(!hits.length)continue;
+  const hit=hits[0];let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
+  if(!target||!target.userData.alive)continue;
+  let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction};damageByEnemy.set(target,record)}
+  record.damage+=pelletDamage;
+ }
+ let anyHit=false;
+ for(const [target,record] of damageByEnemy){
+  anyHit=true;target.userData.hp-=record.damage;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
+  if(target.userData.hp<=0){const rigGroup=record.hit.object.userData.rigGroup||hitRigGroup(record.hit);killEnemy(target,{zone:rigGroupToZone(rigGroup),point:record.hit.point,dir:record.direction,rigGroup})}
+ }
+ if(anyHit){const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90)}
  if(player.ammo<=0)setTimeout(()=>{if(playing&&player.weapon===spent&&player.ammo<=0)equip('knife',0)},140);
 }
 const pickups=[];
@@ -1311,8 +1334,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
    if(e.userData.burstLeft<=0&&e.userData.fireCd<=0)e.userData.burstLeft=fireSpec.burst;
    if(e.userData.burstLeft>0&&e.userData.fireCd<=0){
     e.userData.flashT=.08;e.userData.flash.visible=true;
-    sfx('enemyGun');player.hp-=fireSpec.damage*(.8+Math.random()*.4);sfx('hurt');updateHud();
-    document.getElementById('damage').className='damage on';setTimeout(()=>document.getElementById('damage').className='damage',90);
+    sfx('enemyGun');
+    const pellets=fireSpec.pellets||1,chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection)));
+    let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
+    if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4);sfx('hurt');updateHud();
+     document.getElementById('damage').className='damage on';setTimeout(()=>document.getElementById('damage').className='damage',90)}
     if(player.hp<=0)end(false);
     e.userData.burstLeft--;
     e.userData.fireCd=e.userData.burstLeft>0?1/fireSpec.rate:fireSpec.cooldown*(.85+Math.random()*.3);
