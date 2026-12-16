@@ -788,8 +788,8 @@ const weaponSpecs={
  sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
  mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
  m249:{name:'M249 LMG',mag:60,damage:26,interval:85,model:'m249',fireType:'full',spread:.05},
- m1014:{name:'M1014 SHOTGUN',mag:7,damage:58,interval:620,model:'m1014',fireType:'semi',spread:.12,pellets:8},
- aa12:{name:'AA-12 SHOTGUN',mag:8,damage:48,interval:300,model:'aa12',fireType:'full',spread:.14,pellets:8},
+ m1014:{name:'M1014 SHOTGUN',mag:7,damage:116,interval:620,model:'m1014',fireType:'semi',spread:.12,pellets:8},
+ aa12:{name:'AA-12 SHOTGUN',mag:8,damage:96,interval:300,model:'aa12',fireType:'full',spread:.14,pellets:8},
  m4:{name:'M4A1 RIFLE',mag:30,damage:24,interval:100,model:'m4',fireType:'full',spread:.03},
  awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt',spread:.004},
  uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full',spread:.055},
@@ -887,6 +887,12 @@ function rigGroupToZone(group){
  if(/Arm|Elbow/.test(group))return 'arm';
  if(/Leg|Knee/.test(group))return 'leg';
  return 'torso';
+}
+function playerDamageMultiplier(rigGroup){
+ const zone=rigGroupToZone(rigGroup);
+ if(zone==='head')return 3;
+ if(zone==='torso')return 1.5;
+ return 1;
 }
 // A skinned body is one mesh, so recover which rig region owns the hit face
 // from the dominant skin weights of its three corners.
@@ -1246,7 +1252,7 @@ function shotDirection(spread=0){
   }
   if(target){
    const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
-   target.userData.hp-=spec.damage;
+   target.userData.hp-=spec.damage*1.5;
    sfx('hit');spawnBlood(point,forward);
    const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90);
    if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
@@ -1268,13 +1274,14 @@ function shotDirection(spread=0){
   if(!hits.length)continue;
   const hit=hits[0];let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
   if(!target||!target.userData.alive)continue;
-  let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction};damageByEnemy.set(target,record)}
-  record.damage+=pelletDamage;
+  const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
+  let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
+  record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
  let anyHit=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;target.userData.hp-=record.damage;sfx('hit');spawnBlood(record.hit.point,record.direction,.75);
-  if(target.userData.hp<=0){const rigGroup=record.hit.object.userData.rigGroup||hitRigGroup(record.hit);killEnemy(target,{zone:rigGroupToZone(rigGroup),point:record.hit.point,dir:record.direction,rigGroup})}
+  if(target.userData.hp<=0){const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);killEnemy(target,{zone:rigGroupToZone(rigGroup),point:record.hit.point,dir:record.direction,rigGroup})}
  }
  if(anyHit){const ch=document.querySelector('.crosshair');ch.classList.add('hit');setTimeout(()=>ch.classList.remove('hit'),90)}
  if(player.ammo<=0)setTimeout(()=>{if(playing&&player.weapon===spent&&player.ammo<=0)equip('knife',0)},140);
