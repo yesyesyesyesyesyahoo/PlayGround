@@ -416,7 +416,7 @@ function makeEnemy(archetype='Scout'){
   head.position.y=1.75;head.castShadow=true;g.add(head);
   g.userData.leftLeg=new THREE.Object3D();g.userData.rightLeg=new THREE.Object3D();g.userData.leftKnee=new THREE.Object3D();g.userData.rightKnee=new THREE.Object3D();g.userData.leftArm=new THREE.Object3D();g.userData.rightArm=new THREE.Object3D();g.userData.leftElbow=new THREE.Object3D();g.userData.rightElbow=new THREE.Object3D();g.userData.neck=new THREE.Object3D();g.userData.tints=[];
   for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'])g.userData[k].userData.rest=new THREE.Euler();
-  g.userData.spine=null;
+  g.userData.spine={abdomen:new THREE.Object3D(),torso:new THREE.Object3D(),chest:new THREE.Object3D(),leftFoot:new THREE.Object3D(),rightFoot:new THREE.Object3D(),leftHand:new THREE.Object3D(),rightHand:new THREE.Object3D()};
   g.userData.flash=new THREE.Object3D();g.userData.flash.visible=false;g.add(g.userData.flash);
   g.userData.hp=spec.hp;g.userData.alive=true;g.userData.phase=0;
   return g;
@@ -975,8 +975,8 @@ function deathBounds(e){
  });
  return box;
 }
-// One-time wrapper so preset deaths can rotate the body around the hips instead of
-// the feet. Children are shifted by the same amount, so nothing changes until a death plays.
+// One-time wrapper around the character children so the body rotates around the hips.
+// Pivot setup is neutral and changes only while a death animation is active.
 function ensureDeathPivot(e){
  if(!e.userData.deathPivot){
   const hipY=e.userData.leftLeg?e.userData.leftLeg.position.y:1.02;
@@ -1033,216 +1033,88 @@ function pointDeathZone(e,point){
  if(localY<.95)return 'leg';
  return 'torso';
 }
-// Preset death poses. Each preset is a short, authored collapse: the location of the
-// finishing shot selects the preset, while negative overkill scales the launch,
-// travel, spin/tumble and landing bounce.
-// Death presets are authored in anatomical character-space: positive Z spread
-// moves the left (screen-left) arm outward, negative Z moves the right arm outward.
-// This deliberately does not multiply absolute arm Euler angles by model/rest
-// quaternions: those transforms belong in syncPose(), where they are relative to
-// each model's bind pose.  Applying both in the preset made the spread look like
-// an upward/downward flip and also caused some rigs to mirror the sides.
-const DEATH_ARM_Z=new THREE.Vector3(0,0,1);
+// Rebuilt death system: broad, anatomical collapse with a neutral arm pose.
+// The shot location only chooses whether the body falls toward or away from it;
+// it does not add arm spreads or extreme elbow motion.
+const DEATH_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck','abdomen','torso','chest','leftFoot','rightFoot','leftHand','rightHand'];
+
 function deathPoseQuat(key,spec){
- const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.x||0,spec.y||0,spec.z||0,'XYZ'));
- // Keep arm and forearm rotations in the proxy's own XYZ convention.  Only elbow
- // bend on Y is side-neutral here; the rig's own armRot handles model-side conversion.
- if(key==='leftElbow'||key==='rightElbow')return q;
- if(key==='leftArm'||key==='rightArm')return q;
- return q;
+ return new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.x||0,spec.y||0,spec.z||0,'XYZ'));
 }
-// Each preset is a short authored collapse. Hit location selects the fall pattern;
-// overkill scales launch, travel, bounce and only adds an acrobatic roll at extreme
-// overkill. Poses are keyed in character-space joint deltas so limbs fall together
-// in a readable, natural order instead of snapping into a single rigid pose.
-const DEATH_PRESETS={
- head:{
-  kind:'back',dur:.86,durOver:.14,angleMul:1.0,travel:.22,travelOver:.38,
-  lift:.025,liftOver:.14,bounce:.012,bounceOver:.025,flipAt:99,flipCount:0,spinAt:99,yawJitter:.16,
-  keys:[
-   {t:.13,pose:{
-    abdomen:{x:-.20,z:.04},torso:{x:-.18,z:.02},chest:{x:-.10},neck:{x:-.30,y:.06,z:.09},
-    leftArm:{x:-.40,z:.92},rightArm:{x:-.36,z:-.86},
-    leftElbow:{y:.32},rightElbow:{y:-.30},
-    leftLeg:{x:-.15,z:-.03},rightLeg:{x:-.12,z:.03},leftKnee:{x:.26},rightKnee:{x:.24}
-   }},
-   {t:.48,pose:{
-    abdomen:{x:-.07,y:.03,z:.04},torso:{x:-.02,y:.05,z:.03},chest:{x:.02,y:.06,z:0},neck:{x:-.16,y:-.10,z:.06},
-    leftLeg:{x:-.50,z:-.14},rightLeg:{x:-.26,z:.06},leftKnee:{x:.86},rightKnee:{x:.58},
-    leftArm:{x:-.08,z:1.10},rightArm:{x:-.06,z:-1.02},
-    leftElbow:{y:.20},rightElbow:{y:-.20}
-   }},
-   {t:.82,pose:{
-    abdomen:{x:-.06,y:.05,z:.08},torso:{x:-.04,y:.08,z:.06},chest:{x:.02,y:.10,z:-.04},
-    neck:{x:-.04,y:-.55,z:.10},
-    leftLeg:{x:-.74,y:-.10,z:-.22},leftKnee:{x:1.34},leftFoot:{x:.05},
-    rightLeg:{x:-.02,z:.10},rightKnee:{x:.12},rightFoot:{x:.10},
-    leftArm:{x:.02,z:1.18},leftElbow:{y:.12},leftHand:{x:.05},
-    rightArm:{x:.02,z:-1.10},rightElbow:{y:-.14},rightHand:{x:.05}
-   }},
-   {t:.95,pose:{
-    leftLeg:{x:-.72,y:-.10,z:-.23},leftKnee:{x:1.30},
-    leftArm:{z:-1.98},leftElbow:{y:-.58},leftHand:{x:-.08},rightArm:{z:2.02},rightElbow:{y:.58},rightHand:{x:.08}
-   }}
-  ]
- },
- torso:{
-  kind:'back',dur:.9,durOver:.16,angleMul:1.0,travel:.28,travelOver:.42,
-  lift:.03,liftOver:.16,bounce:.015,bounceOver:.028,flipAt:99,flipCount:0,spinAt:99,yawJitter:.18,
-  keys:[
-   {t:.13,pose:{
-    abdomen:{x:.18,z:.02},torso:{x:.22,z:-.02},chest:{x:.12,z:.03},neck:{x:.18,y:.04,z:.04},
-    leftArm:{x:-.62,z:1.24},leftElbow:{y:.78},
-    rightArm:{x:-.30,z:-1.06},rightElbow:{y:-.32},
-    leftLeg:{x:-.20,z:-.04},rightLeg:{x:-.16,z:.04},leftKnee:{x:.30},rightKnee:{x:.26}
-   }},
-   {t:.47,pose:{
-    abdomen:{x:.04,y:-.04,z:.04},torso:{x:-.02,y:-.07,z:.03},chest:{x:.03,y:-.09,z:.02},neck:{x:.02,y:.06,z:.04},
-    leftLeg:{x:-.36,y:.06,z:-.16},leftKnee:{x:.66},rightLeg:{x:-.12,z:.09},rightKnee:{x:.36},
-    leftArm:{x:-.16,z:1.62},leftElbow:{y:.46},
-    rightArm:{x:-.04,z:-1.04},rightElbow:{y:-.18}
-   }},
-   {t:.83,pose:{
-    abdomen:{x:-.04,y:-.06,z:.06},torso:{x:0,y:-.12,z:.04},chest:{x:.05,y:-.16,z:.06},
-    neck:{x:.02,y:.50,z:.08},
-    leftLeg:{x:-.34,y:.08,z:-.17},leftKnee:{x:.64},leftFoot:{x:.06},
-    rightLeg:{x:.02,z:.11},rightKnee:{x:.14},rightFoot:{x:.08},
-    leftArm:{x:.02,z:2.02},leftElbow:{y:.18},leftHand:{x:.06},
-    rightArm:{x:.02,z:-1.15},rightElbow:{y:-.12},rightHand:{x:.05}
-   }},
-   {t:.96,pose:{leftLeg:{x:-.36},leftKnee:{x:.60},leftArm:{z:-2.16},leftElbow:{y:-.60},leftHand:{x:-.08},rightArm:{z:2.22},rightElbow:{y:.60},rightHand:{x:.08}}}
-  ]
- },
- // Leg hits buckle at the knees, pitch forward and finish prone with the head turned aside.
- leg:{
-  kind:'forward',dur:.96,durOver:.14,angleMul:1.0,travel:.14,travelOver:.22,
-  lift:.016,liftOver:.10,bounce:.010,bounceOver:.018,flipAt:99,flipCount:0,spinAt:99,yawJitter:.16,
-  keys:[
-   {t:.15,pose:{
-    abdomen:{x:.26,z:.02},torso:{x:.22,z:0},chest:{x:.16},neck:{x:.16},
-    leftLeg:{x:-.58,z:-.08},rightLeg:{x:-.46,z:.08},leftKnee:{x:1.10},rightKnee:{x:.94},
-    leftArm:{x:-.50,z:1.02},leftElbow:{y:.35},rightArm:{x:-.46,z:-.96},rightElbow:{y:-.34}
-   }},
-   {t:.40,pose:{
-    abdomen:{x:.20},torso:{x:.16,y:.04,z:.02},chest:{x:.10,y:.05},neck:{x:.06,y:.16,z:.04},
-    leftLeg:{x:-.42,y:-.08,z:-.10},rightLeg:{x:-.32,y:.06,z:.08},leftKnee:{x:.94},rightKnee:{x:.80},
-    leftArm:{x:-.80,z:.76},leftElbow:{y:.56},rightArm:{x:-.72,z:-.74},rightElbow:{y:-.50}
-   }},
-   {t:.72,pose:{
-    abdomen:{x:.08,y:.04,z:.03},torso:{x:-.02,y:.10,z:.03},chest:{x:-.02,y:.10,z:-.02},neck:{x:-.06,y:.46,z:.08},
-    leftLeg:{x:-.08,y:-.24,z:-.16},rightLeg:{x:-.04,y:.08,z:.10},leftKnee:{x:.34},rightKnee:{x:.18},
-    leftArm:{x:-.06,z:-.18},leftElbow:{y:.16},rightArm:{x:-.06,z:-.90},rightElbow:{y:-.16}
-   }},
-   {t:.86,pose:{
-    abdomen:{x:.04,y:.05,z:.04},torso:{x:-.04,y:.14,z:.04},chest:{x:-.03,y:.12,z:-.03},neck:{x:-.08,y:.64,z:.10},
-    leftLeg:{x:.02,y:-.26,z:-.18},leftKnee:{x:.18},leftFoot:{x:.18},
-    rightLeg:{x:.02,y:.08,z:.12},rightKnee:{x:.08},rightFoot:{x:.18},
-    leftArm:{x:0,z:-.55},leftElbow:{y:.12},leftHand:{x:-.08},
-    rightArm:{x:0,z:-.98},rightElbow:{y:-.12},rightHand:{x:-.06}
-   }},
-   {t:.97,pose:{leftKnee:{x:.16},leftArm:{z:-1.92},leftElbow:{y:-.58},leftHand:{x:-.08},rightArm:{z:1.96},rightElbow:{y:.58},rightHand:{x:.08}}}
-  ]
- },
- // Arm hits turn the body and collapse sideways into a loose curl.
- arm:{
-  kind:'side',dur:.92,durOver:.14,angleMul:1.0,travel:.22,travelOver:.32,
-  lift:.020,liftOver:.13,bounce:.012,bounceOver:.020,flipAt:99,flipCount:0,spinAt:99,yawJitter:.20,
-  keys:[
-   {t:.14,pose:{
-    abdomen:{x:.06,y:.16,z:.06},torso:{x:.08,y:.22,z:.08},chest:{x:.06,y:.16,z:.04},neck:{x:.14,y:-.20,z:.08},
-    leftArm:{x:-.52,z:1.42},leftElbow:{y:.36},rightArm:{x:-.62,z:-1.38},rightElbow:{y:-.52},
-    leftLeg:{x:-.22,z:-.06},rightLeg:{x:-.16,z:.08},leftKnee:{x:.36},rightKnee:{x:.30}
-   }},
-   {t:.45,pose:{
-    abdomen:{x:.16,y:.12,z:.04},torso:{x:.16,y:.16,z:.04},chest:{x:.10,y:.14,z:.02},neck:{x:.18,y:-.28,z:.06},
-    leftLeg:{x:-.58,y:-.08,z:-.10},rightLeg:{x:-.34,y:.04,z:.10},leftKnee:{x:.96},rightKnee:{x:.72},
-    leftArm:{x:-.72,z:1.48},leftElbow:{y:.46},rightArm:{x:-.60,z:-1.44},rightElbow:{y:-.52}
-   }},
-   {t:.82,pose:{
-    abdomen:{x:.24,y:.08,z:.02},torso:{x:.20,y:.10,z:.02},chest:{x:.12,y:.12,z:0},neck:{x:.20,y:-.35,z:.08},
-    leftLeg:{x:-.78,y:-.10,z:-.12},leftKnee:{x:1.18},leftFoot:{x:.12},
-    rightLeg:{x:-.42,y:.05,z:.10},rightKnee:{x:.86},rightFoot:{x:.10},
-    leftArm:{x:-.86,z:1.50},leftElbow:{y:.48},leftHand:{x:.06},
-    rightArm:{x:-.56,z:-1.48},rightElbow:{y:-.52},rightHand:{x:.06}
-   }},
-   {t:.96,pose:{leftLeg:{x:-.74},leftKnee:{x:1.12},rightLeg:{x:-.44},rightKnee:{x:.80},leftArm:{z:-2.14},leftElbow:{y:-.60},leftHand:{x:-.08},rightArm:{z:2.20},rightElbow:{y:.60},rightHand:{x:.08}}}
-  ]
- }
-};
-const DEATH_JOINT_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck','abdomen','torso','chest','leftFoot','rightFoot','leftHand','rightHand'];
+
+function resetJointPose(j){
+ if(j&&j.userData&&j.userData.rest)j.rotation.set(j.userData.rest.x,j.userData.rest.y,j.userData.rest.z);
+}
+
 function deathJointFor(e,key){
- if(key==='abdomen'||key==='torso'||key==='chest'||key==='leftFoot'||key==='rightFoot'||key==='leftHand'||key==='rightHand')return e.userData.spine&&e.userData.spine[key]||null;
- return e.userData[key]||null;
+ if(!e||!e.userData)return null;
+ if(Object.prototype.hasOwnProperty.call(e.userData,key))return e.userData[key];
+ const spine=e.userData.spine;
+ return spine&&Object.prototype.hasOwnProperty.call(spine,key)?spine[key]:null;
 }
-function buildDeathTracks(e,cfg){
- const cur={},tracks=[];
- for(const key of DEATH_JOINT_KEYS){
+
+function buildNeutralDeathTrack(e){
+ const tracks=[];
+ for(const key of DEATH_KEYS){
   const joint=deathJointFor(e,key);if(!joint)continue;
-  const q=joint.quaternion.clone();
-  cur[key]=q;tracks.push({key,joint,q:q.clone(),frames:[{t:0,q:q.clone()}]});
+  resetJointPose(joint);
+  tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- for(const kf of cfg.keys||[]){
-  for(const [key,spec] of Object.entries(kf.pose||{})){
-   if(!cur[key])continue;
-   cur[key]=deathPoseQuat(key,spec);
-  }
-  for(const tr of tracks)tr.frames.push({t:kf.t,q:cur[tr.key].clone()});
+ const armRelax=.10;
+ for(const tr of tracks){
+  let end=null;
+  if(tr.key==='leftLeg')end={x:-.42,z:-.04};
+  if(tr.key==='rightLeg')end={x:-.28,z:.04};
+  if(tr.key==='leftKnee')end={x:.72};
+  if(tr.key==='rightKnee')end={x:.48};
+  if(tr.key==='leftArm')end={x:-.08,z:armRelax};
+  if(tr.key==='rightArm')end={x:-.08,z:-armRelax};
+  if(tr.key==='leftElbow'||tr.key==='rightElbow')end={x:.08,y:0};
+  if(tr.key==='neck')end={x:-.12,y:.08};
+  if(tr.key==='abdomen')end={x:-.08,z:.03};
+  if(tr.key==='torso')end={x:-.04,z:.02};
+  if(tr.key==='chest')end={x:-.02};
+  if(end)tr.frames.push({t:.72,q:deathPoseQuat(tr.key,end)});
  }
+ // Preserve the current bind/rest quaternion as the implicit first frame, then
+ // interpolate joints smoothly toward the neutral final pose.
  return tracks;
 }
+
 function beginDeathAnim(e,hit){
  const pivot=ensureDeathPivot(e);
- const dir=hit.dir.clone().setY(0);if(dir.lengthSq()<1e-6)dir.set(0,0,1);dir.normalize();
- const zone=hit.zone||pointDeathZone(e,hit.point);
- const cfg=DEATH_PRESETS[zone]||DEATH_PRESETS.torso;
- const maxHp=Math.max(1,archetypes[e.userData.type].hp);
- const overkill=Math.max(0,-e.userData.hp);
- // Normalized overkill: 0 = died right at zero, ~1 = huge overkill relative to the archetype.
- const s=Math.min(1.3,overkill/Math.max(25,maxHp*.55));
- const eInv=e.quaternion.clone().invert();
- const up=new THREE.Vector3(0,1,0);
- const fallWorld=new THREE.Vector3();
- const travelWorld=new THREE.Vector3();
- if(cfg.kind==='side'){
-  // Fall toward whichever side of the body the finishing shot landed on.
-  let side=0;
-  if(hit.point){
-   const lp=e.worldToLocal(hit.point.clone());
-   if(Math.abs(lp.x)>.02)side=Math.sign(lp.x);
-  }
-  if(!side)side=hit.side==='left'?-1:1;
-  fallWorld.set(side,0,0).applyQuaternion(e.quaternion).setY(0).normalize();
-  travelWorld.copy(fallWorld).multiplyScalar(.82).addScaledVector(dir,.38).normalize();
- }else if(cfg.kind==='forward'){
-  // Legs buckle and topple forward, toward the shooter.
-  fallWorld.copy(dir).negate();
-  travelWorld.copy(fallWorld).multiplyScalar(.28);
- }else{
-  // Head/torso hits throw the body backward, away from the shooter.
-  fallWorld.copy(dir);
-  travelWorld.copy(dir);
+ const dir=hit&&hit.dir?hit.dir.clone():camera.getWorldDirection(new THREE.Vector3());
+ dir.y=0;if(dir.lengthSq()<1e-5)dir.set(0,0,1);dir.normalize();
+ const zone=hit&&hit.zone?hit.zone:pointDeathZone(e,hit&&hit.point);
+ const tracks=buildNeutralDeathTrack(e);
+ const point=hit&&hit.point;
+ let side=hit&&hit.side==='left'?-1:1;
+ if(point){
+  const local=e.worldToLocal(point.clone());
+  if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
+ // Face the fall away from the incoming shot. Legs and torso remain the primary motion.
+ const fallWorld=dir.clone().negate();
+ if(zone==='leg')fallWorld.copy(dir).negate();
+ else if(zone==='head'||zone==='torso')fallWorld.copy(dir).negate();
+ const eInv=e.quaternion.clone().invert();
  const localFall=fallWorld.clone().applyQuaternion(eInv).setY(0).normalize();
- const fallAxis=new THREE.Vector3().crossVectors(up,localFall).normalize();
- const baseAngle=Math.PI*.5*cfg.angleMul;
- const extraFlips=s>=cfg.flipAt?cfg.flipCount:0;
- const totalAngle=baseAngle+extraFlips*Math.PI*2;
- const spinTurns=cfg.kind==='side'?(s>=.9?2:(s>=cfg.spinAt?1:0)):(s>=cfg.spinAt?1:0);
- const finalYaw=(Math.random()-.5)*cfg.yawJitter;
- const finalQuat=new THREE.Quaternion().setFromAxisAngle(up,finalYaw).multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,baseAngle));
- const tracks=buildDeathTracks(e,cfg);
- return {
-  zone,cfg,pivot,severity:s,t:0,dur:cfg.dur+cfg.durOver*s,
+ const up=new THREE.Vector3(0,1,0);
+ let fallAxis=new THREE.Vector3().crossVectors(up,localFall).normalize();
+ if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
+ const sideSign=side||1;
+ const tilt=Math.PI*.48;
+ const finalYaw=(Math.random()-.5)*.10;
+ const finalQuat=new THREE.Quaternion()
+  .setFromAxisAngle(up,finalYaw)
+  .multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,tilt));
+ return {zone,pivot,tracks,t:0,dur:.88,sideSign,fallAxis,totalAngle:tilt,
   startX:e.position.x,startZ:e.position.z,
-  travelDir:travelWorld,travelDist:cfg.travel+cfg.travelOver*s,
-  liftH:cfg.lift+cfg.liftOver*s,bounceH:cfg.bounce+cfg.bounceOver*s,
-  fallAxis,totalAngle,spinTurns,spinAxis:up.clone(),finalYaw,finalQuat,
-  tracks,done:false
- };
+  travelDir:fallWorld.clone().multiplyScalar(.24),travelDist:.12,
+  finalQuat,done:false};
 }
 function poseAtRaw(track,raw){
- const fr=track.frames;
- if(!fr.length)return null;
+ const fr=track.frames;if(!fr.length)return null;
  if(raw<=fr[0].t)return fr[0].q;
  for(let i=0;i<fr.length-1;i++){
   const a=fr[i],b=fr[i+1];
@@ -1258,53 +1130,36 @@ function updateDeath(e,dt){
  const d=e.userData.death;if(!d||d.done)return;
  d.t+=dt;
  const raw=Math.min(1,d.t/d.dur);
- const coreEnd=.82;
- const p=Math.min(1,raw/coreEnd);
- const fallEase=d.cfg.kind==='forward'?p*p*(3-2*p):easeInOutQuad(p);
- const travelEase=easeOutCubic(Math.min(1,raw/.92));
- const yawAngle=d.finalYaw+d.spinTurns*Math.PI*2*easeOutCubic(p);
- deathScratch.qFall.setFromAxisAngle(d.fallAxis,d.totalAngle*fallEase);
- deathScratch.qYaw.setFromAxisAngle(d.spinAxis,yawAngle);
+ const ease=raw*raw*(3-2*raw);
+ // One controlled quarter-turn; no spins, rolls, arm spread, or elbow spread.
+ deathScratch.qFall.setFromAxisAngle(d.fallAxis,d.totalAngle*ease);
+ deathScratch.qYaw.setFromAxisAngle(new THREE.Vector3(0,1,0),d.finalQuat===null?0:0);
  d.pivot.quaternion.copy(deathScratch.qYaw).multiply(deathScratch.qFall);
- const nx=d.startX+d.travelDir.x*d.travelDist*travelEase;
- const nz=d.startZ+d.travelDir.z*d.travelDist*travelEase;
+ const nx=d.startX+d.travelDir.x*d.travelDist*ease;
+ const nz=d.startZ+d.travelDir.z*d.travelDist*ease;
  if(!blocked(nx,e.position.z))e.position.x=nx;
  if(!blocked(e.position.x,nz))e.position.z=nz;
  for(const tr of d.tracks){
-  const q=poseAtRaw(tr,raw);
-  if(q)tr.joint.quaternion.copy(q);
+  const q=poseAtRaw(tr,raw);if(q)tr.joint.quaternion.copy(q);
  }
- // No procedural arm spread or elbow motion in the fall. Only authored
- // character-space death keys control the arms, keeping them beside the body.
  syncPose(e);
- let lift;
- if(raw<=coreEnd){lift=d.liftH*Math.sin(Math.PI*p)}
- else{
-  const b=(raw-coreEnd)/(1-coreEnd);
-  lift=d.bounceH*Math.sin(Math.PI*b)*(1-b*.35);
- }
  e.position.y=0;
  const box=deathBounds(e);
- e.position.y=-box.min.y+Math.max(0,lift);
+ e.position.y=-box.min.y;
  if(raw>=1){
   d.pivot.quaternion.copy(d.finalQuat);
-  for(const tr of d.tracks)tr.joint.quaternion.copy(tr.frames[tr.frames.length-1].q);
+  for(const tr of d.tracks){
+   const finalq=tr.frames[tr.frames.length-1].q;
+   tr.joint.quaternion.copy(finalq);
+  }
   syncPose(e);
   const fx=d.startX+d.travelDir.x*d.travelDist,fz=d.startZ+d.travelDir.z*d.travelDist;
   if(!blocked(fx,e.position.z))e.position.x=fx;
   if(!blocked(e.position.x,fz))e.position.z=fz;
   e.position.y=0;
-  const finalBox=deathBounds(e);
-  e.position.y=-finalBox.min.y;
+  const finalBox=deathBounds(e);e.position.y=-finalBox.min.y;
   d.done=true;
  }
-}
-function setEnemyWearVisible(e,visible){
- if(!e||!e.userData)return;
- const u=e.userData;
- if(u.elleWear)for(const mat of u.elleWear){if(mat)mat.visible=visible}
- if(u.cosmetics)for(const part of u.cosmetics){if(part)part.visible=visible}
- if(u.rifle)u.rifle.visible=visible;
 }
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
