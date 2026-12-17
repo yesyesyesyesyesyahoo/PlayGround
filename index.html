@@ -161,7 +161,7 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout, Ranger, Assault, Sniper, and Officer use their own models; the remaining archetypes use Armor Female.
+// Scout, Ranger, Assault, Sniper, Officer, Infantry, and Breacher use their own models; the remaining archetypes use Armor Female.
 // Archetype-specific materials and cosmetic geometry below provide visual variety.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const ENEMY_MODEL_OVERRIDES={
@@ -170,7 +170,9 @@ const ENEMY_MODEL_OVERRIDES={
 
  Assault:'models/anime/AnimeCharacterEldaSailor.glb',
  Sniper:'models/anime/AnimeCharacterFemale010.glb',
- Officer:'models/anime/AnimeCharacterReiDressUnity3D.glb'
+ Infantry:'models/anime/AnimeCharacterArmorFemaleV1.glb',
+ Officer:'models/anime/AnimeCharacterReiDressUnity3D.glb',
+ Breacher:'models/anime/VRoidBreacher.vrm'
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
@@ -407,7 +409,8 @@ async function loadEnemyModels(){
 }
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
- const model=enemyModelAssets[archetype]||enemyModelAssets.Scout||Object.values(enemyModelAssets)[0];
+ const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
+ const model=enemyModelAssets[archetype]||sharedFallback;
  if(!model||!model.scene){
   console.error('[enemy models] No enemy GLB assets loaded; using procedural fallback');
   g.userData.proceduralFallback=true;
@@ -1072,6 +1075,7 @@ function buildZoneDeathTrack(e,zone,side){
  const armSpread=.52,elbowSpread=.68;
  const restOf=key=>{const j=deathJointFor(e,key),r=j&&j.userData&&j.userData.rest;return r?{x:r.x||0,y:r.y||0,z:r.z||0}:{x:0,y:0,z:0}};
  const lArm=restOf('leftArm'),rArm=restOf('rightArm'),lElb=restOf('leftElbow'),rElb=restOf('rightElbow');
+ const hitLeft=side<0;
  for(const tr of tracks){
   let end=null;
   if(zone==='head'){
@@ -1103,12 +1107,18 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  // Spread sideways only on Z. Keeping X at the procedural rest angle prevents
-  // shoulder/elbow depth rotation and guarantees the arms stay beside the body.
-  if(tr.key==='leftArm')end={x:lArm.x,y:lArm.y,z:lArm.z-armSpread};
-  if(tr.key==='rightArm')end={x:rArm.x,y:rArm.y,z:rArm.z+armSpread};
-  if(tr.key==='leftElbow')end={x:lElb.x,y:lElb.y,z:lElb.z-elbowSpread};
-  if(tr.key==='rightElbow')end={x:rElb.x,y:rElb.y,z:rElb.z+elbowSpread};
+  // Spread arms/elbows sideways (Z only) so they don't swing forward/back.
+  // Keep X at rest; add a little elbow bend and hand droop for a limp settled pose.
+  const struckArm=(zone==='arm')&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
+  const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow');
+  const armOut=armSpread+(struckArm?-.08:otherArm?.10:0);
+  const elbowOut=elbowSpread+(struckArm?-.10:otherArm?.12:0);
+  if(tr.key==='leftArm')end={x:lArm.x,y:lArm.y,z:lArm.z-armOut};
+  if(tr.key==='rightArm')end={x:rArm.x,y:rArm.y,z:rArm.z+armOut};
+  if(tr.key==='leftElbow')end={x:lElb.x,y:lElb.y,z:lElb.z-elbowOut};
+  if(tr.key==='rightElbow')end={x:rElb.x,y:rElb.y,z:rElb.z+elbowOut};
+  if(tr.key==='leftHand')end={x:0,y:0,z:-.18};
+  if(tr.key==='rightHand')end={x:0,y:0,z:.18};
   if(tr.key==='chest')end={x:-.02};
   if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
