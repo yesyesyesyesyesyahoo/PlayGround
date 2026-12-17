@@ -69,9 +69,10 @@ function frondTexture(){const c=document.createElement('canvas');c.width=256;c.h
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 const frondMat=new THREE.MeshStandardMaterial({map:frondTexture(),transparent:false,alphaTest:.2,side:THREE.DoubleSide,roughness:.88,color:0xffffff,emissive:0x20351a,emissiveIntensity:.4});
 const frondGeo=new THREE.PlaneGeometry(2.9,.66);frondGeo.rotateX(-Math.PI/2);frondGeo.translate(1.45,0,0);
-const shrubMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9});
+const shrubMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9,transparent:true,opacity:.55,depthWrite:false});
 const nutMat=new THREE.MeshStandardMaterial({color:0x4a3a20,roughness:.8});
-function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.55,z);m.scale.y=.55;m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+const obstacles=[];
+function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.55,z);m.scale.y=.55;m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=m.receiveShadow=true;scene.add(m);if(s>=.9)obstacles.push(new THREE.Vector4(x-s*.78,z-s*.78,x+s*.78,z+s*.78));return m}
 // Curved, drooping palms read as a tropical island at a glance.
 function palm(x,z,s=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*6.283;
@@ -119,7 +120,7 @@ const cloudTex=cloudTexture();
 [[-60,44,-95,54,20],[72,52,-125,64,24],[-125,56,-25,58,22],[115,48,45,48,18],[0,62,-170,74,26],[-45,40,120,46,17],[150,58,-70,60,21]].forEach(c=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.82,depthWrite:false,fog:false}));s.position.set(c[0],c[1],c[2]);s.scale.set(c[3],c[4],1);scene.add(s)});
 // environment props
 const concreteTex=speckleTexture('#8d9083',['#74776b','#a6a899','#63665d'],1600);concreteTex.repeat.set(3,3);
-const boxMat=new THREE.MeshStandardMaterial({map:concreteTex,roughness:.92});const topMat=new THREE.MeshStandardMaterial({color:0x767a70,roughness:.95});const obstacles=[],coverMeshes=[];
+const boxMat=new THREE.MeshStandardMaterial({map:concreteTex,roughness:.92});const topMat=new THREE.MeshStandardMaterial({color:0x767a70,roughness:.95});const coverMeshes=[];
 const sandbagTex=speckleTexture('#a89a76',['#8d8060','#c0b28b','#7a6e51'],900);sandbagTex.repeat.set(2,2);
 const sandbagMat=new THREE.MeshStandardMaterial({map:sandbagTex,roughness:1});
 const bagGeo=new THREE.CapsuleGeometry(.17,.34,4,8);bagGeo.rotateZ(Math.PI/2);bagGeo.scale(1,.86,.9);
@@ -167,7 +168,7 @@ shrub(3,6,.85);rock(7,6,.6);
   const merged=mergeGeometries(b.geos,false);
   for(const g of b.geos)g.dispose();
   if(!merged)continue;
-  const mesh=new THREE.Mesh(merged,b.mat);mesh.castShadow=b.cast;mesh.receiveShadow=b.recv;mesh.matrixAutoUpdate=false;
+  const mesh=new THREE.Mesh(merged,b.mat);mesh.castShadow=b.cast&&b.mat!==shrubMat;mesh.receiveShadow=b.recv;mesh.matrixAutoUpdate=false;
   scene.add(mesh);
  }
  const prune=o=>{for(let i=o.children.length-1;i>=0;i--){const c=o.children[i];prune(c);if(c.isGroup&&c.children.length===0)o.remove(c)}};
@@ -674,7 +675,7 @@ function setEnemyWearVisible(e,visible){
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=visible;
  if(u.rifle)u.rifle.visible=visible;
 }
-const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-24,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-25,-34],[0,-18]];
+const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-27,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-25,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
 const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
