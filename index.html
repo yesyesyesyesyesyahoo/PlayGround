@@ -1039,8 +1039,8 @@ function pointDeathZone(e,point){
  if(localY<.95)return 'leg';
  return 'torso';
 }
-// Rebuilt death system: broad, anatomical collapse with a relaxed, slightly
-// open arm pose. The shot location only chooses the body's fall direction.
+// Zone-based death system: final shot zone determines the collapse direction
+// and joint emphasis, while arm movement stays controlled and beside the body.
 const DEATH_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck','abdomen','torso','chest','leftFoot','rightFoot','leftHand','rightHand'];
 
 function deathPoseQuat(key,spec){
@@ -1058,7 +1058,7 @@ function deathJointFor(e,key){
  return spine&&Object.prototype.hasOwnProperty.call(spine,key)?spine[key]:null;
 }
 
-function buildNeutralDeathTrack(e){
+function buildZoneDeathTrack(e,zone,side){
  const tracks=[];
  for(const key of DEATH_KEYS){
   const joint=deathJointFor(e,key);if(!joint)continue;
@@ -1068,21 +1068,33 @@ function buildNeutralDeathTrack(e){
  const armRelax=.18;
  for(const tr of tracks){
   let end=null;
-  if(tr.key==='leftLeg')end={x:-.54,z:-.05};
-  if(tr.key==='rightLeg')end={x:-.38,z:.05};
-  if(tr.key==='leftKnee')end={x:.78};
-  if(tr.key==='rightKnee')end={x:.58};
+  if(zone==='head'){
+   if(tr.key==='neck')end={x:-.24,y:.16*side,z:.08*side};
+   if(tr.key==='abdomen')end={x:-.14,z:.05*side};
+   if(tr.key==='torso')end={x:-.10,z:.04*side};
+   if(tr.key==='leftLeg')end={x:-.36,z:-.10};
+   if(tr.key==='rightLeg')end={x:-.24,z:.10};
+  }else if(zone==='leg'){
+   if(tr.key==='leftLeg')end={x:-.68,z:-.10};
+   if(tr.key==='rightLeg')end={x:-.48,z:.14};
+   if(tr.key==='leftKnee')end={x:1.02};
+   if(tr.key==='rightKnee')end={x:.68};
+   if(tr.key==='torso')end={x:-.04,z:-.04*side};
+  }else{
+   if(tr.key==='leftLeg')end={x:-.54,z:-.05};
+   if(tr.key==='rightLeg')end={x:-.38,z:.05};
+   if(tr.key==='leftKnee')end={x:.78};
+   if(tr.key==='rightKnee')end={x:.58};
+   if(tr.key==='neck')end={x:-.12,y:.08*side};
+   if(tr.key==='abdomen')end={x:-.12,z:.04*side};
+   if(tr.key==='torso')end={x:-.08,z:.03*side};
+  }
   if(tr.key==='leftArm')end={x:-.08,z:-armRelax};
   if(tr.key==='rightArm')end={x:-.08,z:armRelax};
   if(tr.key==='leftElbow'||tr.key==='rightElbow')end={x:.08,y:0};
-  if(tr.key==='neck')end={x:-.12,y:.08};
-  if(tr.key==='abdomen')end={x:-.08,z:.03};
-  if(tr.key==='torso')end={x:-.04,z:.02};
   if(tr.key==='chest')end={x:-.02};
-  if(end)tr.frames.push({t:.72,q:deathPoseQuat(tr.key,end)});
+  if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
- // Preserve the current bind/rest quaternion as the implicit first frame, then
- // interpolate joints smoothly toward the neutral final pose.
  return tracks;
 }
 
@@ -1091,14 +1103,14 @@ function beginDeathAnim(e,hit){
  const dir=hit&&hit.dir?hit.dir.clone():camera.getWorldDirection(new THREE.Vector3());
  dir.y=0;if(dir.lengthSq()<1e-5)dir.set(0,0,1);dir.normalize();
  const zone=hit&&hit.zone?hit.zone:pointDeathZone(e,hit&&hit.point);
- const tracks=buildNeutralDeathTrack(e);
  const point=hit&&hit.point;
  let side=hit&&hit.side==='left'?-1:1;
  if(point){
   const local=e.worldToLocal(point.clone());
   if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
- // Face the fall away from the incoming shot. Legs and torso remain the primary motion.
+ const tracks=buildZoneDeathTrack(e,zone,side);
+ // Face the fall toward the incoming shot. Zone-specific joint presets determine the pose.
  const fallWorld=dir.clone();
  if(zone==='leg')fallWorld.copy(dir);
  else if(zone==='head'||zone==='torso')fallWorld.copy(dir);
@@ -1108,8 +1120,8 @@ function beginDeathAnim(e,hit){
  let fallAxis=new THREE.Vector3().crossVectors(up,localFall).normalize();
  if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
  const sideSign=side||1;
- const tilt=Math.PI*.48;
- const finalYaw=(Math.random()-.5)*.10;
+ const tilt=zone==='head'?Math.PI*.52:zone==='leg'?Math.PI*.42:Math.PI*.48;
+ const finalYaw=(Math.random()-.5)*.10+(zone==='leg'?sideSign*.06:0);
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
   .multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,tilt));
