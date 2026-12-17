@@ -1036,18 +1036,19 @@ function pointDeathZone(e,point){
 // Preset death poses. Each preset is a short, authored collapse: the location of the
 // finishing shot selects the preset, while negative overkill scales the launch,
 // travel, spin/tumble and landing bounce.
+// Death presets are authored in anatomical character-space: positive Z spread
+// moves the left (screen-left) arm outward, negative Z moves the right arm outward.
+// This deliberately does not multiply absolute arm Euler angles by model/rest
+// quaternions: those transforms belong in syncPose(), where they are relative to
+// each model's bind pose.  Applying both in the preset made the spread look like
+// an upward/downward flip and also caused some rigs to mirror the sides.
 const DEATH_ARM_Z=new THREE.Vector3(0,0,1);
-const DEATH_ARM_ROT={
- left:new THREE.Quaternion().setFromAxisAngle(DEATH_ARM_Z,Math.PI/2),
- right:new THREE.Quaternion().setFromAxisAngle(DEATH_ARM_Z,-Math.PI/2)
-};
-const DEATH_ARM_INV={left:DEATH_ARM_ROT.left.clone().invert(),right:DEATH_ARM_ROT.right.clone().invert()};
 function deathPoseQuat(key,spec){
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.x||0,spec.y||0,spec.z||0,'XYZ'));
- if(key==='leftArm')return q.multiply(DEATH_ARM_INV.left);
- if(key==='rightArm')return q.multiply(DEATH_ARM_INV.right);
- if(key==='leftElbow')return DEATH_ARM_ROT.left.clone().multiply(q).multiply(DEATH_ARM_INV.left);
- if(key==='rightElbow')return DEATH_ARM_ROT.right.clone().multiply(q).multiply(DEATH_ARM_INV.right);
+ // Keep arm and forearm rotations in the proxy's own XYZ convention.  Only elbow
+ // bend on Y is side-neutral here; the rig's own armRot handles model-side conversion.
+ if(key==='leftElbow'||key==='rightElbow')return q;
+ if(key==='leftArm'||key==='rightArm')return q;
  return q;
 }
 // Each preset is a short authored collapse. Hit location selects the fall pattern;
@@ -1279,8 +1280,8 @@ function updateDeath(e,dt){
  const leftArm=e.userData.leftArm,rightArm=e.userData.rightArm;
  const leftElbow=e.userData.leftElbow,rightElbow=e.userData.rightElbow;
  if(leftArm&&rightArm){
-  leftArm.rotation.z-=.72*spreadWave;
-  rightArm.rotation.z+=.72*spreadWave;
+  leftArm.rotation.z-=.32*spreadWave;
+  rightArm.rotation.z+=.32*spreadWave;
  }
  if(leftElbow&&rightElbow){
   leftElbow.rotation.y+=.20*spreadWave;
