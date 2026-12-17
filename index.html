@@ -1080,6 +1080,14 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='leftKnee')end={x:1.02};
    if(tr.key==='rightKnee')end={x:.68};
    if(tr.key==='torso')end={x:-.04,z:-.04*side};
+  }else if(zone==='arm'){
+   if(tr.key==='leftLeg')end={x:-.44,z:-.07};
+   if(tr.key==='rightLeg')end={x:-.32,z:.07};
+   if(tr.key==='leftKnee')end={x:.72};
+   if(tr.key==='rightKnee')end={x:.52};
+   if(tr.key==='neck')end={x:-.10,y:.10*side,z:.04*side};
+   if(tr.key==='abdomen')end={x:-.10,z:.08*side};
+   if(tr.key==='torso')end={x:-.06,z:.08*side};
   }else{
    if(tr.key==='leftLeg')end={x:-.54,z:-.05};
    if(tr.key==='rightLeg')end={x:-.38,z:.05};
@@ -1112,22 +1120,33 @@ function beginDeathAnim(e,hit){
  const tracks=buildZoneDeathTrack(e,zone,side);
  // Face the fall toward the incoming shot. Zone-specific joint presets determine the pose.
  const fallWorld=dir.clone();
- if(zone==='leg')fallWorld.copy(dir);
- else if(zone==='head'||zone==='torso')fallWorld.copy(dir);
  const eInv=e.quaternion.clone().invert();
- const localFall=fallWorld.clone().applyQuaternion(eInv).setY(0).normalize();
  const up=new THREE.Vector3(0,1,0);
- let fallAxis=new THREE.Vector3().crossVectors(up,localFall).normalize();
- if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
  const sideSign=side||1;
- const tilt=zone==='head'?Math.PI*.52:zone==='leg'?Math.PI*.42:Math.PI*.48;
+ let fallAxis;
+ let tilt;
+ if(zone==='leg'||zone==='head'){
+  const forward=e.getWorldDirection(new THREE.Vector3()).applyQuaternion(eInv).setY(0).normalize();
+  if(forward.lengthSq()<1e-5)forward.set(0,0,1);
+  fallAxis=new THREE.Vector3().crossVectors(up,forward).normalize();
+  if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
+  tilt=zone==='leg'?Math.PI*.46:Math.PI*.52;
+ }else{
+  fallAxis=new THREE.Vector3(0,0,1).applyQuaternion(eInv).normalize();
+  if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
+  fallAxis.multiplyScalar(sideSign);
+  tilt=zone==='arm'?Math.PI*.50:Math.PI*.48;
+ }
  const finalYaw=(Math.random()-.5)*.10+(zone==='leg'?sideSign*.06:0);
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
   .multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,tilt));
+ const travelDir=zone==='leg'
+  ?e.getWorldDirection(new THREE.Vector3()).setY(0).normalize()
+  :new THREE.Vector3().crossVectors(up,fallAxis).normalize().multiplyScalar(sideSign);
  return {zone,pivot,tracks,t:0,dur:.98,sideSign,fallAxis,totalAngle:tilt,
   startX:e.position.x,startZ:e.position.z,
-  travelDir:fallWorld.clone().multiplyScalar(.24),travelDist:.12,
+  travelDir:travelDir.multiplyScalar(.24),travelDist:zone==='leg'?.16:.12,
   finalQuat,done:false};
 }
 function poseAtRaw(track,raw){
