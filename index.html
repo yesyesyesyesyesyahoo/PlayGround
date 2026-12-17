@@ -1274,19 +1274,8 @@ function updateDeath(e,dt){
   const q=poseAtRaw(tr,raw);
   if(q)tr.joint.quaternion.copy(q);
  }
- // Reinforce opposite arm spread in every frame of the fall. The split is
- // Keep the animated fall compact, then let the final keyed pose spread wider.
- const spreadWave=Math.sin(Math.PI*Math.pow(raw,.72))*.62;
- const leftArm=e.userData.leftArm,rightArm=e.userData.rightArm;
- const leftElbow=e.userData.leftElbow,rightElbow=e.userData.rightElbow;
- if(leftArm&&rightArm){
-  leftArm.rotation.z-=.32*spreadWave;
-  rightArm.rotation.z+=.32*spreadWave;
- }
- if(leftElbow&&rightElbow){
-  leftElbow.rotation.y+=.20*spreadWave;
-  rightElbow.rotation.y-=.20*spreadWave;
- }
+ // No procedural arm spread or elbow motion in the fall. Only authored
+ // character-space death keys control the arms, keeping them beside the body.
  syncPose(e);
  let lift;
  if(raw<=coreEnd){lift=d.liftH*Math.sin(Math.PI*p)}
