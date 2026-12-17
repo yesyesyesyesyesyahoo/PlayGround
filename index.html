@@ -149,7 +149,7 @@ shrub(3,6,.85);rock(7,6,.6);
 // Merge decorative props that share materials into single draw calls. This cuts
 // hundreds of main-pass and shadow-pass draws without changing the scene layout.
 (function mergeStaticProps(){
- const staticMats=new Set([rockMat,barkMat,leafMat,frondMat,shrubMat,nutMat,sandbagMat]);
+ const staticMats=new Set([rockMat,barkMat,leafMat,frondMat,shrubMat,nutMat,sandbagMat,crateEdge]);
  scene.updateMatrixWorld(true);
  const buckets=new Map(),items=[];
  scene.traverse(o=>{
@@ -879,6 +879,7 @@ const frameScratch={
  losEye:new THREE.Vector3(),losTo:new THREE.Vector3(),enemyForward:new THREE.Vector3(),playerDir:new THREE.Vector3()
 };
 const sharedRaycaster=new THREE.Raycaster();
+const cullProjScreenMatrix=new THREE.Matrix4(),cullFrustum=new THREE.Frustum(),cullSphere=new THREE.Sphere();
 const losRaycaster=new THREE.Raycaster();
 const tracerRaycaster=new THREE.Raycaster();
 // Short UI/weapon timers are tracked together so restarts and retries do not leave stale callbacks.
@@ -906,7 +907,7 @@ function flashHeal(){healthEl.classList.add('heal');clearTimeout(healFlashT);hea
 function flashCrosshairHit(){crosshairEl.classList.add('hit');clearTimeout(crosshairHitT);crosshairHitT=setTimeout(()=>crosshairEl.classList.remove('hit'),90)}
 function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT);damageFlashT=setTimeout(()=>damageEl.className='damage',90)}
 function updateHud(){killsEl.textContent=kills;ammoEl.textContent=player.weapon==='knife'?'—':player.ammo;hpTextEl.textContent=Math.ceil(player.hp);hpBarEl.style.width=Math.max(0,player.hp)+'%' }
-const moving=()=>Math.hypot(keys.x+keyMove.x,keys.y+keyMove.y)>.18;
+const moving=()=>{const mx=keys.x+keyMove.x,my=keys.y+keyMove.y;return Math.sqrt(mx*mx+my*my)>.18};
 const islandPts=islandShapeAt(1).getPoints(64);
 function pointInPoly(x,z,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=-pts[i].y,xj=pts[j].x,zj=-pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside}return inside}
 function blocked(x,z){
@@ -1346,7 +1347,7 @@ function dropWeapon(e){
 function collectPickups(now,dt){
  for(let i=pickups.length-1;i>=0;i--){
   const p=pickups[i];p.rotation.y+=dt*1.3;p.position.y=p.userData.baseY+Math.sin(now*.003+i)*.06;
-  if(Math.hypot(player.x-p.position.x,player.z-p.position.z)<1.15){
+  const pdx=player.x-p.position.x,pdz=player.z-p.position.z;if(Math.sqrt(pdx*pdx+pdz*pdz)<1.15){
    const type=p.userData.type;scene.remove(p);pickups.splice(i,1);equip(type,weaponSpecs[type].mag);sfx('pickup');
   }
  }
@@ -1396,7 +1397,7 @@ function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=trace
 function spawnBlood(point,direction,amount=.75){
  const count=amount<.5?8:14;
  let dx=direction.x,dy=direction.y,dz=direction.z;
- const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+ const dl=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;dx/=dl;dy/=dl;dz/=dl;
  for(let i=0;i<count;i++){
   if(bloodDrops.length>=MAX_BLOOD)bloodDrops.shift();
   const k=.9+Math.random()*.7;
@@ -1462,7 +1463,7 @@ const MOVE_CODES={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1
 const heldMove=new Set();
 function refreshKeyMove(){
  let x=0,y=0;for(const code of heldMove){const m=MOVE_CODES[code];x+=m[0];y+=m[1]}
- const l=Math.hypot(x,y);keyMove.x=l?x/Math.max(1,l):0;keyMove.y=l?y/Math.max(1,l):0;
+ const l=Math.sqrt(x*x+y*y);keyMove.x=l?x/Math.max(1,l):0;keyMove.y=l?y/Math.max(1,l):0;
 }
 addEventListener('keydown',e=>{
  if(MOVE_CODES[e.code]){if(!playing)return;e.preventDefault();heldMove.add(e.code);refreshKeyMove();return}
@@ -1513,7 +1514,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;continue}
- const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
+ const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
@@ -1562,7 +1563,16 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0,swing=Math.sin(ph);
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;e.userData.leftArm.rotation.x=e.userData.leftArm.userData.rest.x+swing*.03;e.userData.rightArm.rotation.x=e.userData.rightArm.userData.rest.x-swing*.03;
  if(d<=30||(frameIndex&1))syncPose(e);
- }}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)}}renderer.render(scene,camera)}
+ }}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)}}
+ camera.updateMatrixWorld();
+ cullProjScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ cullFrustum.setFromProjectionMatrix(cullProjScreenMatrix);
+ for(let ei=0;ei<enemies.length;ei++){
+  const e=enemies[ei],es=Math.max(e.scale.x,e.scale.y,e.scale.z);
+  cullSphere.center.set(e.position.x,e.position.y+.95*es,e.position.z);cullSphere.radius=1.55*es;
+  e.visible=cullFrustum.intersectsSphere(cullSphere);
+ }
+ renderer.render(scene,camera)}
 equip('knife',0);
 camera.position.set(player.x,1.7,player.z);requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
