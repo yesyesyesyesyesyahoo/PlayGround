@@ -5,9 +5,12 @@
 Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
 `models/anime/AnimeCharacterChloeCheongsamV2.glb`, Assault uses
 `models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`, and Officer uses
-`models/anime/AnimeCharacterReiDressUnity3D.glb`; the other five enemy
-archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
+`models/anime/AnimeCharacterFemale010.glb`, Infantry uses
+`models/anime/AnimeCharacterArmorFemaleV1.glb`, Officer uses
+`models/anime/AnimeCharacterReiDressUnity3D.glb`, and Breacher uses
+`models/anime/VRoidBreacher.vrm` (user-supplied; not redistributed in this
+repo); the other three enemy archetypes use
+`models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -27,10 +30,10 @@ Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
-The Scout, Ranger, Assault, Sniper, and Officer GLBs preserve the Sketchfab
-viewer's material tints (hair, eyebrows, eyeliner, and eyelashes) as glTF
-`baseColorFactor` values, so their grayscale mask textures render with the
-intended colors.
+The Scout, Ranger, Assault, Sniper, Infantry, and Officer GLBs preserve the
+Sketchfab viewer's material tints (hair, skin, eyebrows, eyeliner, and
+eyelashes) as glTF `baseColorFactor` values, so their grayscale mask textures
+render with the intended colors.
 
 The Scout model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
@@ -67,6 +70,23 @@ Sketchfab Standard license:
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterChloeCheongsamV2.glb.attribution.json`
 - Asset: 13 meshes, 13 materials, 13 embedded textures, rigged skeleton, no embedded animations
+
+The Infantry model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterarmor-female-v1unity-3d-75bc464aa79a4353af12917c423cfc07
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterArmorFemaleV1.glb.attribution.json`
+- Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
+
+The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
+"宇凪ナミ") by the VRoid Hub user, model page:
+https://hub.vroid.com/en/characters/4326019872753264855/models/337492813729824900
+
+- License (VRoid Hub): modification allowed; redistribution disallowed; credit necessary; characterization allowed for everyone; sexual/violent expression allowed; personal/corporate commercial use disallowed.
+- Because redistribution is disallowed, the VRM file is **not committed** to this repository. Place the legally obtained VRM at `models/anime/VRoidBreacher.vrm` locally to use it.
+- The game loads it via Three.js `GLTFLoader` (VRM is glTF-based); if the file is missing, the Breacher falls back to the default shared model.
 
 The Officer model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:

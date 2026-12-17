@@ -16,3 +16,6 @@ screenshots/
 .opencode-web/
 
 node_modules/
+
+# VRoid Hub models (license disallows redistribution; user must supply locally)
+models/anime/VRoidBreacher.vrm
