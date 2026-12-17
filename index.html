@@ -714,6 +714,12 @@ function setEnemyFace(e,dead){
   if(dead&&t.color)t.mat.color.lerp(DEAD_TINT,.42).multiplyScalar(.86);
  }
 }
+function setEnemyWearVisible(e,visible){
+ const u=e.userData;if(!u)return;
+ if(u.elleWear)for(const mat of u.elleWear)mat.visible=visible;
+ if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=visible;
+ if(u.rifle)u.rifle.visible=visible;
+}
 const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-24,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-25,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
@@ -1033,9 +1039,8 @@ function pointDeathZone(e,point){
  if(localY<.95)return 'leg';
  return 'torso';
 }
-// Rebuilt death system: broad, anatomical collapse with a neutral arm pose.
-// The shot location only chooses whether the body falls toward or away from it;
-// it does not add arm spreads or extreme elbow motion.
+// Rebuilt death system: broad, anatomical collapse with a relaxed, slightly
+// open arm pose. The shot location only chooses the body's fall direction.
 const DEATH_KEYS=['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck','abdomen','torso','chest','leftFoot','rightFoot','leftHand','rightHand'];
 
 function deathPoseQuat(key,spec){
@@ -1060,7 +1065,7 @@ function buildNeutralDeathTrack(e){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- const armRelax=.10;
+ const armRelax=.13;
  for(const tr of tracks){
   let end=null;
   if(tr.key==='leftLeg')end={x:-.42,z:-.04};
