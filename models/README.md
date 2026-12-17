@@ -4,9 +4,10 @@
 
 Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
 `models/anime/AnimeCharacterChloeCheongsamV2.glb`, Assault uses
-`models/anime/AnimeCharacterEldaSailor.glb`, and Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`; the other six enemy archetypes
-use `models/anime/AnimeCharacterArmorFemale.glb`.
+`models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
+`models/anime/AnimeCharacterFemale010.glb`, and Officer uses
+`models/anime/AnimeCharacterReiDressUnity3D.glb`; the other five enemy
+archetypes use `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -26,8 +27,8 @@ Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
-The Scout, Ranger, Assault, and Sniper GLBs preserve the Sketchfab viewer's
-material tints (hair, eyebrows, eyeliner, and eyelashes) as glTF
+The Scout, Ranger, Assault, Sniper, and Officer GLBs preserve the Sketchfab
+viewer's material tints (hair, eyebrows, eyeliner, and eyelashes) as glTF
 `baseColorFactor` values, so their grayscale mask textures render with the
 intended colors.
 
@@ -66,6 +67,15 @@ Sketchfab Standard license:
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterChloeCheongsamV2.glb.attribution.json`
 - Asset: 13 meshes, 13 materials, 13 embedded textures, rigged skeleton, no embedded animations
+
+The Officer model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterrei-dressunity-3d-369ffe0ad6a9422d97857af432f8059a
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterReiDressUnity3D.glb.attribution.json`
+- Asset: 16 meshes, 16 materials, 16 embedded textures, rigged skeleton, no embedded animations
 
 The shared Armor Female model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
