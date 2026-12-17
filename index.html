@@ -1099,9 +1099,9 @@ function beginDeathAnim(e,hit){
   if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
  // Face the fall away from the incoming shot. Legs and torso remain the primary motion.
- const fallWorld=dir.clone().negate();
- if(zone==='leg')fallWorld.copy(dir).negate();
- else if(zone==='head'||zone==='torso')fallWorld.copy(dir).negate();
+ const fallWorld=dir.clone();
+ if(zone==='leg')fallWorld.copy(dir);
+ else if(zone==='head'||zone==='torso')fallWorld.copy(dir);
  const eInv=e.quaternion.clone().invert();
  const localFall=fallWorld.clone().applyQuaternion(eInv).setY(0).normalize();
  const up=new THREE.Vector3(0,1,0);
