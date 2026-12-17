@@ -323,6 +323,13 @@ function repairSkinnedWeights(skinnedMeshes){
 // joints deform continuously instead of tearing into rigid chunks.
 function prepareEnemyModel(gltf){
  const sceneRoot=gltf.scene;sceneRoot.updateMatrixWorld(true);
+ const isVrm=!!(gltf.parser&&gltf.parser.json&&gltf.parser.json.extensions&&gltf.parser.json.extensions.VRM)
+  ||!!(gltf.userData&&gltf.userData.vrm)
+  ||!!(gltf.parser&&gltf.parser.json&&gltf.parser.json.extensionsUsed&&(gltf.parser.json.extensionsUsed.includes('VRM')||gltf.parser.json.extensionsUsed.includes('VRMC_vrm')));
+ // VRM 0.x models face +Z in VRM spec but are commonly authored/exported so
+ // their visual front ends up facing -Z in this scene; rotate 180° to match
+ // the +Z-forward convention used by enemy facing (atan2(dx,dz)).
+ if(isVrm){sceneRoot.rotation.y=Math.PI;sceneRoot.updateMatrixWorld(true)}
  const skinnedMeshes=[],staticMeshes=[];
  sceneRoot.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o);else if(o.isMesh)staticMeshes.push(o)});
  repairSkinnedWeights(skinnedMeshes);
