@@ -914,7 +914,7 @@ const weaponSpecs={
 };
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
-let playing=false,kills=0,keys={x:0,y:0};let last=0;
+let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
 // Reusable frame hot-path objects. Avoid allocating vectors/raycasters for every enemy and shot.
 const frameScratch={
  forward:new THREE.Vector3(),right:new THREE.Vector3(),up:new THREE.Vector3(),
@@ -944,6 +944,7 @@ function sfx(type,weapon=''){
 const healthEl=document.querySelector('.health');let healFlashT=0;
 function flashHeal(){healthEl.classList.add('heal');clearTimeout(healFlashT);healFlashT=setTimeout(()=>healthEl.classList.remove('heal'),280)}
 function updateHud(){document.getElementById('kills').textContent=kills;document.getElementById('ammo').textContent=player.weapon==='knife'?'—':player.ammo;document.getElementById('hpText').textContent=Math.ceil(player.hp);document.getElementById('hpBar').style.width=Math.max(0,player.hp)+'%' }
+const moving=()=>Math.hypot(keys.x+keyMove.x,keys.y+keyMove.y)>.18;
 const islandPts=islandShapeAt(1).getPoints(120);
 function pointInPoly(x,z,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=-pts[i].y,xj=pts[j].x,zj=-pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside}return inside}
 function blocked(x,z){
@@ -952,7 +953,7 @@ function blocked(x,z){
  return obstacles.some(v=>x>v.x&&x<v.z&&z>v.y&&z<v.w)
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;document.getElementById('damage').className='damage';healthEl.classList.remove('heal');clearTimeout(healFlashT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});document.getElementById('menu').style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -1065,7 +1066,9 @@ function buildZoneDeathTrack(e,zone,side){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- const armRelax=.18;
+ const armRelax=.16;
+ const restOf=key=>{const j=deathJointFor(e,key),r=j&&j.userData&&j.userData.rest;return r?{x:r.x||0,y:r.y||0,z:r.z||0}:{x:0,y:0,z:0}};
+ const lArm=restOf('leftArm'),rArm=restOf('rightArm'),lElb=restOf('leftElbow'),rElb=restOf('rightElbow');
  for(const tr of tracks){
   let end=null;
   if(zone==='head'){
@@ -1080,6 +1083,14 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='leftKnee')end={x:1.02};
    if(tr.key==='rightKnee')end={x:.68};
    if(tr.key==='torso')end={x:-.04,z:-.04*side};
+  }else if(zone==='arm'){
+   if(tr.key==='leftLeg')end={x:-.44,z:-.07};
+   if(tr.key==='rightLeg')end={x:-.32,z:.07};
+   if(tr.key==='leftKnee')end={x:.72};
+   if(tr.key==='rightKnee')end={x:.52};
+   if(tr.key==='neck')end={x:-.10,y:.10*side,z:.04*side};
+   if(tr.key==='abdomen')end={x:-.10,z:.08*side};
+   if(tr.key==='torso')end={x:-.06,z:.08*side};
   }else{
    if(tr.key==='leftLeg')end={x:-.54,z:-.05};
    if(tr.key==='rightLeg')end={x:-.38,z:.05};
@@ -1089,9 +1100,10 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  if(tr.key==='leftArm')end={x:-.08,z:-armRelax};
-  if(tr.key==='rightArm')end={x:-.08,z:armRelax};
-  if(tr.key==='leftElbow'||tr.key==='rightElbow')end={x:.08,y:0};
+  if(tr.key==='leftArm')end={x:lArm.x-.05,y:lArm.y,z:lArm.z+armRelax};
+  if(tr.key==='rightArm')end={x:rArm.x-.05,y:rArm.y,z:rArm.z-armRelax};
+  if(tr.key==='leftElbow')end={x:lElb.x+.05,y:lElb.y,z:lElb.z};
+  if(tr.key==='rightElbow')end={x:rElb.x+.05,y:rElb.y,z:rElb.z};
   if(tr.key==='chest')end={x:-.02};
   if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
@@ -1110,24 +1122,31 @@ function beginDeathAnim(e,hit){
   if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
  const tracks=buildZoneDeathTrack(e,zone,side);
- // Face the fall toward the incoming shot. Zone-specific joint presets determine the pose.
- const fallWorld=dir.clone();
- if(zone==='leg')fallWorld.copy(dir);
- else if(zone==='head'||zone==='torso')fallWorld.copy(dir);
- const eInv=e.quaternion.clone().invert();
- const localFall=fallWorld.clone().applyQuaternion(eInv).setY(0).normalize();
+ // Fall direction is in the pivot's local space (the pivot is a child of the enemy).
+ // Leg/head shots collapse forward; arm/torso shots tip sideways toward the hit side.
+ // The incoming shot direction only supplies a little extra forward lean for leg hits.
  const up=new THREE.Vector3(0,1,0);
- let fallAxis=new THREE.Vector3().crossVectors(up,localFall).normalize();
- if(fallAxis.lengthSq()<1e-6)fallAxis.set(1,0,0);
  const sideSign=side||1;
- const tilt=zone==='head'?Math.PI*.52:zone==='leg'?Math.PI*.42:Math.PI*.48;
- const finalYaw=(Math.random()-.5)*.10+(zone==='leg'?sideSign*.06:0);
+ const forwardFall=zone==='leg'||zone==='head';
+ let fallAxis,tilt,travelDir;
+ if(forwardFall){
+  fallAxis=new THREE.Vector3(1,0,0);
+  tilt=zone==='leg'?Math.PI*.46:Math.PI*.52;
+  travelDir=e.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+ }else{
+  // Rotating +up about local -Z tips the body toward local +X.
+  fallAxis=new THREE.Vector3(0,0,-sideSign);
+  tilt=zone==='arm'?Math.PI*.50:Math.PI*.48;
+  travelDir=new THREE.Vector3(1,0,0).applyQuaternion(e.quaternion).setY(0).normalize().multiplyScalar(sideSign);
+ }
+ const finalYaw=(Math.random()-.5)*.10;
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
   .multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,tilt));
  return {zone,pivot,tracks,t:0,dur:.98,sideSign,fallAxis,totalAngle:tilt,
+  upAxis:up.clone(),yaw:finalYaw,
   startX:e.position.x,startZ:e.position.z,
-  travelDir:fallWorld.clone().multiplyScalar(.24),travelDist:.12,
+  travelDir:travelDir.multiplyScalar(.24),travelDist:zone==='leg'?.14:(zone==='arm'?.10:.08),
   finalQuat,done:false};
 }
 function poseAtRaw(track,raw){
@@ -1152,7 +1171,7 @@ function updateDeath(e,dt){
   :(.72+(1-.72)*(1-Math.pow(1-(raw-.72)/.28,3)));
  // A fast initial collapse that decelerates into a settled, quarter-turn pose.
  deathScratch.qFall.setFromAxisAngle(d.fallAxis,d.totalAngle*ease);
- deathScratch.qYaw.setFromAxisAngle(new THREE.Vector3(0,1,0),d.finalQuat===null?0:0);
+ deathScratch.qYaw.setFromAxisAngle(d.upAxis||new THREE.Vector3(0,1,0),(d.yaw||0)*ease);
  d.pivot.quaternion.copy(deathScratch.qYaw).multiply(deathScratch.qFall);
  const nx=d.startX+d.travelDir.x*d.travelDist*ease;
  const nz=d.startZ+d.travelDir.z*d.travelDist*ease;
@@ -1272,11 +1291,11 @@ function shotDirection(spread=0){
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
  const m4Now=performance.now();
  if(player.weapon==='m4'){if(m4Now-m4LastShot>1000)m4FirstShot=true;m4LastShot=m4Now}else{m4FirstShot=true;m4LastShot=-Infinity}
- const mp5Moving=player.weapon==='mp5'&&Math.hypot(keys.x,keys.y)>.18;
+ const mp5Moving=player.weapon==='mp5'&&moving();
  const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
-  const playerMoving=Math.hypot(keys.x,keys.y)>.18;
+  const playerMoving=moving();
   const effectiveSpread=player.weapon==='m4'&&m4FirstShot?0:player.weapon==='mp5'&&playerMoving?(spec.spread||0)*.75:player.weapon==='m249'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   spawnTracer(camera.position,direction,100,0xffcf58);
@@ -1386,7 +1405,7 @@ function updateBlood(dt){
   drop.scale.multiplyScalar(.988);
  }
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;fpFlash.visible=false;document.querySelector('.crosshair').classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=document.getElementById('menu');m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();fpFlash.visible=false;document.querySelector('.crosshair').classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=document.getElementById('menu');m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity;
 const fireButton=document.getElementById('fire');
 function pressFire(){
@@ -1414,6 +1433,46 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{releaseFire();fireId=null},{passive:true});
 fireButton.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pressFire()});
 fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFire()});
+// Desktop controls: WASD/arrows move, mouse aims (pointer lock or drag) and fires.
+const MOVE_CODES={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+const heldMove=new Set();
+function refreshKeyMove(){
+ let x=0,y=0;for(const code of heldMove){const m=MOVE_CODES[code];x+=m[0];y+=m[1]}
+ const l=Math.hypot(x,y);keyMove.x=l?x/Math.max(1,l):0;keyMove.y=l?y/Math.max(1,l):0;
+}
+addEventListener('keydown',e=>{
+ if(MOVE_CODES[e.code]){if(!playing)return;e.preventDefault();heldMove.add(e.code);refreshKeyMove();return}
+ if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
+});
+addEventListener('keyup',e=>{
+ if(MOVE_CODES[e.code]){heldMove.delete(e.code);refreshKeyMove();return}
+ if(e.code==='Space')releaseFire();
+});
+addEventListener('blur',()=>{heldMove.clear();refreshKeyMove();releaseFire()});
+const desktopCanvas=renderer.domElement;
+let mouseLook=false,mouseX=0,mouseY=0;
+function rotateLook(dx,dy){
+ player.angle-=dx*2.4/Math.max(480,innerWidth);
+ camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-dy*1.5/Math.max(360,innerHeight)));
+}
+desktopCanvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||!playing)return;
+ mouseLook=true;mouseX=e.clientX;mouseY=e.clientY;
+ if(e.button===0){
+  e.preventDefault();pressFire();
+  try{const lock=desktopCanvas.requestPointerLock&&desktopCanvas.requestPointerLock();if(lock&&lock.catch)lock.catch(()=>{})}catch(err){}
+ }
+});
+addEventListener('pointerup',e=>{
+ if(e.pointerType!=='mouse')return;
+ if(mouseLook){mouseLook=false;releaseFire()}
+});
+addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||!playing||!mouseLook)return;
+ if(document.pointerLockElement===desktopCanvas)rotateLook(e.movementX||0,e.movementY||0);
+ else{rotateLook(e.clientX-mouseX,e.clientY-mouseY);mouseX=e.clientX;mouseY=e.clientY}
+});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==desktopCanvas)mouseLook=false});
 // mobile look: drag anywhere on right side, or drag the held fire button; movement uses the left stick
 let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.28&&!look){look={id:t.identifier,x:t.clientX,y:t.clientY};break}}},{passive:true});
 function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){player.angle-=((t.clientX-look.x)/innerWidth)*2.5;camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-((t.clientY-look.y)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}}
@@ -1425,7 +1484,7 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0,m4FirstShot=true,m4LastShot=-Infinity;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const fireInterval=player.weapon==='aa12'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):baseFireInterval;if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-keys.y,side=keys.x;let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const fireInterval=player.weapon==='aa12'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):baseFireInterval;if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  enemies.forEach(e=>{if(!playing)return;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);return}
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;return}
