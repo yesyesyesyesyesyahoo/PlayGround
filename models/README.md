@@ -6,12 +6,12 @@ Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
 `models/anime/AnimeCharacterChloeCheongsamV2.glb`, Sapper uses
 `models/anime/VRoidSapper.vrm`, Assault uses
 `models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`, Infantry uses
-`models/anime/AnimeCharacterArmorFemaleV1.glb`, Officer uses
-`models/anime/AnimeCharacterReiDressUnity3D.glb`, and Breacher uses
+`models/anime/AnimeCharacterFemale010.glb`, Medic uses
+`models/anime/VRoidMedic.vrm`, Officer uses
+`models/anime/AnimeCharacterReiDressUnity3D.glb`, Breacher uses
 `models/anime/VRoidBreacher.vrm` (user-supplied; not redistributed in this
-repo); the other two enemy archetypes use
-`models/anime/AnimeCharacterArmorFemale.glb`.
+repo), and Heavy uses `models/anime/AnimeCharacterArmorFemaleV1.glb`; Infantry
+uses `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -87,6 +87,9 @@ https://hub.vroid.com/en/characters/7186765307431809146/models/14222689108315604
 
 - License (VRoid Hub): modification allowed; redistribution allowed; credit unnecessary; characterization allowed for everyone; sexual/violent expression allowed; personal commercial use nonprofit; corporate commercial use disallowed.
 - Place the VRM at `models/anime/VRoidSapper.vrm`.
+
+The Medic model is a user-supplied VRoid VRM placed at
+`models/anime/VRoidMedic.vrm`.
 
 The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
 "宇凪ナミ") by the VRoid Hub user, model page:
