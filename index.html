@@ -161,8 +161,7 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout, Ranger, Sapper, Assault, Sniper, Officer, Infantry, and Breacher use their own models; the remaining archetypes use Armor Female.
-// Archetype-specific materials and cosmetic geometry below provide visual variety.
+// Scout, Ranger, Sapper, Assault, Sniper, Medic, Officer, Heavy, and Breacher use their own models; Infantry uses the shared Armor Female model.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const ENEMY_MODEL_OVERRIDES={
  Scout:'models/anime/AnimeCharacterChiyaNinjaV3.glb',
@@ -170,9 +169,10 @@ const ENEMY_MODEL_OVERRIDES={
  Sapper:'models/anime/VRoidSapper.vrm',
  Assault:'models/anime/AnimeCharacterEldaSailor.glb',
  Sniper:'models/anime/AnimeCharacterFemale010.glb',
- Infantry:'models/anime/AnimeCharacterArmorFemaleV1.glb',
+ Medic:'models/anime/VRoidMedic.vrm',
  Officer:'models/anime/AnimeCharacterReiDressUnity3D.glb',
- Breacher:'models/anime/VRoidBreacher.vrm'
+ Breacher:'models/anime/VRoidBreacher.vrm',
+ Heavy:'models/anime/AnimeCharacterArmorFemaleV1.glb'
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
@@ -528,103 +528,9 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot','Right ankle']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot','Left ankle']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand','Right wrist']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand','Left wrist']);
 
- // Added role gear makes archetypes readable at combat distance while keeping the character rig.
- // Use stronger, multi-angle silhouettes and larger marks for quick role recognition.
- const chest=p.chest||new THREE.Vector3(0,1.32,.02);
- const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
-
- // Headwear: ranger fedora, sapper hood/visor, sniper boonie, medic cap,
- // officer peaked cap, assault mohawk, and armored breacher/riot helmets.
- if(archetype==='Ranger'){
-  addPart(neck,new THREE.CylinderGeometry(.19,.22,.075,20),gear,0,hy+.15,hz).scale.set(1.08,.55,.92);
-  addPart(neck,new THREE.CylinderGeometry(.158,.158,.028,20),trim,0,hy+.25,hz);
-  addPart(neck,new THREE.CylinderGeometry(.155,.155,.19,20),gear,0,hy+.25,hz);
-  addPart(neck,rounded(.50,.018,.22,.008,3),gear,0,hy+.12,hz+.04);
- }
- if(archetype==='Sapper'||archetype==='Breacher'||archetype==='Heavy'){
-  const helmetMat=archetype==='Breacher'?dark:gear;
-  addPart(neck,new THREE.SphereGeometry(archetype==='Heavy'? .19:.16,20,12,0,Math.PI*2,0,Math.PI*.55),helmetMat,0,hy+.16,hz).scale.set(1.08,.72,1.08);
-  addPart(neck,rounded(.26,.055,.075,.018,3),trim,0,hy+.09,hz+.14);
- }
- if(archetype==='Sniper'){
-  addPart(neck,new THREE.CylinderGeometry(.19,.22,.09,18),gear,0,hy+.16,hz);
-  addPart(neck,rounded(.15,.055,.20,.018,3),gear,-.13,hy+.12,hz+.02).rotation.z=.12;
-  addPart(neck,rounded(.15,.055,.20,.018,3),gear,.13,hy+.12,hz+.02).rotation.z=-.12;
-  addPart(neck,rounded(.48,.018,.24,.008,3),gear,0,hy+.12,hz+.02);
-  addPart(neck,rounded(.12,.028,.035,.008,2),trim,.13,hy+.17,hz+.12);
- }
- if(archetype==='Officer'||archetype==='Infantry'){
-  addPart(neck,new THREE.CylinderGeometry(.18,.21,.095,20),gear,0,hy+.16,hz);
-  if(archetype==='Officer')addPart(neck,rounded(.31,.045,.035,.01,3),trim,0,hy+.205,hz+.02);
-  addPart(neck,rounded(archetype==='Officer'? .44:.38,.025,.20,.008,3),gear,0,hy+.12,hz+.03);
-  addPart(neck,rounded(.055,.055,.018,.012,3),trim,0,hy+.10,hz+.13);
- }
- if(archetype==='Scout'){
-  addPart(neck,new THREE.TorusGeometry(.155,.034,8,24,Math.PI),gear,0,hy+.08,hz+.02).rotation.x=Math.PI*.08;
-  addPart(neck,rounded(.22,.085,.16,.025,3),gear,0,hy+.055,hz+.01);
- }
- if(archetype==='Assault'){
-  for(let i=-2;i<=2;i++)addPart(neck,rounded(.038,.125,.11,.012,2),trim,i*.060,hy+.20,hz+.02).rotation.z=i*.10;
-  addPart(neck,rounded(.22,.035,.08,.012,3),gear,0,hy+.14,hz+.02);
- }
-
- // Chest emblems: compact glowing marks for fast faction-role recognition.
- if(archetype==='Scout'){
-  addPart(g,rounded(.09,.025,.018,.006,2),trim,0,chest.y+.01,chest.z+.205);
- }
- if(archetype==='Ranger'){
-  addPart(g,new THREE.CylinderGeometry(.045,.045,.018,8),trim,0,chest.y+.01,chest.z+.205).rotation.x=Math.PI/2;
- }
- if(archetype==='Sapper'){
-  addPart(g,rounded(.08,.018,.018,.005,2),trim,0,chest.y+.01,chest.z+.205);
-  addPart(g,rounded(.018,.08,.018,.005,2),trim,0,chest.y+.01,chest.z+.205);
- }
- if(archetype==='Sniper'){
-  addPart(g,new THREE.TorusGeometry(.040,.008,7,18),trim,0,chest.y+.01,chest.z+.205);
- }
-
- // Heavy armor and shoulder silhouettes.
- if(archetype==='Heavy'||archetype==='Breacher'||archetype==='Infantry'||archetype==='Assault'||archetype==='Officer'){
-  const plateW=archetype==='Heavy'||archetype==='Breacher'?.42:.36;
-  addPart(g,rounded(plateW,.24,.12,.055,3),gear,-.21,chest.y+.03,chest.z+.03).rotation.z=.10;
-  addPart(g,rounded(plateW,.24,.12,.055,3),gear,.21,chest.y+.03,chest.z+.03).rotation.z=-.10;
- }
- if(archetype==='Assault'||archetype==='Heavy'||archetype==='Breacher'){
-  addPart(neck,rounded(.14,.08,.15,.025,3),trim,-.11,hy+.04,hz+.03).rotation.z=.45;
-  addPart(neck,rounded(.14,.08,.15,.025,3),trim,.11,hy+.04,hz+.03).rotation.z=-.45;
- }
-
- if(archetype==='Medic'){
-  // Keep the shared character's top visible under the read-Medic nurse cap.
-  const white=new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.72});
-  const red=new THREE.MeshStandardMaterial({color:0xd93a3a,roughness:.48,emissive:0x5c0e0e,emissiveIntensity:.22});
-  const hy=p.head.y-p.neck.y,hz=p.head.z-p.neck.z;
-  const capY=hy+.185;
-  addPart(neck,new THREE.SphereGeometry(.132,24,14,0,Math.PI*2,0,Math.PI*.52),white,0,capY,hz).scale.set(1.04,.60,1.06);
-  addPart(neck,rounded(.028,.086,.022,.008,2),red,0,capY+.040,hz+.113);
-  addPart(neck,rounded(.086,.028,.022,.008,2),red,0,capY+.040,hz+.113);
-  addPart(g,rounded(.14,.035,.022,.008,2),red,0,p.chest.y+.01,p.chest.z+.205);
-  addPart(g,rounded(.035,.14,.022,.008,2),red,0,p.chest.y+.01,p.chest.z+.205);
- }
-
- const shoulderY=p.leftArm.y;
-  const rifleMount=new THREE.Group();rifleMount.position.set(.02,Math.max(.98,shoulderY-.21),.30);rifleMount.rotation.set(.04,.48,-.06);g.add(rifleMount);
- const rifle=new THREE.Group();rifle.scale.setScalar(archetype==='Heavy'?1.14:archetype==='Sniper'||archetype==='Ranger'?1.10:1);rifleMount.add(rifle);
- const weaponW=archetype==='Breacher'||archetype==='Heavy'?.12:archetype==='Scout'||archetype==='Medic'||archetype==='Officer'?.06:.07;
- const weaponL=archetype==='Sniper'?.72:archetype==='Ranger'?.54:archetype==='Sapper'||archetype==='Heavy'?.48:.36;
- addPart(rifle,rounded(weaponW,.095,weaponL,.018,4),dark,0,0,.08);
- addPart(rifle,rounded(weaponW*.82,.058,weaponL*.48,.014,3),gear,0,.055,.065);
- addPart(rifle,rounded(.032,.11,.060,.012,3),dark,0,-.078,-.020).rotation.x=.18;
- addPart(rifle,rounded(.072,.11,.050,.014,3),metalMat,0,-.080,.135).rotation.x=-.10;
- addPart(rifle,rounded(.062,.105,.150,.020,3),dark,0,-.010,-weaponL*.48).rotation.x=-.10;
- addPart(rifle,rounded(.038,.052,.070,.010,2),metalMat,0,.068,.095);
- addPart(rifle,new THREE.CylinderGeometry(archetype==='Breacher'?.055:.018,.018,weaponL*.92,22),metalMat,0,.012,weaponL*.42+.12).rotation.x=Math.PI/2;
- if(archetype==='Heavy'||archetype==='Infantry'||archetype==='Assault'||archetype==='Breacher')addPart(rifle,rounded(archetype==='Heavy'||archetype==='Breacher'?.18:.14,.16,.18,.035,3),gear,0,-.11,.02);
- if(archetype==='Sniper'||archetype==='Ranger')addPart(rifle,new THREE.CylinderGeometry(.032,.032,.26,22),lensMat,0,.09,.12).rotation.x=Math.PI/2;
- if(archetype==='Breacher')addPart(rifle,new THREE.CylinderGeometry(.060,.060,.12,22),trim,0,.01,.50).rotation.x=Math.PI/2;
- const muzzleZ=weaponL*.42+.12;
- const flash=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));flash.position.set(0,.012,muzzleZ);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
-
+ // No extra role/cosmetic geometry: keep only the character model.
+ const rifle=new THREE.Group();
+ const flash=new THREE.Object3D();flash.visible=false;rifle.add(flash);
  g.userData.flash=flash;g.userData.flashT=0;g.userData.rifle=rifle;g.userData.tints=tintMats;
  g.userData.leftLeg=leftLeg;g.userData.rightLeg=rightLeg;g.userData.leftKnee=leftKnee;g.userData.rightKnee=rightKnee;
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
@@ -1121,20 +1027,34 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  // Spread arms/elbows sideways (Z only) so they don't swing forward/back.
-  // Keep X at rest; add a little elbow bend and hand droop for a limp settled pose.
+  // Natural limp arms: slight outward spread, relaxed shoulder drop, bent elbows,
+  // and loose wrists. Avoid large forward/back swings; keep motion mostly sideways/down.
   const struckArm=(zone==='arm')&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
-  const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow');
-  const armOut=armSpread+(struckArm?-.08:otherArm?.10:0);
-  const elbowOut=elbowSpread+(struckArm?-.10:otherArm?.12:0);
-  if(tr.key==='leftArm')end={x:lArm.x,y:lArm.y,z:lArm.z-armOut};
-  if(tr.key==='rightArm')end={x:rArm.x,y:rArm.y,z:rArm.z+armOut};
-  if(tr.key==='leftElbow')end={x:lElb.x,y:lElb.y,z:lElb.z-elbowOut};
-  if(tr.key==='rightElbow')end={x:rElb.x,y:rElb.y,z:rElb.z+elbowOut};
-  if(tr.key==='leftHand')end={x:0,y:0,z:-.18};
-  if(tr.key==='rightHand')end={x:0,y:0,z:.18};
-  if(tr.key==='chest')end={x:-.02};
-  if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
+  const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand');
+  const armOut=armSpread+(struckArm?-.10:otherArm?.12:.06);
+  const elbowOut=elbowSpread+(struckArm?-.12:otherArm?.16:.08);
+  const shoulderDrop = struckArm ? .18 : .28;
+  const elbowBend = struckArm ? .38 : .52;
+  if(tr.key==='leftArm')end={x:lArm.x+shoulderDrop,y:lArm.y+.05,z:lArm.z-armOut};
+  if(tr.key==='rightArm')end={x:rArm.x+shoulderDrop,y:rArm.y-.05,z:rArm.z+armOut};
+  if(tr.key==='leftElbow')end={x:lElb.x+elbowBend,y:lElb.y+.08,z:lElb.z-elbowOut};
+  if(tr.key==='rightElbow')end={x:rElb.x+elbowBend,y:rElb.y-.08,z:rElb.z+elbowOut};
+  if(tr.key==='leftHand')end={x:.18,y:.10,z:-.28};
+  if(tr.key==='rightHand')end={x:.18,y:-.10,z:.28};
+  if(tr.key==='chest')end={x:-.05};
+  if(end){
+   const isArm=tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand';
+   if(isArm){
+    // slight impact lift then limp settle
+    const mid={};
+    for(const k in end) mid[k]=end[k]*(tr.key.indexOf('Hand')>-1?.35:.55);
+    if(tr.key==='leftArm'||tr.key==='rightArm') mid.x=(end.x+ (tr.key==='leftArm'?lArm.x:rArm.x))*0.5;
+    tr.frames.push({t:.38,q:deathPoseQuat(tr.key,mid)});
+    tr.frames.push({t:.92,q:deathPoseQuat(tr.key,end)});
+   } else {
+    tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
+   }
+  }
  }
  return tracks;
 }
