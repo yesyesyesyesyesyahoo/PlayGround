@@ -1065,7 +1065,7 @@ function buildNeutralDeathTrack(e){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- const armRelax=.13;
+ const armRelax=.18;
  for(const tr of tracks){
   let end=null;
   if(tr.key==='leftLeg')end={x:-.42,z:-.04};
