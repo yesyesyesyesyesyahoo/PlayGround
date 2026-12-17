@@ -3,13 +3,14 @@
 ## Enemy model assignment
 
 Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
-`models/anime/AnimeCharacterChloeCheongsamV2.glb`, Assault uses
+`models/anime/AnimeCharacterChloeCheongsamV2.glb`, Sapper uses
+`models/anime/VRoidSapper.vrm`, Assault uses
 `models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
 `models/anime/AnimeCharacterFemale010.glb`, Infantry uses
 `models/anime/AnimeCharacterArmorFemaleV1.glb`, Officer uses
 `models/anime/AnimeCharacterReiDressUnity3D.glb`, and Breacher uses
 `models/anime/VRoidBreacher.vrm` (user-supplied; not redistributed in this
-repo); the other three enemy archetypes use
+repo); the other two enemy archetypes use
 `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
@@ -79,6 +80,13 @@ Sketchfab Standard license:
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterArmorFemaleV1.glb.attribution.json`
 - Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
+
+The Sapper model is intended to be the VRoid Hub model "闇落ち魔法少女ちゃん" (character
+"魔法少女") by the VRoid Hub user, model page:
+https://hub.vroid.com/en/characters/7186765307431809146/models/1422268910831560484
+
+- License (VRoid Hub): modification allowed; redistribution allowed; credit unnecessary; characterization allowed for everyone; sexual/violent expression allowed; personal commercial use nonprofit; corporate commercial use disallowed.
+- Place the VRM at `models/anime/VRoidSapper.vrm`.
 
 The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
 "宇凪ナミ") by the VRoid Hub user, model page:
