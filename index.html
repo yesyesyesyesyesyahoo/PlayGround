@@ -1068,10 +1068,10 @@ function buildNeutralDeathTrack(e){
  const armRelax=.18;
  for(const tr of tracks){
   let end=null;
-  if(tr.key==='leftLeg')end={x:-.42,z:-.04};
-  if(tr.key==='rightLeg')end={x:-.28,z:.04};
-  if(tr.key==='leftKnee')end={x:.72};
-  if(tr.key==='rightKnee')end={x:.48};
+  if(tr.key==='leftLeg')end={x:-.54,z:-.05};
+  if(tr.key==='rightLeg')end={x:-.38,z:.05};
+  if(tr.key==='leftKnee')end={x:.78};
+  if(tr.key==='rightKnee')end={x:.58};
   if(tr.key==='leftArm')end={x:-.08,z:-armRelax};
   if(tr.key==='rightArm')end={x:-.08,z:armRelax};
   if(tr.key==='leftElbow'||tr.key==='rightElbow')end={x:.08,y:0};
@@ -1113,7 +1113,7 @@ function beginDeathAnim(e,hit){
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
   .multiply(new THREE.Quaternion().setFromAxisAngle(fallAxis,tilt));
- return {zone,pivot,tracks,t:0,dur:.88,sideSign,fallAxis,totalAngle:tilt,
+ return {zone,pivot,tracks,t:0,dur:.98,sideSign,fallAxis,totalAngle:tilt,
   startX:e.position.x,startZ:e.position.z,
   travelDir:fallWorld.clone().multiplyScalar(.24),travelDist:.12,
   finalQuat,done:false};
@@ -1135,8 +1135,10 @@ function updateDeath(e,dt){
  const d=e.userData.death;if(!d||d.done)return;
  d.t+=dt;
  const raw=Math.min(1,d.t/d.dur);
- const ease=raw*raw*(3-2*raw);
- // One controlled quarter-turn; no spins, rolls, arm spread, or elbow spread.
+ const ease=raw<.72
+  ?(.72*Math.pow(raw/.72,1.55))
+  :(.72+(1-.72)*(1-Math.pow(1-(raw-.72)/.28,3)));
+ // A fast initial collapse that decelerates into a settled, quarter-turn pose.
  deathScratch.qFall.setFromAxisAngle(d.fallAxis,d.totalAngle*ease);
  deathScratch.qYaw.setFromAxisAngle(new THREE.Vector3(0,1,0),d.finalQuat===null?0:0);
  d.pivot.quaternion.copy(deathScratch.qYaw).multiply(deathScratch.qFall);
