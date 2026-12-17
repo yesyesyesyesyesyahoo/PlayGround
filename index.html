@@ -1101,10 +1101,11 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  if(tr.key==='leftArm')end={x:lArm.x-.42,y:lArm.y,z:lArm.z-armSpread};
-  if(tr.key==='rightArm')end={x:rArm.x-.42,y:rArm.y,z:rArm.z+armSpread};
-  if(tr.key==='leftElbow')end={x:lElb.x-.85,y:lElb.y,z:lElb.z-elbowSpread};
-  if(tr.key==='rightElbow')end={x:rElb.x-.85,y:rElb.y,z:rElb.z+elbowSpread};
+  // Keep the upper arms slightly lowered and open the elbows so the hands hang down.
+  if(tr.key==='leftArm')end={x:lArm.x-.26,y:lArm.y,z:lArm.z-armSpread};
+  if(tr.key==='rightArm')end={x:rArm.x-.26,y:rArm.y,z:rArm.z+armSpread};
+  if(tr.key==='leftElbow')end={x:lElb.x+.48,y:lElb.y,z:lElb.z-elbowSpread};
+  if(tr.key==='rightElbow')end={x:rElb.x+.48,y:rElb.y,z:rElb.z+elbowSpread};
   if(tr.key==='chest')end={x:-.02};
   if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
@@ -1123,23 +1124,18 @@ function beginDeathAnim(e,hit){
   if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
  const tracks=buildZoneDeathTrack(e,zone,side);
- // Fall direction is in the pivot's local space (the pivot is a child of the enemy).
- // Leg/head shots collapse forward; arm/torso shots tip sideways toward the hit side.
- // The incoming shot direction only supplies a little extra forward lean for leg hits.
+ // Fall direction follows the finishing shot, with the requested leg and arm exceptions.
  const up=new THREE.Vector3(0,1,0);
  const sideSign=side||1;
- const forwardFall=zone==='leg'||zone==='head';
- let fallAxis,tilt,travelDir;
- if(forwardFall){
-  fallAxis=new THREE.Vector3(1,0,0);
-  tilt=zone==='leg'?Math.PI*.46:Math.PI*.52;
-  travelDir=e.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
- }else{
-  // Rotating +up about local -Z tips the body toward local +X.
-  fallAxis=new THREE.Vector3(0,0,-sideSign);
-  tilt=zone==='arm'?Math.PI*.50:Math.PI*.48;
-  travelDir=new THREE.Vector3(1,0,0).applyQuaternion(e.quaternion).setY(0).normalize().multiplyScalar(sideSign);
- }
+ const worldToEnemy=e.quaternion.clone().invert();
+ let travelDir=dir.clone().setY(0).normalize();
+ if(zone==='leg')travelDir.negate();
+ if(zone==='arm')travelDir.set(sideSign,0,0).applyQuaternion(e.quaternion).setY(0).normalize();
+ const localFallDir=travelDir.clone().applyQuaternion(worldToEnemy).setY(0).normalize();
+ if(localFallDir.lengthSq()<1e-5)localFallDir.set(0,0,1);
+ let fallAxis=new THREE.Vector3().crossVectors(up,localFallDir).normalize();
+ if(fallAxis.lengthSq()<1e-5)fallAxis.set(1,0,0);
+ const tilt=zone==='leg'?Math.PI*.46:(zone==='head'?Math.PI*.52:Math.PI*.50);
  const finalYaw=(Math.random()-.5)*.10;
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
