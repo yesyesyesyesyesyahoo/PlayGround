@@ -1101,11 +1101,11 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  // Keep the sideways spread from the original pose while hanging the hands downward.
-  if(tr.key==='leftArm')end={x:lArm.x-.42,y:lArm.y,z:lArm.z-armSpread};
-  if(tr.key==='rightArm')end={x:rArm.x-.42,y:rArm.y,z:rArm.z+armSpread};
-  if(tr.key==='leftElbow')end={x:lElb.x+.48,y:lElb.y,z:lElb.z-elbowSpread};
-  if(tr.key==='rightElbow')end={x:rElb.x+.48,y:rElb.y,z:rElb.z+elbowSpread};
+  // Spread sideways around the shoulder axis; do not rotate the arms toward the camera.
+  if(tr.key==='leftArm')end={x:lArm.x,y:lArm.y,z:lArm.z-armSpread};
+  if(tr.key==='rightArm')end={x:rArm.x,y:rArm.y,z:rArm.z+armSpread};
+  if(tr.key==='leftElbow')end={x:lElb.x,y:lElb.y,z:lElb.z-elbowSpread};
+  if(tr.key==='rightElbow')end={x:rElb.x,y:rElb.y,z:rElb.z+elbowSpread};
   if(tr.key==='chest')end={x:-.02};
   if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
