@@ -416,7 +416,7 @@ function makeEnemy(archetype='Scout'){
   head.position.y=1.75;head.castShadow=true;g.add(head);
   g.userData.leftLeg=new THREE.Object3D();g.userData.rightLeg=new THREE.Object3D();g.userData.leftKnee=new THREE.Object3D();g.userData.rightKnee=new THREE.Object3D();g.userData.leftArm=new THREE.Object3D();g.userData.rightArm=new THREE.Object3D();g.userData.leftElbow=new THREE.Object3D();g.userData.rightElbow=new THREE.Object3D();g.userData.neck=new THREE.Object3D();g.userData.tints=[];
   for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'])g.userData[k].userData.rest=new THREE.Euler();
-  g.userData.spine=null;
+  g.userData.spine={abdomen:new THREE.Object3D(),torso:new THREE.Object3D(),chest:new THREE.Object3D(),leftFoot:new THREE.Object3D(),rightFoot:new THREE.Object3D(),leftHand:new THREE.Object3D(),rightHand:new THREE.Object3D()};
   g.userData.flash=new THREE.Object3D();g.userData.flash.visible=false;g.add(g.userData.flash);
   g.userData.hp=spec.hp;g.userData.alive=true;g.userData.phase=0;
   return g;
@@ -1044,6 +1044,13 @@ function deathPoseQuat(key,spec){
 
 function resetJointPose(j){
  if(j&&j.userData&&j.userData.rest)j.rotation.set(j.userData.rest.x,j.userData.rest.y,j.userData.rest.z);
+}
+
+function deathJointFor(e,key){
+ if(!e||!e.userData)return null;
+ if(Object.prototype.hasOwnProperty.call(e.userData,key))return e.userData[key];
+ const spine=e.userData.spine;
+ return spine&&Object.prototype.hasOwnProperty.call(spine,key)?spine[key]:null;
 }
 
 function buildNeutralDeathTrack(e){
