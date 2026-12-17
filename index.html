@@ -1066,7 +1066,8 @@ function buildZoneDeathTrack(e,zone,side){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- // Spread each side outward from the torso, keeping the arms and elbows collinear sideways.
+ // Spread each side outward in the shoulder's screen-facing horizontal plane.
+ // X stays at rest so the arms cannot swing toward or away from the camera.
  const armSpread=.52,elbowSpread=.68;
  const restOf=key=>{const j=deathJointFor(e,key),r=j&&j.userData&&j.userData.rest;return r?{x:r.x||0,y:r.y||0,z:r.z||0}:{x:0,y:0,z:0}};
  const lArm=restOf('leftArm'),rArm=restOf('rightArm'),lElb=restOf('leftElbow'),rElb=restOf('rightElbow');
@@ -1101,7 +1102,8 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  // Spread sideways around the shoulder axis; do not rotate the arms toward the camera.
+  // Spread sideways only on Z. Keeping X at the procedural rest angle prevents
+  // shoulder/elbow depth rotation and guarantees the arms stay beside the body.
   if(tr.key==='leftArm')end={x:lArm.x,y:lArm.y,z:lArm.z-armSpread};
   if(tr.key==='rightArm')end={x:rArm.x,y:rArm.y,z:rArm.z+armSpread};
   if(tr.key==='leftElbow')end={x:lElb.x,y:lElb.y,z:lElb.z-elbowSpread};
