@@ -1066,7 +1066,8 @@ function buildZoneDeathTrack(e,zone,side){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- const armRelax=.16;
+ // Spread each side outward from the torso. Opposite signs prevent arm crossing.
+ const armRelax=.42;
  const restOf=key=>{const j=deathJointFor(e,key),r=j&&j.userData&&j.userData.rest;return r?{x:r.x||0,y:r.y||0,z:r.z||0}:{x:0,y:0,z:0}};
  const lArm=restOf('leftArm'),rArm=restOf('rightArm'),lElb=restOf('leftElbow'),rElb=restOf('rightElbow');
  for(const tr of tracks){
@@ -1100,10 +1101,10 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  if(tr.key==='leftArm')end={x:lArm.x-.05,y:lArm.y,z:lArm.z+armRelax};
-  if(tr.key==='rightArm')end={x:rArm.x-.05,y:rArm.y,z:rArm.z-armRelax};
-  if(tr.key==='leftElbow')end={x:lElb.x+.05,y:lElb.y,z:lElb.z};
-  if(tr.key==='rightElbow')end={x:rElb.x+.05,y:rElb.y,z:rElb.z};
+  if(tr.key==='leftArm')end={x:lArm.x-.12,y:lArm.y,z:lArm.z+armRelax};
+  if(tr.key==='rightArm')end={x:rArm.x-.12,y:rArm.y,z:rArm.z-armRelax};
+  if(tr.key==='leftElbow')end={x:lElb.x+.38,y:lElb.y,z:lElb.z+.18};
+  if(tr.key==='rightElbow')end={x:rElb.x+.38,y:rElb.y,z:rElb.z-.18};
   if(tr.key==='chest')end={x:-.02};
   if(end)tr.frames.push({t:zone==='leg'?.82:.72,q:deathPoseQuat(tr.key,end)});
  }
