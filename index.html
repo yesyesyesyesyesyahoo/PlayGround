@@ -223,6 +223,9 @@ const ENEMY_MODEL_OVERRIDES={
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
+const hairTintColor=new THREE.Color(0x46322a);
+const hairTintCache=new Map();
+const hairTintCanvas=document.createElement('canvas');hairTintCanvas.width=hairTintCanvas.height=16;
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -508,6 +511,24 @@ function makeEnemy(archetype='Scout'){
 
  const tintMats=[];
  const armMat=new Map();
+ // Hair textures in these converted assets are white shading masks - the
+ // original hair color was lost on export. Sample each mask once and tint
+ // near-white hair toward a natural brown so it does not read as a missing
+ // texture.
+ function hairMaskBrightness(map){
+  if(!map||!map.image)return 1;
+  if(hairTintCache.has(map.uuid))return hairTintCache.get(map.uuid);
+  let brightness=1;
+  try{
+   const x=hairTintCanvas.getContext('2d',{willReadFrequently:true});
+   x.clearRect(0,0,16,16);x.drawImage(map.image,0,0,16,16);
+   const d=x.getImageData(0,0,16,16).data;let sum=0,n=0;
+   for(let i=0;i<d.length;i+=4){if(d[i+3]<40)continue;sum+=(d[i]+d[i+1]+d[i+2])/3;n++}
+   if(n)brightness=sum/n/255;
+  }catch(error){}
+  hairTintCache.set(map.uuid,brightness);
+  return brightness;
+ }
  const skm=cloneSkinned(model.scene);
  skm.traverse(o=>{
   if(!o.isMesh)return;
@@ -538,6 +559,8 @@ function makeEnemy(archetype='Scout'){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
   const isClothing=/(_cloth$|cloth|tops|bottoms|shoes|outfit|uniform|dress)/i.test(name);
+  // Colorless hair masks get a natural hair tone.
+  if(/hair/.test(name)&&entry.mat.map&&hairMaskBrightness(entry.mat.map)>.8)entry.mat.color.multiply(hairTintColor);
   // Materials that already carry an authored texture keep their texture;
   // only untextured clothing-style parts are tinted toward the archetype color.
   const textured=!!entry.mat.map;
