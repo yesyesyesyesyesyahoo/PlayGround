@@ -2173,6 +2173,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
  sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
  const slash=sharedRaycaster.intersectObject(target,true);
  if(slash&&slash.length)spawnEnemyHole(slash[0],hitDominantBone(slash[0]),.028,.15);
+ const woundPoint=slash&&slash.length?slash[0].point:point;
 
  const undetected=instantKill&&!target.userData.targetPlayer&&!target.userData.sees;
  if(undetected){
@@ -2180,6 +2181,8 @@ function meleeStrike(target,baseDamage,instantKill=true){
  }else{
   target.userData.hp-=baseDamage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
   target.userData.targetPlayer=true;
+  // Every landed melee blow sprays blood, not just gun hits.
+  spawnBlood(woundPoint,frameScratch.playerDir,.5);
   beginHitReact(target,'torso','root');
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
@@ -2565,7 +2568,7 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
 }
 function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.14);if(line.userData.life<=0){line.visible=false;tracers.splice(i,1);if(tracerPool.length<64)tracerPool.push(line); else {scene.remove(line);line.geometry.dispose();line.material.dispose();}}}}
 function spawnBlood(point,direction,amount=.75){
- const count=amount<.5?8:14;
+ const count=amount<.5?10:16;
  let dx=direction.x,dy=direction.y,dz=direction.z;
  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
  for(let i=0;i<count;i++){
@@ -2576,8 +2579,8 @@ function spawnBlood(point,direction,amount=.75){
    vx:(-1.05*dx+(Math.random()-.5)*1.7)*k,
    vy:(-1.05*dy+(Math.random()-.12)*1.15)*k,
    vz:(-1.05*dz+(Math.random()-.5)*1.7)*k,
-   life:.32+Math.random()*.48,
-   size:.006+Math.random()*.012
+   life:.4+Math.random()*.5,
+   size:.008+Math.random()*.014
   });
  }
 }
