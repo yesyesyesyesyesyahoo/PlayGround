@@ -24,7 +24,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1" selected>MODE 1 · ISLAND</option><option value="2">MODE 2 · TRENCHES</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DUNGEON</option><option value="5">MODE 5 · DESERT</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1" selected>MODE 1 · ISLAND</option><option value="2">MODE 2 · TRENCHES</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DUNGEON</option><option value="5">MODE 5 · DESERT</option><option value="6">MODE 6 · BUILDING</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1309,6 +1309,158 @@ function buildDesertWorld(){
  }
  return objects;
 }
+// ---------- Mode 6: Building ----------
+function buildingSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#18213a');g.addColorStop(.5,'#434a60');g.addColorStop(.8,'#a8654a');g.addColorStop(1,'#e0a06a');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const buildingSkyTex=buildingSky();
+let buildingObjects=null;
+const buildingCover=[],buildingObstacles=[];
+// Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
+const buildingSpots=[[-22,-14],[-10,-16],[6,-16],[22,-12],[-24,2],[-8,-4],[10,-4],[24,6],[-20,6],[20,0]];
+function cityFacadeTexture(){
+ const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#23272e';x.fillRect(0,0,64,128);
+ for(let wy=5;wy<124;wy+=9)for(let wx=4;wx<62;wx+=9){
+  const lit=Math.random()<.3;
+  x.fillStyle=lit?(Math.random()<.5?'#e8c37a':'#9fc4c9'):'#14171c';
+  x.fillRect(wx,wy,5,5);
+ }
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+function buildBuildingWorld(){
+ if(buildingObjects)return buildingObjects;
+ const objects=[];buildingObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const solid=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;add(m);return m};
+ // Office palette: worn carpet, painted drywall, fabric partitions, laminate desks.
+ const carpetTex=speckleTexture('#48525c',['#3c454e','#55606b','#333b43','#5c6773'],2600);carpetTex.repeat.set(.2,.2);
+ const carpetMat=new THREE.MeshStandardMaterial({map:carpetTex,roughness:1});
+ const paintMat=new THREE.MeshStandardMaterial({color:0x9a958a,roughness:.95});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x565b5e,roughness:.8});
+ const glassMat=new THREE.MeshStandardMaterial({color:0x9cc3cf,transparent:true,opacity:.16,roughness:.05,metalness:.4,depthWrite:false,side:THREE.DoubleSide});
+ const partitionMat=new THREE.MeshStandardMaterial({color:0x666f66,roughness:.98});
+ const deskMat=new THREE.MeshStandardMaterial({color:0x8a7a63,roughness:.85});
+ const metalMat=new THREE.MeshStandardMaterial({color:0x3c4245,metalness:.6,roughness:.5});
+ const screenMat=new THREE.MeshBasicMaterial({color:0x1d4a4a});
+ const ceilTex=speckleTexture('#b7b8b0',['#a9aaa2','#c4c5bc','#9c9d96'],1200);ceilTex.repeat.set(7,6);
+ // Unlit so the ceiling reads as pale office tile instead of taking the dark
+ // ground half of the hemisphere light.
+ const ceilMat=new THREE.MeshBasicMaterial({map:ceilTex,color:0x8a8c85,side:THREE.DoubleSide});
+ const lightMat=new THREE.MeshBasicMaterial({color:0xf4f2df});
+ const plantMat=new THREE.MeshStandardMaterial({color:0x4a5c33,roughness:.9});
+ const potMat=new THREE.MeshStandardMaterial({color:0x6b4a34,roughness:.9});
+ const paperMat=new THREE.MeshStandardMaterial({color:0xdad7c8,roughness:.95});
+ const concreteMat=new THREE.MeshStandardMaterial({color:0x7d7a72,roughness:.95});
+ const sandbagMat=new THREE.MeshStandardMaterial({color:0x8a7f5e,roughness:1});
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,46),carpetMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,1);floor.receiveShadow=true;add(floor);
+ const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(60,46),ceilMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,3.4,1);add(ceiling);
+ for(const lx of [-18,-6,6,18])for(const lz of [-16,-6,4,14]){
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(3.6,.05,.55),lightMat);panel.position.set(lx,3.36,lz);add(panel);
+ }
+ // Perimeter: low sill, glass band, header and mullions - the city shows through.
+ function wallRun(len,x,z,horizontal){
+  const sill=horizontal?solid(len,1.1,.5,paintMat,x,.55,z):solid(.5,1.1,len,paintMat,x,.55,z);
+  const header=horizontal?solid(len,.7,.5,paintMat,x,3.05,z):solid(.5,.7,len,paintMat,x,3.05,z);
+  buildingCover.push(sill,header);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(len,1.6),glassMat);glass.position.set(x,1.9,z);if(!horizontal)glass.rotation.y=Math.PI/2;add(glass);
+  for(let m=-len/2;m<=len/2;m+=5){
+   const post=new THREE.Mesh(new THREE.BoxGeometry(horizontal?.1:.14,1.6,horizontal?.14:.1),trimMat);
+   post.position.set(horizontal?x+m:x,1.9,horizontal?z:z+m);add(post);
+  }
+ }
+ wallRun(60,0,-21.5,true);wallRun(60,0,23.5,true);wallRun(46,29.5,1,false);wallRun(46,-29.5,1,false);
+ buildingObstacles.push(new THREE.Vector4(-30,-22.5,30,-20.5),new THREE.Vector4(-30,22.5,30,24.5),new THREE.Vector4(-30.5,-22,-28.5,24),new THREE.Vector4(28.5,-22,30.5,24));
+ // City skyline outside the windows; this floor sits high above most of it.
+ const cityTex=cityFacadeTexture();
+ const cityMats=[new THREE.MeshBasicMaterial({map:cityTex}),new THREE.MeshBasicMaterial({map:cityTex,color:0x8a93a5}),new THREE.MeshBasicMaterial({color:0x232830})];
+ for(let i=0;i<26;i++){
+  const side=i%4, along=-70+Math.random()*140, dist=36+Math.random()*50;
+  const x=side===0?along:side===1?along:side===2?-dist:dist;
+  const z=side===0?-dist:side===1?dist+2:along;
+  const w=8+Math.random()*16,d=8+Math.random()*16,h=28+Math.random()*55;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cityMats[i%3]);
+  m.position.set(x,-38+h/2,z);add(m);
+ }
+ // Support columns.
+ for(const px of [-12,12])for(const pz of [-12,0,12]){
+  const shaft=solid(.8,3.4,.8,concreteMat,px,1.7,pz);
+  buildingObstacles.push(new THREE.Vector4(px-.6,pz-.6,px+.6,pz+.6));
+  buildingCover.push(shaft);
+ }
+ // Cubicle banks: a spine partition with desks and chairs on both sides.
+ function partition(x,z,len){
+  const m=solid(len,1.35,.12,partitionMat,x,.675,z);
+  buildingObstacles.push(new THREE.Vector4(x-len/2,z-.15,x+len/2,z+.15));
+  buildingCover.push(m);
+ }
+ function desk(x,z,face){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.7,.07,.85),deskMat);top.position.y=.74;top.castShadow=top.receiveShadow=true;g.add(top);
+  for(const sx of [-.75,.75])for(const sz of [-.32,.32]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.06,.74,.06),metalMat);leg.position.set(sx,.37,sz);g.add(leg)}
+  const mon=new THREE.Mesh(new THREE.BoxGeometry(.5,.34,.05),metalMat);mon.position.set(0,.97,-.18);mon.rotation.y=.12;g.add(mon);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.44,.27),screenMat);scr.position.set(0,.97,-.15);scr.rotation.y=.12;g.add(scr);
+  const stand=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.08),metalMat);stand.position.set(0,.79,-.2);g.add(stand);
+  const kb=new THREE.Mesh(new THREE.BoxGeometry(.4,.025,.14),metalMat);kb.position.set(0,.78,.12);g.add(kb);
+  add(g);
+  buildingObstacles.push(new THREE.Vector4(x-1,z-.6,x+1,z+.6));
+  buildingCover.push(top);
+ }
+ function chair(x,z,face){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.46,.08,.46),partitionMat);seat.position.y=.46;seat.castShadow=true;g.add(seat);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.46,.5,.07),partitionMat);back.position.set(0,.72,.2);g.add(back);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.4,6),metalMat);post.position.y=.22;g.add(post);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.05,8),metalMat);base.position.y=.03;g.add(base);
+  add(g);
+ }
+ function bank(x0,z){
+  partition(x0+6,z,12);
+  for(let i=0;i<3;i++){
+   const dx=x0+2+i*4;
+   desk(dx,z-1.15,0);
+   desk(dx,z+1.15,Math.PI);
+   chair(dx,z-2.05,0);
+   chair(dx,z+2.05,Math.PI);
+  }
+ }
+ bank(-18,-8);bank(6,-8);bank(-18,2);bank(6,2);
+ // Reception counter by the entrance.
+ const recTop=solid(5,1.05,.6,deskMat,-9,.525,14);buildingCover.push(recTop);
+ const recSide=solid(.6,1.05,2.4,deskMat,-11.3,.525,15.2);buildingCover.push(recSide);
+ buildingObstacles.push(new THREE.Vector4(-11.5,13.7,-6.5,14.3),new THREE.Vector4(-11.6,14.1,-11,16.4));
+ // Filing cabinets along the south wall.
+ for(const fx of [-20,-18.6,18.6,20]){
+  const cab=solid(.7,1.35,.55,metalMat,fx,.675,22.3);
+  buildingObstacles.push(new THREE.Vector4(fx-.4,22,fx+.4,22.6));
+  buildingCover.push(cab);
+ }
+ // Break-room odds and ends.
+ const vend=solid(.95,1.9,.7,new THREE.MeshStandardMaterial({color:0x7a2f2f,roughness:.7}),25,.95,17);
+ buildingObstacles.push(new THREE.Vector4(24.5,16.6,25.5,17.4));buildingCover.push(vend);
+ const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1.1,10),new THREE.MeshStandardMaterial({color:0x9fb7c0,roughness:.5}));cooler.position.set(23,.55,20);cooler.castShadow=true;add(cooler);
+ buildingObstacles.push(new THREE.Vector4(22.65,19.65,23.35,20.35));
+ const copier=solid(1.1,1.0,.8,metalMat,0,.5,-2);
+ buildingObstacles.push(new THREE.Vector4(-.6,-2.45,.6,-1.55));buildingCover.push(copier);
+ // Sandbag barricade facing the north windows.
+ for(let row=0;row<3;row++)for(let i=0;i<5;i++){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.6,.22,.32),sandbagMat);
+  b.position.set(-1.2+i*.6+(row%2)*.3,.11+row*.22,-18);b.rotation.y=(row%2)*.18;b.castShadow=b.receiveShadow=true;add(b);
+ }
+ buildingObstacles.push(new THREE.Vector4(-1.6,-18.35,1.9,-17.65));
+ // Plants, papers, a scorched patch from the fighting.
+ function plant(x,z){
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.24,.5,8),potMat);pot.position.set(x,.25,z);pot.castShadow=true;add(pot);
+  const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,0),plantMat);bush.position.set(x,.85,z);bush.scale.y=1.3;bush.castShadow=true;add(bush);
+ }
+ plant(-27,20);plant(27,-19);plant(-27,-18);plant(12,-19);
+ for(let i=0;i<26;i++){
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),paperMat);
+  p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*6.28;
+  p.position.set((Math.random()-.5)*54,.008,-18+Math.random()*40);add(p);
+ }
+ const scorch=new THREE.Mesh(new THREE.CircleGeometry(2.2,16),new THREE.MeshBasicMaterial({color:0x0a0908,transparent:true,opacity:.5,depthWrite:false}));
+ scorch.rotation.x=-Math.PI/2;scorch.position.set(-23,-15,.012);add(scorch);
+ return objects;
+}
 function equipFallback(){if(gameMode===5)equip('derringer',weaponSpecs.derringer.mag);else equip('knife',0)}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
@@ -1377,7 +1529,8 @@ const MENU_TEXTS={
  2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
  4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.',
- 5:'The Wild West. Everyone is armed - you carry a Derringer with unlimited rounds. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.'
+ 5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
+ 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the same arsenal as the island, starting with the Combat Knife.'
 };
 const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
@@ -1398,6 +1551,7 @@ function applyMode(mode){
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   if(desertObjects)for(const o of desertObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of ww1Objects)o.visible=true;
   obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
@@ -1409,6 +1563,7 @@ function applyMode(mode){
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   if(desertObjects)for(const o of desertObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of fieldsObjects)o.visible=true;
   obstacles.length=0;for(const o of fieldsObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of fieldsCover)coverMeshes.push(o);
@@ -1420,6 +1575,7 @@ function applyMode(mode){
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(desertObjects)for(const o of desertObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of dungeonObjects)o.visible=true;
   obstacles.length=0;for(const o of dungeonObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of dungeonCover)coverMeshes.push(o);
@@ -1431,16 +1587,30 @@ function applyMode(mode){
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of desertObjects)o.visible=true;
   obstacles.length=0;for(const o of desertObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of desertCover)coverMeshes.push(o);
   activeSpots=desertSpots;activeStart={x:0,z:24,angle:0};
   scene.background=desertSkyTex;scene.fog.color.setHex(0xe3cfa4);scene.fog.near=50;scene.fog.far=175;
+ }else if(mode===6){
+  buildBuildingWorld();
+  for(const o of islandObjects)o.visible=false;
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
+  for(const o of buildingObjects)o.visible=true;
+  obstacles.length=0;for(const o of buildingObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of buildingCover)coverMeshes.push(o);
+  activeSpots=buildingSpots;activeStart={x:0,z:18,angle:0};
+  scene.background=buildingSkyTex;scene.fog.color.setHex(0x3b4048);scene.fog.near=42;scene.fog.far=160;
  }else{
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   if(desertObjects)for(const o of desertObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of islandObjects)o.visible=true;
   obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
@@ -2066,6 +2236,7 @@ function blocked(x,z){
  else if(gameMode===3){if(x<-38||x>38||z<-44||z>28)return true}
  else if(gameMode===4){if(x<-33||x>33||z<-39||z>29)return true}
  else if(gameMode===5){if(x<-36||x>36||z<-40||z>27)return true}
+ else if(gameMode===6){if(x<-29||x>29||z<-21||z>23)return true}
  else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
