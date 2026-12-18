@@ -223,9 +223,6 @@ const ENEMY_MODEL_OVERRIDES={
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
-const hairTintColor=new THREE.Color(0x46322a);
-const hairTintCache=new Map();
-const hairTintCanvas=document.createElement('canvas');hairTintCanvas.width=hairTintCanvas.height=16;
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -511,24 +508,6 @@ function makeEnemy(archetype='Scout'){
 
  const tintMats=[];
  const armMat=new Map();
- // Hair textures in these converted assets are white shading masks - the
- // original hair color was lost on export. Sample each mask once and tint
- // near-white hair toward a natural brown so it does not read as a missing
- // texture.
- function hairMaskBrightness(map){
-  if(!map||!map.image)return 1;
-  if(hairTintCache.has(map.uuid))return hairTintCache.get(map.uuid);
-  let brightness=1;
-  try{
-   const x=hairTintCanvas.getContext('2d',{willReadFrequently:true});
-   x.clearRect(0,0,16,16);x.drawImage(map.image,0,0,16,16);
-   const d=x.getImageData(0,0,16,16).data;let sum=0,n=0;
-   for(let i=0;i<d.length;i+=4){if(d[i+3]<40)continue;sum+=(d[i]+d[i+1]+d[i+2])/3;n++}
-   if(n)brightness=sum/n/255;
-  }catch(error){}
-  hairTintCache.set(map.uuid,brightness);
-  return brightness;
- }
  const skm=cloneSkinned(model.scene);
  skm.traverse(o=>{
   if(!o.isMesh)return;
@@ -559,8 +538,6 @@ function makeEnemy(archetype='Scout'){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
   const isClothing=/(_cloth$|cloth|tops|bottoms|shoes|outfit|uniform|dress)/i.test(name);
-  // Colorless hair masks get a natural hair tone.
-  if(/hair/.test(name)&&entry.mat.map&&hairMaskBrightness(entry.mat.map)>.8)entry.mat.color.multiply(hairTintColor);
   // Materials that already carry an authored texture keep their texture;
   // only untextured clothing-style parts are tinted toward the archetype color.
   const textured=!!entry.mat.map;
@@ -587,6 +564,15 @@ function makeEnemy(archetype='Scout'){
   }
   entry.mat.needsUpdate=true;
  }
+
+ // Eye bones drive the iris/white/highlight meshes, so they can blink (squash
+ // on Y) and dart around a little for idle life.
+ const eyeBones=[];
+ skm.traverse(o=>{if(o.isBone&&/^eye[_-]?[lr]/i.test(o.name))eyeBones.push(o)});
+ for(const b of eyeBones){b.userData.restScaleY=b.scale.y;b.userData.restRotY=b.rotation.y}
+ g.userData.eyeBones=eyeBones;
+ g.userData.blinkT=1+Math.random()*2.5;g.userData.blinkAnim=0;
+ g.userData.dartT=1+Math.random()*2;g.userData.dartY=0;g.userData.dartTargetY=0;
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
  // so AI, reset and revival keep using the same rest rotations and names.
@@ -2140,6 +2126,8 @@ function updateDeath(e,dt){
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;setEnemyFace(e,true);setEnemyWearVisible(e,false);
+ // Settle the eyes open so a mid-blink death does not freeze them shut.
+ if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
  const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
  if(hit&&hit.dir){dir.copy(hit.dir);dir.y=0}
  if(dir.lengthSq()<1e-5){camera.getWorldDirection(dir);dir.y=0}
@@ -2745,6 +2733,18 @@ function animate(now){
   }
  frameIndex++;
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
+  // Face life: an occasional blink and a slow idle eye dart.
+  const eyes=e.userData.eyeBones;
+  if(eyes&&eyes.length){
+   e.userData.blinkT-=dt;
+   if(e.userData.blinkT<=0){e.userData.blinkT=2.2+Math.random()*3.6;e.userData.blinkAnim=.18}
+   let lid=1;
+   if(e.userData.blinkAnim>0){e.userData.blinkAnim-=dt;const k=1-Math.max(0,e.userData.blinkAnim)/.18;lid=1-Math.sin(Math.PI*k)*.95}
+   e.userData.dartT-=dt;
+   if(e.userData.dartT<=0){e.userData.dartT=1.2+Math.random()*2.4;e.userData.dartTargetY=(Math.random()-.5)*.5}
+   e.userData.dartY+=(e.userData.dartTargetY-e.userData.dartY)*Math.min(1,dt*6);
+   for(const b of eyes){b.scale.y=b.userData.restScaleY*lid;b.rotation.y=b.userData.restRotY+e.userData.dartY}
+  }
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
