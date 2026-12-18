@@ -1153,7 +1153,7 @@ function equip(type,ammo){
 
 const PLAYER_WEAPON_DAMAGE_MULTIPLIER=.75;
 const weaponSpecs={
- knife:{name:'COMBAT KNIFE',mag:0,damage:25,interval:480,model:'knife',fireType:'knife'},
+ knife:{name:'COMBAT KNIFE',mag:0,damage:20,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
  sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
  mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
@@ -1764,7 +1764,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
   if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
  }
 }
-const BAYONET_RANGE=2.35,BAYONET_DAMAGE=55;
+const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50;
 let bayonetArmed=true;
 function bayonetInRange(){
  for(let ei=0;ei<enemies.length;ei++){
