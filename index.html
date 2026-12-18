@@ -1096,11 +1096,12 @@ function buildDungeonWorld(){
  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(70,74),new THREE.MeshBasicMaterial({color:0x0b0c0e,side:THREE.DoubleSide}));ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,7.6,-5);add(ceiling);
  for(let bz=-36;bz<=26;bz+=8)slab(0,7.1,bz,68,.35,.45,woodMat);
  function slab(x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;add(m);return m}
- // Perimeter walls, matching the Mode 4 play bounds.
- slab(0,3.5,30,70,7,2,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,29,35,31));
- slab(0,3.5,-40,70,7,2,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,-41,35,-39));
- slab(-34,3.5,-5,2,7,72,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,-41,-33,31));
- slab(34,3.5,-5,2,7,72,wallMat);dungeonObstacles.push(new THREE.Vector4(33,-41,35,31));
+ // Perimeter walls, matching the Mode 4 play bounds. They are also shot
+ // targets, so arrows and bullets can stick into them.
+ dungeonCover.push(slab(0,3.5,30,70,7,2,wallMat));dungeonObstacles.push(new THREE.Vector4(-35,29,35,31));
+ dungeonCover.push(slab(0,3.5,-40,70,7,2,wallMat));dungeonObstacles.push(new THREE.Vector4(-35,-41,35,-39));
+ dungeonCover.push(slab(-34,3.5,-5,2,7,72,wallMat));dungeonObstacles.push(new THREE.Vector4(-35,-41,-33,31));
+ dungeonCover.push(slab(34,3.5,-5,2,7,72,wallMat));dungeonObstacles.push(new THREE.Vector4(33,-41,35,31));
  // Two rows of load-bearing pillars.
  for(const px of [-11,11])for(const pz of [-28,-18,-8,2,12]){
   slab(px,.3,pz,2.2,.6,2.2,darkStone);
@@ -1550,7 +1551,8 @@ const weaponSpecs={
  nockgun:{name:'NOCK GUN',mag:1,damage:92,interval:1100,model:'m249',fireType:'semi',spread:.09,pellets:4},
  rifle:{name:'RIFLE',mag:1,damage:76,interval:1200,model:'awm',fireType:'semi',spread:.004},
  flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
- musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.05},
+ // The blunderbuss-style musketoon throws a small cluster of three balls.
+ musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.05,pellets:3},
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'},
  // Mode 4 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
@@ -1562,9 +1564,10 @@ const weaponSpecs={
  sword:{name:'SWORD',mag:0,damage:36,interval:520,model:'sword',fireType:'knife',reach:2.35},
  dagger:{name:'DAGGER',mag:0,damage:24,interval:360,model:'dagger',fireType:'knife',reach:1.9},
  rapier:{name:'RAPIER',mag:0,damage:30,interval:420,model:'rapier',fireType:'knife',reach:2.5},
- // Crossbow and longbow carry several shots and leave arrow decals on impact.
- crossbow:{name:'CROSSBOW',mag:5,damage:32,interval:900,model:'crossbow',fireType:'semi',spread:.012,decal:'arrow'},
- longbow:{name:'LONGBOW',mag:6,damage:26,interval:800,model:'longbow',fireType:'semi',spread:.016,decal:'arrow'}
+ // Crossbow and longbow carry several shots, need a bolt/nock between shots,
+ // and leave arrow decals on impact.
+ crossbow:{name:'CROSSBOW',mag:5,damage:32,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
+ longbow:{name:'LONGBOW',mag:6,damage:26,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
 };
 // Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
@@ -2260,14 +2263,17 @@ function tryBayonetStab(now){
   const hit=hits[0];
   let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
   if(!target){
-   // Static geometry: leave a pooled bullet hole (or an arrow) at the impact point.
+   // Static geometry: leave a pooled bullet hole (or an embedded arrow) at the impact point.
    const n=hitWorldNormal(hit);
-   if(n){if(arrowShot)spawnArrowHole(hit.point,n);else spawnBulletHole(hit.point,n)}
+   if(n){
+    if(arrowShot){spawnBulletHole(hit.point,n,0x1c140c,.055);spawnArrowProp(hit.point,n)}
+    else spawnBulletHole(hit.point,n);
+   }
    continue;
   }
   // Wound decals: shotguns scatter several holes (capped), other weapons one.
   const placed=enemyHoleCount.get(target)||0;
-  if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit),arrowShot?.14:.085,arrowShot?.14:.085,arrowShot?enemyArrowHoleMat:enemyHoleMat)}
+  if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit),arrowShot?.2:.085,arrowShot?.2:.085,arrowShot?enemyArrowHoleMat:enemyHoleMat)}
    if(!target.userData.alive){if(!damageByEnemy.has(target))damageByEnemy.set(target,{dead:true,hit,direction});continue;}
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
@@ -2421,24 +2427,40 @@ function spawnBulletHole(point,normal,color=0x141414,size=.075,stretch=1){
  bulletHoleMesh.instanceMatrix.needsUpdate=true;
  if(bulletHoleMesh.instanceColor)bulletHoleMesh.instanceColor.needsUpdate=true;
 }
-// Arrows and bolts get their own decal - the shaft and fletching sticking out
-// of the entry hole - in a second pooled instanced mesh.
-function arrowHoleTexture(){
+// Arrows and bolts: an enemy wound is a bone-parented decal whose entry hole
+// runs red with blood, while solid surfaces get a small dark hole plus a real
+// 3D arrow sticking out of them.
+function arrowHoleTexture(bloody=false){
  const c=document.createElement('canvas');c.width=c.height=64;
  const x=c.getContext('2d');
- // Sooty entry hole.
+ // Entry hole: sooty for wood and stone, wet crimson for a body.
  const g=x.createRadialGradient(25,25,1,25,25,17);
- g.addColorStop(0,'rgba(5,4,3,1)');
- g.addColorStop(.4,'rgba(14,11,8,.9)');
- g.addColorStop(.7,'rgba(24,19,14,.35)');
+ if(bloody){
+  g.addColorStop(0,'rgba(36,2,3,1)');
+  g.addColorStop(.4,'rgba(122,10,14,.92)');
+  g.addColorStop(.7,'rgba(86,6,9,.4)');
+ }else{
+  g.addColorStop(0,'rgba(5,4,3,1)');
+  g.addColorStop(.4,'rgba(14,11,8,.9)');
+  g.addColorStop(.7,'rgba(24,19,14,.35)');
+ }
  g.addColorStop(1,'rgba(0,0,0,0)');
  x.fillStyle=g;x.beginPath();x.arc(25,25,17,0,6.283);x.fill();
- // Splinters fanned around the hole.
- for(let i=0;i<10;i++){
-  const a=Math.random()*6.283,r=5+Math.random()*8;
-  x.fillStyle=`rgba(${120+Math.random()*50|0},${95+Math.random()*35|0},${60+Math.random()*20|0},${.35+Math.random()*.4})`;
-  const px=25+Math.cos(a)*r,py=25+Math.sin(a)*r;
-  x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*4,py+Math.sin(a)*4);x.lineTo(px+Math.cos(a+1.2)*1.5,py+Math.sin(a+1.2)*1.5);x.closePath();x.fill();
+ if(bloody){
+  // Blood spatter around the wound.
+  for(let i=0;i<12;i++){
+   const a=Math.random()*6.283,r=6+Math.random()*13;
+   x.fillStyle=`rgba(${110+Math.random()*50|0},${8+Math.random()*10|0},${10+Math.random()*8|0},${.3+Math.random()*.45})`;
+   x.beginPath();x.arc(25+Math.cos(a)*r,25+Math.sin(a)*r,.8+Math.random()*2.4,0,6.283);x.fill();
+  }
+ }else{
+  // Splinters fanned around the hole.
+  for(let i=0;i<10;i++){
+   const a=Math.random()*6.283,r=5+Math.random()*8;
+   x.fillStyle=`rgba(${120+Math.random()*50|0},${95+Math.random()*35|0},${60+Math.random()*20|0},${.35+Math.random()*.4})`;
+   const px=25+Math.cos(a)*r,py=25+Math.sin(a)*r;
+   x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*4,py+Math.sin(a)*4);x.lineTo(px+Math.cos(a+1.2)*1.5,py+Math.sin(a+1.2)*1.5);x.closePath();x.fill();
+  }
  }
  // Shaft running out of the hole toward the lower-right corner.
  x.save();x.translate(25,25);x.rotate(Math.PI/4);
@@ -2459,31 +2481,42 @@ function arrowHoleTexture(){
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
  return t;
 }
-const arrowHoleTex=arrowHoleTexture();
-const arrowHoleMat=new THREE.MeshBasicMaterial({map:arrowHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-const enemyArrowHoleMat=new THREE.MeshBasicMaterial({map:arrowHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
-const MAX_ARROW_HOLES=32;
-const arrowHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,arrowHoleMat,MAX_ARROW_HOLES);
-arrowHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-arrowHoleMesh.count=0;arrowHoleMesh.frustumCulled=false;arrowHoleMesh.renderOrder=880;
-scene.add(arrowHoleMesh);
-const arrowHoles=[];
-let arrowHoleCount=0,arrowHoleNext=0;
-function spawnArrowHole(point,normal,size=.14){
- if(!point)return;
- const n=bulletHoleScratch.normal.copy(normal||bulletHoleScratch.z);
- if(n.lengthSq()<1e-8)n.set(0,0,1);else n.normalize();
- const quat=bulletHoleScratch.quat.setFromUnitVectors(bulletHoleScratch.z,n);
- quat.multiply(bulletHoleScratch.roll.setFromAxisAngle(bulletHoleScratch.z,Math.random()*6.283));
- const s=size*(.85+Math.random()*.3);
- const record={pos:point.clone().addScaledVector(n,.007),quat:quat.clone(),sx:s,sy:s};
- const slot=arrowHoleCount<MAX_ARROW_HOLES?arrowHoleCount++:arrowHoleNext;
- arrowHoleNext=(slot+1)%MAX_ARROW_HOLES;
- arrowHoles[slot]=record;
- bulletHoleScratch.matrix.compose(record.pos,record.quat,bulletHoleScratch.scale.set(record.sx,record.sy,1));
- arrowHoleMesh.setMatrixAt(slot,bulletHoleScratch.matrix);
- arrowHoleMesh.count=arrowHoleCount;
- arrowHoleMesh.instanceMatrix.needsUpdate=true;
+const enemyArrowHoleMat=new THREE.MeshBasicMaterial({map:arrowHoleTexture(true),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+// Pooled 3D arrows embedded in walls/props.
+const MAX_ARROW_PROPS=16;
+const arrowProps=[];let arrowPropNext=0;
+const arrowWoodMat=new THREE.MeshStandardMaterial({color:0x7a5530,roughness:.9});
+const arrowHeadMat=new THREE.MeshStandardMaterial({color:0x9aa0a3,metalness:.7,roughness:.4});
+const arrowFeatherMat=new THREE.MeshStandardMaterial({color:0xe8e2d0,roughness:.9,side:THREE.DoubleSide});
+const arrowShaftGeo=new THREE.CylinderGeometry(.013,.015,.56,5);
+const arrowHeadGeo=new THREE.ConeGeometry(.026,.1,5);
+const arrowFeatherGeo=new THREE.PlaneGeometry(.055,.11);
+const arrowPropScratch={roll:new THREE.Quaternion(),tilt:new THREE.Quaternion(),axis:new THREE.Vector3(),n:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
+function spawnArrowProp(point,normal){
+ let g=arrowProps[arrowPropNext];
+ if(!g){
+  g=new THREE.Group();
+  const shaft=new THREE.Mesh(arrowShaftGeo,arrowWoodMat);shaft.position.y=.26;g.add(shaft);
+  const head=new THREE.Mesh(arrowHeadGeo,arrowHeadMat);head.position.y=.56;g.add(head);
+  for(let i=0;i<2;i++){
+   const f=new THREE.Mesh(arrowFeatherGeo,arrowFeatherMat);
+   f.position.y=.44;f.position.x=i?.022:0;f.position.z=i?0:.022;f.rotation.y=i*Math.PI/2;
+   g.add(f);
+  }
+  arrowProps[arrowPropNext]=g;scene.add(g);
+ }
+ arrowPropNext=(arrowPropNext+1)%MAX_ARROW_PROPS;
+ const n=arrowPropScratch.n.copy(normal||arrowPropScratch.up);
+ if(n.lengthSq()<1e-8)n.set(0,1,0);else n.normalize();
+ g.visible=true;
+ g.position.copy(point).addScaledVector(n,-.02);
+ g.quaternion.setFromUnitVectors(arrowPropScratch.up,n);
+ g.quaternion.multiply(arrowPropScratch.roll.setFromAxisAngle(arrowPropScratch.up,Math.random()*6.283));
+ // A slight random lean off the surface normal keeps the shaft readable from
+ // head-on instead of vanishing to its cross-section.
+ arrowPropScratch.axis.set(Math.random()-.5,0,Math.random()-.5).normalize();
+ g.quaternion.multiply(arrowPropScratch.tilt.setFromAxisAngle(arrowPropScratch.axis,.18+Math.random()*.28));
+ g.scale.setScalar(.9+Math.random()*.25);
 }
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
 const MAX_ENEMY_HOLES=16;
@@ -2524,7 +2557,8 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,mat=enemyHoleMat){
 }
 function clearBulletHoles(){
  bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
- arrowHoles.length=0;arrowHoleCount=0;arrowHoleNext=0;arrowHoleMesh.count=0;
+ for(const g of arrowProps)g.visible=false;
+ arrowPropNext=0;
  for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
  enemyHoleNext=0;
 }
