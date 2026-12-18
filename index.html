@@ -2126,8 +2126,9 @@ function updateDeath(e,dt){
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;setEnemyFace(e,true);setEnemyWearVisible(e,false);
- // Settle the eyes open so a mid-blink death does not freeze them shut.
- if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
+ // Settle the eyes: a random chance they stay shut in death, otherwise open.
+ const eyesClosed=Math.random()<.45;
+ if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY*(eyesClosed?.06:1);b.rotation.y=b.userData.restRotY}
  const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
  if(hit&&hit.dir){dir.copy(hit.dir);dir.y=0}
  if(dir.lengthSq()<1e-5){camera.getWorldDirection(dir);dir.y=0}
@@ -2742,6 +2743,8 @@ function animate(now){
    if(e.userData.blinkAnim>0){e.userData.blinkAnim-=dt;const k=1-Math.max(0,e.userData.blinkAnim)/.18;lid=1-Math.sin(Math.PI*k)*.95}
    e.userData.dartT-=dt;
    if(e.userData.dartT<=0){e.userData.dartT=1.2+Math.random()*2.4;e.userData.dartTargetY=(Math.random()-.5)*.5}
+   // Once the enemy has spotted the player, the eyes lock forward instead of wandering.
+   if(e.userData.sees)e.userData.dartTargetY=0;
    e.userData.dartY+=(e.userData.dartTargetY-e.userData.dartY)*Math.min(1,dt*6);
    for(const b of eyes){b.scale.y=b.userData.restScaleY*lid;b.rotation.y=b.userData.restRotY+e.userData.dartY}
   }
