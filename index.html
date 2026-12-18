@@ -968,7 +968,9 @@ function pastoralSky(){const c=document.createElement('canvas');c.width=2;c.heig
 const fieldsSky=pastoralSky();
 let fieldsObjects=null;
 const fieldsCover=[],fieldsObstacles=[];
-const fieldsSpots=[[-30,-26],[4,-36],[30,-24],[-34,6],[-2,-16],[32,-2],[-24,16],[-2,6],[22,16],[4,18]];
+// Kept well outside the largest detection radius (19) from the deploy point
+// at (0,22) so nobody spots the player on the first frame.
+const fieldsSpots=[[-30,-26],[4,-36],[30,-24],[-34,6],[-2,-16],[32,-2],[-24,16],[14,-16],[22,16],[12,-8]];
 function buildFieldsWorld(){
  if(fieldsObjects)return fieldsObjects;
  const objects=[];fieldsObjects=objects;
@@ -1601,8 +1603,8 @@ const weaponSpecs={
  rapier:{name:'RAPIER',mag:0,damage:30,interval:420,model:'rapier',fireType:'knife',reach:2.5},
  // Crossbow and longbow carry several shots, need a bolt/nock between shots,
  // and leave arrow decals on impact.
- crossbow:{name:'CROSSBOW',mag:5,damage:48,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
- longbow:{name:'LONGBOW',mag:6,damage:39,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
+ crossbow:{name:'CROSSBOW',mag:5,damage:96,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
+ longbow:{name:'LONGBOW',mag:6,damage:78,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
 };
 // Mode 3 ranged arms deal triple damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
