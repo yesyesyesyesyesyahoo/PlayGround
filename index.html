@@ -1789,7 +1789,7 @@ const weaponSpecs={
  dbwild:{name:'DOUBLE BARREL',mag:2,damage:130,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
  steyr1912:{name:'STEYR M1912',mag:16,damage:20,interval:105,model:'glock',fireType:'full',spread:.052},
  madsen:{name:'MADSEN LMG',mag:25,damage:24,interval:92,model:'m249',fireType:'full',spread:.052},
- tabatiere:{name:'TABATIERE SHOTGUN',mag:1,damage:120,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8,boltTime:450},
+ tabatiere:{name:'TABATIERE SHOTGUN',mag:1,damage:120,interval:900,model:'m1014',fireType:'bolt',spread:.105,pellets:8,boltTime:450},
  martini:{name:'MARTINI HENRY',mag:1,damage:95,interval:1000,model:'awm',fireType:'bolt',spread:.008,boltTime:420},
  sharps:{name:'SHARPS RIFLE',mag:1,damage:130,interval:1150,model:'awm',fireType:'bolt',spread:.003,boltTime:520},
  c96:{name:'MAUSER C96',mag:10,damage:28,interval:280,model:'glock',fireType:'semi',spread:.032},
@@ -2661,7 +2661,8 @@ function bulletHoleTexture(){
 const bulletHoleTex=bulletHoleTexture();
 const bulletHoleGeo=new THREE.PlaneGeometry(1,1);
 const bulletHoleMat=new THREE.MeshBasicMaterial({map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-const MAX_BULLET_HOLES=160;
+// Equal pools for world geometry and enemy wounds (200 decals total).
+const MAX_BULLET_HOLES=100;
 const bulletHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,bulletHoleMat,MAX_BULLET_HOLES);
 bulletHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 bulletHoleMesh.count=0;bulletHoleMesh.frustumCulled=false;bulletHoleMesh.renderOrder=880;
@@ -2749,7 +2750,7 @@ function spawnEnemyArrow(bone,localPos,localDir){
  g.visible=true;
 }
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
-const MAX_ENEMY_HOLES=40;
+const MAX_ENEMY_HOLES=100;
 const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
 const enemyHoles=[];let enemyHoleNext=0;
 function hitDominantBone(hit){
