@@ -985,10 +985,23 @@ function initAudio(){
 }
 // Lightweight formant voice for enemy vocalizations: a bright glottal source
 // through high female formants, layered with gasping breath noise.
+// Variation banks: each cry picks a contour, length, tremor and vowel color so
+// repeated hurt/death sounds stay distinct instead of sounding identical.
+const HURT_VARIANTS=[
+ {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
+ {pitch:.84,dur:.86,start:.8,peak:.7,end:.75,vib:.8,formant:.9},
+ {pitch:1.12,dur:1.14,start:1.12,peak:1.06,end:.92,vib:1.25,formant:1.1}
+];
+const DEATH_VARIANTS=[
+ {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
+ {pitch:.92,dur:1.1,start:.86,peak:1.1,end:.82,vib:.75,formant:.9},
+ {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.15,vib:1.3,formant:1.12}
+];
 function playEnemyVocal(scream,now){
  if(!audioCtx||!masterGain)return;
- const dur=scream?.76:.32;
- const pitch=(scream?1:.92)*(.95+Math.random()*.1);
+ const v=(scream?DEATH_VARIANTS:HURT_VARIANTS)[Math.random()*3|0];
+ const dur=(scream?.76:.32)*v.dur;
+ const pitch=(scream?1:.92)*(.95+Math.random()*.1)*v.pitch;
  const noiseLen=Math.max(1,Math.floor(audioCtx.sampleRate*(scream?.58:.24)));
  const noiseKey='vocal'+(scream?'death':'hurt');
  let buffer=noiseBuffers.get(noiseKey);
@@ -1007,8 +1020,8 @@ function playEnemyVocal(scream,now){
  const breath=audioCtx.createBufferSource();breath.buffer=buffer;
  const breathFilter=audioCtx.createBiquadFilter();
  breathFilter.type='bandpass';breathFilter.Q.value=1.25;
- breathFilter.frequency.setValueAtTime((scream?1200:2300)*pitch,now);
- breathFilter.frequency.exponentialRampToValueAtTime((scream?2400:2050)*pitch,now+dur*.7);
+ breathFilter.frequency.setValueAtTime((scream?1200:2300)*pitch*v.formant,now);
+ breathFilter.frequency.exponentialRampToValueAtTime((scream?2400:2050)*pitch*v.formant,now+dur*.7);
  const breathGain=audioCtx.createGain();
  breathGain.gain.setValueAtTime(0,now);
  breathGain.gain.linearRampToValueAtTime(scream?.30:.26,now+(scream?.035:.022));
@@ -1016,16 +1029,16 @@ function playEnemyVocal(scream,now){
  breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
  breath.start(now);breath.stop(now+dur+.02);
- // Voiced source: a human-sounding cry - warm mid pitch with a strong
- // falling tail instead of a shrill high shriek, plus a gentle tremor.
- const pitchStart=(scream?430:475)*pitch;
- const pitchPeak=(scream?600:705)*pitch;
- const pitchEnd=(scream?270:395)*pitch;
+ // Voiced source: a human-sounding cry - warm mid pitch with a falling tail
+ // and a gentle tremor. The variant shifts the whole contour.
+ const pitchStart=(scream?520:475)*pitch*v.start;
+ const pitchPeak=(scream?760:705)*pitch*v.peak;
+ const pitchEnd=(scream?370:395)*pitch*v.end;
  const sourceMix=audioCtx.createGain();sourceMix.gain.value=1;
  const vibrato=audioCtx.createOscillator(),vibratoGain=audioCtx.createGain();
- vibrato.type='sine';vibrato.frequency.setValueAtTime(scream?10.5:15,now);
- vibratoGain.gain.setValueAtTime(scream?16:11,now);
- vibratoGain.gain.exponentialRampToValueAtTime(scream?6:4,now+dur);
+ vibrato.type='sine';vibrato.frequency.setValueAtTime((scream?10.5:15)*v.vib,now);
+ vibratoGain.gain.setValueAtTime((scream?16:11)*v.vib,now);
+ vibratoGain.gain.exponentialRampToValueAtTime((scream?6:4)*v.vib,now+dur);
  vibrato.connect(vibratoGain);
  const oscs=[
   {type:'sawtooth',detune:-7,level:scream?.18:.28},
@@ -1055,9 +1068,9 @@ function playEnemyVocal(scream,now){
  voiceEnv.gain.exponentialRampToValueAtTime(.001,now+dur);
  for(const f of formants){
   const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.Q.value=f.q;
-  bp.frequency.setValueAtTime(f.f*pitch,now);
-  bp.frequency.linearRampToValueAtTime(f.f*pitch*(scream?1.08:1.04),now+dur*.45);
-  bp.frequency.linearRampToValueAtTime(f.f*pitch*.96,now+dur);
+  bp.frequency.setValueAtTime(f.f*pitch*v.formant,now);
+  bp.frequency.linearRampToValueAtTime(f.f*pitch*v.formant*(scream?1.08:1.04),now+dur*.45);
+  bp.frequency.linearRampToValueAtTime(f.f*pitch*v.formant*.96,now+dur);
   const fg=audioCtx.createGain();fg.gain.value=f.g;
   sourceMix.connect(bp);bp.connect(fg);fg.connect(voiceEnv);
  }
@@ -1090,12 +1103,7 @@ function sfx(type,weapon=''){
   clack(now+.105,1150,.14,.07);
  }
  else if(type==='enemyHurt')playEnemyVocal(false,now);
- else if(type==='death'){
-  // The current hurt noise is also part of the death sound: a short gasp
-  // first, then the longer death cry.
-  playEnemyVocal(false,now);
-  playEnemyVocal(true,now+0.34);
- }
+ else if(type==='death')playEnemyVocal(true,now);
  else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='win'||type==='empty'){
   noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,win:440,empty:130}[type]||200;osc.type=(type==='hurt')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
  }
@@ -1379,72 +1387,6 @@ function poseAtRaw(track,raw){
  }
  return fr[fr.length-1].q;
 }
-// ---------- Post-impact limb settling (lightweight ragdoll pass) ----------
-// Verlet particles at the hands/feet drag the limb chains toward the ground
-// with CCD once the body has mostly landed. Prototype: Scout only.
-const RAGDOLL_TYPES=new Set(['Scout']);
-const RAGDOLL_LIMBS=[
- {root:'leftArm',chain:['leftElbow'],tip:'leftHand'},
- {root:'rightArm',chain:['rightElbow'],tip:'rightHand'},
- {root:'leftLeg',chain:['leftKnee'],tip:'leftFoot'},
- {root:'rightLeg',chain:['rightKnee'],tip:'rightFoot'}
-];
-const ragScratch={
- root:new THREE.Vector3(),tip:new THREE.Vector3(),toTip:new THREE.Vector3(),toTarget:new THREE.Vector3(),ground:new THREE.Vector3(),
- delta:new THREE.Quaternion(),world:new THREE.Quaternion(),parent:new THREE.Quaternion(),partial:new THREE.Quaternion()
-};
-function proxyBone(e,proxy){
- const rig=e.userData.rig||[];
- for(const grp of rig)for(const part of grp.parts)if(part.proxy===proxy)return grp.bone;
- return null;
-}
-function initRagdoll(e){
- const spine=e.userData.spine||{},limbs=[];
- for(const spec of RAGDOLL_LIMBS){
-  const tipBone=proxyBone(e,spine[spec.tip]);
-  const chain=spec.chain.map(k=>proxyBone(e,e.userData[k]||spine[k])).filter(Boolean);
-  if(!tipBone||!chain.length)continue;
-  limbs.push({tipBone,chain,radius:.05});
- }
- return {limbs};
-}
-function ccdToward(limb,target){
- for(let gi=0;gi<limb.chain.length;gi++){
-  const bone=limb.chain[gi],weight=gi===0?1:.2;
-  bone.updateWorldMatrix(true,false);
-  ragScratch.root.setFromMatrixPosition(bone.matrixWorld);
-  limb.tipBone.updateWorldMatrix(true,false);
-  ragScratch.tip.setFromMatrixPosition(limb.tipBone.matrixWorld);
-  ragScratch.toTip.copy(ragScratch.tip).sub(ragScratch.root);
-  ragScratch.toTarget.copy(target).sub(ragScratch.root);
-  if(ragScratch.toTip.lengthSq()<1e-10||ragScratch.toTarget.lengthSq()<1e-10)continue;
-  ragScratch.toTip.normalize();ragScratch.toTarget.normalize();
-  ragScratch.delta.setFromUnitVectors(ragScratch.toTip,ragScratch.toTarget);
-  if(weight<1)ragScratch.delta.copy(ragScratch.partial.identity().slerp(ragScratch.delta,weight));
-  bone.getWorldQuaternion(ragScratch.world);
-  ragScratch.world.premultiply(ragScratch.delta);
-  if(bone.parent)bone.parent.getWorldQuaternion(ragScratch.parent);
-  else ragScratch.parent.identity();
-  bone.quaternion.copy(ragScratch.parent.invert()).multiply(ragScratch.world);
-  bone.updateWorldMatrix(false,true);
- }
-}
-function updateRagdoll(rd,passes=1){
- // Deterministic settling: each hand/foot is pulled to the ground directly
- // beneath it by CCD on its limb chain, so limbs drape onto the floor
- // naturally after the body lands instead of holding the animated pose.
- for(let n=0;n<passes;n++)for(const limb of rd.limbs){
-  limb.tipBone.updateWorldMatrix(true,false);
-  ragScratch.tip.setFromMatrixPosition(limb.tipBone.matrixWorld);
-  ragScratch.ground.set(ragScratch.tip.x,limb.radius,ragScratch.tip.z);
-  ccdToward(limb,ragScratch.ground);
- }
-}
-function stepRagdoll(e,d,dt,passes=1){
- if(!RAGDOLL_TYPES.has(e.userData.type))return;
- if(!d.ragdoll)d.ragdoll=initRagdoll(e);
- updateRagdoll(d.ragdoll,passes);
-}
 function updateDeath(e,dt){
  const d=e.userData.death;if(!d||d.done)return;
  d.t+=dt;
@@ -1464,8 +1406,6 @@ function updateDeath(e,dt){
   const q=poseAtRaw(tr,raw);if(q)tr.joint.quaternion.copy(q);
  }
  syncPose(e);
- // Once the body is mostly down, let the limb particles settle it.
- if(raw>.5)stepRagdoll(e,d,dt);
  d.boundsT=(d.boundsT||0)+dt;
  if(d.boundsT>=.045||raw>=1){
   e.position.y=0;
@@ -1480,7 +1420,6 @@ function updateDeath(e,dt){
    tr.joint.quaternion.copy(finalq);
   }
   syncPose(e);
-  stepRagdoll(e,d,dt,4);
   const fx=d.startX+d.travelDir.x*d.travelDist,fz=d.startZ+d.travelDir.z*d.travelDist;
   if(!blocked(fx,e.position.z))e.position.x=fx;
   if(!blocked(e.position.x,fz))e.position.z=fz;
