@@ -1603,6 +1603,8 @@ const weaponSpecs={
 };
 // Mode 3 ranged arms deal triple damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
+// Mode 2 ranged arms deal 50% more damage.
+for(const type of ['m1911','rsc1917','dbshotgun','m1a1','mg34','trenchgun','springfield','kar98k','smle','webley'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
