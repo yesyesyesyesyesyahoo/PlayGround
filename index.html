@@ -1482,30 +1482,31 @@ function playEnemyVocal(scream,now){
  const breath=audioCtx.createBufferSource();breath.buffer=buffer;
  const breathFilter=audioCtx.createBiquadFilter();
  breathFilter.type='bandpass';breathFilter.Q.value=1.25;
- breathFilter.frequency.setValueAtTime((scream?1200:2300)*pitch*v.formant,now);
- breathFilter.frequency.exponentialRampToValueAtTime((scream?2400:2050)*pitch*v.formant,now+dur*.7);
+ breathFilter.frequency.setValueAtTime((scream?1000:1800)*pitch*v.formant,now);
+ breathFilter.frequency.exponentialRampToValueAtTime((scream?1900:1700)*pitch*v.formant,now+dur*.7);
  const breathGain=audioCtx.createGain();
  breathGain.gain.setValueAtTime(0,now);
- breathGain.gain.linearRampToValueAtTime((scream?.30:.26)*(1+rasp*.45),now+(scream?.035:.022));
+ breathGain.gain.linearRampToValueAtTime((scream?.24:.22)*(1+rasp*.45),now+(scream?.04:.025));
  breathGain.gain.exponentialRampToValueAtTime(.09,now+dur*.5);
  breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
  breath.start(now);breath.stop(now+dur+.02);
  // Voiced source: a human-sounding cry - warm mid pitch with a falling tail
- // and a gentle tremor. The variant shifts the whole contour.
- const pitchStart=(scream?520:475)*pitch*v.start;
- const pitchPeak=(scream?760:705)*pitch*v.peak;
- const pitchEnd=(scream?370:395)*pitch*v.end;
+ // and a gentle tremor. The variant shifts the whole contour. Pitches sit in
+ // the chest-voice range so the cry reads as human rather than a shrill shriek.
+ const pitchStart=(scream?430:400)*pitch*v.start;
+ const pitchPeak=(scream?610:560)*pitch*v.peak;
+ const pitchEnd=(scream?300:310)*pitch*v.end;
  const sourceMix=audioCtx.createGain();sourceMix.gain.value=1;
  const vibrato=audioCtx.createOscillator(),vibratoGain=audioCtx.createGain();
- vibrato.type='sine';vibrato.frequency.setValueAtTime((scream?10.5:15)*v.vib,now);
- vibratoGain.gain.setValueAtTime((scream?16:11)*v.vib,now);
- vibratoGain.gain.exponentialRampToValueAtTime((scream?6:4)*v.vib,now+dur);
+ vibrato.type='sine';vibrato.frequency.setValueAtTime((scream?9.5:13)*v.vib,now);
+ vibratoGain.gain.setValueAtTime((scream?12:8)*v.vib,now);
+ vibratoGain.gain.exponentialRampToValueAtTime((scream?4:3)*v.vib,now+dur);
  vibrato.connect(vibratoGain);
  const oscs=[
-  {type:'sawtooth',detune:-7,level:(scream?.18:.28)+rasp*.14},
+  {type:'sawtooth',detune:-7,level:(scream?.11:.18)+rasp*.1},
   {type:'triangle',detune:8,level:scream?.62:.55},
-  {type:'sine',detune:19,level:scream?.26:.22}
+  {type:'sine',detune:19,level:scream?.22:.2}
  ];
  for(const o of oscs){
   const osc=audioCtx.createOscillator();osc.type=o.type;osc.detune.setValueAtTime(o.detune,now);
@@ -1520,12 +1521,12 @@ function playEnemyVocal(scream,now){
  // Parallel female formants: a warmer open "ah" vowel rather than a thin
  // piercing shriek; the higher bands drop in level for a human timbre.
  const formants=scream
-  ?[ {f:820,q:4.2,g:.95}, {f:1350,q:6,g:.66}, {f:2650,q:8,g:.32} ]
-  :[ {f:960,q:4.8,g:.95}, {f:1920,q:6.5,g:.7}, {f:3050,q:8.5,g:.38} ];
+  ?[ {f:760,q:4.4,g:.95}, {f:1220,q:6,g:.6}, {f:2450,q:8,g:.2} ]
+  :[ {f:860,q:5,g:.95}, {f:1720,q:6.5,g:.62}, {f:2600,q:8.5,g:.22} ];
  const voiceEnv=audioCtx.createGain();
  const peak=scream?.46:.38;
  voiceEnv.gain.setValueAtTime(.0001,now);
- voiceEnv.gain.exponentialRampToValueAtTime(peak,now+(scream?.032:.016));
+ voiceEnv.gain.exponentialRampToValueAtTime(peak,now+(scream?.045:.02));
  voiceEnv.gain.setValueAtTime(peak,now+dur*(scream?.56:.4));
  voiceEnv.gain.exponentialRampToValueAtTime(.001,now+dur);
  for(const f of formants){
@@ -1536,8 +1537,8 @@ function playEnemyVocal(scream,now){
   const fg=audioCtx.createGain();fg.gain.value=f.g;
   sourceMix.connect(bp);bp.connect(fg);fg.connect(voiceEnv);
  }
- const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1500;
- const airGain=audioCtx.createGain();airGain.gain.value=.2;
+ const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1150;
+ const airGain=audioCtx.createGain();airGain.gain.value=.14;
  sourceMix.connect(air);air.connect(airGain);airGain.connect(voiceEnv);
  voiceEnv.connect(masterGain);
  vibrato.start(now);vibrato.stop(now+dur+.02);
