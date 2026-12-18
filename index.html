@@ -2824,7 +2824,10 @@ function animate(now){
    const step=dt*spec.speed,nx=e.position.x+dx/d*step,nz=e.position.z+dz/d*step;
    if(!blocked(nx,e.position.z))e.position.x=nx;
    if(!blocked(e.position.x,nz))e.position.z=nz;
-  }else{
+  }
+  // Ranged enemies open fire as soon as they spot the player, even while
+  // still closing; melee enemies only swing once in reach.
+  if(!melee||d<=stopDist){
    const fireSpec=spec.fire||{rate:2,damage:4,burst:1,cooldown:1.8};
    e.userData.fireCd-=dt;
    if(e.userData.burstLeft<=0&&e.userData.fireCd<=0)e.userData.burstLeft=fireSpec.burst;
