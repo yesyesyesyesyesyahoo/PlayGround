@@ -2012,7 +2012,7 @@ for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
- glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
+ glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
  m1014:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
@@ -2023,7 +2023,7 @@ const WEAPON_SPECIALS={
  uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Mode 1 class upgrades.
- deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
+ deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
  m60:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  ak47:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
  steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
@@ -2037,7 +2037,7 @@ const WEAPON_SPECIALS={
  sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
  // the Springfield infantry rifle instead carries a bayonet.
- m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
+ m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
@@ -2060,7 +2060,7 @@ const WEAPON_SPECIALS={
  nockgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  // Mode 5 Wild West specials, mirroring each class's familiar ability.
  derringer:{id:'reload',name:'BREAK ACTION',desc:'Auto-reloads after both barrels'},
- coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
+ coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
  winchester:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  steyr1912:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
@@ -2349,9 +2349,12 @@ function rigGroupToZone(group){
 }
 function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
- if(zone==='head')return 3;
- // Armour Penetrating doubles the torso multiplier; limbs are left alone.
- if(zone==='torso')return specialId(player.weapon)==='ap'?3:1.5;
+ const special=specialId(player.weapon);
+ // Marksman turns the 3x headshot into 5x; Armour Penetrating trades the
+ // plain 1.5x torso for 2x and also softens limb hits to 1.5x.
+ if(zone==='head')return special==='marksman'?5:3;
+ if(zone==='torso')return special==='ap'?2:1.5;
+ if((zone==='arm'||zone==='leg')&&special==='ap')return 1.5;
  return 1;
 }
 // A skinned body is one mesh, so recover which rig region owns the hit face
@@ -2780,7 +2783,6 @@ function tryBayonetStab(now){
     let damage=record.damage;
     if(special==='marksman'){
      damage*=1+Math.min(1,distance/100)*.5;
-     if(zone==='head')damage*=1.5;
     }
     target.userData.hp-=damage;
    }
