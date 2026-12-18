@@ -2263,8 +2263,13 @@ function tryBayonetStab(now){
 }
  function shoot(){
  if(!playing)return;
- // The animate loop updates the camera after firing, so refresh its world
- // matrix here: shots must follow the current crosshair, not last frame's.
+ // The animate loop updates the camera after movement, so a shot fired
+ // between frames would otherwise start from last frame's position and angle.
+ // Sync from the player state first, then refresh the world matrix: shots
+ // must follow the current crosshair, not last frame's.
+ camera.position.set(player.x,1.7,player.z);
+ camera.rotation.y=player.angle;
+ camera.rotation.z=0;
  camera.updateMatrixWorld();
  const spec=weaponSpecs[player.weapon];
  if(spec.fireType==='knife'){
@@ -2729,6 +2734,11 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0,m4FirstShot=true,frameIndex=0,lastCrosshairSpread=null;
+// Pixels of crosshair radius per unit of spread. The shot cone's half-angle is
+// atan(spread), projected onto the screen as (h/2)*spread/tan(fov/2); the ring
+// is 14px in radius at scale 1, so the scale exactly covers the cone.
+const CROSSHAIR_RADIUS=14, HALF_FOV_TAN=Math.tan(35*Math.PI/180);
+let crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
@@ -2745,7 +2755,9 @@ function animate(now){
   else if(weaponSpecial==='bipod'&&!moving())spread*=.5;
   if(spread!==lastCrosshairSpread){
    lastCrosshairSpread=spread;
-   crosshairEl.style.transform=`translate(-50%,-50%) scale(${Math.min(2.2,.7+spread*8).toFixed(3)})`;
+   // Clamped to a small minimum so precision weapons keep a visible reticle;
+   // the ring still always covers the whole shot cone.
+   crosshairEl.style.transform=`translate(-50%,-50%) scale(${Math.max(.3,spread*crosshairScalePerSpread).toFixed(3)})`;
   }
  }
  const baseFireInterval=weaponSpec.interval;
@@ -2853,5 +2865,5 @@ camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null});
 </script></body></html>
