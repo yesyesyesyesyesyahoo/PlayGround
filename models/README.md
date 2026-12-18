@@ -3,11 +3,14 @@
 ## Enemy model assignment
 
 For performance, some archetypes share the same model asset.
-Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`.
-Sniper and Medic use `models/anime/AnimeCharacterFemale010.glb`.
+Scout uses `models/anime/AnimeCharacterAgentFemaleV2.glb`.
+Sniper uses `models/anime/AnimeCharacterFemale010.glb`.
+Medic uses `models/anime/AnimeCharacterTaiwanPackage.glb`.
 Heavy, Breacher, and Sapper use `models/anime/AnimeCharacterArmorFemaleV1.glb`.
-Infantry, Ranger, and Assault use `models/anime/AnimeCharacterArmorFemale.glb`.
-Officer uses `models/anime/AnimeCharacterReiDressUnity3D.glb`.
+Infantry uses `models/anime/AnimeCharacterArmorFemale.glb`.
+Ranger uses `models/anime/AnimeCharacterFemale1213.glb`.
+Assault uses `models/anime/AnimeCharacterFemale011.glb`.
+Officer uses `models/anime/AnimeCharacterJapanPackage.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
@@ -23,11 +26,13 @@ Archetype-specific materials and small geometry pieces distinguish their roles:
 | Medic | Pale suit, red trim, nurse cap, and prominent chest/hat red cross |
 | Officer | Navy suit, gold trim, peaked command cap, badge, and shoulder armor |
 
-Clothing materials are rendered at 100% opacity and hidden on enemy death while
-keeping the body, hair, and face visible. Gameplay retains the procedural bone
-mapping, pose, combat, death, revival, and restart behavior.
+Enemy models render fully opaque while alive (clothes included; only
+fully transparent texture padding is clipped). On death clothes, shoes, and
+other non-body parts become fully transparent while the skin, face, eyes, and
+hair stay visible. Gameplay retains the procedural bone mapping, pose, combat,
+death, revival, and restart behavior.
 
-The Scout, Ranger, Assault, Sniper, Infantry, and Officer GLBs preserve the
+The Scout, Sniper, Infantry, and Officer GLBs preserve the
 Sketchfab viewer's material tints (hair, skin, eyebrows, eyeliner, and
 eyelashes) as glTF `baseColorFactor` values, so their grayscale mask textures
 render with the intended colors.
@@ -35,14 +40,15 @@ render with the intended colors.
 The Scout model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
-- Source: https://sketchfab.com/3d-models/anime-character-alex94i60chiya-ninja-v3-abe7a8a3244d480f8eb96da29247c678
+- Source: https://sketchfab.com/3d-models/anime-characteragent-female-v2unity-3d-8477805e36774d3a9e12910e9c69affb
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
-- Metadata: `AnimeCharacterChiyaNinjaV3.glb.attribution.json`
-- Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
+- Metadata: `AnimeCharacterAgentFemaleV2.glb.attribution.json`
+- Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
-The Assault model is by 3D動漫風角色屋 / 3D Anime Character Store under the
-Sketchfab Standard license:
+The previously trialed `anime/AnimeCharacterEldaSailor.glb` remains available
+for comparison as "【Anime Character】Elda (Sailor)" by
+3D動漫風角色屋 / 3D Anime Character Store under the Sketchfab Standard license:
 
 - Source: https://sketchfab.com/3d-models/anime-character-alex94i60elda-sailor-065225dd9b3848d58a5e264b88861f2e
 - Author: https://sketchfab.com/alex94i60
@@ -84,8 +90,32 @@ https://hub.vroid.com/en/characters/7186765307431809146/models/14222689108315604
 - License (VRoid Hub): modification allowed; redistribution allowed; credit unnecessary; characterization allowed for everyone; sexual/violent expression allowed; personal commercial use nonprofit; corporate commercial use disallowed.
 - Place the VRM at `models/anime/VRoidSapper.vrm`.
 
-The Medic model is a user-supplied VRoid VRM placed at
-`models/anime/VRoidMedic.vrm`.
+The Medic model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60taiwan-package-552c1d49b94c4653b4d060c71b16d096
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterTaiwanPackage.glb.attribution.json`
+- Asset: 13 meshes, 12 materials, rigged skeleton, no embedded animations
+
+The Assault model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterfemale011-discountunity-3d-cb286867b35142faa2fd74114c6979b4
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterFemale011.glb.attribution.json`
+- Asset: 16 meshes, rigged skeleton, no embedded animations
+
+The Ranger model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterfemale1213-discountunity-3d-8c875b77f5e34ab383413c37f86993bd
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterFemale1213.glb.attribution.json`
+- Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
 The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
 "宇凪ナミ") by the VRoid Hub user, model page:
@@ -98,11 +128,11 @@ https://hub.vroid.com/en/characters/4326019872753264855/models/33749281372982490
 The Officer model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
-- Source: https://sketchfab.com/3d-models/anime-characterrei-dressunity-3d-369ffe0ad6a9422d97857af432f8059a
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60japan-package-1a0a9cc82bf740d4a7158c91f9d65573
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
-- Metadata: `AnimeCharacterReiDressUnity3D.glb.attribution.json`
-- Asset: 16 meshes, 16 materials, 16 embedded textures, rigged skeleton, no embedded animations
+- Metadata: `AnimeCharacterJapanPackage.glb.attribution.json`
+- Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
 
 The shared Armor Female model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
@@ -137,6 +167,25 @@ for comparison as “【Anime Character】Casual Female (V1/Unity 3D)” by
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterCasualFemale.glb.attribution.json`
+
+The previously trialed `anime/AnimeCharacterReiDressUnity3D.glb` remains
+available for comparison as “【Anime Character】Rei (Dress/Unity 3D)” by
+3D動漫風角色屋 / 3D Anime Character Store under the Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-characterrei-dressunity-3d-369ffe0ad6a9422d97857af432f8059a
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterReiDressUnity3D.glb.attribution.json`
+
+The previously trialed `anime/AnimeCharacterChiyaNinjaV3.glb` remains
+available for comparison as “【Anime Character / alex94i60】Chiya (Ninja V3)”
+by 3D動漫風角色屋 / 3D Anime Character Store under the Sketchfab Standard
+license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60chiya-ninja-v3-abe7a8a3244d480f8eb96da29247c678
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterChiyaNinjaV3.glb.attribution.json`
 
 The previously trialed `anime/AnimeCharacterDaiWuShuang.glb` also remains available
 for comparison as “【Anime Character】Dai Wu Shuang (V1/Unity 3D)” by
