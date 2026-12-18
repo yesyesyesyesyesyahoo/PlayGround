@@ -17,7 +17,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -911,6 +911,127 @@ function buildWW1World(){
  }
  return objects;
 }
+// ---------- Mode 3: Napoleonic fields ----------
+function pastoralSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#5f93c9');g.addColorStop(.42,'#a9c8da');g.addColorStop(.78,'#e9e2c1');g.addColorStop(1,'#f4e7c3');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const fieldsSky=pastoralSky();
+let fieldsObjects=null;
+const fieldsCover=[],fieldsObstacles=[];
+const fieldsSpots=[[-24,-30],[-6,-34],[12,-32],[28,-32],[-28,-10],[-8,-12],[10,-14],[28,-8],[-16,8],[14,6]];
+function buildFieldsWorld(){
+ if(fieldsObjects)return fieldsObjects;
+ const objects=[];fieldsObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const fieldTex=speckleTexture('#7e9755',['#6a8347','#90a965','#5c7440','#a4b878'],2600);fieldTex.repeat.set(.16,.16);
+ const fieldMat=new THREE.MeshStandardMaterial({map:fieldTex,roughness:1});
+ // Ground reaches far past the fog so the horizon never shows a hard edge.
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),fieldMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ // Worn cart track leading from the deploy point into the field.
+ const pathTex=trailTexture(24);
+ const path=new THREE.Mesh(new THREE.PlaneGeometry(7,64),new THREE.MeshStandardMaterial({map:pathTex,transparent:true,opacity:.65,roughness:1,depthWrite:false}));path.rotation.x=-Math.PI/2;path.position.set(0,.02,-8);add(path);
+ // Rolling hills ring the horizon.
+ const hillMat=new THREE.MeshStandardMaterial({color:0x8aa863,roughness:1});
+ [[-95,-60,42,11],[95,-70,48,13],[-115,12,44,12],[115,0,46,11],[0,-135,85,15],[-65,70,38,10],[75,75,42,11]].forEach(h=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,22,14),hillMat);m.scale.set(h[2],h[3],h[2]*.75);m.position.set(h[0],-h[3]*.4,h[1]);add(m);
+ });
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x9a9078,roughness:.95});
+ const roofMat=new THREE.MeshStandardMaterial({color:0x7a4a33,roughness:.9});
+ const doorMat=new THREE.MeshStandardMaterial({color:0x4a3524,roughness:.9});
+ const windowMat=new THREE.MeshStandardMaterial({color:0x2c3a40,roughness:.4,metalness:.2});
+ const fenceMat=new THREE.MeshStandardMaterial({color:0x6a5136,roughness:.95});
+ const hedgeMat=new THREE.MeshStandardMaterial({color:0x466832,roughness:1});
+ const hayMat=new THREE.MeshStandardMaterial({color:0xc2a355,roughness:1});
+ const canopyMat=new THREE.MeshStandardMaterial({color:0x5f7d3e,roughness:1});
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x5a4632,roughness:1});
+ const cannonMat=new THREE.MeshStandardMaterial({color:0x3c3f3a,metalness:.55,roughness:.5});
+ function farmhouse(x,z,w,h,d,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stoneMat);body.position.y=h/2;body.castShadow=body.receiveShadow=true;g.add(body);
+  const rh=h*.5,slope=Math.atan2(rh,w/2),slab=Math.hypot(w/2,rh)+.5;
+  for(const side of [-1,1]){
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(slab,.2,d+.8),roofMat);
+   roof.position.set(side*w/4,h+rh/2,0);roof.rotation.z=-side*slope;roof.castShadow=true;g.add(roof);
+  }
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2),doorMat);door.position.set(0,1,d/2+.012);g.add(door);
+  for(const wx of [-w*.28,w*.28]){const win=new THREE.Mesh(new THREE.PlaneGeometry(1,1.1),windowMat);win.position.set(wx,h*.62,d/2+.013);g.add(win)}
+  add(g);scene.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(g);
+  fieldsObstacles.push(new THREE.Vector4(box.min.x,box.min.z,box.max.x,box.max.z));
+  fieldsCover.push(body);
+ }
+ farmhouse(-22,-20,10,3.2,7,.18);farmhouse(22,-25,8,2.8,6,-.25);
+ function fenceRun(x,z,len,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  const postGeo=new THREE.CylinderGeometry(.06,.09,1.15,5);
+  for(let i=-len/2;i<=len/2;i+=2.2){const p=new THREE.Mesh(postGeo,fenceMat);p.position.set(i,.57,0);p.castShadow=true;g.add(p)}
+  for(const y of [.42,.86]){const rail=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.06),fenceMat);rail.position.y=y;rail.castShadow=true;g.add(rail)}
+  add(g);
+  const cos=Math.abs(Math.cos(rot)),sin=Math.abs(Math.sin(rot));
+  const ex=cos*len/2+sin*.15,ez=sin*len/2+cos*.15;
+  fieldsObstacles.push(new THREE.Vector4(x-ex,z-ez,x+ex,z+ez));
+  fieldsCover.push(g.children[g.children.length-1]);
+ }
+ fenceRun(0,8,14,0);fenceRun(-14,0,10,Math.PI/2);fenceRun(16,-2,12,Math.PI/2);fenceRun(4,-18,16,0);
+ function hedge(x,z,len,rot=0){
+  const base=new THREE.Mesh(new THREE.BoxGeometry(len,1.5,.95),hedgeMat);base.position.set(x,.75,z);base.rotation.y=rot;base.castShadow=base.receiveShadow=true;add(base);fieldsCover.push(base);
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  for(let i=-len/2;i<=len/2;i+=1.2){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.7+Math.random()*.4,1),hedgeMat);b.position.set(i,1.45,(Math.random()-.5)*.5);b.scale.y=.8;b.castShadow=true;g.add(b)}
+  add(g);
+  const cos=Math.abs(Math.cos(rot)),sin=Math.abs(Math.sin(rot));
+  const ex=cos*len/2+sin*.5,ez=sin*len/2+cos*.5;
+  fieldsObstacles.push(new THREE.Vector4(x-ex,z-ez,x+ex,z+ez));
+ }
+ hedge(-22,-4,20,0);hedge(22,-4,20,0);hedge(-33,-18,10,Math.PI/2);
+ function haystack(x,z,s=1){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.25*s,1.15*s,1.9*s,10),hayMat);m.position.set(x,.95*s,z);m.castShadow=m.receiveShadow=true;add(m);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(.3*s,.5*s,10),hayMat);cap.position.set(x,2.1*s,z);cap.castShadow=true;add(cap);
+  fieldsObstacles.push(new THREE.Vector4(x-.95*s,z-.95*s,x+.95*s,z+.95*s));
+ }
+ haystack(8,14);haystack(-10,12,.8);haystack(24,2,.9);
+ function fieldTree(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*s,.22*s,2.3*s,6),trunkMat);trunk.position.y=1.15*s;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.IcosahedronGeometry((1.1+Math.random()*.5)*s,1),canopyMat);f.position.set((Math.random()-.5)*1.3*s,2.4*s+i*.5*s,(Math.random()-.5)*1.3*s);f.castShadow=true;g.add(f)}
+  add(g);
+  fieldsObstacles.push(new THREE.Vector4(x-.35*s,z-.35*s,x+.35*s,z+.35*s));
+ }
+ fieldTree(-30,6);fieldTree(18,14);fieldTree(-14,-4);fieldTree(34,-14,.9);fieldTree(-34,-30,1.1);fieldTree(6,-30);
+ // Whitewashed windmill landmark.
+ (function windmill(){
+  const x=30,z=12,g=new THREE.Group();g.position.set(x,0,z);
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2.3,8,10),new THREE.MeshStandardMaterial({color:0xcfc6ad,roughness:.9}));tower.position.y=4;tower.castShadow=tower.receiveShadow=true;g.add(tower);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(1.7,1.7,10),roofMat);cap.position.y=8.85;cap.castShadow=true;g.add(cap);
+  const hub=new THREE.Group();hub.position.set(0,9.2,1.45);hub.rotation.z=.35;
+  for(let i=0;i<4;i++){const arm=new THREE.Group();arm.rotation.z=i*Math.PI/2;const blade=new THREE.Mesh(new THREE.BoxGeometry(.5,4.2,.08),new THREE.MeshStandardMaterial({color:0xd8cfb4,roughness:.85}));blade.position.y=2.2;blade.castShadow=true;arm.add(blade);hub.add(arm)}
+  g.add(hub);
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(1,1.8),doorMat);door.position.set(0,.9,2.16);g.add(door);
+  add(g);
+  fieldsObstacles.push(new THREE.Vector4(x-2.3,z-2.3,x+2.3,z+2.3));
+ })();
+ // Abandoned field guns for readable low cover.
+ function cannon(x,z,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,2.3,10),cannonMat);barrel.rotation.z=Math.PI/2;barrel.position.set(.2,.62,0);barrel.castShadow=true;g.add(barrel);
+  for(const wx of [-.55,.55]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.42,.09,6,14),fenceMat);wheel.position.set(wx,.42,0);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;g.add(wheel)}
+  const carriage=new THREE.Mesh(new THREE.BoxGeometry(1.5,.3,.7),fenceMat);carriage.position.y=.28;carriage.castShadow=true;g.add(carriage);
+  add(g);
+  fieldsObstacles.push(new THREE.Vector4(x-1.1,z-.5,x+1.1,z+.5));
+  fieldsCover.push(carriage);
+ }
+ cannon(-8,16,.4);cannon(20,-16,-.7);
+ // Cultivated strips break up the open grass.
+ function cropPatch(x,z,w,d,rot=0){
+  const c=document.createElement('canvas');c.width=c.height=128;const cx=c.getContext('2d');cx.fillStyle='#7f9048';cx.fillRect(0,0,128,128);
+  for(let i=0;i<128;i+=8){cx.fillStyle=i%16?'#93a55a':'#6d7d3c';cx.fillRect(i,0,4,128)}
+  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(w/10,d/10);tex.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:tex,transparent:true,opacity:.85,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+  m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.035,z);add(m);
+ }
+ cropPatch(-30,-34,16,11);cropPatch(28,16,12,9,.3);
+ // A low stone boundary wall on the far edge.
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(34,1.1,.6),stoneMat);wall.position.set(0,.55,-41);wall.castShadow=wall.receiveShadow=true;add(wall);fieldsCover.push(wall);
+ fieldsObstacles.push(new THREE.Vector4(-17,-41.4,17,-40.6));
+ return objects;
+}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
 const MODE2_LOADOUT={
@@ -925,30 +1046,61 @@ const MODE2_LOADOUT={
  Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
  Officer:{weapon:'WEBLEY MK VI',drop:'webley',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
 };
+// Mode 3: Napoleonic arms. Melee-armed types (melee:true) close in and strike.
+// The Sapper is not in the requested list, so it keeps a Blunderbuss like the
+// Breacher - a scatter gun fits its short-range, high-health role.
+const MODE3_LOADOUT={
+ Scout:{weapon:'CARBINE',drop:'carbine',fire:{rate:.5,damage:5,burst:1,cooldown:1.2,accuracy:.5}},
+ Ranger:{weapon:'MUSKET',drop:'musket',fire:{rate:.5,damage:12,burst:1,cooldown:2.6,accuracy:.6}},
+ Breacher:{weapon:'BLUNDERBUSS',drop:'blunderbuss',fire:{rate:.5,damage:3,burst:1,cooldown:2.6,accuracy:.48,pellets:8}},
+ Assault:{weapon:'MUSKETOON',drop:'musketoon',fire:{rate:.5,damage:11,burst:1,cooldown:1.2,accuracy:1,melee:true}},
+ Heavy:{weapon:'NOCK GUN',drop:'nockgun',fire:{rate:.5,damage:10,burst:1,cooldown:2.8,accuracy:.42,pellets:5}},
+ Sapper:{weapon:'BLUNDERBUSS',drop:'blunderbuss',fire:{rate:.5,damage:4,burst:1,cooldown:2.4,accuracy:.46,pellets:6}},
+ Infantry:{weapon:'MUSKET & BAYONET',drop:'musketbayonet',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.6}},
+ Sniper:{weapon:'RIFLE',drop:'rifle',fire:{rate:.5,damage:16,burst:1,cooldown:3.2,accuracy:.78}},
+ Medic:{weapon:'SABRE BRIQUET',drop:'briquet',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
+ Officer:{weapon:'PISTOL',drop:'flintlock',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.55}}
+};
 function applyWeaponSet(mode){
- const table=mode===2?MODE2_LOADOUT:MODE1_LOADOUT;
+ const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:MODE1_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
 }
 const MENU_TEXTS={
  1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
- 2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.'
+ 2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.',
+ 3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.'
 };
-const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE'};
+const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE'};
+// The Sabre keeps the knife slot but hits harder and never gets the stealth kill.
+const KNIFE_DAMAGE={1:20,2:20,3:40};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
- if(player.weapon==='knife')weaponLabelEl.textContent=weaponSpecs.knife.name;
+ weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
+ weaponSpecs.knife.model=mode===3?'sabre':'knife';
+ if(player.weapon==='knife'){weaponLabelEl.textContent=weaponSpecs.knife.name;equip('knife',0)}
  if(mode===2){
   buildWW1World();
   for(const o of islandObjects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   for(const o of ww1Objects)o.visible=true;
   obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
   activeSpots=ww1Spots;activeStart={x:-6,z:16,angle:-.2};
   scene.background=ww1Sky;scene.fog.color.setHex(0xb3b0a2);scene.fog.near=46;scene.fog.far=170;
+ }else if(mode===3){
+  buildFieldsWorld();
+  for(const o of islandObjects)o.visible=false;
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  for(const o of fieldsObjects)o.visible=true;
+  obstacles.length=0;for(const o of fieldsObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of fieldsCover)coverMeshes.push(o);
+  activeSpots=fieldsSpots;activeStart={x:0,z:22,angle:0};
+  scene.background=fieldsSky;scene.fog.color.setHex(0xd9e3c4);scene.fog.near=60;scene.fog.far=195;
  }else{
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   for(const o of islandObjects)o.visible=true;
   obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
@@ -1032,6 +1184,15 @@ const tip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,3),bladeMat);tip.position
 const guard=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,.04),knifeGripMat);guard.position.set(.1,-.07,.02);knife.add(guard);
 const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.17,4,8),knifeGripMat);grip.position.set(.1,-.08,.13);grip.rotation.x=.16;knife.add(grip);
 knife.position.set(.4,-.33,-.78);knife.rotation.set(.06,-.1,-.14);knife.scale.setScalar(.9);knife.visible=false;camera.add(knife);
+
+// Sabre first-person model (Mode 3).
+const sabre=new THREE.Group();
+const sabreBlade=new THREE.Mesh(new THREE.BoxGeometry(.055,.016,.92),bladeMat);sabreBlade.position.set(.1,-.05,-.5);sabreBlade.rotation.z=-.05;sabre.add(sabreBlade);
+const sabreTip=new THREE.Mesh(new THREE.ConeGeometry(.034,.16,4),bladeMat);sabreTip.position.set(.1,-.05,-1.02);sabreTip.rotation.x=-Math.PI/2;sabre.add(sabreTip);
+const sabreGuard=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),knifeGripMat);sabreGuard.scale.set(1,.35,1);sabreGuard.position.set(.1,-.07,.0);sabre.add(sabreGuard);
+const sabreKnuckle=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,14,Math.PI),knifeGripMat);sabreKnuckle.position.set(.1,-.09,.06);sabreKnuckle.rotation.set(0,Math.PI/2,0);sabre.add(sabreKnuckle);
+const sabreGrip=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.15,4,8),knifeGripMat);sabreGrip.position.set(.1,-.08,.14);sabreGrip.rotation.x=.16;sabre.add(sabreGrip);
+sabre.position.set(.4,-.33,-.78);sabre.rotation.set(.06,-.1,-.14);sabre.scale.setScalar(.9);sabre.visible=false;camera.add(sabre);
 
 weapon.visible=false;
 // First-person models for weapons dropped by the fallen.
@@ -1126,10 +1287,11 @@ const fpRevolver=fpBuild([
  [new THREE.BoxGeometry(.08,.18,.1),fpWood,0,-.13,.02,.18],
  [new THREE.BoxGeometry(.03,.04,.05),fpDark,0,.09,-.3]
 ],-.56);
-const fpModels={knife,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
+const fpModels={knife,sabre,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
+sabre.userData.baseY=-.33;sabre.userData.baseZ=-.78;sabre.userData.baseRZ=-.14;
 let boltNeedsCycling=false,boltCycleT=0;
 function equip(type,ammo){
  const spec=weaponSpecs[type];if(!spec)return;
@@ -1174,7 +1336,17 @@ const weaponSpecs={
  springfield:{name:'M1903 SPRINGFIELD',mag:5,damage:65,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
  kar98k:{name:'KAR98K SCOPE',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
- webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03}
+ webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
+ // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
+ carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
+ musket:{name:'MUSKET',mag:1,damage:55,interval:1000,model:'awm',fireType:'semi',spread:.012},
+ musketbayonet:{name:'MUSKET & BAYONET',mag:1,damage:60,interval:1000,model:'awm',fireType:'semi',spread:.012},
+ blunderbuss:{name:'BLUNDERBUSS',mag:1,damage:72,interval:900,model:'m1014',fireType:'semi',spread:.16,pellets:9},
+ nockgun:{name:'NOCK GUN',mag:1,damage:92,interval:1100,model:'m249',fireType:'semi',spread:.09,pellets:4},
+ rifle:{name:'RIFLE',mag:1,damage:76,interval:1200,model:'awm',fireType:'semi',spread:.004},
+ flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
+ musketoon:{name:'MUSKETOON',mag:0,damage:35,interval:520,model:'m1014',fireType:'knife'},
+ briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'}
 };
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
@@ -1361,7 +1533,7 @@ const healthEl=document.querySelector('.health');let healFlashT=0,crosshairHitT=
 function flashHeal(){healthEl.classList.add('heal');clearTimeout(healFlashT);healFlashT=setTimeout(()=>healthEl.classList.remove('heal'),280)}
 function flashCrosshairHit(){crosshairEl.classList.add('hit');clearTimeout(crosshairHitT);crosshairHitT=setTimeout(()=>crosshairEl.classList.remove('hit'),90)}
 function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT);damageFlashT=setTimeout(()=>damageEl.className='damage',90)}
-function updateHud(){killsEl.textContent=kills;ammoEl.textContent=player.weapon==='knife'?'—':player.ammo;hpTextEl.textContent=Math.ceil(player.hp);hpBarEl.style.width=Math.max(0,player.hp)+'%' }
+function updateHud(){killsEl.textContent=kills;const melee=weaponSpecs[player.weapon]&&weaponSpecs[player.weapon].fireType==='knife';ammoEl.textContent=melee?'—':player.ammo;hpTextEl.textContent=Math.ceil(player.hp);hpBarEl.style.width=Math.max(0,player.hp)+'%' }
 const moving=()=>Math.hypot(keys.x+keyMove.x,keys.y+keyMove.y)>.18;
 const islandPts=islandShapeAt(1).getPoints(64);
 // Flatten the coast into an edge table once, plus an inscribed safe circle so
@@ -1391,8 +1563,9 @@ function insideIsland(x,z){
  return inside;
 }
 function blocked(x,z){
- // Mode 2 uses a rectangular battlefield; Mode 1 follows the island coast.
+ // Modes 2 and 3 use rectangular battlefields; Mode 1 follows the island coast.
  if(gameMode===2){if(x<-32||x>32||z<-46||z>30)return true}
+ else if(gameMode===3){if(x<-38||x>38||z<-44||z>28)return true}
  else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
@@ -1794,15 +1967,21 @@ function tryBayonetStab(now){
  // matrix here: shots must follow the current crosshair, not last frame's.
  camera.updateMatrixWorld();
  const spec=weaponSpecs[player.weapon];
- if(player.weapon==='knife'){
+ if(spec.fireType==='knife'){
   const now=performance.now();
   if(now-lastKnifeAttack<spec.interval)return;
   lastKnifeAttack=now;sfx('knife');
-  knife.rotation.z=-.7;knife.position.z=-.62;
-  setTimeout(()=>{knife.rotation.z=-.14;knife.position.z=-.78},180);
+  meleeSwingUntil=now+180;
+  if(activeFp&&activeFp.userData.baseRZ!==undefined){
+   const fp=activeFp,bz=fp.userData.baseZ??-.78,br=fp.userData.baseRZ;
+   fp.rotation.z=br-.56;fp.position.z=bz+.16;
+   setTimeout(()=>{if(activeFp===fp){fp.rotation.z=br;fp.position.z=bz}},180);
+  }
 
+  // Only the knife keeps its stealth kill; the Mode 3 Sabre and melee pickups do not.
+  const stealth=player.weapon==='knife'&&gameMode!==3;
   const target=findMeleeTarget(2.25,.55);
-  if(target)meleeStrike(target,spec.damage);
+  if(target)meleeStrike(target,spec.damage,stealth);
   updateHud();return;
  }
  if(player.ammo<=0){sfx('empty');equip('knife',0);return}
@@ -1882,7 +2061,18 @@ function dropWeapon(e){
  const type=archetypes[e.userData.type]&&archetypes[e.userData.type].drop;
  if(!type||!e.userData.rifle)return;
  const holder=new THREE.Group();holder.position.set(e.position.x,.55,e.position.z);
- const model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);holder.add(model);
+ let model;
+ if(weaponSpecs[type].model==='sabre'){
+  // A dropped sabre reads better than a cloned rifle.
+  model=new THREE.Group();
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(1.05,.022,.06),bladeMat);blade.position.x=-.28;model.add(blade);
+  const guard=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),knifeGripMat);guard.scale.set(.35,1,1);model.add(guard);
+  const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.18,4,8),knifeGripMat);grip.position.x=.2;grip.rotation.z=Math.PI/2;model.add(grip);
+  model.rotation.set(0,0,.25);model.position.y=.05;model.scale.setScalar(1.15);
+ }else{
+  model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);
+ }
+ holder.add(model);
  e.userData.rifle.visible=false;
  const ring=new THREE.Mesh(pickupRingGeo,pickupRingMat);ring.rotation.x=Math.PI/2;ring.position.y=-.4;holder.add(ring);
  holder.userData.type=type;holder.userData.ring=ring;holder.userData.baseY=.55;
@@ -2079,7 +2269,7 @@ function updateBlood(dt){
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
 function end(win){sfx(win?'win':'hurt');playing=false;firing=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();fpFlash.visible=false;crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
-let firing=false,fireId=null,lastKnifeAttack=-Infinity;
+let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
 function pressFire(){
@@ -2159,12 +2349,14 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0,m4FirstShot=true,frameIndex=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const weaponSpecial=specialId(player.weapon);const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(specialId(player.weapon)==='bayonet')tryBayonetStab(now);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;let lunge=0;if(bayonetLunge.gun===activeFp){const lt=(now-bayonetLunge.start)/(bayonetLunge.end-bayonetLunge.start);if(lt>=1){activeFp.position.z=bayonetLunge.baseZ;bayonetLunge.gun=null}else if(lt>0)lunge=Math.sin(Math.PI*lt)}activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const weaponSpecial=specialId(player.weapon);const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(specialId(player.weapon)==='bayonet')tryBayonetStab(now);if(activeFp&&weaponSpecs[player.weapon].fireType!=='knife'&&now>meleeSwingUntil){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;let lunge=0;if(bayonetLunge.gun===activeFp){const lt=(now-bayonetLunge.start)/(bayonetLunge.end-bayonetLunge.start);if(lt>=1){activeFp.position.z=bayonetLunge.baseZ;bayonetLunge.gun=null}else if(lt>0)lunge=Math.sin(Math.PI*lt)}activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3}
  frameIndex++;
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
+ // Melee-armed enemies close to arm's length instead of holding a firing line.
+ const melee=!!(spec.fire&&spec.fire.melee),stopDist=melee?1.8:spec.engage;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
@@ -2184,7 +2376,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  }
  if(sees){
   e.rotation.y=Math.atan2(dx,dz);
-  if(d>spec.engage){
+  if(d>stopDist){
    const step=dt*spec.speed,nx=e.position.x+dx/d*step,nz=e.position.z+dz/d*step;
    if(!blocked(nx,e.position.z))e.position.x=nx;
    if(!blocked(e.position.x,nz))e.position.z=nz;
@@ -2193,6 +2385,14 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
    e.userData.fireCd-=dt;
    if(e.userData.burstLeft<=0&&e.userData.fireCd<=0)e.userData.burstLeft=fireSpec.burst;
    if(e.userData.burstLeft>0&&e.userData.fireCd<=0){
+    if(melee){
+     // Melee strike: no tracer or muzzle flash, just a swing and a hit chance.
+     sfx('knife');
+     if(Math.random()<.6){player.hp-=fireSpec.damage;sfx('hurt');updateHud();flashDamage()}
+     if(player.hp<=0)end(false);
+     e.userData.burstLeft--;
+     e.userData.fireCd=fireSpec.cooldown*(.85+Math.random()*.3);
+    }else{
     e.userData.flashT=.08;e.userData.flash.visible=true;
     sfx('enemyGun');
     frameScratch.enemyForward.set(player.x-frameScratch.losEye.x,1.4-frameScratch.losEye.y,player.z-frameScratch.losEye.z).normalize();
@@ -2206,13 +2406,14 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
     if(player.hp<=0)end(false);
     e.userData.burstLeft--;
     e.userData.fireCd=e.userData.burstLeft>0?1/fireSpec.rate:fireSpec.cooldown*(.85+Math.random()*.3);
+    }
    }
   }
  }else{
   e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.3;
   e.userData.burstLeft=0;
  }
- const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0,swing=Math.sin(ph),aim=sees?1:0;
+ const ph=now*.004+e.userData.phase,walk=sees&&d>stopDist?1:0,swing=Math.sin(ph),aim=sees?1:0;
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
