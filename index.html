@@ -1511,7 +1511,7 @@ function equip(type,ammo){
  activeFp=fpModels[spec.model]||knife;activeFp.visible=true;
  if(activeFp.userData.bayonet)activeFp.userData.bayonet.visible=false;
  weaponLabelEl.textContent=spec.name;
- const special=WEAPON_SPECIALS[type];
+ const special=weaponSpecial(type);
  if(special&&special.id==='bayonet'&&activeFp.userData.bayonet)activeFp.userData.bayonet.visible=true;
  weaponSpecialEl.textContent=special?special.name+' · '+special.desc:'';
  updateHud();
@@ -1566,8 +1566,8 @@ const weaponSpecs={
  rapier:{name:'RAPIER',mag:0,damage:30,interval:420,model:'rapier',fireType:'knife',reach:2.5},
  // Crossbow and longbow carry several shots, need a bolt/nock between shots,
  // and leave arrow decals on impact.
- crossbow:{name:'CROSSBOW',mag:5,damage:32,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
- longbow:{name:'LONGBOW',mag:6,damage:26,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
+ crossbow:{name:'CROSSBOW',mag:5,damage:48,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
+ longbow:{name:'LONGBOW',mag:6,damage:39,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
 };
 // Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
@@ -1609,7 +1609,15 @@ const WEAPON_SPECIALS={
  nockgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  musketoon:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'}
 };
-const specialId=weapon=>WEAPON_SPECIALS[weapon]?WEAPON_SPECIALS[weapon].id:null;
+// A few weapons change specials by mode. In Mode 4 the Axe is a plain medieval
+// drop, so it loses the Regenerating special it carries in Mode 3.
+const MODE_SPECIAL_OVERRIDES={4:{axe:null}};
+function weaponSpecial(type){
+ const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
+ if(overrides&&type in overrides)return overrides[type];
+ return WEAPON_SPECIALS[type];
+}
+const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
