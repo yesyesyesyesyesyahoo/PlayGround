@@ -2012,64 +2012,64 @@ for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
- glock:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
  m1014:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
  m249:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  m4:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
- awm:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ awm:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
  uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Mode 1 class upgrades.
- deserteagle:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
  m60:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  ak47:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
- steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
- python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
+ python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Building class swaps.
  famas:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
  dragunov:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  p90:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
  ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  mac10:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
  // the Springfield infantry rifle instead carries a bayonet.
- m1911:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  trenchgun:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
  springfield:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
- kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
  smle:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
  // Mode 3 melee drops and the Infantry musket.
  axe:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  briquet:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
  // Mode 3 ranged specials.
- flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
- rifle:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
+ rifle:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
  carbine:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  musket:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  blunderbuss:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  nockgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  // Mode 5 Wild West specials, mirroring each class's familiar ability.
  derringer:{id:'reload',name:'BREAK ACTION',desc:'Auto-reloads after both barrels'},
- coltcarbine:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso shots deal 2x damage'},
  winchester:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  steyr1912:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
  madsen:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
  martini:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
- sharps:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ sharps:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
  c96:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'}
+ adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'}
 };
 // A few weapons change specials by mode. In Mode 4 the Axe is a plain medieval
 // drop, so it loses the Regenerating special it carries in Mode 3. In Mode 6
@@ -2081,6 +2081,8 @@ function weaponSpecial(type){
  return WEAPON_SPECIALS[type];
 }
 const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
+// Bullseye also braces the player: incoming damage is cut while it is held.
+const playerDamageScale=()=>specialId(player.weapon)==='bullseye'?.7:1;
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -2348,8 +2350,8 @@ function rigGroupToZone(group){
 function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
  if(zone==='head')return 3;
- if(zone==='torso')return 1.5;
- if((zone==='arm'||zone==='leg')&&specialId(player.weapon)==='limb')return 1.5;
+ // Armour Penetrating doubles the torso multiplier; limbs are left alone.
+ if(zone==='torso')return specialId(player.weapon)==='ap'?3:1.5;
  return 1;
 }
 // A skinned body is one mesh, so recover which rig region owns the hit face
@@ -2771,12 +2773,14 @@ function tryBayonetStab(now){
    if(record.dead){spawnBlood(record.hit.point,record.direction,.75);continue}
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
-   if(special==='bullseye'&&zone==='head')target.userData.hp=0;
+   const distance=camera.position.distanceTo(target.position);
+   // Bullseye only guarantees the kill on headshots made at close range.
+   if(special==='bullseye'&&zone==='head'&&distance<=20)target.userData.hp=0;
    else {
     let damage=record.damage;
     if(special==='marksman'){
-     const distance=camera.position.distanceTo(target.position);
      damage*=1+Math.min(1,distance/100)*.5;
+     if(zone==='head')damage*=1.5;
     }
     target.userData.hp-=damage;
    }
@@ -3273,7 +3277,7 @@ function animate(now){
     if(melee){
      // Melee strike: no tracer or muzzle flash, just a swing and a hit chance.
      sfx('knife');
-     if(Math.random()<.6){player.hp-=fireSpec.damage*activeDifficulty.enemyDamage;sfx('hurt');updateHud();flashDamage()}
+     if(Math.random()<.6){player.hp-=fireSpec.damage*activeDifficulty.enemyDamage*playerDamageScale();sfx('hurt');updateHud();flashDamage()}
      if(player.hp<=0)end(false);
      e.userData.burstLeft--;
      e.userData.fireCd=fireSpec.cooldown*(.85+Math.random()*.3);
@@ -3290,7 +3294,7 @@ function animate(now){
     const tracerColor=pellets>1?0xff9a38:0xff5a46;
     for(let p=0;p<pellets;p++)spawnTracer(frameScratch.losEye,frameScratch.enemyForward,100,tracerColor);
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
-    if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4)*activeDifficulty.enemyDamage;sfx('hurt');updateHud();flashDamage()}
+    if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4)*activeDifficulty.enemyDamage*playerDamageScale();sfx('hurt');updateHud();flashDamage()}
     if(player.hp<=0)end(false);
     e.userData.burstLeft--;
     e.userData.fireCd=e.userData.burstLeft>0?1/fireSpec.rate:fireSpec.cooldown*(.85+Math.random()*.3);
