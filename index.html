@@ -9,6 +9,7 @@
 .modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .mode{border:1px solid #baff6588!important;background:#0d1a1888!important;color:#d3ddda!important;font:800 10px Arial!important;letter-spacing:1.5px!important;padding:10px 14px!important;margin:0!important;pointer-events:auto}
 .mode.selected{background:#baff65!important;color:#101717!important;border-color:#baff65!important}
+.panel button:disabled{opacity:.5;cursor:default}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
@@ -16,7 +17,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button></div><button id="start">DEPLOY</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -449,7 +450,16 @@ function prepareEnemyModel(gltf){
 async function loadEnemyModels(){
  const loader=new GLTFLoader();
  const urls=[...new Set(Object.values(ANIME_MODELS))];
- const loaded=await Promise.allSettled(urls.map(async url=>[url,prepareEnemyModel(await loader.loadAsync(url))]));
+ // Surface progress on the deploy button while the character assets load.
+ const statusEl=document.getElementById('start');
+ let loadedCount=0;
+ const noteProgress=()=>{loadedCount++;if(statusEl)statusEl.textContent=`LOADING ${loadedCount}/${urls.length}`};
+ const loaded=await Promise.allSettled(urls.map(async url=>{
+  const gltf=await loader.loadAsync(url);
+  const prepared=prepareEnemyModel(gltf);
+  noteProgress();
+  return [url,prepared];
+ }));
  const byUrl=new Map();
  loaded.forEach((result,i)=>{
   if(result.status==='fulfilled')byUrl.set(result.value[0],result.value[1]);
@@ -2132,6 +2142,9 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
  }}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)}}renderer.render(scene,camera)}
 equip('knife',0);
-camera.position.set(player.x,1.7,player.z);requestAnimationFrame(animate);
+camera.position.set(player.x,1.7,player.z);
+const deployBtn=document.getElementById('start');
+deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
+requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
