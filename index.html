@@ -193,14 +193,14 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 // Fewer unique model assets = fewer downloads/parses and less GPU memory.
-// Shared assignments: Sapper=Heavy.
+// Every archetype currently has its own model asset.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const HEAVY_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemaleV1.glb';
 const SNIPER_ENEMY_MODEL='models/anime/AnimeCharacterFemale010.glb';
 const ENEMY_MODEL_OVERRIDES={
  Scout:'models/anime/AnimeCharacterAgentFemaleV2.glb',
  Ranger:'models/anime/AnimeCharacterFemale1213.glb',
- Sapper:HEAVY_ENEMY_MODEL,
+ Sapper:'models/anime/AnimeCharacterRei.glb',
  Assault:'models/anime/AnimeCharacterFemale011.glb',
  Sniper:SNIPER_ENEMY_MODEL,
  Medic:'models/anime/AnimeCharacterTaiwanPackage.glb',
@@ -526,14 +526,22 @@ function makeEnemy(archetype='Scout'){
   // archetype tint as the baseline instead of reverting to the raw asset.
   entry.color.copy(entry.mat.color);
   if(entry.emissive)entry.emissive.copy(entry.mat.emissive);
-  // Alive-state look is fully opaque: only fully transparent texture padding
-  // is clipped, every visible texel renders solid (clothes included).
+  // Alive-state look: fully opaque for body and clothing; only fully
+  // transparent texture padding is clipped.
+  const matName=entry.mat.name||'';
   // Parts kept solid on death: skin, face, eyes, and hair.
-  entry.keepOnDeath=ENEMY_SKIN_NAME.test(entry.mat.name||'')||/eye|hair/i.test(entry.mat.name||'');
+  entry.keepOnDeath=ENEMY_SKIN_NAME.test(matName)||/eye|hair/i.test(matName);
+  // Hair and eye/face-feature layers keep their authored alpha blending:
+  // forcing them opaque produces hard-edged hair clumps and hides the eye
+  // layers behind the face.
+  entry.softAlpha=/hair|eye|brow|lash|line|mouth/i.test(matName);
   entry.authoredAlphaTest=entry.mat.alphaTest||0;
-  entry.mat.transparent=false;entry.mat.opacity=1;
-  entry.mat.alphaTest=entry.authoredAlphaTest>0?entry.authoredAlphaTest:ALIVE_ALPHA_CLIP;
-  entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
+  if(!entry.softAlpha){
+   entry.mat.transparent=false;entry.mat.opacity=1;
+   entry.mat.alphaTest=entry.authoredAlphaTest>0?entry.authoredAlphaTest:ALIVE_ALPHA_CLIP;
+   entry.mat.depthWrite=true;
+  }
+  entry.mat.needsUpdate=true;
  }
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
@@ -749,8 +757,10 @@ function setEnemyFace(e,dead){
   if(t.emissive)t.mat.emissive.copy(t.emissive);
   if(dead&&t.color)t.mat.color.lerp(DEAD_TINT,.42).multiplyScalar(.86);
   // Dead: every part except skin, face, eyes, and hair (clothes, shoes...)
-  // becomes fully transparent so only the body remains visible.
-  if(dead&&!t.keepOnDeath){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
+  // becomes fully transparent so only the body remains visible. Hair and
+  // eye layers keep their authored blending.
+  if(t.softAlpha){}
+  else if(dead&&!t.keepOnDeath){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
   else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
   t.mat.needsUpdate=true;
  }
@@ -997,8 +1007,8 @@ function playEnemyVocal(scream,now){
  const breath=audioCtx.createBufferSource();breath.buffer=buffer;
  const breathFilter=audioCtx.createBiquadFilter();
  breathFilter.type='bandpass';breathFilter.Q.value=1.25;
- breathFilter.frequency.setValueAtTime((scream?1900:2300)*pitch,now);
- breathFilter.frequency.exponentialRampToValueAtTime((scream?3100:2050)*pitch,now+dur*.7);
+ breathFilter.frequency.setValueAtTime((scream?1200:2300)*pitch,now);
+ breathFilter.frequency.exponentialRampToValueAtTime((scream?2400:2050)*pitch,now+dur*.7);
  const breathGain=audioCtx.createGain();
  breathGain.gain.setValueAtTime(0,now);
  breathGain.gain.linearRampToValueAtTime(scream?.30:.26,now+(scream?.035:.022));
@@ -1006,20 +1016,21 @@ function playEnemyVocal(scream,now){
  breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
  breath.start(now);breath.stop(now+dur+.02);
- // Voiced source: bright high-pitched female yelp/scream with a small tremor.
- const pitchStart=(scream?610:475)*pitch;
- const pitchPeak=(scream?990:705)*pitch;
- const pitchEnd=(scream?585:395)*pitch;
+ // Voiced source: a human-sounding cry - warm mid pitch with a strong
+ // falling tail instead of a shrill high shriek, plus a gentle tremor.
+ const pitchStart=(scream?430:475)*pitch;
+ const pitchPeak=(scream?600:705)*pitch;
+ const pitchEnd=(scream?270:395)*pitch;
  const sourceMix=audioCtx.createGain();sourceMix.gain.value=1;
  const vibrato=audioCtx.createOscillator(),vibratoGain=audioCtx.createGain();
- vibrato.type='sine';vibrato.frequency.setValueAtTime(scream?23:15,now);
- vibratoGain.gain.setValueAtTime(scream?38:11,now);
- vibratoGain.gain.exponentialRampToValueAtTime(scream?20:4,now+dur);
+ vibrato.type='sine';vibrato.frequency.setValueAtTime(scream?10.5:15,now);
+ vibratoGain.gain.setValueAtTime(scream?16:11,now);
+ vibratoGain.gain.exponentialRampToValueAtTime(scream?6:4,now+dur);
  vibrato.connect(vibratoGain);
  const oscs=[
-  {type:'sawtooth',detune:-7,level:.28},
-  {type:'triangle',detune:8,level:.55},
-  {type:'sine',detune:19,level:.22}
+  {type:'sawtooth',detune:-7,level:scream?.18:.28},
+  {type:'triangle',detune:8,level:scream?.62:.55},
+  {type:'sine',detune:19,level:scream?.26:.22}
  ];
  for(const o of oscs){
   const osc=audioCtx.createOscillator();osc.type=o.type;osc.detune.setValueAtTime(o.detune,now);
@@ -1031,9 +1042,10 @@ function playEnemyVocal(scream,now){
   osc.connect(og);og.connect(sourceMix);
   osc.start(now);osc.stop(now+dur+.02);
  }
- // Parallel female formants (open vowel for a cry/gasp, not a low grunt).
+ // Parallel female formants: a warmer open "ah" vowel rather than a thin
+ // piercing shriek; the higher bands drop in level for a human timbre.
  const formants=scream
-  ?[ {f:1080,q:4.5,g:.95}, {f:2150,q:6.5,g:.72}, {f:3250,q:8.5,g:.4} ]
+  ?[ {f:820,q:4.2,g:.95}, {f:1350,q:6,g:.66}, {f:2650,q:8,g:.32} ]
   :[ {f:960,q:4.8,g:.95}, {f:1920,q:6.5,g:.7}, {f:3050,q:8.5,g:.38} ];
  const voiceEnv=audioCtx.createGain();
  const peak=scream?.46:.38;
@@ -1049,7 +1061,7 @@ function playEnemyVocal(scream,now){
   const fg=audioCtx.createGain();fg.gain.value=f.g;
   sourceMix.connect(bp);bp.connect(fg);fg.connect(voiceEnv);
  }
- const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1700;
+ const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1500;
  const airGain=audioCtx.createGain();airGain.gain.value=.2;
  sourceMix.connect(air);air.connect(airGain);airGain.connect(voiceEnv);
  voiceEnv.connect(masterGain);
@@ -1095,10 +1107,35 @@ function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT)
 function updateHud(){killsEl.textContent=kills;ammoEl.textContent=player.weapon==='knife'?'—':player.ammo;hpTextEl.textContent=Math.ceil(player.hp);hpBarEl.style.width=Math.max(0,player.hp)+'%' }
 const moving=()=>Math.hypot(keys.x+keyMove.x,keys.y+keyMove.y)>.18;
 const islandPts=islandShapeAt(1).getPoints(64);
+// Flatten the coast into an edge table once, plus an inscribed safe circle so
+// the common "well inside the island" case is a single distance check.
+const islandEdges=new Float64Array(islandPts.length*4);
+let islandCx=0,islandCz=0;
+for(const p of islandPts){islandCx+=p.x;islandCz-=p.y}
+islandCx/=islandPts.length;islandCz/=islandPts.length;
+let islandSafeR=Infinity;
+for(let i=0,j=islandPts.length-1;i<islandPts.length;j=i++){
+ const xi=islandPts[i].x,zi=-islandPts[i].y,xj=islandPts[j].x,zj=-islandPts[j].y;
+ islandEdges[i*4]=xi;islandEdges[i*4+1]=zi;islandEdges[i*4+2]=xj;islandEdges[i*4+3]=zj;
+ const ex=xj-xi,ez=zj-zi,len2=ex*ex+ez*ez||1;
+ const t=Math.max(0,Math.min(1,((islandCx-xi)*ex+(islandCz-zi)*ez)/len2));
+ islandSafeR=Math.min(islandSafeR,Math.hypot(islandCx-(xi+ex*t),islandCz-(zi+ez*t)));
+}
 function pointInPoly(x,z,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=-pts[i].y,xj=pts[j].x,zj=-pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside}return inside}
+function insideIsland(x,z){
+ const dx=x-islandCx,dz=z-islandCz;
+ if(dx*dx+dz*dz<islandSafeR*islandSafeR)return true;
+ let inside=false;
+ const e=islandEdges;
+ for(let i=0;i<e.length;i+=4){
+  const zi=e[i+1],zj=e[i+3];
+  if((zi>z)!==(zj>z)&&x<(e[i+2]-e[i])*(z-zi)/(zj-zi)+e[i])inside=!inside;
+ }
+ return inside;
+}
 function blocked(x,z){
  // Keep players and movement within the irregular island footprint.
- if(!pointInPoly(x,z,islandPts))return true;
+ if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
 }
@@ -1258,10 +1295,21 @@ function buildZoneDeathTrack(e,zone,side){
   const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand');
   const armSpread=.52+(struckArm?.20:otherArm?-.03:0);
   const armPlaneX=zone==='leg'?.06:-.06;
-  if(tr.key==='leftArm')end={x:armPlaneX,y:0,z:-armSpread};
-  if(tr.key==='rightArm')end={x:armPlaneX,y:0,z:armSpread};
-  if(tr.key==='leftElbow')end={x:0,y:0,z:0};
-  if(tr.key==='rightElbow')end={x:0,y:0,z:0};
+  if(zone==='arm'){
+   // Side death: the body lands on its side, so spreading the arms in the
+   // coronal plane would point one arm at the sky. Both arms instead swing
+   // forward to rest on the ground, the lower one tucked beside the body and
+   // the upper one draped across the chest.
+   if(tr.key==='leftArm')end=struckArm?{x:-.88,y:0,z:-.20}:{x:-1.24,y:0,z:.08};
+   if(tr.key==='rightArm')end=struckArm?{x:-.88,y:0,z:.20}:{x:-1.24,y:0,z:-.08};
+   if(tr.key==='leftElbow')end={x:struckArm?0:-.12,y:0,z:0};
+   if(tr.key==='rightElbow')end={x:struckArm?0:-.12,y:0,z:0};
+  }else{
+   if(tr.key==='leftArm')end={x:armPlaneX,y:0,z:-armSpread};
+   if(tr.key==='rightArm')end={x:armPlaneX,y:0,z:armSpread};
+   if(tr.key==='leftElbow')end={x:0,y:0,z:0};
+   if(tr.key==='rightElbow')end={x:0,y:0,z:0};
+  }
   if(tr.key==='leftHand')end={x:.06,y:.02,z:.18};
   if(tr.key==='rightHand')end={x:.06,y:-.02,z:-.18};
   if(tr.key==='chest')end={x:-.05};
