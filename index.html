@@ -563,20 +563,21 @@ function makeEnemy(archetype='Scout'){
  addRig('plain',spine.leftFoot,['FootR','Bip001 R Foot','J_Bip_R_Foot','Right ankle']);addRig('plain',spine.rightFoot,['FootL','Bip001 L Foot','J_Bip_L_Foot','Left ankle']);
  addRig('plain',spine.leftHand,['HandR','Bip001 R Hand','J_Bip_R_Hand','Right wrist']);addRig('plain',spine.rightHand,['HandL','Bip001 L Hand','J_Bip_L_Hand','Left wrist']);
 
- // Compact held weapon (visual only) attached to the right forearm.
+ // Compact held weapon (visual only). The group origin is the trigger grip;
+ // the enemy root places it on the right-hand bone every frame.
  const rifle=new THREE.Group();
- rifle.position.set(.02,-.18,.18);
- rifle.rotation.set(-1.35,.12,.05);
- rifle.scale.setScalar(.9);
- const gunBody=new THREE.Mesh(rounded(.05,.06,.34,.012,3),dark);gunBody.castShadow=true;rifle.add(gunBody);
- const gunBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.012,.014,.28,10),metalMat);gunBarrel.rotation.x=Math.PI/2;gunBarrel.position.set(0,.012,.29);gunBarrel.castShadow=true;rifle.add(gunBarrel);
- const gunMag=new THREE.Mesh(rounded(.035,.10,.06,.01,2),dark);gunMag.position.set(0,-.08,-.01);gunMag.rotation.x=.18;gunMag.castShadow=true;rifle.add(gunMag);
- const gunStock=new THREE.Mesh(rounded(.045,.065,.14,.012,2),dark);gunStock.position.set(0,-.01,-.23);gunStock.castShadow=true;rifle.add(gunStock);
- const gunGrip=new THREE.Mesh(rounded(.032,.085,.04,.01,2),gear);gunGrip.position.set(0,-.07,.06);gunGrip.rotation.x=-.18;gunGrip.castShadow=true;rifle.add(gunGrip);
+ const gunBody=new THREE.Mesh(rounded(.058,.072,.34,.012,3),dark);gunBody.position.set(0,.07,.01);gunBody.castShadow=true;rifle.add(gunBody);
+ const gunBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.30,10),metalMat);gunBarrel.rotation.x=Math.PI/2;gunBarrel.position.set(0,.08,.26);gunBarrel.castShadow=true;rifle.add(gunBarrel);
+ const gunSight=new THREE.Mesh(rounded(.018,.03,.12,.006,2),metalMat);gunSight.position.set(0,.114,.04);gunSight.castShadow=true;rifle.add(gunSight);
+ const gunMag=new THREE.Mesh(rounded(.04,.12,.07,.01,2),dark);gunMag.position.set(0,-.04,.03);gunMag.rotation.x=.18;gunMag.castShadow=true;rifle.add(gunMag);
+ const gunStock=new THREE.Mesh(rounded(.05,.075,.15,.012,2),dark);gunStock.position.set(0,.06,-.12);gunStock.castShadow=true;rifle.add(gunStock);
+ const gunGrip=new THREE.Mesh(rounded(.036,.09,.045,.01,2),gear);gunGrip.position.set(0,0,0);gunGrip.rotation.x=-.18;gunGrip.castShadow=true;rifle.add(gunGrip);
  const flash=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
- flash.position.set(0,.012,.44);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
- rightElbow.add(rifle);
- g.userData.flash=flash;g.userData.flashT=0;g.userData.rifle=rifle;g.userData.tints=tintMats;
+ flash.position.set(0,.08,.44);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
+ rifle.scale.setScalar(1.08);rifle.position.set(0,-10,0);
+ g.add(rifle);
+ const rifleHandGroup=rig.find(grp=>grp.parts.some(part=>part.proxy===spine.leftHand));
+ g.userData.flash=flash;g.userData.flashT=0;g.userData.rifle=rifle;g.userData.rifleHand=rifleHandGroup?rifleHandGroup.bone:null;g.userData.rifleAim=0;g.userData.tints=tintMats;
  g.userData.leftLeg=leftLeg;g.userData.rightLeg=rightLeg;g.userData.leftKnee=leftKnee;g.userData.rightKnee=rightKnee;
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
@@ -602,22 +603,27 @@ function makeEnemy(archetype='Scout'){
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
+ setEnemyWearVisible(g,true);
+ applyEnemyArmPose(g,0,0);
  syncPose(g);
+ updateEnemyRifle(g,0);
  return g;
 }
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
- // When alive, force all model geometry visible (some source assets contain hidden nodes/materials).
+ // While alive, force every source node and material visible (some assets ship
+ // with hidden cosmetic nodes/materials); only the muzzle flash stays gated.
  if(visible){
   e.traverse(o=>{
-   if(!o.isMesh) return;
    if(u.flash && o===u.flash){ o.visible = !!(u.flashT>0); return; }
    o.visible=true;
-   if(Array.isArray(o.material)) o.material.forEach(m=>{ if(m) m.visible=true; });
-   else if(o.material) o.material.visible=true;
+   if(o.isMesh){
+    if(Array.isArray(o.material)) o.material.forEach(m=>{ if(m) m.visible=true; });
+    else if(o.material) o.material.visible=true;
+   }
   });
  }
- if(u.elleWear)for(const mat of u.elleWear)mat.visible=visible;
+ if(u.elleWear)for(const mat of u.elleWear)mat.visible=!!visible;
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible;
  if(u.rifle)u.rifle.visible=!!visible;
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
@@ -655,8 +661,13 @@ function beginHitReact(e,zone,rigGroup=null){
 function updateHitReact(e,dt){
  const u=e.userData;if(!u.hitReact)return false;
  u.hitReactT-=dt;
- if(u.hitReactT<=0){u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;resetPose(e);return false}
+ if(u.hitReactT<=0){
+  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
+  resetPose(e,false);applyEnemyArmPose(e,u.rifleAim||0,0);syncPose(e);
+  return false;
+ }
  resetPose(e,false);
+ applyEnemyArmPose(e,u.rifleAim||0,0);
  const duration=u.hitReact==='leg'?.64:u.hitReact==='head'?.58:u.hitReact==='arm'?.56:.62;
  const progress=Math.max(0,1-u.hitReactT/duration);
  // Sharp impact followed by a slower, visibly exaggerated recovery.
@@ -691,6 +702,33 @@ function updateHitReact(e,dt){
  }
  if(spine&&spine.abdomen)spine.abdomen.rotation.y+=(side==='left'?-.14:.14)*blend;
  syncPose(e);return true;
+}
+// Two-handed weapon hold poses solved against every shared enemy rig.
+// Order: leftArm xyz, leftElbow xyz, rightArm xyz, rightElbow xyz.
+const RIFLE_IDLE=[-.44,-.48,-.398,-.405,.168,1.008,-.588,.629,-.111,-.432,-.676,-.698];
+const RIFLE_AIM=[-.245,.015,-.423,-1.928,.386,.634,-1.0,-.758,-.101,-.814,-1.154,-.089];
+const RIFLE_DELTA=RIFLE_AIM.map((v,i)=>v-RIFLE_IDLE[i]);
+function applyEnemyArmPose(e,aim,swing=0){
+ const u=e&&e.userData;if(!u)return;
+ const la=u.leftArm,le=u.leftElbow,ra=u.rightArm,re=u.rightElbow;
+ if(!la||!le||!ra||!re)return;
+ const a=Math.max(0,Math.min(1,aim));u.rifleAim=a;
+ la.rotation.set(RIFLE_IDLE[0]+RIFLE_DELTA[0]*a+swing*.02,RIFLE_IDLE[1]+RIFLE_DELTA[1]*a,RIFLE_IDLE[2]+RIFLE_DELTA[2]*a);
+ le.rotation.set(RIFLE_IDLE[3]+RIFLE_DELTA[3]*a,RIFLE_IDLE[4]+RIFLE_DELTA[4]*a,RIFLE_IDLE[5]+RIFLE_DELTA[5]*a);
+ ra.rotation.set(RIFLE_IDLE[6]+RIFLE_DELTA[6]*a-swing*.02,RIFLE_IDLE[7]+RIFLE_DELTA[7]*a,RIFLE_IDLE[8]+RIFLE_DELTA[8]*a);
+ re.rotation.set(RIFLE_IDLE[9]+RIFLE_DELTA[9]*a,RIFLE_IDLE[10]+RIFLE_DELTA[10]*a,RIFLE_IDLE[11]+RIFLE_DELTA[11]*a);
+}
+const _rifleWorld=new THREE.Vector3();
+function updateEnemyRifle(e,aim){
+ const u=e&&e.userData;if(!u||!u.rifle||!u.rifleHand||!u.alive)return;
+ const a=typeof aim==='number'?Math.max(0,Math.min(1,aim)):(u.rifleAim||0);
+ u.rifleHand.getWorldPosition(_rifleWorld);
+ // The rifle starts as a child of the enemy root and moves under the death
+ // pivot after the first death, so convert into its actual parent's space.
+ (u.rifle.parent||e).worldToLocal(_rifleWorld);
+ u.rifle.position.set(_rifleWorld.x+.02,_rifleWorld.y-.02,_rifleWorld.z+.03);
+ // Point down the enemy's forward axis while aiming; carry low-ready otherwise.
+ u.rifle.rotation.set(.02+.34*(1-a),.02+.24*(1-a),.02);
 }
 const DEAD_TINT=new THREE.Color(0x747b76);
 function setEnemyFace(e,dead){
@@ -923,8 +961,34 @@ function sfx(type,weapon=''){
  initAudio();if(!audioCtx||!masterGain)return;if(audioCtx.state==='suspended')audioCtx.resume();
  const now=audioCtx.currentTime,noise=()=>{const length=Math.max(1,Math.floor(audioCtx.sampleRate*(type==='explosion'?.18:.07)));let buffer=noiseBuffers.get(length);if(!buffer){buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate);const data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,.55);noiseBuffers.set(length,buffer)}const src=audioCtx.createBufferSource();src.buffer=buffer;const filt=audioCtx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=type==='knife'?900:1400;const gain=audioCtx.createGain();gain.gain.setValueAtTime(type==='hit'?.32:.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='explosion'?.18:.07));src.connect(filt);filt.connect(gain);gain.connect(masterGain);src.start(now)};
  if(type==='gun'||type==='enemyGun'||type==='explosion'){noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='square';osc.frequency.setValueAtTime(type==='explosion'?58:110,now);osc.frequency.exponentialRampToValueAtTime(type==='enemyGun'?62:48,now+.08);gain.gain.setValueAtTime(type==='enemyGun'?.12:.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.11);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.12)}
- else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='enemyHurt'||type==='death'||type==='win'||type==='empty'){
-  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,enemyHurt:320,death:55,win:440,empty:130}[type]||200;osc.type=(type==='hurt'||type==='death'||type==='enemyHurt')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:type==='enemyHurt'?freq*.45:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:type==='enemyHurt'?.13:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='enemyHurt'?.14:.16));osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+(type==='enemyHurt'?.15:.17));
+ else if(type==='bolt'){
+  // Bolt-action cycle: metallic lift/eject clack followed by the close clack.
+  const clack=(t,freq,vol,dur)=>{
+   const len=Math.max(1,Math.floor(audioCtx.sampleRate*.05));
+   let buffer=noiseBuffers.get('metal'+len);
+   if(!buffer){buffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate);const data=buffer.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,.4);noiseBuffers.set('metal'+len,buffer)}
+   const src=audioCtx.createBufferSource();src.buffer=buffer;
+   const filt=audioCtx.createBiquadFilter();filt.type='bandpass';filt.frequency.setValueAtTime(freq,t);filt.Q.value=2.4;
+   const g=audioCtx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+   src.connect(filt);filt.connect(g);g.connect(masterGain);src.start(t);src.stop(t+dur+.01);
+   const osc=audioCtx.createOscillator(),og=audioCtx.createGain();osc.type='square';
+   osc.frequency.setValueAtTime(freq*.42,t);osc.frequency.exponentialRampToValueAtTime(freq*.28,t+dur*.9);
+   og.gain.setValueAtTime(vol*.3,t);og.gain.exponentialRampToValueAtTime(.001,t+dur);
+   osc.connect(og);og.connect(masterGain);osc.start(t);osc.stop(t+dur+.01);
+  };
+  clack(now+.005,1650,.11,.055);
+  clack(now+.105,1150,.14,.07);
+ }
+ else if(type==='enemyHurt'){
+  // Short pained grunt layered with a breathy hit noise.
+  noise();
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(210,now);osc.frequency.exponentialRampToValueAtTime(88,now+.18);
+  gain.gain.setValueAtTime(.20,now);gain.gain.exponentialRampToValueAtTime(.001,now+.2);
+  osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.21);
+ }
+ else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='death'||type==='win'||type==='empty'){
+  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,death:55,win:440,empty:130}[type]||200;osc.type=(type==='hurt'||type==='death')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
  }
 }
 const healthEl=document.querySelector('.health');let healFlashT=0,crosshairHitT=0,damageFlashT=0;
@@ -942,7 +1006,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -1055,11 +1119,11 @@ function buildZoneDeathTrack(e,zone,side){
   resetJointPose(joint);
   tracks.push({key,joint,base:joint.quaternion.clone(),frames:[{t:0,q:joint.quaternion.clone()}]});
  }
- // Spread each side outward in the shoulder's screen-facing horizontal plane.
- // X stays at rest so the arms cannot swing toward or away from the camera.
- const armSpread=.52,elbowSpread=.68;
+ // Arms settle beside the torso with straight elbows. The struck arm in an
+ // arm shot is spread slightly wider; shoulder and elbow xyz values are tuned
+ // against the shared rigs so the hands rest near the ground.
  const restOf=key=>{const j=deathJointFor(e,key),r=j&&j.userData&&j.userData.rest;return r?{x:r.x||0,y:r.y||0,z:r.z||0}:{x:0,y:0,z:0}};
- const lArm=restOf('leftArm'),rArm=restOf('rightArm'),lElb=restOf('leftElbow'),rElb=restOf('rightElbow');
+ const lArm=restOf('leftArm'),rArm=restOf('rightArm');
  const hitLeft=side<0;
  for(const tr of tracks){
   let end=null;
@@ -1092,19 +1156,18 @@ function buildZoneDeathTrack(e,zone,side){
    if(tr.key==='abdomen')end={x:-.12,z:.04*side};
    if(tr.key==='torso')end={x:-.08,z:.03*side};
   }
-  // Resting death pose: arms fall to the sides with straight elbows and relaxed downward hands.
+  // Resting death pose: straight arms spread slightly away from the torso in
+  // the coronal plane so they settle beside the body, with relaxed wrists.
   const struckArm=(zone==='arm')&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
   const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand');
-  const armOut=armSpread+(struckArm?.02:otherArm?.10:.12);
-  const elbowOut=elbowSpread+(struckArm?.02:otherArm?.10:.10);
-  const shoulderDrop = struckArm ? .22 : .30;
-  const elbowBend = 0.02; // straight elbows
-  if(tr.key==='leftArm')end={x:lArm.x+shoulderDrop,y:lArm.y+.02,z:lArm.z-armOut};
-  if(tr.key==='rightArm')end={x:rArm.x+shoulderDrop,y:rArm.y-.02,z:rArm.z+armOut};
-  if(tr.key==='leftElbow')end={x:lElb.x+elbowBend,y:lElb.y+.01,z:lElb.z-elbowOut};
-  if(tr.key==='rightElbow')end={x:rElb.x+elbowBend,y:rElb.y-.01,z:rElb.z+elbowOut};
-  if(tr.key==='leftHand')end={x:.12,y:.04,z:-.10};
-  if(tr.key==='rightHand')end={x:.12,y:-.04,z:.10};
+  const armSpread=.52+(struckArm?.20:otherArm?-.03:0);
+  const armPlaneX=zone==='leg'?.06:-.06;
+  if(tr.key==='leftArm')end={x:armPlaneX,y:0,z:-armSpread};
+  if(tr.key==='rightArm')end={x:armPlaneX,y:0,z:armSpread};
+  if(tr.key==='leftElbow')end={x:0,y:0,z:0};
+  if(tr.key==='rightElbow')end={x:0,y:0,z:0};
+  if(tr.key==='leftHand')end={x:.06,y:.02,z:.18};
+  if(tr.key==='rightHand')end={x:.06,y:-.02,z:-.18};
   if(tr.key==='chest')end={x:-.05};
   if(end){
    const isArm=tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand';
@@ -1234,6 +1297,7 @@ function reviveEnemy(e,medic){
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
  resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
+ applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
  if(e.userData.flash)e.userData.flash.visible=false;
  if(e.userData.rifle)e.userData.rifle.visible=true;
  if(e.userData.dropPickup){const pi=pickups.indexOf(e.userData.dropPickup);if(pi>=0){scene.remove(e.userData.dropPickup);pickups.splice(pi,1)}e.userData.dropPickup=null}
@@ -1288,7 +1352,7 @@ function shotDirection(spread=0){
     target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
     target.userData.targetPlayer=true;
     beginHitReact(target,'torso','root');
-    sfx('hit');sfx('enemyHurt');
+    sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
     flashCrosshairHit();
     if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
    }
@@ -1363,7 +1427,7 @@ function dropWeapon(e){
  const type=archetypes[e.userData.type]&&archetypes[e.userData.type].drop;
  if(!type||!e.userData.rifle)return;
  const holder=new THREE.Group();holder.position.set(e.position.x,.55,e.position.z);
- const model=e.userData.rifle.clone(true);model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);holder.add(model);
+ const model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);holder.add(model);
  e.userData.rifle.visible=false;
  const ring=new THREE.Mesh(pickupRingGeo,pickupRingMat);ring.rotation.x=Math.PI/2;ring.position.y=-.4;holder.add(ring);
  holder.userData.type=type;holder.userData.ring=ring;holder.userData.baseY=.55;
@@ -1466,7 +1530,7 @@ function pressFire(){
  else if(spec.fireType==='knife')shoot();
  else if(spec.fireType==='bolt'){
   if(boltNeedsCycling){
-   boltNeedsCycling=false;boltCycleT=performance.now()+180;
+   boltNeedsCycling=false;boltCycleT=performance.now()+180;sfx('bolt');
    if(activeFp){activeFp.rotation.z=(activeFp.userData.baseRZ??.02)-.18;setTimeout(()=>{if(activeFp&&player.weapon==='awm')activeFp.rotation.z=activeFp.userData.baseRZ??.02},180)}
   }else if(performance.now()>=boltCycleT){
    shoot();boltNeedsCycling=true;
@@ -1538,7 +1602,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
  frameIndex++;
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
   const reacting=updateHitReact(e,dt);
-  if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;continue}
+  if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.hypot(dx,dz)||.001;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
@@ -1585,20 +1649,10 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
   e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.3;
   e.userData.burstLeft=0;
  }
- const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0,swing=Math.sin(ph),aim=sees?1:.18;
+ const ph=now*.004+e.userData.phase,walk=sees&&d>spec.engage?1:0,swing=Math.sin(ph),aim=sees?1:0;
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
- // Weapon-ready pose: relaxed patrol hold, raised when aiming at player.
- e.userData.leftArm.rotation.x=e.userData.leftArm.userData.rest.x+swing*.02-0.55*aim;
- e.userData.rightArm.rotation.x=e.userData.rightArm.userData.rest.x-swing*.02-0.62*aim;
- e.userData.leftArm.rotation.y=e.userData.leftArm.userData.rest.y+0.18*aim;
- e.userData.rightArm.rotation.y=e.userData.rightArm.userData.rest.y-0.10*aim;
- e.userData.leftArm.rotation.z=e.userData.leftArm.userData.rest.z+0.22*aim;
- e.userData.rightArm.rotation.z=e.userData.rightArm.userData.rest.z-0.14*aim;
- e.userData.leftElbow.rotation.x=e.userData.leftElbow.userData.rest.x-0.75*aim;
- e.userData.rightElbow.rotation.x=e.userData.rightElbow.userData.rest.x-0.45*aim;
- e.userData.leftElbow.rotation.z=e.userData.leftElbow.userData.rest.z+0.08*aim;
- e.userData.rightElbow.rotation.z=e.userData.rightElbow.userData.rest.z-0.04*aim;
- if(d<=30||(frameIndex&1))syncPose(e);
+ applyEnemyArmPose(e,aim,walk?swing:0);
+ if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
  }}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)}}renderer.render(scene,camera)}
 equip('knife',0);
 camera.position.set(player.x,1.7,player.z);requestAnimationFrame(animate);
