@@ -1363,7 +1363,7 @@ const weaponSpecs={
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
  webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
- // (Ranged damage is boosted by 50% below, after the table is complete.)
+ // (Mode 3 ranged damage is boosted by 50% below, after the table is complete.)
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
  musket:{name:'MUSKET',mag:1,damage:55,interval:1000,model:'awm',fireType:'semi',spread:.012},
  musketbayonet:{name:'MUSKET & BAYONET',mag:1,damage:60,interval:1000,model:'awm',fireType:'semi',spread:.012},
@@ -1375,8 +1375,8 @@ const weaponSpecs={
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'}
 };
-// Every ranged weapon deals 50% more damage. Melee keeps its own values.
-for(const spec of Object.values(weaponSpecs))if(spec.fireType!=='knife')spec.damage=Math.round(spec.damage*1.5);
+// Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
+for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
