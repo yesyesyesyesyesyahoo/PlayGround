@@ -1379,6 +1379,72 @@ function poseAtRaw(track,raw){
  }
  return fr[fr.length-1].q;
 }
+// ---------- Post-impact limb settling (lightweight ragdoll pass) ----------
+// Verlet particles at the hands/feet drag the limb chains toward the ground
+// with CCD once the body has mostly landed. Prototype: Scout only.
+const RAGDOLL_TYPES=new Set(['Scout']);
+const RAGDOLL_LIMBS=[
+ {root:'leftArm',chain:['leftElbow'],tip:'leftHand'},
+ {root:'rightArm',chain:['rightElbow'],tip:'rightHand'},
+ {root:'leftLeg',chain:['leftKnee'],tip:'leftFoot'},
+ {root:'rightLeg',chain:['rightKnee'],tip:'rightFoot'}
+];
+const ragScratch={
+ root:new THREE.Vector3(),tip:new THREE.Vector3(),toTip:new THREE.Vector3(),toTarget:new THREE.Vector3(),ground:new THREE.Vector3(),
+ delta:new THREE.Quaternion(),world:new THREE.Quaternion(),parent:new THREE.Quaternion(),partial:new THREE.Quaternion()
+};
+function proxyBone(e,proxy){
+ const rig=e.userData.rig||[];
+ for(const grp of rig)for(const part of grp.parts)if(part.proxy===proxy)return grp.bone;
+ return null;
+}
+function initRagdoll(e){
+ const spine=e.userData.spine||{},limbs=[];
+ for(const spec of RAGDOLL_LIMBS){
+  const tipBone=proxyBone(e,spine[spec.tip]);
+  const chain=spec.chain.map(k=>proxyBone(e,e.userData[k]||spine[k])).filter(Boolean);
+  if(!tipBone||!chain.length)continue;
+  limbs.push({tipBone,chain,radius:.05});
+ }
+ return {limbs};
+}
+function ccdToward(limb,target){
+ for(let gi=0;gi<limb.chain.length;gi++){
+  const bone=limb.chain[gi],weight=gi===0?1:.2;
+  bone.updateWorldMatrix(true,false);
+  ragScratch.root.setFromMatrixPosition(bone.matrixWorld);
+  limb.tipBone.updateWorldMatrix(true,false);
+  ragScratch.tip.setFromMatrixPosition(limb.tipBone.matrixWorld);
+  ragScratch.toTip.copy(ragScratch.tip).sub(ragScratch.root);
+  ragScratch.toTarget.copy(target).sub(ragScratch.root);
+  if(ragScratch.toTip.lengthSq()<1e-10||ragScratch.toTarget.lengthSq()<1e-10)continue;
+  ragScratch.toTip.normalize();ragScratch.toTarget.normalize();
+  ragScratch.delta.setFromUnitVectors(ragScratch.toTip,ragScratch.toTarget);
+  if(weight<1)ragScratch.delta.copy(ragScratch.partial.identity().slerp(ragScratch.delta,weight));
+  bone.getWorldQuaternion(ragScratch.world);
+  ragScratch.world.premultiply(ragScratch.delta);
+  if(bone.parent)bone.parent.getWorldQuaternion(ragScratch.parent);
+  else ragScratch.parent.identity();
+  bone.quaternion.copy(ragScratch.parent.invert()).multiply(ragScratch.world);
+  bone.updateWorldMatrix(false,true);
+ }
+}
+function updateRagdoll(rd,passes=1){
+ // Deterministic settling: each hand/foot is pulled to the ground directly
+ // beneath it by CCD on its limb chain, so limbs drape onto the floor
+ // naturally after the body lands instead of holding the animated pose.
+ for(let n=0;n<passes;n++)for(const limb of rd.limbs){
+  limb.tipBone.updateWorldMatrix(true,false);
+  ragScratch.tip.setFromMatrixPosition(limb.tipBone.matrixWorld);
+  ragScratch.ground.set(ragScratch.tip.x,limb.radius,ragScratch.tip.z);
+  ccdToward(limb,ragScratch.ground);
+ }
+}
+function stepRagdoll(e,d,dt,passes=1){
+ if(!RAGDOLL_TYPES.has(e.userData.type))return;
+ if(!d.ragdoll)d.ragdoll=initRagdoll(e);
+ updateRagdoll(d.ragdoll,passes);
+}
 function updateDeath(e,dt){
  const d=e.userData.death;if(!d||d.done)return;
  d.t+=dt;
@@ -1398,6 +1464,8 @@ function updateDeath(e,dt){
   const q=poseAtRaw(tr,raw);if(q)tr.joint.quaternion.copy(q);
  }
  syncPose(e);
+ // Once the body is mostly down, let the limb particles settle it.
+ if(raw>.5)stepRagdoll(e,d,dt);
  d.boundsT=(d.boundsT||0)+dt;
  if(d.boundsT>=.045||raw>=1){
   e.position.y=0;
@@ -1412,6 +1480,7 @@ function updateDeath(e,dt){
    tr.joint.quaternion.copy(finalq);
   }
   syncPose(e);
+  stepRagdoll(e,d,dt,4);
   const fx=d.startX+d.travelDir.x*d.travelDist,fz=d.startZ+d.travelDir.z*d.travelDist;
   if(!blocked(fx,e.position.z))e.position.x=fx;
   if(!blocked(e.position.x,fz))e.position.z=fz;
