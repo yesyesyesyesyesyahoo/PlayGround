@@ -69,7 +69,8 @@ function frondTexture(){const c=document.createElement('canvas');c.width=256;c.h
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 const frondMat=new THREE.MeshStandardMaterial({map:frondTexture(),transparent:false,alphaTest:.2,side:THREE.DoubleSide,roughness:.88,color:0xffffff,emissive:0x20351a,emissiveIntensity:.4});
 const frondGeo=new THREE.PlaneGeometry(2.9,.66);frondGeo.rotateX(-Math.PI/2);frondGeo.translate(1.45,0,0);
-const shrubMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9,transparent:true,opacity:.55,depthWrite:false});
+const shrubMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9});
+const shrubBigMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9,transparent:true,opacity:.55,depthWrite:false});
 const nutMat=new THREE.MeshStandardMaterial({color:0x4a3a20,roughness:.8});
 const obstacles=[];
 function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.55,z);m.scale.y=.55;m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=m.receiveShadow=true;scene.add(m);if(s>=.9)obstacles.push(new THREE.Vector4(x-s*.78,z-s*.78,x+s*.78,z+s*.78));return m}
@@ -87,7 +88,7 @@ function palm(x,z,s=1){
  for(let i=0;i<3;i++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.09*s,8,6),nutMat);nut.position.set(Math.cos(i*2.1)*.12,-.12,Math.sin(i*2.1)*.12);crown.add(nut)}
  scene.add(g);
 }
-function shrub(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry((.45+Math.random()*.25)*s,1),shrubMat);b.position.set((Math.random()-.5)*.6*s,(.35+Math.random()*.25)*s,(Math.random()-.5)*.6*s);b.scale.y=.8;b.castShadow=true;g.add(b)}scene.add(g)}
+function shrub(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);const mat=s>=1.15?shrubBigMat:shrubMat;for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry((.45+Math.random()*.25)*s,1),mat);b.position.set((Math.random()-.5)*.6*s,(.35+Math.random()*.25)*s,(Math.random()-.5)*.6*s);b.scale.y=.8;b.castShadow=mat!==shrubBigMat;g.add(b)}scene.add(g)}
 [[-31,12,1],[-30,-12,1.2],[30,-16,1.3],[28,6,.9],[-20,-44,1],[15,-49,1.1],[27,-2,1],[-33,4,1.3],[31,2,1.2],[-2,14,.7],[18,20,1]].forEach(r=>rock(r[0],r[1],r[2]));
 [[-20,10],[20,11],[-23,-20],[23,-29],[-18,-38],[15,-44],[12,4],[-13,-9],[26,-3],[-27,-32],[5,-25],[-8,-45],[-31,15],[30,12],[-26,20],[24,18],[-6,22]].forEach(p=>palm(p[0],p[1],.8+Math.random()*.35));
 palm(13,2,1.5);palm(-14,-18,1.45);palm(-31,-5,1.25);palm(-29,-16,1.1);
@@ -149,7 +150,7 @@ shrub(3,6,.85);rock(7,6,.6);
 // Merge decorative props that share materials into single draw calls. This cuts
 // hundreds of main-pass and shadow-pass draws without changing the scene layout.
 (function mergeStaticProps(){
- const staticMats=new Set([rockMat,barkMat,leafMat,frondMat,shrubMat,nutMat,sandbagMat]);
+ const staticMats=new Set([rockMat,barkMat,leafMat,frondMat,shrubMat,shrubBigMat,nutMat,sandbagMat]);
  scene.updateMatrixWorld(true);
  const buckets=new Map(),items=[];
  scene.traverse(o=>{
@@ -168,7 +169,7 @@ shrub(3,6,.85);rock(7,6,.6);
   const merged=mergeGeometries(b.geos,false);
   for(const g of b.geos)g.dispose();
   if(!merged)continue;
-  const mesh=new THREE.Mesh(merged,b.mat);mesh.castShadow=b.cast&&b.mat!==shrubMat;mesh.receiveShadow=b.recv;mesh.matrixAutoUpdate=false;
+  const mesh=new THREE.Mesh(merged,b.mat);mesh.castShadow=b.cast&&b.mat!==shrubBigMat;mesh.receiveShadow=b.recv;mesh.matrixAutoUpdate=false;
   scene.add(mesh);
  }
  const prune=o=>{for(let i=o.children.length-1;i>=0;i--){const c=o.children[i];prune(c);if(c.isGroup&&c.children.length===0)o.remove(c)}};
