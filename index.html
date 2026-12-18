@@ -1166,17 +1166,29 @@ const weaponSpecs={
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
- glock:{name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
- m1014:{name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
- sks:{name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- mp5:{name:'RUN AND GUN',desc:'Better stats while moving'},
- m249:{name:'BIPOD',desc:'Better stats when not moving'},
- aa12:{name:'ADRENALINE',desc:'Better stats at low HP'},
- m4:{name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
- awm:{name:'MARKSMAN',desc:'Long range shots deal more damage'},
- uzi:{name:'REGENERATING',desc:'Successful hits heal'},
- revolver:{name:'BULLSEYE',desc:'Headshots kill instantly'}
+ glock:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ m1014:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
+ sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ mp5:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
+ m249:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
+ aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Better stats at low HP'},
+ m4:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
+ awm:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
+ revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ // Mode 2 inherits the special of the Mode 1 weapon of the same class.
+ m1911:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ dbshotgun:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
+ m1a1:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
+ mg34:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
+ trenchgun:{id:'adrenaline',name:'ADRENALINE',desc:'Better stats at low HP'},
+ springfield:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ smle:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'}
 };
+const specialId=weapon=>WEAPON_SPECIALS[weapon]?WEAPON_SPECIALS[weapon].id:null;
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -1428,7 +1440,7 @@ function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
  if(zone==='head')return 3;
  if(zone==='torso')return 1.5;
- if((zone==='arm'||zone==='leg')&&player.weapon==='glock')return 1.5;
+ if((zone==='arm'||zone==='leg')&&specialId(player.weapon)==='limb')return 1.5;
  return 1;
 }
 // A skinned body is one mesh, so recover which rig region owns the hit face
@@ -1750,21 +1762,22 @@ function shotDirection(spread=0){
  }
  if(player.ammo<=0){sfx('empty');equip('knife',0);return}
  const spent=player.weapon;sfx('gun',spent);
- const m1014AmmoBefore=player.ammo;
+ const ammoBefore=player.ammo;
  player.ammo--;updateHud();
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
  if(player.weapon!=='m4')m4FirstShot=true
- const mp5Moving=player.weapon==='mp5'&&moving();
- // M1014 special (More Pellets): every shell already fired from the current
- // magazine adds one extra pellet, so the last shells throw the widest pattern.
- const m1014Bonus=spec.mag-m1014AmmoBefore;
- const pelletCount=(spec.pellets||1)+(player.weapon==='m1014'?Math.max(0,m1014Bonus):0),pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
+ const special=specialId(player.weapon);
+ const movingBonus=special==='run'&&moving();
+ // More Pellets: every shell already fired from the magazine adds one extra
+ // pellet, so the last shells throw the widest pattern.
+ const pelletBonus=special==='pellets'?Math.max(0,spec.mag-ammoBefore):0;
+ const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=moving();
-  const effectiveSpread=player.weapon==='m4'&&m4FirstShot?0:player.weapon==='mp5'&&playerMoving?(spec.spread||0)*.75:player.weapon==='m249'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
+  const effectiveSpread=special==='burst'&&m4FirstShot?0:special==='bipod'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   spawnTracer(camera.position,direction,100,0xffcf58);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
@@ -1785,23 +1798,23 @@ function shotDirection(spread=0){
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
   record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
- if(player.weapon==='m4')m4FirstShot=false;
+ if(special==='burst')m4FirstShot=false;
  let anyHit=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
    if(record.dead){spawnBlood(record.hit.point,record.direction,.75);continue}
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
-   if(player.weapon==='revolver'&&zone==='head')target.userData.hp=0;
+   if(special==='bullseye'&&zone==='head')target.userData.hp=0;
    else {
     let damage=record.damage;
-    if(player.weapon==='awm'){
+    if(special==='marksman'){
      const distance=camera.position.distanceTo(target.position);
      damage*=1+Math.min(1,distance/100)*.5;
     }
     target.userData.hp-=damage;
    }
-   if(player.weapon==='uzi'){
+   if(special==='regen'){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
@@ -1810,7 +1823,7 @@ function shotDirection(spread=0){
   if(target.userData.hp>0){
    spawnBlood(record.hit.point,record.direction,.38);
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
-   beginHitReact(target,zone,rigGroup,player.weapon==='sks'?1.8:1);
+   beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
   }
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup})
  }
@@ -2099,7 +2112,7 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0,m4FirstShot=true,frameIndex=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const fireInterval=player.weapon==='aa12'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const weaponSpecial=specialId(player.weapon);const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
  frameIndex++;
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
   const reacting=updateHitReact(e,dt);
