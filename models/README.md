@@ -2,11 +2,12 @@
 
 ## Enemy model assignment
 
-For performance, some archetypes share the same model asset.
+Each archetype uses its own model asset:
 Scout uses `models/anime/AnimeCharacterAgentFemaleV2.glb`.
 Sniper uses `models/anime/AnimeCharacterFemale010.glb`.
 Medic uses `models/anime/AnimeCharacterTaiwanPackage.glb`.
-Heavy and Sapper use `models/anime/AnimeCharacterArmorFemaleV1.glb`.
+Heavy uses `models/anime/AnimeCharacterArmorFemaleV1.glb`.
+Sapper uses `models/anime/AnimeCharacterRei.glb`.
 Breacher uses `models/anime/AnimeCharacterMiaV2.glb`.
 Infantry uses `models/anime/AnimeCharacterArmorFemale.glb`.
 Ranger uses `models/anime/AnimeCharacterFemale1213.glb`.
@@ -84,12 +85,14 @@ Sketchfab Standard license:
 - Metadata: `AnimeCharacterArmorFemaleV1.glb.attribution.json`
 - Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
-The Sapper model is intended to be the VRoid Hub model "闇落ち魔法少女ちゃん" (character
-"魔法少女") by the VRoid Hub user, model page:
-https://hub.vroid.com/en/characters/7186765307431809146/models/1422268910831560484
+The Sapper model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
 
-- License (VRoid Hub): modification allowed; redistribution allowed; credit unnecessary; characterization allowed for everyone; sexual/violent expression allowed; personal commercial use nonprofit; corporate commercial use disallowed.
-- Place the VRM at `models/anime/VRoidSapper.vrm`.
+- Source: https://sketchfab.com/3d-models/anime-characterrei-unity-3d-b6af12797f4f4bd4934a28d59a56db49
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterRei.glb.attribution.json`
+- Asset: 16 meshes, 16 materials, 16 embedded textures, rigged skeleton, no embedded animations
 
 The Medic model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
