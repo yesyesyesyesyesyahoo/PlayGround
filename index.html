@@ -1405,7 +1405,15 @@ const WEAPON_SPECIALS={
  // Mode 3 melee drops and the Infantry musket.
  axe:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  briquet:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'}
+ musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
+ // Mode 3 ranged specials.
+ flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ rifle:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ carbine:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ musket:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ blunderbuss:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ nockgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ musketoon:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'}
 };
 const specialId=weapon=>WEAPON_SPECIALS[weapon]?WEAPON_SPECIALS[weapon].id:null;
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
