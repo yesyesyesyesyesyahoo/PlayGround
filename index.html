@@ -1167,7 +1167,7 @@ const weaponSpecs={
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
  glock:{name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
- m1014:{name:'MORE PELLETS',desc:'+1 bullet every shot'},
+ m1014:{name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
  sks:{name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{name:'RUN AND GUN',desc:'Better stats while moving'},
  m249:{name:'BIPOD',desc:'Better stats when not moving'},
@@ -1750,14 +1750,17 @@ function shotDirection(spread=0){
  }
  if(player.ammo<=0){sfx('empty');equip('knife',0);return}
  const spent=player.weapon;sfx('gun',spent);
+ const m1014AmmoBefore=player.ammo;
  player.ammo--;updateHud();
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
  if(player.weapon!=='m4')m4FirstShot=true
  const mp5Moving=player.weapon==='mp5'&&moving();
- // M1014 special (More Pellets): one extra pellet on every shot.
- const pelletCount=(spec.pellets||1)+(player.weapon==='m1014'?1:0),pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
+ // M1014 special (More Pellets): every shell already fired from the current
+ // magazine adds one extra pellet, so the last shells throw the widest pattern.
+ const m1014Bonus=spec.mag-m1014AmmoBefore;
+ const pelletCount=(spec.pellets||1)+(player.weapon==='m1014'?Math.max(0,m1014Bonus):0),pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=moving();
