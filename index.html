@@ -21,7 +21,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><div class="modes"><button class="difficulty selected" data-difficulty="1">EASY</button><button class="difficulty normal" data-difficulty="2">NORMAL</button><button class="difficulty hard" data-difficulty="3">HARD</button><button class="difficulty insane" data-difficulty="4">INSANE</button><button class="difficulty impossible" data-difficulty="5">IMPOSSIBLE</button></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button><button class="mode" data-mode="5">MODE 5 · DESERT</button></div><div class="modes"><button class="difficulty selected" data-difficulty="1">EASY</button><button class="difficulty normal" data-difficulty="2">NORMAL</button><button class="difficulty hard" data-difficulty="3">HARD</button><button class="difficulty insane" data-difficulty="4">INSANE</button><button class="difficulty impossible" data-difficulty="5">IMPOSSIBLE</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1199,6 +1199,113 @@ function buildDungeonWorld(){
  }
  return objects;
 }
+// ---------- Mode 5: Desert ----------
+function desertSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#5f9ec9');g.addColorStop(.45,'#a9c3cf');g.addColorStop(.8,'#e8d3a8');g.addColorStop(1,'#f3e0b6');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const desertSkyTex=desertSky();
+let desertObjects=null;
+const desertCover=[],desertObstacles=[];
+// All spots stay well outside the 19-unit max detection radius of the
+// deploy point at (0,24).
+const desertSpots=[[-30,-30],[-10,-34],[8,-30],[28,-26],[-30,-10],[-10,-8],[12,-10],[30,-6],[-20,12],[22,10]];
+function buildDesertWorld(){
+ if(desertObjects)return desertObjects;
+ const objects=[];desertObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const sandTex=speckleTexture('#d9b97c',['#c9a86a','#ead39b','#b8945c','#f0dcaa'],2600);sandTex.repeat.set(.16,.16);
+ const sandMat=new THREE.MeshStandardMaterial({map:sandTex,roughness:1});
+ const duneMat=new THREE.MeshStandardMaterial({map:sandTex,color:0xe6c992,roughness:1});
+ const rockMat=new THREE.MeshStandardMaterial({color:0xa4653f,roughness:.95});
+ const rockDark=new THREE.MeshStandardMaterial({color:0x7d4a2e,roughness:1});
+ const cactusMat=new THREE.MeshStandardMaterial({color:0x4e7a3a,roughness:.85});
+ const dryWoodMat=new THREE.MeshStandardMaterial({color:0x8a7355,roughness:1});
+ const boneMatD=new THREE.MeshStandardMaterial({color:0xe0d6b8,roughness:.85});
+ const clothMat=new THREE.MeshStandardMaterial({color:0x8a6a40,roughness:1});
+ const adobeMat=new THREE.MeshStandardMaterial({color:0xc09a66,roughness:1});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),sandMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ // Rolling dunes ring the horizon.
+ [[-80,-70,55,9,40],[70,-90,60,11,42],[-110,20,50,10,36],[100,30,55,9,38],[0,-160,90,13,55],[-60,90,48,9,34],[80,100,52,10,36],[-120,-30,46,8,32]].forEach(d=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),duneMat);m.scale.set(d[2],d[3],d[4]);m.position.set(d[0],-d[3]*.55,d[1]);m.receiveShadow=true;add(m);
+ });
+ // Wind-rippled sand patches.
+ [[-18,4,14,6,.3],[16,-20,12,7,-.2],[-6,16,10,5,.6]].forEach(r=>{
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(r[2],r[3]),new THREE.MeshStandardMaterial({map:sandTex,color:0xcfab70,transparent:true,opacity:.4,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+  p.rotation.x=-Math.PI/2;p.rotation.z=r[4];p.position.set(r[0],.02,r[1]);add(p);
+ });
+ // Sandstone buttes and boulders for cover.
+ function butte(x,z,r,h){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.62,r,h,9),rockMat);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;add(m);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.66,h*.18,9),rockDark);cap.position.set(x,h*1.05,z);cap.castShadow=true;add(cap);
+  desertObstacles.push(new THREE.Vector4(x-r*.8,z-r*.8,x+r*.8,z+r*.8));
+  desertCover.push(m);
+ }
+ butte(-24,-20,3.4,6.5);butte(24,-14,2.8,5);butte(28,8,3.2,7);butte(-28,10,2.6,4.6);
+ function boulder(x,z,s=1){
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.5,z);m.scale.y=.7;m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=m.receiveShadow=true;add(m);
+  if(s>=.9)desertObstacles.push(new THREE.Vector4(x-s*.8,z-s*.8,x+s*.8,z+s*.8));
+  desertCover.push(m);
+ }
+ boulder(-14,2,1.2);boulder(6,-4,1);boulder(-4,-22,1.4);boulder(18,2,.8);
+ // Saguaro cacti.
+ function cactus(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.2*s,2.1*s,7),cactusMat);trunk.position.y=1.05*s;trunk.castShadow=true;g.add(trunk);
+  for(const side of [-1,1]){
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.1*s,.12*s,.8*s,6),cactusMat);arm.position.set(side*.3*s,.9*s,0);arm.rotation.z=side*Math.PI/2.4;arm.castShadow=true;g.add(arm);
+   const up=new THREE.Mesh(new THREE.CylinderGeometry(.09*s,.11*s,.6*s,6),cactusMat);up.position.set(side*.44*s,1.25*s,0);up.castShadow=true;g.add(up);
+  }
+  add(g);desertObstacles.push(new THREE.Vector4(x-.3*s,z-.3*s,x+.3*s,z+.3*s));desertCover.push(trunk);
+ }
+ cactus(-20,-8,1.1);cactus(12,6,.9);cactus(-6,8,1);cactus(22,-24,1.2);cactus(-26,-2,.8);
+ // Bleached dead trees and dry brush.
+ function deadTree(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09*s,.18*s,3*s,5),dryWoodMat);trunk.position.y=1.5*s;trunk.rotation.z=(Math.random()-.5)*.3;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<3;i++){const br=new THREE.Mesh(new THREE.CylinderGeometry(.03*s,.06*s,(.8+i*.2)*s,4),dryWoodMat);br.position.set(0,1.6*s+i*.35*s,0);br.rotation.set((Math.random()-.5)*1.3,Math.random()*6.28,(Math.random()-.5)*1.3);g.add(br)}
+  add(g);desertObstacles.push(new THREE.Vector4(x-.2*s,z-.2*s,x+.2*s,z+.2*s));
+ }
+ deadTree(-16,-18,.9);deadTree(8,14,1.1);deadTree(26,-4,.8);
+ for(let i=0;i<10;i++){
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,5),new THREE.MeshStandardMaterial({color:0x9a8a55,roughness:1}));
+  tuft.position.set((Math.random()-.5)*60,.16,-34+Math.random()*55);tuft.rotation.z=(Math.random()-.5)*.4;add(tuft);
+ }
+ // Wrecked wagon.
+ (function wagon(){
+  const x=-10,z=2,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=.6;
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,1.2),dryWoodMat);bed.position.set(0,.7,0);bed.rotation.z=.12;bed.castShadow=true;g.add(bed);
+  for(const side of [-1,1]){
+   const wheel=new THREE.Mesh(new THREE.TorusGeometry(.55,.07,6,14),dryWoodMat);wheel.position.set(side*.9,.55,.62);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;g.add(wheel);
+   for(let sp=0;sp<4;sp++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.05,.95,.05),dryWoodMat);spoke.position.copy(wheel.position);spoke.rotation.x=sp*Math.PI/4;g.add(spoke)}
+  }
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,1.6,5),dryWoodMat);shaft.position.set(0,.35,-.9);shaft.rotation.x=Math.PI/2.4;g.add(shaft);
+  const cloth=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.8),clothMat);cloth.position.set(.3,1.1,.1);cloth.rotation.set(.3,.4,0);g.add(cloth);
+  add(g);desertObstacles.push(new THREE.Vector4(x-1.4,z-1,x+1.4,z+1));desertCover.push(bed);
+ })();
+ // Broken adobe ruin.
+ (function ruin(){
+  const x=-26,z=-14,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=.3;
+  const w1=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.8,.5),adobeMat);w1.position.set(0,.9,-1.6);w1.castShadow=w1.receiveShadow=true;g.add(w1);
+  const w2=new THREE.Mesh(new THREE.BoxGeometry(.5,2.2,3.2),adobeMat);w2.position.set(-1.8,1.1,0);w2.castShadow=w2.receiveShadow=true;g.add(w2);
+  const w3=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.1,.5),adobeMat);w3.position.set(1,0.55,1.4);w3.castShadow=true;g.add(w3);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,3.8,5),dryWoodMat);beam.position.set(0,1.9,-1.6);beam.rotation.z=Math.PI/2;g.add(beam);
+  add(g);desertObstacles.push(new THREE.Vector4(x-2.2,z-2,x+2.2,z+2));desertCover.push(w1);
+ })();
+ // Dry stone well.
+ (function well(){
+  const x=14,z=-26,g=new THREE.Group();g.position.set(x,0,z);
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(1,1.1,.9,10,1,true),adobeMat);ring.position.y=.45;ring.castShadow=ring.receiveShadow=true;g.add(ring);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.85,10),new THREE.MeshBasicMaterial({color:0x0a0806}));hole.rotation.x=-Math.PI/2;hole.position.y=.72;g.add(hole);
+  for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.14,1.3,.14),dryWoodMat);post.position.set(side*.75,1.4,0);g.add(post)}
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.7,5),dryWoodMat);bar.position.y=2;bar.rotation.z=Math.PI/2;g.add(bar);
+  add(g);desertObstacles.push(new THREE.Vector4(x-1.1,z-1.1,x+1.1,z+1.1));desertCover.push(ring);
+ })();
+ // Sun-bleached bones half buried in the sand.
+ for(let i=0;i<14;i++){
+  const bone=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.3,3,5),boneMatD);
+  bone.position.set((Math.random()-.5)*55,.05,-32+Math.random()*52);
+  bone.rotation.set(Math.PI/2,(Math.random()-.5)*.6,Math.random()*6.28);add(bone);
+ }
+ return objects;
+}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
 const MODE2_LOADOUT={
@@ -1251,7 +1358,8 @@ const MENU_TEXTS={
  1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
  2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
- 4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.'
+ 4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.',
+ 5:'A sun-scorched desert. The same arsenal as the island - start with the knife, take modern weapons from the fallen - while you clear the dunes of every hostile.'
 };
 const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
@@ -1271,6 +1379,7 @@ function applyMode(mode){
   for(const o of islandObjects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
   for(const o of ww1Objects)o.visible=true;
   obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
@@ -1281,6 +1390,7 @@ function applyMode(mode){
   for(const o of islandObjects)o.visible=false;
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
   for(const o of fieldsObjects)o.visible=true;
   obstacles.length=0;for(const o of fieldsObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of fieldsCover)coverMeshes.push(o);
@@ -1291,15 +1401,28 @@ function applyMode(mode){
   for(const o of islandObjects)o.visible=false;
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
   for(const o of dungeonObjects)o.visible=true;
   obstacles.length=0;for(const o of dungeonObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of dungeonCover)coverMeshes.push(o);
   activeSpots=dungeonSpots;activeStart={x:0,z:24,angle:0};
   scene.background=dungeonSkyTex;scene.fog.color.setHex(0x14161a);scene.fog.near=18;scene.fog.far=95;
+ }else if(mode===5){
+  buildDesertWorld();
+  for(const o of islandObjects)o.visible=false;
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  for(const o of desertObjects)o.visible=true;
+  obstacles.length=0;for(const o of desertObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of desertCover)coverMeshes.push(o);
+  activeSpots=desertSpots;activeStart={x:0,z:24,angle:0};
+  scene.background=desertSkyTex;scene.fog.color.setHex(0xe3cfa4);scene.fog.near=50;scene.fog.far=175;
  }else{
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
   for(const o of islandObjects)o.visible=true;
   obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
@@ -1861,10 +1984,11 @@ function insideIsland(x,z){
  return inside;
 }
 function blocked(x,z){
- // Modes 2 and 3 use rectangular battlefields; Mode 1 follows the island coast.
+ // Modes 2-5 use rectangular battlefields; Mode 1 follows the island coast.
  if(gameMode===2){if(x<-32||x>32||z<-46||z>30)return true}
  else if(gameMode===3){if(x<-38||x>38||z<-44||z>28)return true}
  else if(gameMode===4){if(x<-33||x>33||z<-39||z>29)return true}
+ else if(gameMode===5){if(x<-36||x>36||z<-40||z>27)return true}
  else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
