@@ -931,11 +931,14 @@ function applyWeaponSet(mode){
 }
 const MENU_TEXTS={
  1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
- 2:'No man\'s land. The trench line is held by ten hostiles. Start with the knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.'
+ 2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.'
 };
+const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE'};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
+ weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
+ if(player.weapon==='knife')weaponLabelEl.textContent=weaponSpecs.knife.name;
  if(mode===2){
   buildWW1World();
   for(const o of islandObjects)o.visible=false;
@@ -1102,6 +1105,12 @@ const fpAWM=fpBuild([
  [new THREE.BoxGeometry(.06,.16,.1),fpWood,0,-.13,.12,.24],
  [new THREE.BoxGeometry(.035,.04,.14),fpDark,0,.16,-.32]
 ],-1.58);
+// Bayonet lug under the Springfield barrel; only shown while that rifle's special is active.
+const fpBayonet=new THREE.Group();
+const fpBayonetBlade=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,.46),bladeMat);fpBayonetBlade.position.set(0,-.055,-1.43);fpBayonet.add(fpBayonetBlade);
+const fpBayonetTip=new THREE.Mesh(new THREE.ConeGeometry(.043,.14,4),bladeMat);fpBayonetTip.position.set(0,-.055,-1.73);fpBayonetTip.rotation.x=-Math.PI/2;fpBayonet.add(fpBayonetTip);
+const fpBayonetGuard=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.04),fpMetal);fpBayonetGuard.position.set(0,-.035,-1.16);fpBayonet.add(fpBayonetGuard);
+fpBayonet.visible=false;fpAWM.add(fpBayonet);fpAWM.userData.bayonet=fpBayonet;
 const fpUzi=fpBuild([
  [new THREE.BoxGeometry(.09,.11,.3),fpMetal,0,0,-.12],
  [new THREE.BoxGeometry(.07,.09,.16),fpDark,0,0,-.32],
@@ -1129,10 +1138,13 @@ function equip(type,ammo){
  if(typeof firing!=='undefined')firing=false;
  if(typeof lastShot!=='undefined')lastShot=0;
  if(type==='knife'&&typeof lastKnifeAttack!=='undefined')lastKnifeAttack=-Infinity;
- for(const k in fpModels)fpModels[k].visible=false;
+ if(typeof bayonetLunge!=='undefined')bayonetLunge.gun=null;
+ for(const k in fpModels){const g=fpModels[k];g.visible=false;g.position.z=g.userData.baseZ??g.position.z;}
  activeFp=fpModels[spec.model]||knife;activeFp.visible=true;
+ if(activeFp.userData.bayonet)activeFp.userData.bayonet.visible=false;
  weaponLabelEl.textContent=spec.name;
  const special=WEAPON_SPECIALS[type];
+ if(special&&special.id==='bayonet'&&activeFp.userData.bayonet)activeFp.userData.bayonet.visible=true;
  weaponSpecialEl.textContent=special?special.name+' · '+special.desc:'';
  updateHud();
 }
@@ -1176,14 +1188,15 @@ const WEAPON_SPECIALS={
  awm:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
- // Mode 2 inherits the special of the Mode 1 weapon of the same class.
+ // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
+ // the Springfield infantry rifle instead carries a bayonet.
  m1911:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbshotgun:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
  trenchgun:{id:'adrenaline',name:'ADRENALINE',desc:'Better stats at low HP'},
- springfield:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ springfield:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  smle:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'}
@@ -1384,7 +1397,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;lastBayonetStab=-Infinity;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -1707,6 +1720,64 @@ function shotDirection(spread=0){
   }
   return direction;
  }
+// Melee check shared by the knife and bayonet: find the closest living enemy
+// within reach and in the player's forward view cone, ignoring cover walls.
+function findMeleeTarget(maxDistance=2.25,minDot=.55){
+ const forward=frameScratch.forward;camera.getWorldDirection(forward);
+ let target=null,bestScore=Infinity;
+ for(let ei=0;ei<enemies.length;ei++){
+  const e=enemies[ei];if(!e.userData.alive)continue;
+  const toEnemy=frameScratch.toPlayer.set(e.position.x-player.x,1.25-camera.position.y,e.position.z-player.z);
+  const distance=toEnemy.length();
+  if(distance>maxDistance)continue;
+  const direction=frameScratch.playerDir.copy(toEnemy).multiplyScalar(1/(distance||1));
+  const forwardDot=direction.dot(forward);
+  if(forwardDot<minDot)continue;
+  losRaycaster.set(camera.position,direction);losRaycaster.near=0;losRaycaster.far=distance;
+  if(losRaycaster.intersectObjects(coverMeshes,false).length)continue;
+  const score=distance-(forwardDot*.35);
+  if(score<bestScore){bestScore=score;target=e}
+ }
+ return target;
+}
+function meleeStrike(target,baseDamage){
+ const forward=frameScratch.forward;camera.getWorldDirection(forward);
+ const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
+
+ // Knife and bayonet wound: the same thin slash decal, placed on the surface
+ // facing the blade.
+ frameScratch.playerDir.copy(point).sub(camera.position).normalize();
+ sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
+ const slash=sharedRaycaster.intersectObject(target,true);
+ if(slash&&slash.length)spawnEnemyHole(slash[0],hitDominantBone(slash[0]),.028,.15);
+
+ const undetected=!target.userData.targetPlayer&&!target.userData.sees;
+ if(undetected){
+  killEnemy(target,{zone:'torso',point,dir:forward});
+ }else{
+  target.userData.hp-=baseDamage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
+  target.userData.targetPlayer=true;
+  beginHitReact(target,'torso','root');
+  sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
+  flashCrosshairHit();
+  if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
+ }
+}
+const BAYONET_STAB_INTERVAL=560;
+function tryBayonetStab(now){
+ if(!playing||!moving()||specialId(player.weapon)!=='bayonet')return false;
+ if(now-lastBayonetStab<BAYONET_STAB_INTERVAL)return false;
+ // The bayonet lunges at anything close in front while the player advances.
+ const target=findMeleeTarget(2.35,.3);
+ if(!target)return false;
+ lastBayonetStab=now;sfx('knife');
+ if(activeFp&&player.weapon!=='knife'){
+  bayonetLunge.gun=activeFp;bayonetLunge.start=now;bayonetLunge.end=now+190;bayonetLunge.baseZ=activeFp.userData.baseZ??-1.16;
+ }
+ meleeStrike(target,weaponSpecs.knife.damage);
+ updateHud();
+ return true;
+}
  function shoot(){
  if(!playing)return;
  // The animate loop updates the camera after firing, so refresh its world
@@ -1720,44 +1791,8 @@ function shotDirection(spread=0){
   knife.rotation.z=-.7;knife.position.z=-.62;
   setTimeout(()=>{knife.rotation.z=-.14;knife.position.z=-.78},180);
 
-  // Melee check: find the closest living enemy within arm's reach and in
-  // the player's forward view cone, independent of tiny mesh intersections.
-  const forward=frameScratch.forward;camera.getWorldDirection(forward);
-  let target=null,bestScore=Infinity;
-  for(let ei=0;ei<enemies.length;ei++){
-   const e=enemies[ei];if(!e.userData.alive)continue;
-   const toEnemy=frameScratch.toPlayer.set(e.position.x-player.x,1.25-camera.position.y,e.position.z-player.z);
-   const distance=toEnemy.length();
-   if(distance>2.25)continue;
-   const direction=frameScratch.playerDir.copy(toEnemy).multiplyScalar(1/(distance||1));
-   const forwardDot=direction.dot(forward);
-   if(forwardDot<.55)continue;
-   losRaycaster.set(camera.position,direction);losRaycaster.near=0;losRaycaster.far=distance;
-   if(losRaycaster.intersectObjects(coverMeshes,false).length)continue;
-   const score=distance-(forwardDot*.35);
-   if(score<bestScore){bestScore=score;target=e}
-  }
-  if(target){
-   const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
-
-   // Knife wound: a thin slash decal, placed on the surface facing the blade.
-   frameScratch.playerDir.copy(point).sub(camera.position).normalize();
-   sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
-   const slash=sharedRaycaster.intersectObject(target,true);
-   if(slash&&slash.length)spawnEnemyHole(slash[0],hitDominantBone(slash[0]),.028,.15);
-
-   const undetected=!target.userData.targetPlayer&&!target.userData.sees;
-   if(undetected){
-    killEnemy(target,{zone:'torso',point,dir:forward});
-   }else{
-    target.userData.hp-=spec.damage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
-    target.userData.targetPlayer=true;
-    beginHitReact(target,'torso','root');
-    sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
-    flashCrosshairHit();
-    if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
-   }
-  }
+  const target=findMeleeTarget(2.25,.55);
+  if(target)meleeStrike(target,spec.damage);
   updateHud();return;
  }
  if(player.ammo<=0){sfx('empty');equip('knife',0);return}
@@ -2034,7 +2069,8 @@ function updateBlood(dt){
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
 function end(win){sfx(win?'win':'hurt');playing=false;firing=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();fpFlash.visible=false;crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
-let firing=false,fireId=null,lastKnifeAttack=-Infinity;
+let firing=false,fireId=null,lastKnifeAttack=-Infinity,lastBayonetStab=-Infinity;
+const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
 function pressFire(){
  if(!playing)return;
@@ -2112,7 +2148,7 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{if(fireId===look?.id)look=null},{passive:true});
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier},{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const t=[...e.changedTouches].find(x=>x.identifier===stickId);if(!t)return;const r=stick.getBoundingClientRect(),dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(34,l),x=dx/l*m,y=dy/l*m;knob.style.transform=`translate(${x}px,${y}px)`;keys.x=x/34;keys.y=-y/34},{passive:false});function releaseStick(e){if([...e.changedTouches].some(t=>t.identifier===stickId)){knob.style.transform='';keys.x=0;keys.y=0;stickId=null}}stick.addEventListener('touchend',releaseStick,{passive:true});stick.addEventListener('touchcancel',releaseStick,{passive:true});
 let lastShot=0,m4FirstShot=true,frameIndex=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const weaponSpecial=specialId(player.weapon);const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;activeFp.position.y=by+Math.sin(now*.0017)*.006;activeFp.rotation.z=br+Math.sin(now*.0011)*.004}
+function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;surfMat.opacity=.64+Math.sin(now*.0012)*.07;updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);const baseFireInterval=weaponSpecs[player.weapon].interval;const weaponSpecial=specialId(player.weapon);const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}if(playing){const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));collectPickups(now,dt);if(specialId(player.weapon)==='bayonet')tryBayonetStab(now);if(activeFp&&player.weapon!=='knife'){const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;let lunge=0;if(bayonetLunge.gun===activeFp){const lt=(now-bayonetLunge.start)/(bayonetLunge.end-bayonetLunge.start);if(lt>=1){activeFp.position.z=bayonetLunge.baseZ;bayonetLunge.gun=null}else if(lt>0)lunge=Math.sin(Math.PI*lt)}activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3}
  frameIndex++;
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
   const reacting=updateHitReact(e,dt);
