@@ -6,6 +6,9 @@
 .health{position:absolute;left:16px;bottom:max(18px,env(safe-area-inset-bottom));width:145px}.health b{font-size:17px}.health.heal b{color:#d9ff9a;text-shadow:0 0 12px #baff65}.bar{height:8px;border:1px solid #fff9;background:#1a2525;transform:skewX(-12deg);margin-top:5px}.bar i{display:block;width:100%;height:100%;background:#baff65}.health.heal .bar i{background:#e7ffb0;box-shadow:0 0 12px #baff65}.ammo{position:absolute;right:16px;bottom:max(18px,env(safe-area-inset-bottom));text-align:right}.ammo strong{font-size:38px}.ammo strong span{font-size:18px}.ammo small{display:block;font:800 9px Arial;letter-spacing:2px}
 .crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;border:1px solid #ffffffcc;border-radius:50%;transform:translate(-50%,-50%)}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff}.crosshair:before{width:38px;height:1px;left:-6px;top:13px}.crosshair:after{height:38px;width:1px;top:-6px;left:13px}
 #menu{position:absolute;inset:0;background:linear-gradient(90deg,#07100fef 0%,#07100f99 55%,transparent);display:flex;align-items:center;color:#fff;pointer-events:auto}.panel{margin-left:7vw;width:min(440px,86vw)}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto}
+.modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.mode{border:1px solid #baff6588!important;background:#0d1a1888!important;color:#d3ddda!important;font:800 10px Arial!important;letter-spacing:1.5px!important;padding:10px 14px!important;margin:0!important;pointer-events:auto}
+.mode.selected{background:#baff65!important;color:#101717!important;border-color:#baff65!important}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
@@ -13,7 +16,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p>Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><button id="start">DEPLOY</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button></div><button id="start">DEPLOY</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -30,6 +33,9 @@ scene.add(new THREE.HemisphereLight(0xcfe9df,0x2f4a37,2.2));const sun=new THREE.
 // Semi-realistic tropical island: deep ocean, turquoise shallows, surf line, beach and vegetated interior.
 function skyGradient(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#4e9ec7');g.addColorStop(.5,'#8ac6d2');g.addColorStop(1,'#e2f0e7');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 scene.background=skyGradient();scene.fog=new THREE.Fog(0xd7e9e2,72,190);
+// Everything added from here to the end of the island section belongs to the
+// Mode 1 world; Mode 2 hides these objects and shows its own set instead.
+const islandStartIndex=scene.children.length;
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(800,800,1,1),new THREE.MeshStandardMaterial({color:0x16616e,roughness:.16,metalness:.14}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.24;scene.add(ocean);
 // Small procedural textures give sand and grass believable grain without external assets.
 function speckleTexture(base,flecks,count=900){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);for(let i=0;i<count;i++){x.fillStyle=flecks[i%flecks.length];x.globalAlpha=.2+Math.random()*.45;x.beginPath();x.arc(Math.random()*128,Math.random()*128,.5+Math.random()*2.2,0,6.283);x.fill()}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -174,6 +180,11 @@ shrub(3,6,.85);rock(7,6,.6);
  const prune=o=>{for(let i=o.children.length-1;i>=0;i--){const c=o.children[i];prune(c);if(c.isGroup&&c.children.length===0)o.remove(c)}};
  prune(scene);
 })();
+// Mode 1 world snapshot: hidden while Mode 2 is active.
+const islandObjects=scene.children.slice(islandStartIndex);
+const islandObstacles=obstacles.slice();
+const islandCover=coverMeshes.slice();
+const islandSky=scene.background;
 const archetypes={
  Scout:{hp:75,detection:16,speed:3.6,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:4,burst:1,cooldown:1,accuracy:.48}},
  Ranger:{hp:85,detection:14,speed:3.1,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.68}},
@@ -770,6 +781,177 @@ const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
 const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
 let shotTargets=enemies.concat(coverMeshes);
+// ---------- Game modes ----------
+// Mode 1 is the tropical island. Mode 2 is a WW1 trench line with its own
+// weapon set. Switching modes swaps world objects, collision, cover and the
+// weapons carried by every archetype.
+let gameMode=1,selectedMode=1;
+let activeSpots=spots,activeStart={x:-8,z:-4,angle:-.2};
+const ww1Spots=[[-24,-38],[-8,-42],[10,-40],[24,-34],[-28,-18],[-10,-16],[8,-14],[26,-16],[-18,6],[16,4]];
+let ww1Objects=null;
+const ww1Cover=[],ww1Obstacles=[];
+function overcastSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#8e918a');g.addColorStop(.55,'#b3b0a2');g.addColorStop(1,'#d8d2bd');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const ww1Sky=overcastSky();
+function buildWW1World(){
+ if(ww1Objects)return ww1Objects;
+ const objects=[];ww1Objects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const mudTex=speckleTexture('#6b5a44',['#584a38','#7d6a4f','#4c4032','#8a7656'],2400);mudTex.repeat.set(.22,.22);
+ const mudMat=new THREE.MeshStandardMaterial({map:mudTex,roughness:1});
+ const darkMat=new THREE.MeshStandardMaterial({color:0x3b3126,roughness:1});
+ const rimMat=new THREE.MeshStandardMaterial({color:0x6f5c42,roughness:1});
+ const woodMat=new THREE.MeshStandardMaterial({color:0x5a4632,roughness:.95});
+ const concreteMat=new THREE.MeshStandardMaterial({color:0x8d8b7f,roughness:.95});
+ const brickMat=new THREE.MeshStandardMaterial({color:0x6e5a49,roughness:.95});
+ const postMat=new THREE.MeshStandardMaterial({color:0x4a3f30,roughness:1});
+ const wireMat=new THREE.LineBasicMaterial({color:0x2c2a24});
+ const deadWoodMat=new THREE.MeshStandardMaterial({color:0x3f362b,roughness:1});
+ const craterMat=new THREE.MeshStandardMaterial({color:0x453829,roughness:1});
+ // Ground: near field, the sunken trench strip, and the far side.
+ // Ground reaches far past the fog so the horizon never shows a hard edge.
+ const nearGround=new THREE.Mesh(new THREE.PlaneGeometry(400,352),mudMat);nearGround.rotation.x=-Math.PI/2;nearGround.position.set(0,-.02,126);nearGround.receiveShadow=true;add(nearGround);
+ const farGround=new THREE.Mesh(new THREE.PlaneGeometry(400,242),mudMat);farGround.rotation.x=-Math.PI/2;farGround.position.set(0,-.02,-179);farGround.receiveShadow=true;add(farGround);
+ // Front-line trench cut along the north edge with revetments and duckboards.
+ const trenchFloor=new THREE.Mesh(new THREE.BoxGeometry(150,.14,8),darkMat);trenchFloor.position.set(0,-.62,-54);add(trenchFloor);
+ const nearWall=new THREE.Mesh(new THREE.BoxGeometry(150,.8,.18),woodMat);nearWall.position.set(0,-.24,-50.1);add(nearWall);
+ const farWall=new THREE.Mesh(new THREE.BoxGeometry(150,.8,.18),woodMat);farWall.position.set(0,-.24,-57.9);add(farWall);
+ for(let x=-68;x<68;x+=3){const p=new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,1.6),woodMat);p.position.set(x+.5,-.54,-54);add(p)}
+ // Sandbag parapets along both rims (instanced below).
+ const bags=[];const bag=(x,y,z,ry=0,rz=0)=>bags.push({x,y,z,ry,rz});
+ for(let x=-72;x<=72;x+=.62){
+  bag(x,.13,-49.8,0,(Math.random()-.5)*.1);
+  bag(x,.13,-58.2,0,(Math.random()-.5)*.1);bag(x,.43,-58.2,0,(Math.random()-.5)*.1);
+  if(((x*10|0)%3+3)%3===0)bag(x,.43,-49.8,0,(Math.random()-.5)*.1);
+  if(((x*10|0)%2+2)%2===0)bag(x,.73,-58.2,0,(Math.random()-.5)*.1);
+ }
+ for(let x=-42;x<=42;x+=.62){bag(x,.13,32.6,0,(Math.random()-.5)*.1);if(((x*10|0)%4+4)%4===0)bag(x,.43,32.6,0,(Math.random()-.5)*.1)}
+ // Bunkers dug into the trench line.
+ function bunker(x,z,w,h,d){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),concreteMat);body.position.y=h/2;body.castShadow=body.receiveShadow=true;g.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.3,d+.5),concreteMat);roof.position.y=h+.15;roof.castShadow=true;g.add(roof);
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.9),darkMat);door.position.set(0,.95,d/2+.012);g.add(door);
+  const slit=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.26),darkMat);slit.position.set(0,h*.78,d/2+.013);g.add(slit);
+  add(g);
+  ww1Cover.push(body);
+  ww1Obstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ bunker(-24,-53,9,2.9,6);bunker(18,-53,7,2.6,5);
+ // Broken walls give readable mid-field cover.
+ function ruinWall(x,z,w,h,d,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),brickMat);wall.position.y=h/2;wall.castShadow=wall.receiveShadow=true;g.add(wall);
+  for(let i=0;i<4;i++){const bh=h*(.25+Math.random()*.35);const b=new THREE.Mesh(new THREE.BoxGeometry(w/5,bh,d),brickMat);b.position.set(-w/2+w/10+i*w/5,h+bh/2-.08,0);b.rotation.y=(Math.random()-.5)*.2;b.castShadow=true;g.add(b)}
+  add(g);
+  scene.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(g);
+  ww1Obstacles.push(new THREE.Vector4(box.min.x,box.min.z,box.max.x,box.max.z));
+  ww1Cover.push(wall);
+ }
+ ruinWall(-18,-12,5,1.6,.5,.3);ruinWall(12,-30,6,1.9,.5,-.4);ruinWall(-6,2,4,1.2,.5,.8);
+ // Sandbag nests: low cover boxes with bags stacked on top.
+ function bagWall(x,z,len,rows=2,rot=0){
+  const cos=Math.cos(rot),sin=Math.sin(rot);
+  const core=new THREE.Mesh(new THREE.BoxGeometry(len,.55,.55),sandbagMat);
+  core.position.set(x,.3,z);core.rotation.y=rot;core.castShadow=core.receiveShadow=true;add(core);ww1Cover.push(core);
+  for(let r=0;r<rows;r++)for(let i=0;i<len;i+=.6){
+   const lx=-len/2+i+(r?.3:0),lz=(r%2?.14:-.14);
+   bag(x+lx*cos+lz*sin,.16+r*.3,z-lx*sin+lz*cos,rot+(Math.random()-.5)*.15,(Math.random()-.5)*.06);
+  }
+  const halfW=len/2+.2,halfD=.4;
+  const ex=Math.abs(cos)*halfW+Math.abs(sin)*halfD,ez=Math.abs(sin)*halfW+Math.abs(cos)*halfD;
+  ww1Obstacles.push(new THREE.Vector4(x-ex,z-ez,x+ex,z+ez));
+ }
+ bagWall(-8,-8,4.2,2,.2);bagWall(14,-14,4.6,2,-.3);bagWall(-20,-24,4,2,.1);bagWall(6,-32,4.4,2,-.15);
+ // Shell craters.
+ function crater(x,z,r){
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(r,18),craterMat);disc.rotation.x=-Math.PI/2;disc.position.set(x,.008,z);add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.22,6,18),rimMat);rim.rotation.x=-Math.PI/2;rim.position.set(x,.02,z);add(rim);
+ }
+ crater(-12,-26,3);crater(8,-22,2.4);crater(-4,-36,2.8);crater(20,-8,2.2);crater(-24,4,2.6);crater(4,10,2);
+ // Splintered trees.
+ function deadTree(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.08*s,.16*s,3.4*s,6),deadWoodMat);trunk.position.y=1.7*s;trunk.rotation.z=(Math.random()-.5)*.25;g.add(trunk);
+  for(let i=0;i<4;i++){const br=new THREE.Mesh(new THREE.CylinderGeometry(.03*s,.06*s,(.8+Math.random()*.7)*s,5),deadWoodMat);br.position.set(0,2.1*s+i*.24*s,0);br.rotation.set((Math.random()-.5)*1.4,Math.random()*6.28,(Math.random()-.2)*1.2);g.add(br)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  add(g);
+ }
+ deadTree(-16,-30);deadTree(18,-26);deadTree(-28,-6);deadTree(6,-4);deadTree(26,8);deadTree(-8,12);
+ // Barbed wire rows.
+ function wireLine(x,z,len,rows=3){
+  const g=new THREE.Group();
+  for(let i=0;i<=len;i+=2.4){const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,1.2,5),postMat);p.position.set(x-len/2+i,.55,z+(Math.random()-.5)*.2);p.rotation.z=(Math.random()-.5)*.24;p.castShadow=true;g.add(p)}
+  const pts=[];
+  for(let r=0;r<rows;r++){const y=.3+r*.26;
+   for(let i=0;i<len;i+=.8){
+    pts.push(new THREE.Vector3(x-len/2+i,y+Math.sin(i*1.3+r)*.06,z),new THREE.Vector3(x-len/2+i+.8,y+Math.sin((i+.8)*1.3+r)*.06,z));
+   }
+  }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),wireMat));
+  add(g);
+ }
+ wireLine(0,-46.5,90,3);wireLine(-14,-20,28,2);wireLine(16,6,26,2);
+ // One instanced mesh for every sandbag.
+ if(bags.length){
+  const inst=new THREE.InstancedMesh(bagGeo,sandbagMat,bags.length);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),eu=new THREE.Euler(),sc=new THREE.Vector3(1,1,1),pv=new THREE.Vector3();
+  bags.forEach((b,i)=>{eu.set(0,b.ry,b.rz);q.setFromEuler(eu);pv.set(b.x,b.y,b.z);m.compose(pv,q,sc);inst.setMatrixAt(i,m)});
+  inst.castShadow=inst.receiveShadow=true;add(inst);
+ }
+ return objects;
+}
+const MODE1_LOADOUT={};
+for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
+const MODE2_LOADOUT={
+ Scout:{weapon:'M1911',drop:'m1911',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
+ Ranger:{weapon:'RSC M1917',drop:'rsc1917',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
+ Breacher:{weapon:'DB SHOTGUN',drop:'dbshotgun',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
+ Assault:{weapon:'M1A1 SMG',drop:'m1a1',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{weapon:'MG 34',drop:'mg34',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Sapper:{weapon:'TRENCH GUN',drop:'trenchgun',fire:{rate:.5,damage:4,burst:1,cooldown:2.2,accuracy:.5,pellets:6}},
+ Infantry:{weapon:'M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:15,burst:1,cooldown:2.6,accuracy:.72}},
+ Sniper:{weapon:'KAR98K SCOPE',drop:'kar98k',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
+ Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
+ Officer:{weapon:'WEBLEY MK VI',drop:'webley',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
+};
+function applyWeaponSet(mode){
+ const table=mode===2?MODE2_LOADOUT:MODE1_LOADOUT;
+ for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
+}
+const MENU_TEXTS={
+ 1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
+ 2:'No man\'s land. The trench line is held by ten hostiles. Start with the knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.'
+};
+const menuTextEl=document.getElementById('menuText');
+function applyMode(mode){
+ gameMode=mode;
+ if(mode===2){
+  buildWW1World();
+  for(const o of islandObjects)o.visible=false;
+  for(const o of ww1Objects)o.visible=true;
+  obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
+  activeSpots=ww1Spots;activeStart={x:-6,z:16,angle:-.2};
+  scene.background=ww1Sky;scene.fog.color.setHex(0xb3b0a2);scene.fog.near=46;scene.fog.far=170;
+ }else{
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  for(const o of islandObjects)o.visible=true;
+  obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
+  activeSpots=spots;activeStart={x:-8,z:-4,angle:-.2};
+  scene.background=islandSky;scene.fog.color.setHex(0xd7e9e2);scene.fog.near=72;scene.fog.far=190;
+ }
+ shotTargets=enemies.concat(coverMeshes);
+ applyWeaponSet(mode);
+ if(menuTextEl)menuTextEl.textContent=MENU_TEXTS[mode];
+}
+const modeButtons=[...document.querySelectorAll('.mode')];
+for(const b of modeButtons)b.addEventListener('click',()=>{
+ selectedMode=+b.dataset.mode;
+ for(const o of modeButtons)o.classList.toggle('selected',o===b);
+ applyMode(selectedMode);
+});
 // first-person weapon
 const weapon=new THREE.Group();
 const gunMat=new THREE.MeshStandardMaterial({color:0x4d595c,metalness:.5,roughness:.45});
@@ -956,7 +1138,18 @@ const weaponSpecs={
  m4:{name:'M4A1 RIFLE',mag:30,damage:24,interval:100,model:'m4',fireType:'full',spread:.03},
  awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt',spread:.004},
  uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full',spread:.055},
- revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi',spread:.028}
+ revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi',spread:.028},
+ // Mode 2 (WW1) loadout. Same spec shape as the modern guns, no specials.
+ m1911:{name:'M1911',mag:7,damage:46,interval:300,model:'glock',fireType:'semi',spread:.032},
+ rsc1917:{name:'RSC M1917',mag:5,damage:66,interval:380,model:'sks',fireType:'semi',spread:.016},
+ dbshotgun:{name:'DB SHOTGUN',mag:2,damage:220,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
+ m1a1:{name:'M1A1 SMG',mag:30,damage:20,interval:90,model:'mp5',fireType:'full',spread:.05},
+ mg34:{name:'MG 34',mag:50,damage:28,interval:88,model:'m249',fireType:'full',spread:.055},
+ trenchgun:{name:'TRENCH GUN',mag:6,damage:150,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8},
+ springfield:{name:'M1903 SPRINGFIELD',mag:5,damage:130,interval:1200,model:'awm',fireType:'bolt',spread:.006},
+ kar98k:{name:'KAR98K SCOPE',mag:5,damage:150,interval:1300,model:'awm',fireType:'bolt',spread:.003},
+ smle:{name:'SMLE MKIII',mag:10,damage:100,interval:850,model:'sks',fireType:'bolt',spread:.012},
+ webley:{name:'WEBLEY MK VI',mag:6,damage:62,interval:480,model:'revolver',fireType:'semi',spread:.03}
 };
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
@@ -1146,13 +1339,14 @@ function insideIsland(x,z){
  return inside;
 }
 function blocked(x,z){
- // Keep players and movement within the irregular island footprint.
- if(!insideIsland(x,z))return true;
+ // Mode 2 uses a rectangular battlefield; Mode 1 follows the island coast.
+ if(gameMode===2){if(x<-32||x>32||z<-46||z>30)return true}
+ else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){playing=true;player.x=-8;player.z=-4;player.angle=-.2;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(spots[i][0],0,spots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
