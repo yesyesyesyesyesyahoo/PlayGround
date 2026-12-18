@@ -621,6 +621,14 @@ function makeEnemy(archetype='Scout'){
  const gunGrip=new THREE.Mesh(rounded(.036,.09,.045,.01,2),gear);gunGrip.position.set(0,0,0);gunGrip.rotation.x=-.18;gunGrip.castShadow=true;rifle.add(gunGrip);
  const flash=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
  flash.position.set(0,.08,.44);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
+ // Melee-armed archetypes (Mode 3 Sapper) carry a big axe instead of the rifle.
+ const heldAxe=new THREE.Group();
+ const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.62,6),gear);axeHandle.position.set(0,.1,.14);axeHandle.rotation.x=.32;heldAxe.add(axeHandle);
+ const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);heldAxe.add(axeBlade);
+ const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);heldAxe.add(axeEdge);
+ heldAxe.visible=false;rifle.add(heldAxe);
+ rifle.userData.gunParts=[gunBody,gunBarrel,gunSight,gunMag,gunStock,gunGrip];
+ rifle.userData.axe=heldAxe;
  rifle.scale.setScalar(1.08);rifle.position.set(0,-10,0);
  g.add(rifle);
  const rifleHandGroup=rig.find(grp=>grp.parts.some(part=>part.proxy===spine.leftHand));
@@ -665,6 +673,7 @@ function setEnemyWearVisible(e,visible){
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible;
  if(u.rifle)u.rifle.visible=!!visible;
+ if(u.rifle&&u.rifle.userData.axe){const want=!!u.heldAxe&&!!visible;for(const p of u.rifle.userData.gunParts)p.visible=!want;u.rifle.userData.axe.visible=want}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
 }
 
@@ -759,8 +768,15 @@ function applyEnemyArmPose(e,aim,swing=0){
  re.rotation.set(RIFLE_IDLE[9]+RIFLE_DELTA[9]*a,RIFLE_IDLE[10]+RIFLE_DELTA[10]*a,RIFLE_IDLE[11]+RIFLE_DELTA[11]*a);
 }
 const _rifleWorld=new THREE.Vector3();
+function applyHeldWeapon(e){
+ const u=e&&e.userData,rifle=u&&u.rifle;if(!rifle||!rifle.userData.axe)return;
+ const want=!!u.heldAxe;
+ for(const p of rifle.userData.gunParts)p.visible=!want;
+ rifle.userData.axe.visible=want;
+}
 function updateEnemyRifle(e,aim){
  const u=e&&e.userData;if(!u||!u.rifle||!u.rifleHand||!u.alive)return;
+ applyHeldWeapon(e);
  const a=typeof aim==='number'?Math.max(0,Math.min(1,aim)):(u.rifleAim||0);
  u.rifleHand.getWorldPosition(_rifleWorld);
  // The rifle starts as a child of the enemy root and moves under the death
@@ -1047,15 +1063,13 @@ const MODE2_LOADOUT={
  Officer:{weapon:'WEBLEY MK VI',drop:'webley',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
 };
 // Mode 3: Napoleonic arms. Melee-armed types (melee:true) close in and strike.
-// The Sapper is not in the requested list, so it keeps a Blunderbuss like the
-// Breacher - a scatter gun fits its short-range, high-health role.
 const MODE3_LOADOUT={
  Scout:{weapon:'CARBINE',drop:'carbine',fire:{rate:.5,damage:5,burst:1,cooldown:1.2,accuracy:.5}},
  Ranger:{weapon:'MUSKET',drop:'musket',fire:{rate:.5,damage:12,burst:1,cooldown:2.6,accuracy:.6}},
  Breacher:{weapon:'BLUNDERBUSS',drop:'blunderbuss',fire:{rate:.5,damage:3,burst:1,cooldown:2.6,accuracy:.48,pellets:8}},
- Assault:{weapon:'MUSKETOON',drop:'musketoon',fire:{rate:.5,damage:11,burst:1,cooldown:1.2,accuracy:1,melee:true}},
+ Assault:{weapon:'MUSKETOON',drop:'musketoon',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.55}},
  Heavy:{weapon:'NOCK GUN',drop:'nockgun',fire:{rate:.5,damage:10,burst:1,cooldown:2.8,accuracy:.42,pellets:5}},
- Sapper:{weapon:'BLUNDERBUSS',drop:'blunderbuss',fire:{rate:.5,damage:4,burst:1,cooldown:2.4,accuracy:.46,pellets:6}},
+ Sapper:{weapon:'BIG AXE',drop:'axe',fire:{rate:.5,damage:14,burst:1,cooldown:1.6,accuracy:1,melee:true}},
  Infantry:{weapon:'MUSKET & BAYONET',drop:'musketbayonet',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.6}},
  Sniper:{weapon:'RIFLE',drop:'rifle',fire:{rate:.5,damage:16,burst:1,cooldown:3.2,accuracy:.78}},
  Medic:{weapon:'SABRE BRIQUET',drop:'briquet',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
@@ -1064,6 +1078,8 @@ const MODE3_LOADOUT={
 function applyWeaponSet(mode){
  const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:MODE1_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
+ // Melee-armed types show an axe in hand instead of the rifle.
+ for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldAxe=!!(a&&a.drop==='axe');applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
  1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
@@ -1194,6 +1210,14 @@ const sabreKnuckle=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,14,Math.PI
 const sabreGrip=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.15,4,8),knifeGripMat);sabreGrip.position.set(.1,-.08,.14);sabreGrip.rotation.x=.16;sabre.add(sabreGrip);
 sabre.position.set(.4,-.33,-.78);sabre.rotation.set(.06,-.1,-.14);sabre.scale.setScalar(.9);sabre.visible=false;camera.add(sabre);
 
+// Big axe first-person model (Mode 3 Sapper drop).
+const axe=new THREE.Group();
+const axeShaft=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.8,6),knifeGripMat);axeShaft.rotation.x=Math.PI/2-.12;axeShaft.position.set(.1,-.08,-.32);axe.add(axeShaft);
+const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.07),bladeMat);axeHead.position.set(-.01,.02,-.7);axe.add(axeHead);
+const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.06,.22,.05),bladeMat);axeEdge.position.set(-.15,.02,-.7);axe.add(axeEdge);
+const axeButt=new THREE.Mesh(new THREE.BoxGeometry(.05,.08,.08),knifeGripMat);axeButt.position.set(.1,-.13,.05);axe.add(axeButt);
+axe.position.set(.4,-.33,-.78);axe.rotation.set(.06,-.1,-.14);axe.scale.setScalar(.9);axe.visible=false;camera.add(axe);
+
 weapon.visible=false;
 // First-person models for weapons dropped by the fallen.
 const fpMetal=new THREE.MeshStandardMaterial({color:0x3a4245,metalness:.62,roughness:.36});
@@ -1287,11 +1311,12 @@ const fpRevolver=fpBuild([
  [new THREE.BoxGeometry(.08,.18,.1),fpWood,0,-.13,.02,.18],
  [new THREE.BoxGeometry(.03,.04,.05),fpDark,0,.09,-.3]
 ],-.56);
-const fpModels={knife,sabre,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
+const fpModels={knife,sabre,axe,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
 sabre.userData.baseY=-.33;sabre.userData.baseZ=-.78;sabre.userData.baseRZ=-.14;
+axe.userData.baseY=-.33;axe.userData.baseZ=-.78;axe.userData.baseRZ=-.14;
 let boltNeedsCycling=false,boltCycleT=0;
 function equip(type,ammo){
  const spec=weaponSpecs[type];if(!spec)return;
@@ -1345,7 +1370,8 @@ const weaponSpecs={
  nockgun:{name:'NOCK GUN',mag:1,damage:92,interval:1100,model:'m249',fireType:'semi',spread:.09,pellets:4},
  rifle:{name:'RIFLE',mag:1,damage:76,interval:1200,model:'awm',fireType:'semi',spread:.004},
  flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
- musketoon:{name:'MUSKETOON',mag:0,damage:35,interval:520,model:'m1014',fireType:'knife'},
+ musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.05},
+ axe:{name:'BIG AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'}
 };
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
@@ -2069,6 +2095,13 @@ function dropWeapon(e){
   const guard=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),knifeGripMat);guard.scale.set(.35,1,1);model.add(guard);
   const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.18,4,8),knifeGripMat);grip.position.x=.2;grip.rotation.z=Math.PI/2;model.add(grip);
   model.rotation.set(0,0,.25);model.position.y=.05;model.scale.setScalar(1.15);
+ }else if(weaponSpecs[type].model==='axe'){
+  // A dropped axe: haft across the ring with a broad head.
+  model=new THREE.Group();
+  const haft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.05,6),knifeGripMat);haft.rotation.z=Math.PI/2;model.add(haft);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.34,.06),bladeMat);head.position.x=-.52;model.add(head);
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.04),bladeMat);edge.position.set(-.66,0,.02);model.add(edge);
+  model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
  }else{
   model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);
  }
