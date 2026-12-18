@@ -46,15 +46,13 @@ const sandGeo=new THREE.ShapeGeometry(islandShapeAt(1),30);sandGeo.rotateX(-Math
 // Vegetated interior leaves a natural sand beach all the way around.
 const landShape=islandShapeAt(.86);const landGeo=new THREE.ShapeGeometry(landShape,30);landGeo.rotateX(-Math.PI/2);const land=new THREE.Mesh(landGeo,new THREE.MeshStandardMaterial({map:grassTex,roughness:.98}));land.position.y=.02;land.receiveShadow=true;scene.add(land);
 // Low grassy dunes along the quiet edges add elevation without blocking the combat area.
-const duneMat=new THREE.MeshStandardMaterial({map:grassTex,color:0xa8b58c,roughness:1});
-const duneBigMat=new THREE.MeshStandardMaterial({map:grassTex,color:0xa8b58c,roughness:1,transparent:true,opacity:.45,depthWrite:false});
-[[-27,-12,5,1.1,4],[27,-20,5.5,1.2,4],[-24,8,4,.9,3.4],[23,4,4.5,1,3.6]].forEach(d=>{const big=d[2]>=5;const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),big?duneBigMat:duneMat);m.scale.set(d[2],d[3],d[4]);m.position.set(d[0],-d[3]*.55,d[1]);m.receiveShadow=true;m.castShadow=!big;scene.add(m)});
+const duneMat=new THREE.MeshStandardMaterial({map:grassTex,color:0xa8b58c,roughness:1,transparent:true,opacity:.45,depthWrite:false});
+[[-27,-12,5,1.1,4],[27,-20,5.5,1.2,4],[-24,8,4,.9,3.4],[23,4,4.5,1,3.6]].forEach(d=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),duneMat);m.scale.set(d[2],d[3],d[4]);m.position.set(d[0],-d[3]*.55,d[1]);m.receiveShadow=true;m.castShadow=false;scene.add(m)});
 // Raised ridge and headland hills frame the northern half of the island.
-const ridgeMat=new THREE.MeshStandardMaterial({map:grassTex,color:0x8fa27a,roughness:1});
-const ridgeBigMat=new THREE.MeshStandardMaterial({map:grassTex,color:0x8fa27a,roughness:1,transparent:true,opacity:.45,depthWrite:false});
-[[-28,-16,6,2.1],[-29,-26,7.5,3],[-25,-37,6.5,2.6],[22,-24,6.5,2.2],[26,-33,7,2.8],[27,-13,5,1.6]].forEach(d=>{const big=d[2]>=6.5||d[3]>=2.5;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),big?ridgeBigMat:ridgeMat);m.scale.set(d[2],d[3],d[2]*.9);m.position.set(d[0],-d[3]*.3,d[1]);m.receiveShadow=true;m.castShadow=!big;scene.add(m)});
+const ridgeMat=new THREE.MeshStandardMaterial({map:grassTex,color:0x8fa27a,roughness:1,transparent:true,opacity:.45,depthWrite:false});
+[[-28,-16,6,2.1],[-29,-26,7.5,3],[-25,-37,6.5,2.6],[22,-24,6.5,2.2],[26,-33,7,2.8],[27,-13,5,1.6]].forEach(d=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),ridgeMat);m.scale.set(d[2],d[3],d[2]*.9);m.position.set(d[0],-d[3]*.3,d[1]);m.receiveShadow=true;m.castShadow=false;scene.add(m)});
 // Low northern hills close the skyline behind the drop zone.
-[[-8,27,6,2.2],[8,29,7,2.6],[20,25,5,1.8]].forEach(d=>{const big=d[2]>=6||d[3]>=2.2;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),big?ridgeBigMat:ridgeMat);m.scale.set(d[2],d[3],d[2]*.9);m.position.set(d[0],-d[3]*.3,d[1]);m.receiveShadow=true;m.castShadow=!big;scene.add(m)});
+[[-8,27,6,2.2],[8,29,7,2.6],[20,25,5,1.8]].forEach(d=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),ridgeMat);m.scale.set(d[2],d[3],d[2]*.9);m.position.set(d[0],-d[3]*.3,d[1]);m.receiveShadow=true;m.castShadow=false;scene.add(m)});
 // Worn footpaths blend into the ground with soft, transparent edges.
 function trailTexture(rep){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,'rgba(130,113,80,0)');g.addColorStop(.24,'rgba(130,113,80,.92)');g.addColorStop(.76,'rgba(130,113,80,.92)');g.addColorStop(1,'rgba(130,113,80,0)');x.fillStyle=g;x.fillRect(0,0,128,128);for(let i=0;i<240;i++){x.fillStyle=`rgba(${92+Math.random()*70|0},${80+Math.random()*58|0},${56+Math.random()*38|0},${.12+Math.random()*.35})`;x.beginPath();x.arc(Math.random()*128,Math.random()*128,.6+Math.random()*3,0,6.283);x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,rep);t.colorSpace=THREE.SRGBColorSpace;return t}
 function trail(x,z,w,d,r=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:trailTexture(Math.max(1,Math.round(d/3))),transparent:true,opacity:.6,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.rotation.z=r;m.position.set(x,.05,z);scene.add(m)}
@@ -194,18 +192,22 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 // ---------- Anime modular enemy characters ----------
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
-// Scout, Ranger, Sapper, Assault, Sniper, Medic, Officer, Heavy, and Breacher use their own models; Infantry uses the shared Armor Female model.
+// Fewer unique model assets = fewer downloads/parses and less GPU memory.
+// Shared assignments: Medic=Sniper, Breacher/Sapper=Heavy, Ranger/Assault=Infantry.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
+const HEAVY_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemaleV1.glb';
+const SNIPER_ENEMY_MODEL='models/anime/AnimeCharacterFemale010.glb';
 const ENEMY_MODEL_OVERRIDES={
  Scout:'models/anime/AnimeCharacterChiyaNinjaV3.glb',
- Ranger:'models/anime/AnimeCharacterChloeCheongsamV2.glb',
- Sapper:'models/anime/VRoidSapper.vrm',
- Assault:'models/anime/AnimeCharacterEldaSailor.glb',
- Sniper:'models/anime/AnimeCharacterFemale010.glb',
- Medic:'models/anime/VRoidMedic.vrm',
+ Ranger:SHARED_ENEMY_MODEL,
+ Sapper:HEAVY_ENEMY_MODEL,
+ Assault:SHARED_ENEMY_MODEL,
+ Sniper:SNIPER_ENEMY_MODEL,
+ Medic:SNIPER_ENEMY_MODEL,
  Officer:'models/anime/AnimeCharacterReiDressUnity3D.glb',
- Breacher:'models/anime/VRoidBreacher.vrm',
- Heavy:'models/anime/AnimeCharacterArmorFemaleV1.glb'
+ Breacher:HEAVY_ENEMY_MODEL,
+ Heavy:HEAVY_ENEMY_MODEL,
+ Infantry:SHARED_ENEMY_MODEL
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};

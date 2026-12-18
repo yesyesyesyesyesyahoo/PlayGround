@@ -2,16 +2,12 @@
 
 ## Enemy model assignment
 
-Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
-`models/anime/AnimeCharacterChloeCheongsamV2.glb`, Sapper uses
-`models/anime/VRoidSapper.vrm`, Assault uses
-`models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`, Medic uses
-`models/anime/VRoidMedic.vrm`, Officer uses
-`models/anime/AnimeCharacterReiDressUnity3D.glb`, Breacher uses
-`models/anime/VRoidBreacher.vrm` (user-supplied; not redistributed in this
-repo), and Heavy uses `models/anime/AnimeCharacterArmorFemaleV1.glb`; Infantry
-uses `models/anime/AnimeCharacterArmorFemale.glb`.
+For performance, some archetypes share the same model asset.
+Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`.
+Sniper and Medic use `models/anime/AnimeCharacterFemale010.glb`.
+Heavy, Breacher, and Sapper use `models/anime/AnimeCharacterArmorFemaleV1.glb`.
+Infantry, Ranger, and Assault use `models/anime/AnimeCharacterArmorFemale.glb`.
+Officer uses `models/anime/AnimeCharacterReiDressUnity3D.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
