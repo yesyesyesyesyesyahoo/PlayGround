@@ -193,18 +193,18 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 // Fewer unique model assets = fewer downloads/parses and less GPU memory.
-// Shared assignments: Medic=Sniper, Breacher/Sapper=Heavy, Ranger/Assault=Infantry.
+// Shared assignments: Breacher/Sapper=Heavy.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const HEAVY_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemaleV1.glb';
 const SNIPER_ENEMY_MODEL='models/anime/AnimeCharacterFemale010.glb';
 const ENEMY_MODEL_OVERRIDES={
- Scout:'models/anime/AnimeCharacterChiyaNinjaV3.glb',
- Ranger:SHARED_ENEMY_MODEL,
+ Scout:'models/anime/AnimeCharacterAgentFemaleV2.glb',
+ Ranger:'models/anime/AnimeCharacterFemale1213.glb',
  Sapper:HEAVY_ENEMY_MODEL,
- Assault:SHARED_ENEMY_MODEL,
+ Assault:'models/anime/AnimeCharacterFemale011.glb',
  Sniper:SNIPER_ENEMY_MODEL,
- Medic:SNIPER_ENEMY_MODEL,
- Officer:'models/anime/AnimeCharacterReiDressUnity3D.glb',
+ Medic:'models/anime/AnimeCharacterTaiwanPackage.glb',
+ Officer:'models/anime/AnimeCharacterJapanPackage.glb',
  Breacher:HEAVY_ENEMY_MODEL,
  Heavy:HEAVY_ENEMY_MODEL,
  Infantry:SHARED_ENEMY_MODEL
@@ -212,7 +212,10 @@ const ENEMY_MODEL_OVERRIDES={
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
-const ENEMY_SKIN_NAME=/skin|face|body|head/;
+const ENEMY_SKIN_NAME=/skin|face|body|head/i;
+// Alive enemies render fully opaque; this tiny clip only drops texels with
+// zero alpha (the black padding around authored UV islands).
+const ALIVE_ALPHA_CLIP=1/255;
 const ENEMY_RIG_HEIGHT=1.82;
 const RIG_GROUP_NAMES=['root','leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'];
 // The internal joint names keep their original convention: "left" is screen-left
@@ -514,8 +517,23 @@ function makeEnemy(archetype='Scout'){
   if(!entry.mat.color)continue;
   const name=(entry.mat.name||'').toLowerCase();
   const isClothing=/(_cloth$|cloth|tops|bottoms|shoes|outfit|uniform|dress)/i.test(name);
-  if(isClothing&&tintClothing)entry.mat.color.copy(entry.color).lerp(suitTint,mix);
-  if(entry.emissive&&isClothing&&tintClothing&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
+  // Materials that already carry an authored texture keep their texture;
+  // only untextured clothing-style parts are tinted toward the archetype color.
+  const textured=!!entry.mat.map;
+  if(isClothing&&tintClothing&&!textured)entry.mat.color.copy(entry.color).lerp(suitTint,mix);
+  if(entry.emissive&&isClothing&&tintClothing&&!textured&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
+  // setEnemyFace(false) restores these alive-state colors, so keep the
+  // archetype tint as the baseline instead of reverting to the raw asset.
+  entry.color.copy(entry.mat.color);
+  if(entry.emissive)entry.emissive.copy(entry.mat.emissive);
+  // Alive-state look is fully opaque: only fully transparent texture padding
+  // is clipped, every visible texel renders solid (clothes included).
+  // Parts kept solid on death: skin, face, eyes, and hair.
+  entry.keepOnDeath=ENEMY_SKIN_NAME.test(entry.mat.name||'')||/eye|hair/i.test(entry.mat.name||'');
+  entry.authoredAlphaTest=entry.mat.alphaTest||0;
+  entry.mat.transparent=false;entry.mat.opacity=1;
+  entry.mat.alphaTest=entry.authoredAlphaTest>0?entry.authoredAlphaTest:ALIVE_ALPHA_CLIP;
+  entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
  }
 
  // Smooth skeleton joints are driven from the existing lightweight joint hooks,
@@ -585,17 +603,7 @@ function makeEnemy(archetype='Scout'){
  g.traverse(o=>{ if(o.isMesh){ o.visible=true; o.frustumCulled=false; } });
  for(const entry of tintMats){
   if(!ENEMY_WEAR_NAME.test(entry.mat.name||''))continue;
-  const hadBlendAlpha=entry.mat.transparent;
-  const hadAlphaTest=(entry.mat.alphaTest||0)>0;
-  if(hadBlendAlpha){
-   // Keep BLEND-authored clothing fully opaque, but clip transparent texels so
-   // their black RGB padding does not render as a solid dark patch.
-   entry.mat.transparent=false;entry.mat.opacity=1;
-   entry.mat.alphaTest=hadAlphaTest?entry.mat.alphaTest:0.5;
-  }else if(hadAlphaTest){
-   // Preserve cutout/mask materials (common in VRM clothing) as-is.
-   entry.mat.transparent=false;entry.mat.opacity=1;
-  }
+  // Clothing stays fully opaque while alive; setEnemyFace fades it on death.
   entry.mat.depthWrite=true;entry.mat.needsUpdate=true;
   g.userData.elleWear.push(entry.mat);
  }
@@ -623,7 +631,9 @@ function setEnemyWearVisible(e,visible){
    }
   });
  }
- if(u.elleWear)for(const mat of u.elleWear)mat.visible=!!visible;
+ // Clothing materials stay visible: death fades them through their opacity
+ // (setEnemyFace) instead of hiding them, so the skin body remains visible.
+ if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible;
  if(u.rifle)u.rifle.visible=!!visible;
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
@@ -737,6 +747,11 @@ function setEnemyFace(e,dead){
   if(t.color)t.mat.color.copy(t.color);
   if(t.emissive)t.mat.emissive.copy(t.emissive);
   if(dead&&t.color)t.mat.color.lerp(DEAD_TINT,.42).multiplyScalar(.86);
+  // Dead: every part except skin, face, eyes, and hair (clothes, shoes...)
+  // becomes fully transparent so only the body remains visible.
+  if(dead&&!t.keepOnDeath){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
+  else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
+  t.mat.needsUpdate=true;
  }
 }
 const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-27,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
@@ -957,6 +972,88 @@ function initAudio(){
  if(audioCtx)return;if(!window.AudioContext&&!window.webkitAudioContext)return;
  audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=.18;masterGain.connect(audioCtx.destination);
 }
+// Lightweight formant voice for enemy vocalizations: a bright glottal source
+// through high female formants, layered with gasping breath noise.
+function playEnemyVocal(scream,now){
+ if(!audioCtx||!masterGain)return;
+ const dur=scream?.76:.32;
+ const pitch=(scream?1:.92)*(.95+Math.random()*.1);
+ const noiseLen=Math.max(1,Math.floor(audioCtx.sampleRate*(scream?.58:.24)));
+ const noiseKey='vocal'+(scream?'death':'hurt');
+ let buffer=noiseBuffers.get(noiseKey);
+ if(!buffer){
+  buffer=audioCtx.createBuffer(1,noiseLen,audioCtx.sampleRate);
+  const data=buffer.getChannelData(0);
+  // Breath shape: quick inhale followed by a softer falling exhale.
+  for(let i=0;i<noiseLen;i++){
+   const u=i/noiseLen;
+   const swell=Math.exp(-Math.pow((u-.12)/.11,2))*.85+Math.exp(-Math.pow((u-.46)/.3,2))*.35;
+   data[i]=(Math.random()*2-1)*swell;
+  }
+  noiseBuffers.set(noiseKey,buffer);
+ }
+ // Breathy gasp layer: sharp airy inhale then a thin exhale under the voice.
+ const breath=audioCtx.createBufferSource();breath.buffer=buffer;
+ const breathFilter=audioCtx.createBiquadFilter();
+ breathFilter.type='bandpass';breathFilter.Q.value=1.25;
+ breathFilter.frequency.setValueAtTime((scream?1900:2300)*pitch,now);
+ breathFilter.frequency.exponentialRampToValueAtTime((scream?3100:2050)*pitch,now+dur*.7);
+ const breathGain=audioCtx.createGain();
+ breathGain.gain.setValueAtTime(0,now);
+ breathGain.gain.linearRampToValueAtTime(scream?.30:.26,now+(scream?.035:.022));
+ breathGain.gain.exponentialRampToValueAtTime(.09,now+dur*.5);
+ breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
+ breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
+ breath.start(now);breath.stop(now+dur+.02);
+ // Voiced source: bright high-pitched female yelp/scream with a small tremor.
+ const pitchStart=(scream?610:475)*pitch;
+ const pitchPeak=(scream?990:705)*pitch;
+ const pitchEnd=(scream?585:395)*pitch;
+ const sourceMix=audioCtx.createGain();sourceMix.gain.value=1;
+ const vibrato=audioCtx.createOscillator(),vibratoGain=audioCtx.createGain();
+ vibrato.type='sine';vibrato.frequency.setValueAtTime(scream?23:15,now);
+ vibratoGain.gain.setValueAtTime(scream?38:11,now);
+ vibratoGain.gain.exponentialRampToValueAtTime(scream?20:4,now+dur);
+ vibrato.connect(vibratoGain);
+ const oscs=[
+  {type:'sawtooth',detune:-7,level:.28},
+  {type:'triangle',detune:8,level:.55},
+  {type:'sine',detune:19,level:.22}
+ ];
+ for(const o of oscs){
+  const osc=audioCtx.createOscillator();osc.type=o.type;osc.detune.setValueAtTime(o.detune,now);
+  osc.frequency.setValueAtTime(pitchStart,now);
+  osc.frequency.exponentialRampToValueAtTime(pitchPeak,now+dur*(scream?.30:.34));
+  osc.frequency.exponentialRampToValueAtTime(pitchEnd,now+dur);
+  const og=audioCtx.createGain();og.gain.value=o.level;
+  vibratoGain.connect(osc.frequency);
+  osc.connect(og);og.connect(sourceMix);
+  osc.start(now);osc.stop(now+dur+.02);
+ }
+ // Parallel female formants (open vowel for a cry/gasp, not a low grunt).
+ const formants=scream
+  ?[ {f:1080,q:4.5,g:.95}, {f:2150,q:6.5,g:.72}, {f:3250,q:8.5,g:.4} ]
+  :[ {f:960,q:4.8,g:.95}, {f:1920,q:6.5,g:.7}, {f:3050,q:8.5,g:.38} ];
+ const voiceEnv=audioCtx.createGain();
+ const peak=scream?.46:.38;
+ voiceEnv.gain.setValueAtTime(.0001,now);
+ voiceEnv.gain.exponentialRampToValueAtTime(peak,now+(scream?.032:.016));
+ voiceEnv.gain.setValueAtTime(peak,now+dur*(scream?.56:.4));
+ voiceEnv.gain.exponentialRampToValueAtTime(.001,now+dur);
+ for(const f of formants){
+  const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.Q.value=f.q;
+  bp.frequency.setValueAtTime(f.f*pitch,now);
+  bp.frequency.linearRampToValueAtTime(f.f*pitch*(scream?1.08:1.04),now+dur*.45);
+  bp.frequency.linearRampToValueAtTime(f.f*pitch*.96,now+dur);
+  const fg=audioCtx.createGain();fg.gain.value=f.g;
+  sourceMix.connect(bp);bp.connect(fg);fg.connect(voiceEnv);
+ }
+ const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1700;
+ const airGain=audioCtx.createGain();airGain.gain.value=.2;
+ sourceMix.connect(air);air.connect(airGain);airGain.connect(voiceEnv);
+ voiceEnv.connect(masterGain);
+ vibrato.start(now);vibrato.stop(now+dur+.02);
+}
 function sfx(type,weapon=''){
  initAudio();if(!audioCtx||!masterGain)return;if(audioCtx.state==='suspended')audioCtx.resume();
  const now=audioCtx.currentTime,noise=()=>{const length=Math.max(1,Math.floor(audioCtx.sampleRate*(type==='explosion'?.18:.07)));let buffer=noiseBuffers.get(length);if(!buffer){buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate);const data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,.55);noiseBuffers.set(length,buffer)}const src=audioCtx.createBufferSource();src.buffer=buffer;const filt=audioCtx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=type==='knife'?900:1400;const gain=audioCtx.createGain();gain.gain.setValueAtTime(type==='hit'?.32:.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='explosion'?.18:.07));src.connect(filt);filt.connect(gain);gain.connect(masterGain);src.start(now)};
@@ -979,16 +1076,15 @@ function sfx(type,weapon=''){
   clack(now+.005,1650,.11,.055);
   clack(now+.105,1150,.14,.07);
  }
- else if(type==='enemyHurt'){
-  // Short pained grunt layered with a breathy hit noise.
-  noise();
-  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-  osc.type='sawtooth';osc.frequency.setValueAtTime(210,now);osc.frequency.exponentialRampToValueAtTime(88,now+.18);
-  gain.gain.setValueAtTime(.20,now);gain.gain.exponentialRampToValueAtTime(.001,now+.2);
-  osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.21);
+ else if(type==='enemyHurt')playEnemyVocal(false,now);
+ else if(type==='death'){
+  // The current hurt noise is also part of the death sound: a short gasp
+  // first, then the longer death cry.
+  playEnemyVocal(false,now);
+  playEnemyVocal(true,now+0.34);
  }
- else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='death'||type==='win'||type==='empty'){
-  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,death:55,win:440,empty:130}[type]||200;osc.type=(type==='hurt'||type==='death')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
+ else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='win'||type==='empty'){
+  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,win:440,empty:130}[type]||200;osc.type=(type==='hurt')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
  }
 }
 const healthEl=document.querySelector('.health');let healFlashT=0,crosshairHitT=0,damageFlashT=0;
@@ -1061,7 +1157,6 @@ function rigGroupToZone(group){
 function playerDamageMultiplier(rigGroup){
  const zone=rigGroupToZone(rigGroup);
  if(zone==='head')return 3;
- if(player.weapon==='m1014'&&(zone==='torso'||zone==='arm'||zone==='leg'))return 2;
  if(zone==='torso')return 1.5;
  if((zone==='arm'||zone==='leg')&&player.weapon==='glock')return 1.5;
  return 1;
@@ -1209,7 +1304,9 @@ function beginDeathAnim(e,hit){
  if(localFallDir.lengthSq()<1e-5)localFallDir.set(0,0,1);
  let fallAxis=new THREE.Vector3().crossVectors(up,localFallDir).normalize();
  if(fallAxis.lengthSq()<1e-5)fallAxis.set(1,0,0);
- const tilt=zone==='leg'?Math.PI*.46:(zone==='head'?Math.PI*.52:Math.PI*.50);
+ // Lay the body parallel to the ground: a full quarter turn about the
+ // horizontal fall axis brings the standing pose flat for every zone.
+ const tilt=Math.PI*.5;
  const finalYaw=(Math.random()-.5)*.10;
  const finalQuat=new THREE.Quaternion()
   .setFromAxisAngle(up,finalYaw)
@@ -1361,13 +1458,17 @@ function shotDirection(spread=0){
  }
  if(player.ammo<=0){sfx('empty');equip('knife',0);return}
  const spent=player.weapon;sfx('gun',spent);
+ const m1014AmmoBefore=player.ammo;
  player.ammo--;updateHud();
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
  if(player.weapon!=='m4')m4FirstShot=true
  const mp5Moving=player.weapon==='mp5'&&moving();
- const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
+ // M1014 special: every shell already fired from the current magazine adds
+ // one extra pellet to the shot, so the last shells throw the widest pattern.
+ const m1014Bonus=spec.mag-m1014AmmoBefore;
+ const pelletCount=(spec.pellets||1)+(player.weapon==='m1014'?Math.max(0,m1014Bonus):0),pelletDamage=(spec.damage*(mp5Moving?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map();
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=moving();
