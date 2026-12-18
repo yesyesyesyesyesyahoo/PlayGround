@@ -193,7 +193,7 @@ function rounded(w,h,d,r=.03,segments=3){return new RoundedBoxGeometry(w,h,d,seg
 const metalMat=new THREE.MeshStandardMaterial({color:0x20292a,metalness:.62,roughness:.36});
 const lensMat=new THREE.MeshStandardMaterial({color:0x0b1518,metalness:.85,roughness:.12});
 // Fewer unique model assets = fewer downloads/parses and less GPU memory.
-// Shared assignments: Breacher/Sapper=Heavy.
+// Shared assignments: Sapper=Heavy.
 const SHARED_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemale.glb';
 const HEAVY_ENEMY_MODEL='models/anime/AnimeCharacterArmorFemaleV1.glb';
 const SNIPER_ENEMY_MODEL='models/anime/AnimeCharacterFemale010.glb';
@@ -205,7 +205,7 @@ const ENEMY_MODEL_OVERRIDES={
  Sniper:SNIPER_ENEMY_MODEL,
  Medic:'models/anime/AnimeCharacterTaiwanPackage.glb',
  Officer:'models/anime/AnimeCharacterJapanPackage.glb',
- Breacher:HEAVY_ENEMY_MODEL,
+ Breacher:'models/anime/AnimeCharacterMiaV2.glb',
  Heavy:HEAVY_ENEMY_MODEL,
  Infantry:SHARED_ENEMY_MODEL
 };
@@ -661,10 +661,11 @@ function resetPose(e,sync=true){
  if(sync)syncPose(e);
 }
 // Location-specific recoil poses. These procedural reactions work across every archetype.
-function beginHitReact(e,zone,rigGroup=null){
+function beginHitReact(e,zone,rigGroup=null,scale=1){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.hitReact=zone||'torso';
- e.userData.hitReactT={head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60;
+ e.userData.hitReactScale=scale;
+ e.userData.hitReactT=({head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60)*scale;
  e.userData.hitReactZone=rigGroup||zone||'root';e.userData.burstLeft=0;e.userData.flashT=0;
  if(e.userData.flash)e.userData.flash.visible=false;
 }
@@ -672,13 +673,13 @@ function updateHitReact(e,dt){
  const u=e.userData;if(!u.hitReact)return false;
  u.hitReactT-=dt;
  if(u.hitReactT<=0){
-  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
+  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;u.hitReactScale=1;
   resetPose(e,false);applyEnemyArmPose(e,u.rifleAim||0,0);syncPose(e);
   return false;
  }
  resetPose(e,false);
  applyEnemyArmPose(e,u.rifleAim||0,0);
- const duration=u.hitReact==='leg'?.64:u.hitReact==='head'?.58:u.hitReact==='arm'?.56:.62;
+ const duration=(u.hitReact==='leg'?.64:u.hitReact==='head'?.58:u.hitReact==='arm'?.56:.62)*(u.hitReactScale||1);
  const progress=Math.max(0,1-u.hitReactT/duration);
  // Sharp impact followed by a slower, visibly exaggerated recovery.
  const blend=Math.sin(Math.PI*Math.pow(progress,.72));
@@ -1108,14 +1109,14 @@ document.getElementById('start').addEventListener('pointerdown',initAudio,{once:
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
 const easeOutCubic=x=>1-Math.pow(1-x,3);
 const easeInOutQuad=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
-function deathBounds(e){
+function deathBounds(e,full=false){
  const box=deathScratch.box.makeEmpty();e.updateMatrixWorld(true);
  e.traverse(o=>{
   if(!o.isMesh)return;
   for(let p=o;p&&p!==e;p=p.parent)if(p.visible===false)return;
   if(o.isSkinnedMesh){
    const pos=o.geometry&&o.geometry.attributes.position;if(!pos)return;
-   const count=pos.count,step=Math.max(1,Math.floor(count/70));
+   const count=pos.count,step=full?1:Math.max(1,Math.floor(count/70));
    for(let i=0;i<count;i+=step){
     deathScratch.v.fromBufferAttribute(pos,i);
     o.applyBoneTransform(i,deathScratch.v);
@@ -1367,7 +1368,9 @@ function updateDeath(e,dt){
   if(!blocked(fx,e.position.z))e.position.x=fx;
   if(!blocked(e.position.x,fz))e.position.z=fz;
   e.position.y=0;
-  const finalBox=deathBounds(e);e.position.y=-finalBox.min.y;
+  // Exact final bounds (every vertex) so the settled body actually rests on
+  // the ground instead of floating or sinking due to sampled vertices.
+  const finalBox=deathBounds(e,true);e.position.y=-finalBox.min.y;
   d.done=true;
  }
 }
@@ -1507,14 +1510,10 @@ function shotDirection(spread=0){
    }
    target.userData.targetPlayer=true;sfx('hit');
   if(target.userData.hp>0)sfx('enemyHurt');
-  if(player.weapon==='sks'&&target.userData.hp>0){
-   const knockback=record.direction.clone().setY(0).normalize();
-   knockback.multiplyScalar(.12);
-   target.position.add(knockback);
-  }
   if(target.userData.hp>0){
    spawnBlood(record.hit.point,record.direction,.38);
-   beginHitReact(target,zone,rigGroup);
+   // SKS: no knockback; the hit reaction holds a longer flinch instead.
+   beginHitReact(target,zone,rigGroup,player.weapon==='sks'?1.8:1);
   }
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup})
  }
@@ -1714,10 +1713,12 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.max(0,Math.mi
   const losDist=frameScratch.losTo.length();
   frameScratch.losTo.multiplyScalar(1/(losDist||1));
   losRaycaster.set(frameScratch.losEye,frameScratch.losTo);losRaycaster.near=0;losRaycaster.far=losDist;
-  sees=d<=spec.detection&&(inFront||e.userData.targetPlayer)&&!losRaycaster.intersectObjects(coverMeshes,false).length;
+  // Being shot marks the enemy: it detects the player regardless of range.
+  const marked=!!e.userData.targetPlayer;
+  sees=(d<=spec.detection||marked)&&(inFront||marked)&&!losRaycaster.intersectObjects(coverMeshes,false).length;
   e.userData.sees=sees; e.userData.losNext=now+90+(e.userData.phase*17&31);
  } else {
-  if(d>spec.detection*1.1)sees=false;
+  if(d>spec.detection*1.1&&!e.userData.targetPlayer)sees=false;
   e.userData.sees=sees;
  }
  if(sees){

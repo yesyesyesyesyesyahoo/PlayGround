@@ -6,7 +6,8 @@ For performance, some archetypes share the same model asset.
 Scout uses `models/anime/AnimeCharacterAgentFemaleV2.glb`.
 Sniper uses `models/anime/AnimeCharacterFemale010.glb`.
 Medic uses `models/anime/AnimeCharacterTaiwanPackage.glb`.
-Heavy, Breacher, and Sapper use `models/anime/AnimeCharacterArmorFemaleV1.glb`.
+Heavy and Sapper use `models/anime/AnimeCharacterArmorFemaleV1.glb`.
+Breacher uses `models/anime/AnimeCharacterMiaV2.glb`.
 Infantry uses `models/anime/AnimeCharacterArmorFemale.glb`.
 Ranger uses `models/anime/AnimeCharacterFemale1213.glb`.
 Assault uses `models/anime/AnimeCharacterFemale011.glb`.
@@ -117,13 +118,14 @@ Sketchfab Standard license:
 - Metadata: `AnimeCharacterFemale1213.glb.attribution.json`
 - Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
 
-The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
-"宇凪ナミ") by the VRoid Hub user, model page:
-https://hub.vroid.com/en/characters/4326019872753264855/models/337492813729824900
+The Breacher model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
 
-- License (VRoid Hub): modification allowed; redistribution disallowed; credit necessary; characterization allowed for everyone; sexual/violent expression allowed; personal/corporate commercial use disallowed.
-- Because redistribution is disallowed, the VRM file is **not committed** to this repository. Place the legally obtained VRM at `models/anime/VRoidBreacher.vrm` locally to use it.
-- The game loads it via Three.js `GLTFLoader` (VRM is glTF-based); if the file is missing, the Breacher falls back to the default shared model.
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60mia-v2-c68c6d4050f9489d85012537158e198f
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterMiaV2.glb.attribution.json`
+- Asset: 14 meshes, 14 materials, 14 embedded textures, rigged skeleton, no embedded animations
 
 The Officer model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
