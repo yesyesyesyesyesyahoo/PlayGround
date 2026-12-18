@@ -990,16 +990,20 @@ function initAudio(){
 const HURT_VARIANTS=[
  {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
  {pitch:.84,dur:.86,start:.8,peak:.7,end:.75,vib:.8,formant:.9},
- {pitch:1.12,dur:1.14,start:1.12,peak:1.06,end:.92,vib:1.25,formant:1.1}
+ {pitch:1.12,dur:1.14,start:1.12,peak:1.06,end:.92,vib:1.25,formant:1.1},
+ {pitch:1.06,dur:1.08,start:1.22,peak:1.32,end:1.02,vib:1.45,formant:1.08,rasp:.9}
 ];
 const DEATH_VARIANTS=[
  {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
  {pitch:.92,dur:1.1,start:.86,peak:1.1,end:.82,vib:.75,formant:.9},
- {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.15,vib:1.3,formant:1.12}
+ {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.15,vib:1.3,formant:1.12},
+ {pitch:1.04,dur:1.05,start:1.18,peak:1.3,end:1.08,vib:1.35,formant:1.06,rasp:1}
 ];
 function playEnemyVocal(scream,now){
  if(!audioCtx||!masterGain)return;
- const v=(scream?DEATH_VARIANTS:HURT_VARIANTS)[Math.random()*3|0];
+ const bank=scream?DEATH_VARIANTS:HURT_VARIANTS;
+ const v=bank[Math.random()*bank.length|0];
+ const rasp=v.rasp||0;
  const dur=(scream?.76:.32)*v.dur;
  const pitch=(scream?1:.92)*(.95+Math.random()*.1)*v.pitch;
  const noiseLen=Math.max(1,Math.floor(audioCtx.sampleRate*(scream?.58:.24)));
@@ -1024,7 +1028,7 @@ function playEnemyVocal(scream,now){
  breathFilter.frequency.exponentialRampToValueAtTime((scream?2400:2050)*pitch*v.formant,now+dur*.7);
  const breathGain=audioCtx.createGain();
  breathGain.gain.setValueAtTime(0,now);
- breathGain.gain.linearRampToValueAtTime(scream?.30:.26,now+(scream?.035:.022));
+ breathGain.gain.linearRampToValueAtTime((scream?.30:.26)*(1+rasp*.45),now+(scream?.035:.022));
  breathGain.gain.exponentialRampToValueAtTime(.09,now+dur*.5);
  breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
@@ -1041,7 +1045,7 @@ function playEnemyVocal(scream,now){
  vibratoGain.gain.exponentialRampToValueAtTime((scream?6:4)*v.vib,now+dur);
  vibrato.connect(vibratoGain);
  const oscs=[
-  {type:'sawtooth',detune:-7,level:scream?.18:.28},
+  {type:'sawtooth',detune:-7,level:(scream?.18:.28)+rasp*.14},
   {type:'triangle',detune:8,level:scream?.62:.55},
   {type:'sine',detune:19,level:scream?.26:.22}
  ];
@@ -1473,6 +1477,9 @@ function shotDirection(spread=0){
  }
  function shoot(){
  if(!playing)return;
+ // The animate loop updates the camera after firing, so refresh its world
+ // matrix here: shots must follow the current crosshair, not last frame's.
+ camera.updateMatrixWorld();
  const spec=weaponSpecs[player.weapon];
  if(player.weapon==='knife'){
   const now=performance.now();
