@@ -7,8 +7,9 @@
 .crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;border:1px solid #ffffffcc;border-radius:50%;transform:translate(-50%,-50%)}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff}.crosshair:before{width:38px;height:1px;left:-6px;top:13px}.crosshair:after{height:38px;width:1px;top:-6px;left:13px}
 #menu{position:absolute;inset:0;background:linear-gradient(90deg,#07100fef 0%,#07100f99 55%,transparent);display:flex;align-items:center;color:#fff;pointer-events:auto}.panel{margin-left:7vw;width:min(440px,86vw)}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto}
 .modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.mode{border:1px solid #baff6588!important;background:#0d1a1888!important;color:#d3ddda!important;font:800 10px Arial!important;letter-spacing:1.5px!important;padding:10px 14px!important;margin:0!important;pointer-events:auto}
-.mode.selected{background:#baff65!important;color:#101717!important;border-color:#baff65!important}
+.mode,.difficulty{border:1px solid #baff6588!important;background:#0d1a1888!important;color:#d3ddda!important;font:800 10px Arial!important;letter-spacing:1.5px!important;padding:10px 14px!important;margin:0!important;pointer-events:auto}
+.mode.selected,.difficulty.selected{background:#baff65!important;color:#101717!important;border-color:#baff65!important}
+.difficulty.hard.selected{background:#ff6a5e!important;border-color:#ff6a5e!important}
 .panel button:disabled{opacity:.5;cursor:default}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
@@ -17,7 +18,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><div class="modes"><button class="difficulty selected" data-difficulty="1">EASY</button><button class="difficulty" data-difficulty="2">NORMAL</button><button class="difficulty hard" data-difficulty="3">HARD</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1310,6 +1311,19 @@ for(const b of modeButtons)b.addEventListener('click',()=>{
  for(const o of modeButtons)o.classList.toggle('selected',o===b);
  applyMode(selectedMode);
 });
+// Difficulty only changes enemy health/damage and kill healing; the world and
+// player loadout are the same. Easy is the default.
+const DIFFICULTY_SPECS={
+ 1:{label:'EASY',enemyHp:1,enemyDamage:1,killHeal:1},
+ 2:{label:'NORMAL',enemyHp:1.35,enemyDamage:1.3,killHeal:.6},
+ 3:{label:'HARD',enemyHp:1.7,enemyDamage:1.6,killHeal:.3}
+};
+let selectedDifficulty=1,activeDifficulty=DIFFICULTY_SPECS[1];
+const difficultyButtons=[...document.querySelectorAll('.difficulty')];
+for(const b of difficultyButtons)b.addEventListener('click',()=>{
+ selectedDifficulty=+b.dataset.difficulty;
+ for(const o of difficultyButtons)o.classList.toggle('selected',o===b);
+});
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -1847,7 +1861,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetArmed=true;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetArmed=true;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equip('knife',0);kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -2143,14 +2157,14 @@ function killEnemy(e,hit){
  e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right'});
  spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
- const healed=Math.min(Math.max(0,100-player.hp),KILL_HEAL);
+ const healed=Math.min(Math.max(0,100-player.hp),KILL_HEAL*activeDifficulty.killHeal);
  if(healed>0){player.hp+=healed;flashHeal()}
  kills++;updateHud();if(kills===enemies.length)end(true)
 }
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
- e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6));
+ e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
  resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
@@ -2791,7 +2805,7 @@ function animate(now){
     if(melee){
      // Melee strike: no tracer or muzzle flash, just a swing and a hit chance.
      sfx('knife');
-     if(Math.random()<.6){player.hp-=fireSpec.damage;sfx('hurt');updateHud();flashDamage()}
+     if(Math.random()<.6){player.hp-=fireSpec.damage*activeDifficulty.enemyDamage;sfx('hurt');updateHud();flashDamage()}
      if(player.hp<=0)end(false);
      e.userData.burstLeft--;
      e.userData.fireCd=fireSpec.cooldown*(.85+Math.random()*.3);
@@ -2805,7 +2819,7 @@ function animate(now){
     const tracerColor=pellets>1?0xff9a38:0xff5a46;
     for(let p=0;p<pellets;p++)spawnTracer(frameScratch.losEye,frameScratch.enemyForward,100,tracerColor);
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
-    if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4);sfx('hurt');updateHud();flashDamage()}
+    if(hitDamage>0){player.hp-=hitDamage*(.8+Math.random()*.4)*activeDifficulty.enemyDamage;sfx('hurt');updateHud();flashDamage()}
     if(player.hp<=0)end(false);
     e.userData.burstLeft--;
     e.userData.fireCd=e.userData.burstLeft>0?1/fireSpec.rate:fireSpec.cooldown*(.85+Math.random()*.3);
