@@ -1464,12 +1464,18 @@ function buildBuildingWorld(){
 function equipFallback(){if(gameMode===5)equip('derringer',weaponSpecs.derringer.mag);else equip('knife',0)}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
-// Mode 6 shares the island arsenal except for a handful of class swaps.
-const MODE6_LOADOUT={...MODE1_LOADOUT,
+// Mode 6 has its own roster, independent of the island table: the base guns it
+// launched with plus the Building-specific class swaps. Island changes must not
+// leak in here (or vice versa).
+const MODE6_LOADOUT={
+ Scout:{weapon:'GLOCK-17',drop:'glock',fire:{rate:.5,damage:4,burst:1,cooldown:1,accuracy:.48}},
  Ranger:{weapon:'DRAGUNOV',drop:'dragunov',fire:{rate:.5,damage:13,burst:1,cooldown:2.6,accuracy:.7}},
- Breacher:{weapon:'AA-12 SHOTGUN',drop:'aa12',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.55,pellets:8}},
- Assault:{weapon:'P90 SMG',drop:'p90',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.45}},
  Sapper:{weapon:'UMP45',drop:'ump45',fire:{rate:6,damage:3,burst:3,cooldown:1.2,accuracy:.5}},
+ Assault:{weapon:'P90 SMG',drop:'p90',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.45}},
+ Heavy:{weapon:'M249',drop:'m249',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Breacher:{weapon:'AA-12 SHOTGUN',drop:'aa12',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.55,pellets:8}},
+ Infantry:{weapon:'M4A1',drop:'m4',fire:{rate:3,damage:2,burst:3,cooldown:1,accuracy:.55}},
+ Sniper:{weapon:'AWM',drop:'awm',fire:{rate:.5,damage:14,burst:1,cooldown:3,accuracy:.78}},
  Medic:{weapon:'MAC-10',drop:'mac10',fire:{rate:10,damage:1,burst:4,cooldown:.8,accuracy:.4}},
  Officer:{weapon:'S&W 500',drop:'sw500',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:.66}}
 };
@@ -1541,12 +1547,12 @@ const MENU_TEXTS={
  5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
  6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the island arsenal plus a few different class guns, starting with the Machete.'
 };
-const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',6:'MACHETE'};
+const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',5:'COMBAT KNIFE',6:'COMBAT KNIFE'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
 // harder than the knife, and the Sabre never gets the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
 const KNIFE_DAMAGE={1:15,2:15,3:30,4:20};
-const KNIFE_MODELS={1:'machete',2:'knife',3:'sabre',4:'pitchfork',6:'machete'};
+const KNIFE_MODELS={1:'machete',2:'knife',3:'sabre',4:'pitchfork',5:'knife',6:'knife'};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
