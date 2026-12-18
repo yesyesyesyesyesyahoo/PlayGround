@@ -636,15 +636,21 @@ function makeEnemy(archetype='Scout'){
  const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);heldAxe.add(axeBlade);
  const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);heldAxe.add(axeEdge);
  heldAxe.visible=false;rifle.add(heldAxe);
+ // Melee props point forward from the grip rather than straight up, so the
+ // blade never crosses the enemy's face in the aiming pose.
  const heldSword=new THREE.Group();
- const hsBlade=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,.07),metalMat);hsBlade.position.set(0,.36,.2);heldSword.add(hsBlade);
- const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,.045),gear);hsGuard.position.set(0,.13,.18);heldSword.add(hsGuard);
- const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.1,.03),gear);hsGrip.position.set(0,.08,.17);heldSword.add(hsGrip);
+ const hsBlade=new THREE.Mesh(new THREE.BoxGeometry(.03,.34,.06),metalMat);hsBlade.position.set(0,.06,.34);hsBlade.rotation.x=Math.PI/2;heldSword.add(hsBlade);
+ const hsTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,4),metalMat);hsTip.position.set(0,.06,.56);hsTip.rotation.x=Math.PI/2;heldSword.add(hsTip);
+ const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.12,.022,.04),gear);hsGuard.position.set(0,.05,.14);heldSword.add(hsGuard);
+ const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.08,.03),gear);hsGrip.position.set(0,.03,.08);heldSword.add(hsGrip);
  heldSword.visible=false;rifle.add(heldSword);
  const heldPolearm=new THREE.Group();
- const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.018,1.4,5),gear);hpShaft.position.set(0,.42,.22);heldPolearm.add(hpShaft);
- const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.18,.15),metalMat);hpHead.position.set(0,1.08,.22);heldPolearm.add(hpHead);
- const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.025,.16,4),metalMat);hpSpike.position.set(0,1.24,.22);heldPolearm.add(hpSpike);
+ // A tilted sub-group pivots the whole haft from the grip, so the head stays
+ // aligned with the shaft and both lean clear of the face.
+ const poleTilt=new THREE.Group();poleTilt.position.set(.12,.06,.16);poleTilt.rotation.set(-.3,0,-.55);heldPolearm.add(poleTilt);
+ const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.013,.017,.95,5),gear);hpShaft.position.set(0,.48,0);poleTilt.add(hpShaft);
+ const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.16,.14),metalMat);hpHead.position.set(0,1.0,0);poleTilt.add(hpHead);
+ const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.022,.15,4),metalMat);hpSpike.position.set(0,1.12,0);poleTilt.add(hpSpike);
  heldPolearm.visible=false;rifle.add(heldPolearm);
  const heldCrossbow=new THREE.Group();
  const hcBody=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.32),gear);hcBody.position.set(0,.1,.12);heldCrossbow.add(hcBody);
@@ -1228,7 +1234,7 @@ const MODE4_LOADOUT={
  Officer:{weapon:'RAPIER',drop:'rapier',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:1,melee:true}}
 };
 // Which held prop an archetype carries, keyed by its dropped weapon.
-const HELD_WEAPON_KINDS={axe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',crossbow:'crossbow',longbow:'bow'};
+const HELD_WEAPON_KINDS={axe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
 function applyWeaponSet(mode){
  const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:MODE1_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
