@@ -3,35 +3,35 @@
 ## Enemy model assignment
 
 Scout uses `models/anime/AnimeCharacterChiyaNinjaV3.glb`, Ranger uses
-`models/anime/AnimeCharacterArmorFemale.glb` (shared with Infantry), Sapper uses
-`models/anime/AnimeCharacterArmorFemaleV1.glb` (shared with Heavy), Assault uses
+`models/anime/AnimeCharacterChloeCheongsamV2.glb`, Sapper uses
+`models/anime/VRoidSapper.vrm`, Assault uses
 `models/anime/AnimeCharacterEldaSailor.glb`, Sniper uses
-`models/anime/AnimeCharacterFemale010.glb`, Medic uses the Sniper model
-(shared), Officer uses
+`models/anime/AnimeCharacterFemale010.glb`, Medic uses
+`models/anime/VRoidMedic.vrm`, Officer uses
 `models/anime/AnimeCharacterReiDressUnity3D.glb`, Breacher uses
-`models/anime/AnimeCharacterArmorFemaleV1.glb` (shared with Sapper), and Heavy
-uses `models/anime/AnimeCharacterArmorFemaleV1.glb`; Infantry uses
-`models/anime/AnimeCharacterArmorFemale.glb`.
+`models/anime/VRoidBreacher.vrm` (user-supplied; not redistributed in this
+repo), and Heavy uses `models/anime/AnimeCharacterArmorFemaleV1.glb`; Infantry
+uses `models/anime/AnimeCharacterArmorFemale.glb`.
 Archetype-specific materials and small geometry pieces distinguish their roles:
 
 | Archetype | Variant treatment |
 | --- | --- |
 | Scout | Teal suit, cyan trim, hood/collar silhouette, and chest stripe |
-| Ranger | Same model as Infantry; archetype-specific tints and gear remain |
-| Sapper | Same model as Heavy; archetype-specific tints and gear remain |
+| Ranger | Burgundy/brown suit, gold trim, fedora, brim, and circular emblem |
+| Sapper | Orange suit, amber trim, simplified visor, cross emblem, and compact helmet |
 | Assault | Charcoal suit, green trim, mohawk-like head spikes, and shoulder armor |
 | Heavy | Dark armor suit, orange trim, large shoulder plates, helmet, and side armor |
-| Breacher | Same model as Heavy; archetype-specific tints and gear remain |
+| Breacher | Purple armor, cyan trim, riot helmet, side panels, and shoulder plates |
 | Infantry | Olive suit, yellow trim, peaked cap, chest badge, and shoulder plates |
 | Sniper | Green camouflage suit, pale green trim, boonie hat, scope detail, and ring emblem |
-| Medic | Same model as Sniper; archetype-specific tints and gear remain |
+| Medic | Pale suit, red trim, nurse cap, and prominent chest/hat red cross |
 | Officer | Navy suit, gold trim, peaked command cap, badge, and shoulder armor |
 
 Clothing materials are rendered at 100% opacity and hidden on enemy death while
 keeping the body, hair, and face visible. Gameplay retains the procedural bone
 mapping, pose, combat, death, revival, and restart behavior.
 
-The unique-model GLBs (Scout, Assault, Sniper, and Officer) preserve the
+The Scout, Ranger, Assault, Sniper, Infantry, and Officer GLBs preserve the
 Sketchfab viewer's material tints (hair, skin, eyebrows, eyeliner, and
 eyelashes) as glTF `baseColorFactor` values, so their grayscale mask textures
 render with the intended colors.
@@ -63,14 +63,41 @@ Sketchfab Standard license:
 - Metadata: `AnimeCharacterFemale010.glb.attribution.json`
 - Asset: 17 meshes, 17 materials, 17 embedded textures, rigged skeleton, no embedded animations
 
-The Heavy model (shared by Sapper and Breacher) is by 3D動漫風角色屋 /
-3D Anime Character Store under the Sketchfab Standard license:
+The Ranger model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
+
+- Source: https://sketchfab.com/3d-models/anime-character-alex94i60chloe-cheongsamv2-59d01b9f8d924ca19f4100bc789b1f05
+- Author: https://sketchfab.com/alex94i60
+- License: https://sketchfab.com/licenses
+- Metadata: `AnimeCharacterChloeCheongsamV2.glb.attribution.json`
+- Asset: 13 meshes, 13 materials, 13 embedded textures, rigged skeleton, no embedded animations
+
+The Infantry model is by 3D動漫風角色屋 / 3D Anime Character Store under the
+Sketchfab Standard license:
 
 - Source: https://sketchfab.com/3d-models/anime-characterarmor-female-v1unity-3d-75bc464aa79a4353af12917c423cfc07
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterArmorFemaleV1.glb.attribution.json`
 - Asset: 15 meshes, 15 materials, 15 embedded textures, rigged skeleton, no embedded animations
+
+The Sapper model is intended to be the VRoid Hub model "闇落ち魔法少女ちゃん" (character
+"魔法少女") by the VRoid Hub user, model page:
+https://hub.vroid.com/en/characters/7186765307431809146/models/1422268910831560484
+
+- License (VRoid Hub): modification allowed; redistribution allowed; credit unnecessary; characterization allowed for everyone; sexual/violent expression allowed; personal commercial use nonprofit; corporate commercial use disallowed.
+- Place the VRM at `models/anime/VRoidSapper.vrm`.
+
+The Medic model is a user-supplied VRoid VRM placed at
+`models/anime/VRoidMedic.vrm`.
+
+The Breacher model is intended to be the VRoid Hub model "ワンピ" (character
+"宇凪ナミ") by the VRoid Hub user, model page:
+https://hub.vroid.com/en/characters/4326019872753264855/models/337492813729824900
+
+- License (VRoid Hub): modification allowed; redistribution disallowed; credit necessary; characterization allowed for everyone; sexual/violent expression allowed; personal/corporate commercial use disallowed.
+- Because redistribution is disallowed, the VRM file is **not committed** to this repository. Place the legally obtained VRM at `models/anime/VRoidBreacher.vrm` locally to use it.
+- The game loads it via Three.js `GLTFLoader` (VRM is glTF-based); if the file is missing, the Breacher falls back to the default shared model.
 
 The Officer model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
