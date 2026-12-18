@@ -199,7 +199,7 @@ const archetypes={
  Sapper:{hp:130,detection:8.5,speed:2.7,weapon:'FAMAS',drop:'famas',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:9,damage:2,burst:4,cooldown:1,accuracy:.5}},
  Assault:{hp:85,detection:15,speed:3.3,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.42}},
  Heavy:{hp:175,detection:12,speed:2.2,weapon:'M60 MACHINE GUN',drop:'m60',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
- Breacher:{hp:120,detection:13,speed:2.9,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2,accuracy:.52,pellets:8}},
+ Breacher:{hp:120,detection:13,speed:2.9,weapon:'M1014',drop:'m1014',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2,accuracy:.52,pellets:8}},
  Infantry:{hp:100,detection:15,speed:3.2,weapon:'AK47',drop:'ak47',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:8,damage:2,burst:4,cooldown:1,accuracy:.5}},
  Sniper:{hp:60,detection:19,speed:3.1,weapon:'STEYR SCOUT',drop:'steyrscout',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.5,damage:15,burst:1,cooldown:3.2,accuracy:.8}},
  Medic:{hp:95,detection:13,speed:3.25,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:.5,damage:1,burst:1,cooldown:.5,accuracy:.35}},
@@ -1467,6 +1467,7 @@ for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weap
 // Mode 6 shares the island arsenal except for a handful of class swaps.
 const MODE6_LOADOUT={...MODE1_LOADOUT,
  Ranger:{weapon:'DRAGUNOV',drop:'dragunov',fire:{rate:.5,damage:13,burst:1,cooldown:2.6,accuracy:.7}},
+ Breacher:{weapon:'AA-12 SHOTGUN',drop:'aa12',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.55,pellets:8}},
  Assault:{weapon:'P90 SMG',drop:'p90',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.45}},
  Sapper:{weapon:'UMP45',drop:'ump45',fire:{rate:6,damage:3,burst:3,cooldown:1.2,accuracy:.5}},
  Medic:{weapon:'MAC-10',drop:'mac10',fire:{rate:10,damage:1,burst:4,cooldown:.8,accuracy:.4}},
