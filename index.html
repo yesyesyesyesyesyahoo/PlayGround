@@ -2126,9 +2126,8 @@ function updateDeath(e,dt){
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;setEnemyFace(e,true);setEnemyWearVisible(e,false);
- // Settle the eyes: a random chance they stay shut in death, otherwise open.
- const eyesClosed=Math.random()<.45;
- if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY*(eyesClosed?.06:1);b.rotation.y=b.userData.restRotY}
+ // Settle the eyes open so a mid-blink death does not freeze them shut.
+ if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
  const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
  if(hit&&hit.dir){dir.copy(hit.dir);dir.y=0}
  if(dir.lengthSq()<1e-5){camera.getWorldDirection(dir);dir.y=0}
