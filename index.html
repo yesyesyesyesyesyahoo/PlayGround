@@ -1153,7 +1153,7 @@ function equip(type,ammo){
 
 const PLAYER_WEAPON_DAMAGE_MULTIPLIER=.75;
 const weaponSpecs={
- knife:{name:'COMBAT KNIFE',mag:0,damage:70,interval:480,model:'knife',fireType:'knife'},
+ knife:{name:'COMBAT KNIFE',mag:0,damage:25,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
  sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
  mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
@@ -1764,7 +1764,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
   if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
  }
 }
-const BAYONET_RANGE=2.35;
+const BAYONET_RANGE=2.35,BAYONET_DAMAGE=55;
 let bayonetArmed=true;
 function bayonetInRange(){
  for(let ei=0;ei<enemies.length;ei++){
@@ -1783,8 +1783,8 @@ function tryBayonetStab(now){
  if(activeFp&&player.weapon!=='knife'){
   bayonetLunge.gun=activeFp;bayonetLunge.start=now;bayonetLunge.end=now+190;bayonetLunge.baseZ=activeFp.userData.baseZ??-1.16;
  }
- // The bayonet wounds like the knife but never gets the knife's stealth kill.
- meleeStrike(target,weaponSpecs.knife.damage,false);
+ // The bayonet wounds like the knife but hits harder and never gets the knife's stealth kill.
+ meleeStrike(target,BAYONET_DAMAGE,false);
  updateHud();
  return true;
 }
