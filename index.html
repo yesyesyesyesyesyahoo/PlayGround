@@ -1363,6 +1363,7 @@ const weaponSpecs={
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
  webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
+ // (Ranged damage is boosted by 50% below, after the table is complete.)
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
  musket:{name:'MUSKET',mag:1,damage:55,interval:1000,model:'awm',fireType:'semi',spread:.012},
  musketbayonet:{name:'MUSKET & BAYONET',mag:1,damage:60,interval:1000,model:'awm',fireType:'semi',spread:.012},
@@ -1374,6 +1375,8 @@ const weaponSpecs={
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'}
 };
+// Every ranged weapon deals 50% more damage. Melee keeps its own values.
+for(const spec of Object.values(weaponSpecs))if(spec.fireType!=='knife')spec.damage=Math.round(spec.damage*1.5);
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
@@ -1398,7 +1401,11 @@ const WEAPON_SPECIALS={
  springfield:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  smle:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'}
+ webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ // Mode 3 melee drops and the Infantry musket.
+ axe:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
+ briquet:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
+ musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'}
 };
 const specialId=weapon=>WEAPON_SPECIALS[weapon]?WEAPON_SPECIALS[weapon].id:null;
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
@@ -1960,6 +1967,8 @@ function meleeStrike(target,baseDamage,instantKill=true){
   beginHitReact(target,'torso','root');
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
+  // Regenerating melee weapons heal on a landed hit, like the UZI does.
+  if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
   if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
  }
 }
