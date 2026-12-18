@@ -1235,7 +1235,8 @@ const MENU_TEXTS={
 const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
 // harder than the knife, and the Sabre never gets the stealth kill.
-const KNIFE_DAMAGE={1:20,2:20,3:40,4:26};
+// These already include the 0.75x multiplier that used to apply on hit.
+const KNIFE_DAMAGE={1:15,2:15,3:30,4:20};
 const KNIFE_MODELS={1:'knife',2:'knife',3:'sabre',4:'pitchfork'};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
@@ -1518,7 +1519,7 @@ function equip(type,ammo){
 }
 
 
-const PLAYER_WEAPON_DAMAGE_MULTIPLIER=.75;
+
 const weaponSpecs={
  knife:{name:'COMBAT KNIFE',mag:0,damage:20,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
@@ -1571,6 +1572,9 @@ const weaponSpecs={
 };
 // Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
+// The old hidden 0.75x player damage multiplier is folded into the table now,
+// rounded to whole numbers, so the listed damage is the damage dealt.
+for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
@@ -2187,7 +2191,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
  if(undetected){
   killEnemy(target,{zone:'torso',point,dir:forward});
  }else{
-  target.userData.hp-=baseDamage*PLAYER_WEAPON_DAMAGE_MULTIPLIER*1.5;
+  target.userData.hp-=baseDamage*1.5;
   target.userData.targetPlayer=true;
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,frameScratch.playerDir,.5);
@@ -2261,7 +2265,7 @@ function tryBayonetStab(now){
  // More Pellets: every shell already fired from the magazine adds one extra
  // pellet, so the last shells throw the widest pattern.
  const pelletBonus=special==='pellets'?Math.max(0,spec.mag-ammoBefore):0;
- const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
+ const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
  const arrowShot=spec.decal==='arrow';
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
