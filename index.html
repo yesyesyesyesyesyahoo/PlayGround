@@ -196,7 +196,7 @@ const islandSky=scene.background;
 const archetypes={
  Scout:{hp:75,detection:16,speed:3.6,weapon:'DESERT EAGLE',drop:'deserteagle',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:6,burst:1,cooldown:1.2,accuracy:.5}},
  Ranger:{hp:85,detection:14,speed:3.1,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.68}},
- Sapper:{hp:130,detection:8.5,speed:2.7,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.58,pellets:6}},
+ Sapper:{hp:130,detection:8.5,speed:2.7,weapon:'FAMAS',drop:'famas',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:9,damage:2,burst:4,cooldown:1,accuracy:.5}},
  Assault:{hp:85,detection:15,speed:3.3,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.42}},
  Heavy:{hp:175,detection:12,speed:2.2,weapon:'M60 MACHINE GUN',drop:'m60',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
  Breacher:{hp:120,detection:13,speed:2.9,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2,accuracy:.52,pellets:8}},
@@ -1464,6 +1464,14 @@ function buildBuildingWorld(){
 function equipFallback(){if(gameMode===5)equip('derringer',weaponSpecs.derringer.mag);else equip('knife',0)}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
+// Mode 6 shares the island arsenal except for a handful of class swaps.
+const MODE6_LOADOUT={...MODE1_LOADOUT,
+ Ranger:{weapon:'DRAGUNOV',drop:'dragunov',fire:{rate:.5,damage:13,burst:1,cooldown:2.6,accuracy:.7}},
+ Assault:{weapon:'P90 SMG',drop:'p90',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.45}},
+ Sapper:{weapon:'UMP45',drop:'ump45',fire:{rate:6,damage:3,burst:3,cooldown:1.2,accuracy:.5}},
+ Medic:{weapon:'MAC-10',drop:'mac10',fire:{rate:10,damage:1,burst:4,cooldown:.8,accuracy:.4}},
+ Officer:{weapon:'S&W 500',drop:'sw500',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:.66}}
+};
 const MODE2_LOADOUT={
  Scout:{weapon:'M1911',drop:'m1911',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
  Ranger:{weapon:'RSC M1917',drop:'rsc1917',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
@@ -1519,7 +1527,7 @@ const MODE5_LOADOUT={
 // Which held prop an archetype carries, keyed by its dropped weapon.
 const HELD_WEAPON_KINDS={axe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
 function applyWeaponSet(mode){
- const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:mode===5?MODE5_LOADOUT:MODE1_LOADOUT;
+ const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:mode===5?MODE5_LOADOUT:mode===6?MODE6_LOADOUT:MODE1_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
  // Melee- and bow-armed types show the matching prop in hand instead of the rifle.
  for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
@@ -1530,7 +1538,7 @@ const MENU_TEXTS={
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
  4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.',
  5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
- 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the same arsenal as the island, starting with the Combat Knife.'
+ 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the island arsenal plus a few different class guns, starting with the Machete.'
 };
 const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',6:'MACHETE'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
@@ -1928,6 +1936,13 @@ const weaponSpecs={
  ak47:{name:'AK47',mag:30,damage:28,interval:105,model:'m4',fireType:'full',spread:.04},
  steyrscout:{name:'STEYR SCOUT',mag:5,damage:110,interval:1200,model:'awm',fireType:'bolt',spread:.004,boltTime:400},
  python:{name:'COLT PYTHON',mag:6,damage:58,interval:500,model:'revolver',fireType:'semi',spread:.026},
+ // Building class swaps (Mode 6 shares the island table otherwise).
+ famas:{name:'FAMAS',mag:25,damage:24,interval:95,model:'m4',fireType:'full',spread:.04},
+ dragunov:{name:'DRAGUNOV',mag:10,damage:80,interval:700,model:'awm',fireType:'semi',spread:.008},
+ p90:{name:'P90 SMG',mag:50,damage:20,interval:85,model:'mp5',fireType:'full',spread:.048},
+ ump45:{name:'UMP45',mag:25,damage:30,interval:130,model:'mp5',fireType:'full',spread:.04},
+ mac10:{name:'MAC-10',mag:30,damage:18,interval:75,model:'uzi',fireType:'full',spread:.06},
+ sw500:{name:'S&W 500',mag:5,damage:90,interval:700,model:'revolver',fireType:'semi',spread:.03},
  // Mode 2 (WW1) loadout. Same spec shape as the modern guns, no specials.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
@@ -2006,6 +2021,13 @@ const WEAPON_SPECIALS={
  ak47:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
  steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ // Building class swaps.
+ famas:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
+ dragunov:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ p90:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
+ ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
+ mac10:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
+ sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
  // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
  // the Springfield infantry rifle instead carries a bayonet.
  m1911:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
@@ -2043,8 +2065,9 @@ const WEAPON_SPECIALS={
  adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'}
 };
 // A few weapons change specials by mode. In Mode 4 the Axe is a plain medieval
-// drop, so it loses the Regenerating special it carries in Mode 3.
-const MODE_SPECIAL_OVERRIDES={4:{axe:null}};
+// drop, so it loses the Regenerating special it carries in Mode 3. In Mode 6
+// the AA-12 is a pellet weapon instead of the island's Adrenaline gun.
+const MODE_SPECIAL_OVERRIDES={4:{axe:null},6:{aa12:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'}}};
 function weaponSpecial(type){
  const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
  if(overrides&&type in overrides)return overrides[type];
