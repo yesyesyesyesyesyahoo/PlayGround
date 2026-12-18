@@ -17,7 +17,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -621,14 +621,31 @@ function makeEnemy(archetype='Scout'){
  const gunGrip=new THREE.Mesh(rounded(.036,.09,.045,.01,2),gear);gunGrip.position.set(0,0,0);gunGrip.rotation.x=-.18;gunGrip.castShadow=true;rifle.add(gunGrip);
  const flash=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
  flash.position.set(0,.08,.44);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
- // Melee-armed archetypes (Mode 3 Sapper) carry a big axe instead of the rifle.
+ // Melee- and bow-armed archetypes carry a matching prop instead of the rifle.
  const heldAxe=new THREE.Group();
  const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.62,6),gear);axeHandle.position.set(0,.1,.14);axeHandle.rotation.x=.32;heldAxe.add(axeHandle);
  const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);heldAxe.add(axeBlade);
  const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);heldAxe.add(axeEdge);
  heldAxe.visible=false;rifle.add(heldAxe);
+ const heldSword=new THREE.Group();
+ const hsBlade=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,.07),metalMat);hsBlade.position.set(0,.36,.2);heldSword.add(hsBlade);
+ const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,.045),gear);hsGuard.position.set(0,.13,.18);heldSword.add(hsGuard);
+ const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.1,.03),gear);hsGrip.position.set(0,.08,.17);heldSword.add(hsGrip);
+ heldSword.visible=false;rifle.add(heldSword);
+ const heldPolearm=new THREE.Group();
+ const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.018,1.4,5),gear);hpShaft.position.set(0,.42,.22);heldPolearm.add(hpShaft);
+ const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.18,.15),metalMat);hpHead.position.set(0,1.08,.22);heldPolearm.add(hpHead);
+ const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.025,.16,4),metalMat);hpSpike.position.set(0,1.24,.22);heldPolearm.add(hpSpike);
+ heldPolearm.visible=false;rifle.add(heldPolearm);
+ const heldCrossbow=new THREE.Group();
+ const hcBody=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.32),gear);hcBody.position.set(0,.1,.12);heldCrossbow.add(hcBody);
+ const hcLimbs=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.03),metalMat);hcLimbs.position.set(0,.11,.24);heldCrossbow.add(hcLimbs);
+ heldCrossbow.visible=false;rifle.add(heldCrossbow);
+ const heldBow=new THREE.Group();
+ const hbArc=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,4,12,Math.PI),gear);hbArc.position.set(0,.15,.18);hbArc.rotation.set(0,Math.PI/2,Math.PI/2);heldBow.add(hbArc);
+ heldBow.visible=false;rifle.add(heldBow);
  rifle.userData.gunParts=[gunBody,gunBarrel,gunSight,gunMag,gunStock,gunGrip];
- rifle.userData.axe=heldAxe;
+ rifle.userData.props={axe:heldAxe,sword:heldSword,polearm:heldPolearm,crossbow:heldCrossbow,bow:heldBow};
  rifle.scale.setScalar(1.08);rifle.position.set(0,-10,0);
  g.add(rifle);
  const rifleHandGroup=rig.find(grp=>grp.parts.some(part=>part.proxy===spine.leftHand));
@@ -673,7 +690,7 @@ function setEnemyWearVisible(e,visible){
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible;
  if(u.rifle)u.rifle.visible=!!visible;
- if(u.rifle&&u.rifle.userData.axe){const want=!!u.heldAxe&&!!visible;for(const p of u.rifle.userData.gunParts)p.visible=!want;u.rifle.userData.axe.visible=want}
+ if(u.rifle&&u.rifle.userData.props){const want=visible?u.heldKind||null:null;for(const p of u.rifle.userData.gunParts)p.visible=!want;for(const kind in u.rifle.userData.props)u.rifle.userData.props[kind].visible=kind===want}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
 }
 
@@ -769,10 +786,10 @@ function applyEnemyArmPose(e,aim,swing=0){
 }
 const _rifleWorld=new THREE.Vector3();
 function applyHeldWeapon(e){
- const u=e&&e.userData,rifle=u&&u.rifle;if(!rifle||!rifle.userData.axe)return;
- const want=!!u.heldAxe;
+ const u=e&&e.userData,rifle=u&&u.rifle;if(!rifle||!rifle.userData.props)return;
+ const want=u.heldKind||null;
  for(const p of rifle.userData.gunParts)p.visible=!want;
- rifle.userData.axe.visible=want;
+ for(const kind in rifle.userData.props)rifle.userData.props[kind].visible=kind===want;
 }
 function updateEnemyRifle(e,aim){
  const u=e&&e.userData;if(!u||!u.rifle||!u.rifleHand||!u.alive)return;
@@ -1048,6 +1065,118 @@ function buildFieldsWorld(){
  fieldsObstacles.push(new THREE.Vector4(-17,-41.4,17,-40.6));
  return objects;
 }
+// ---------- Mode 4: Dungeon ----------
+function dungeonSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#07080b');g.addColorStop(.55,'#121419');g.addColorStop(1,'#202327');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const dungeonSkyTex=dungeonSky();
+let dungeonObjects=null;
+const dungeonCover=[],dungeonObstacles=[];
+const dungeonSpots=[[-24,-28],[-8,-30],[8,-30],[24,-26],[-26,-6],[-6,-8],[6,-8],[26,-4],[-16,12],[16,10]];
+function buildDungeonWorld(){
+ if(dungeonObjects)return dungeonObjects;
+ const objects=[];dungeonObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ // Shared stone reads: a mottled floor, dressed wall blocks and plain dark stone.
+ const floorTex=speckleTexture('#4c4741',['#3d3934','#5a544c','#332f2b','#645d54'],2600);floorTex.repeat.set(.28,.28);
+ const floorMat=new THREE.MeshStandardMaterial({map:floorTex,roughness:1});
+ const wallTex=speckleTexture('#57524a',['#464138','#666057','#3b3731'],1800);wallTex.repeat.set(2,1);
+ const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.98});
+ const darkStone=new THREE.MeshStandardMaterial({color:0x3a3733,roughness:1});
+ const ironMat=new THREE.MeshStandardMaterial({color:0x26282a,metalness:.72,roughness:.42});
+ const woodMat=new THREE.MeshStandardMaterial({color:0x4a3423,roughness:.95});
+ const boneMat=new THREE.MeshStandardMaterial({color:0xc8bfa4,roughness:.85});
+ const flameMat=new THREE.MeshBasicMaterial({color:0xffb347});
+ const emberMat=new THREE.MeshBasicMaterial({color:0xff7a2a});
+ const carpetMat=new THREE.MeshStandardMaterial({color:0x461616,roughness:1});
+ const voidMat=new THREE.MeshBasicMaterial({color:0x060709});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;add(ground);
+ // Faded carpet running the length of the hall toward the throne.
+ const carpet=new THREE.Mesh(new THREE.PlaneGeometry(3.6,68),carpetMat);carpet.rotation.x=-Math.PI/2;carpet.position.set(0,.012,-5);add(carpet);
+ // A dark ceiling closes the hall in. It is unlit and casts no shadow, so the
+ // sun still lights the room from above while the sky never shows through.
+ const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(70,74),new THREE.MeshBasicMaterial({color:0x0b0c0e,side:THREE.DoubleSide}));ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,7.6,-5);add(ceiling);
+ for(let bz=-36;bz<=26;bz+=8)slab(0,7.1,bz,68,.35,.45,woodMat);
+ function slab(x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;add(m);return m}
+ // Perimeter walls, matching the Mode 4 play bounds.
+ slab(0,3.5,30,70,7,2,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,29,35,31));
+ slab(0,3.5,-40,70,7,2,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,-41,35,-39));
+ slab(-34,3.5,-5,2,7,72,wallMat);dungeonObstacles.push(new THREE.Vector4(-35,-41,-33,31));
+ slab(34,3.5,-5,2,7,72,wallMat);dungeonObstacles.push(new THREE.Vector4(33,-41,35,31));
+ // Two rows of load-bearing pillars.
+ for(const px of [-11,11])for(const pz of [-28,-18,-8,2,12]){
+  slab(px,.3,pz,2.2,.6,2.2,darkStone);
+  const shaft=slab(px,2.9,pz,1.4,5.2,1.4,wallMat);
+  slab(px,5.7,pz,2,.5,2,darkStone);
+  dungeonObstacles.push(new THREE.Vector4(px-1.1,pz-1.1,px+1.1,pz+1.1));
+  dungeonCover.push(shaft);
+ }
+ // Raised dais with a stone throne at the far end.
+ slab(0,.3,-36,16,.6,6,darkStone);
+ slab(0,1.05,-37.6,3,1.5,2,darkStone);
+ slab(0,2.3,-38.1,2.2,2.6,.5,darkStone);
+ dungeonObstacles.push(new THREE.Vector4(-8,-39,8,-33));
+ // Cells with iron bars set into both side walls, dark recesses behind.
+ function cell(side,zCenter){
+  const x=side*30;
+  for(let i=-3;i<=3;i++){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,4.6,5),ironMat);bar.position.set(x+i*.9,2.3,zCenter);bar.castShadow=true;add(bar)}
+  slab(x,4.75,zCenter,6.6,.16,.16,ironMat);
+  const recess=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.4),voidMat);recess.position.set(x+side*1.6,2.2,zCenter);recess.rotation.y=-side*Math.PI/2;add(recess);
+  dungeonObstacles.push(new THREE.Vector4(x-.7,zCenter-3.4,x+.7,zCenter+3.4));
+ }
+ cell(-1,-22);cell(1,-22);
+ // Braziers: the main warm light sources of the hall.
+ function brazier(x,z){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,.9,8),ironMat);base.position.set(x,.45,z);base.castShadow=true;add(base);
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.55,.32,.35,10),ironMat);bowl.position.set(x,1.0,z);bowl.castShadow=true;add(bowl);
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,7),flameMat);flame.position.set(x,1.5,z);add(flame);
+  const core=new THREE.Mesh(new THREE.ConeGeometry(.16,.5,6),emberMat);core.position.set(x,1.35,z);add(core);
+  const light=new THREE.PointLight(0xff9a4a,36,16,2);light.position.set(x,2,z);add(light);
+  dungeonObstacles.push(new THREE.Vector4(x-.5,z-.5,x+.5,z+.5));
+ }
+ brazier(-14,6);brazier(14,6);brazier(-14,-18);brazier(14,-18);
+ // Wall torches (emissive only - the braziers carry the real lights).
+ function torch(x,z){
+  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.42),ironMat);bracket.position.set(x,3,z);add(bracket);
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.6,5),woodMat);stick.position.set(x,3.25,z);stick.rotation.z=.25;add(stick);
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.13,.4,6),flameMat);flame.position.set(x,3.65,z);add(flame);
+ }
+ torch(-32.8,-12);torch(32.8,-12);torch(-32.8,10);torch(32.8,10);
+ // Furniture: tables, barrels, crates and a sarcophagus for cover.
+ function table(x,z,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(2.6,.14,1.1),woodMat);top.position.y=.85;top.castShadow=top.receiveShadow=true;g.add(top);
+  for(const sx of [-1,1])for(const sz of [-.4,.4]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.85,.12),woodMat);leg.position.set(sx*1.1,.42,sz);leg.castShadow=true;g.add(leg)}
+  add(g);dungeonObstacles.push(new THREE.Vector4(x-1.4,z-.7,x+1.4,z+.7));dungeonCover.push(top);
+ }
+ table(-20,-14,.2);table(20,-12,-.3);
+ function barrel(x,z,s=1){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.42*s,.46*s,1.0*s,10),woodMat);m.position.set(x,.5*s,z);m.castShadow=m.receiveShadow=true;add(m);
+  for(const y of [.25,.5,.75]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.44*s,.03,4,12),ironMat);hoop.rotation.x=Math.PI/2;hoop.position.set(x,y*s,z);add(hoop)}
+  dungeonObstacles.push(new THREE.Vector4(x-.45*s,z-.45*s,x+.45*s,z+.45*s));
+ }
+ barrel(-30,14);barrel(-28.8,15.2,.9);barrel(29,16);barrel(30.2,14.6,.85);
+ function crateStack(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  for(const c of [[0,.35,0,0],[.75,.3,.2,.4],[-.2,.25,.8,-.25]]){const b=new THREE.Mesh(new THREE.BoxGeometry(.75*s,.65*s,.75*s),woodMat);b.position.set(c[0]*s,c[1]*s,c[2]*s);b.rotation.y=c[3];b.castShadow=b.receiveShadow=true;g.add(b);dungeonCover.push(b)}
+  add(g);dungeonObstacles.push(new THREE.Vector4(x-.9,z-.9,x+.9,z+.9));
+ }
+ crateStack(25,10);crateStack(-26,18,.9);
+ function sarcophagus(x,z){
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.4,.8,2.6),darkStone);base.position.set(x,.4,z);base.castShadow=base.receiveShadow=true;add(base);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.5,.24,2.7),wallMat);lid.position.set(x,.92,z);lid.castShadow=true;add(lid);
+  dungeonObstacles.push(new THREE.Vector4(x-.75,z-1.35,x+.75,z+1.35));dungeonCover.push(base);
+ }
+ sarcophagus(-24,2);sarcophagus(24,-34);
+ // Scattered bones and chains for atmosphere.
+ for(let i=0;i<12;i++){
+  const skull=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),boneMat);
+  skull.position.set((Math.random()-.5)*52,.1,-32+Math.random()*52);skull.scale.set(1,.8,1.15);add(skull);
+ }
+ for(const cx of [-30,22,30]){
+  const pts=[];for(let i=0;i<=4;i++)pts.push(new THREE.Vector3(cx+(i%2?.06:0),5.4-i*.9,-2+(i%2?.04:0)));
+  add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2c2e30})));
+ }
+ return objects;
+}
 const MODE1_LOADOUT={};
 for(const t of enemyTypes){const a=archetypes[t];MODE1_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
 const MODE2_LOADOUT={
@@ -1075,31 +1204,50 @@ const MODE3_LOADOUT={
  Medic:{weapon:'SABRE BRIQUET',drop:'briquet',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
  Officer:{weapon:'PISTOL',drop:'flintlock',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.55}}
 };
+// Mode 4: medieval dungeon arms. Melee-armed types (melee:true) close in.
+const MODE4_LOADOUT={
+ Scout:{weapon:'FALCHION',drop:'falchion',fire:{rate:.5,damage:9,burst:1,cooldown:1.3,accuracy:1,melee:true}},
+ Ranger:{weapon:'CROSSBOW',drop:'crossbow',fire:{rate:.5,damage:14,burst:1,cooldown:2.8,accuracy:.7}},
+ Breacher:{weapon:'LONGSWORD',drop:'longsword',fire:{rate:.5,damage:14,burst:1,cooldown:1.7,accuracy:1,melee:true}},
+ Assault:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
+ Heavy:{weapon:'HALBERD',drop:'halberd',fire:{rate:.5,damage:18,burst:1,cooldown:2,accuracy:1,melee:true}},
+ Sapper:{weapon:'AXE',drop:'axe',fire:{rate:.5,damage:15,burst:1,cooldown:1.8,accuracy:1,melee:true}},
+ Infantry:{weapon:'SWORD',drop:'sword',fire:{rate:.5,damage:11,burst:1,cooldown:1.5,accuracy:1,melee:true}},
+ Sniper:{weapon:'LONGBOW',drop:'longbow',fire:{rate:.5,damage:12,burst:1,cooldown:2.2,accuracy:.62}},
+ Medic:{weapon:'DAGGER',drop:'dagger',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
+ Officer:{weapon:'RAPIER',drop:'rapier',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:1,melee:true}}
+};
+// Which held prop an archetype carries, keyed by its dropped weapon.
+const HELD_WEAPON_KINDS={axe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',crossbow:'crossbow',longbow:'bow'};
 function applyWeaponSet(mode){
- const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:MODE1_LOADOUT;
+ const table=mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:MODE1_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
- // Melee-armed types show an axe in hand instead of the rifle.
- for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldAxe=!!(a&&a.drop==='axe');applyHeldWeapon(e)}
+ // Melee- and bow-armed types show the matching prop in hand instead of the rifle.
+ for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
  1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
  2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.',
- 3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.'
+ 3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
+ 4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.'
 };
-const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE'};
-// The Sabre keeps the knife slot but hits harder and never gets the stealth kill.
-const KNIFE_DAMAGE={1:20,2:20,3:40};
+const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK'};
+// The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
+// harder than the knife, and the Sabre never gets the stealth kill.
+const KNIFE_DAMAGE={1:20,2:20,3:40,4:26};
+const KNIFE_MODELS={1:'knife',2:'knife',3:'sabre',4:'pitchfork'};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
  weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
- weaponSpecs.knife.model=mode===3?'sabre':'knife';
+ weaponSpecs.knife.model=KNIFE_MODELS[mode]||KNIFE_MODELS[1];
  if(player.weapon==='knife'){weaponLabelEl.textContent=weaponSpecs.knife.name;equip('knife',0)}
  if(mode===2){
   buildWW1World();
   for(const o of islandObjects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   for(const o of ww1Objects)o.visible=true;
   obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
@@ -1109,14 +1257,26 @@ function applyMode(mode){
   buildFieldsWorld();
   for(const o of islandObjects)o.visible=false;
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   for(const o of fieldsObjects)o.visible=true;
   obstacles.length=0;for(const o of fieldsObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of fieldsCover)coverMeshes.push(o);
   activeSpots=fieldsSpots;activeStart={x:0,z:22,angle:0};
   scene.background=fieldsSky;scene.fog.color.setHex(0xd9e3c4);scene.fog.near=60;scene.fog.far=195;
+ }else if(mode===4){
+  buildDungeonWorld();
+  for(const o of islandObjects)o.visible=false;
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  for(const o of dungeonObjects)o.visible=true;
+  obstacles.length=0;for(const o of dungeonObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of dungeonCover)coverMeshes.push(o);
+  activeSpots=dungeonSpots;activeStart={x:0,z:24,angle:0};
+  scene.background=dungeonSkyTex;scene.fog.color.setHex(0x14161a);scene.fog.near=18;scene.fog.far=95;
  }else{
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
   for(const o of islandObjects)o.visible=true;
   obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
@@ -1180,6 +1340,63 @@ const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.07),bladeMat);axeHea
 const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.06,.22,.05),bladeMat);axeEdge.position.set(-.15,.02,-.7);axe.add(axeEdge);
 const axeButt=new THREE.Mesh(new THREE.BoxGeometry(.05,.08,.08),knifeGripMat);axeButt.position.set(.1,-.13,.05);axe.add(axeButt);
 axe.position.set(.4,-.33,-.78);axe.rotation.set(.06,-.1,-.14);axe.scale.setScalar(.9);axe.visible=false;camera.add(axe);
+
+// Mode 4 medieval first-person arms. All share the knife's hold transforms;
+// helper builders keep the blade/polearm/bow shapes to a few lines each.
+const medievalWood=new THREE.MeshStandardMaterial({color:0x5a3d24,roughness:.85});
+const medievalIron=new THREE.MeshStandardMaterial({color:0x2e3234,metalness:.6,roughness:.5});
+function fpMedieval(){
+ const g=new THREE.Group();
+ g.position.set(.4,-.33,-.78);g.rotation.set(.06,-.1,-.14);g.scale.setScalar(.9);g.visible=false;camera.add(g);
+ g.userData.baseY=-.33;g.userData.baseZ=-.78;g.userData.baseRZ=-.14;
+ return g;
+}
+function fpMedievalPart(g,geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m}
+function fpMedievalBlade(g,len,width,guardW,gripLen=.16){
+ fpMedievalPart(g,new THREE.BoxGeometry(width,.014,len),bladeMat,.1,-.05,-.2-len/2);
+ fpMedievalPart(g,new THREE.ConeGeometry(width*.62,len*.16,4),bladeMat,.1,-.05,-.2-len-len*.06,-Math.PI/2);
+ fpMedievalPart(g,new THREE.BoxGeometry(guardW,.03,.05),knifeGripMat,.1,-.06,.02);
+ fpMedievalPart(g,new THREE.CapsuleGeometry(.035,gripLen,4,8),knifeGripMat,.1,-.07,.1+gripLen/2,.16);
+}
+const pitchfork=fpMedieval();
+fpMedievalPart(pitchfork,new THREE.CylinderGeometry(.03,.035,1.55,6),knifeGripMat,.1,-.1,-.52,Math.PI/2);
+fpMedievalPart(pitchfork,new THREE.BoxGeometry(.3,.04,.06),bladeMat,.1,-.04,-1.26);
+for(const px of [-.11,0,.11])fpMedievalPart(pitchfork,new THREE.ConeGeometry(.022,.34,4),bladeMat,.1+px,-.04,-1.42,-Math.PI/2);
+const falchion=fpMedieval();fpMedievalBlade(falchion,.62,.09,.16);
+const longsword=fpMedieval();fpMedievalBlade(longsword,.95,.05,.2,.22);
+const sword=fpMedieval();fpMedievalBlade(sword,.72,.055,.15);
+const dagger=fpMedieval();fpMedievalBlade(dagger,.34,.04,.1,.1);
+const rapier=fpMedieval();
+fpMedievalBlade(rapier,1.0,.026,.03,.14);
+fpMedievalPart(rapier,new THREE.SphereGeometry(.1,10,8),knifeGripMat,.1,-.07,.03).scale.set(1,.3,1);
+const spear=fpMedieval();
+fpMedievalPart(spear,new THREE.CylinderGeometry(.018,.022,1.75,6),knifeGripMat,.1,-.1,-.55,Math.PI/2);
+fpMedievalPart(spear,new THREE.ConeGeometry(.036,.26,4),bladeMat,.1,-.1,-1.52,-Math.PI/2);
+const halberd=fpMedieval();
+fpMedievalPart(halberd,new THREE.CylinderGeometry(.026,.03,1.85,6),knifeGripMat,.1,-.1,-.55,Math.PI/2);
+// Broad axe blade faces the player (wide in x), with a spike past the shaft end.
+fpMedievalPart(halberd,new THREE.BoxGeometry(.24,.3,.045),bladeMat,.2,-.02,-1.3);
+fpMedievalPart(halberd,new THREE.BoxGeometry(.08,.38,.04),bladeMat,.33,-.02,-1.3);
+fpMedievalPart(halberd,new THREE.ConeGeometry(.04,.28,4),bladeMat,.1,-.1,-1.58,-Math.PI/2);
+function fpMedievalRanged(g){
+ g.position.set(.52,-.42,-1.06);g.userData.baseY=-.42;g.userData.baseZ=-1.06;g.userData.baseRZ=.02;
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.04,6,4),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+ flash.position.set(0,.02,-.62);flash.visible=false;g.add(flash);g.userData.flash=flash;
+}
+const crossbow=fpMedieval();
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.07,.06,.7),medievalWood,0,-.06,-.3);
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.62,.03,.05),medievalIron,0,-.02,-.56);
+fpMedievalPart(crossbow,new THREE.CylinderGeometry(.012,.012,.5,6),medievalIron,0,-.02,-.3,Math.PI/2);
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.05,.05,.1),medievalIron,0,-.04,.05);
+fpMedievalRanged(crossbow);
+const longbow=fpMedieval();
+// The bow arcs in the vertical x-y plane and is canted, so the curve reads
+// clearly from the shooter's view instead of appearing edge-on.
+const bowCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.3,-.34,-.5),new THREE.Vector3(0,-.05,-.58),new THREE.Vector3(.3,-.34,-.5)]);
+fpMedievalPart(longbow,new THREE.TubeGeometry(bowCurve,12,.018,6,false),medievalWood,0,0,0);
+longbow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.3,-.34,-.5),new THREE.Vector3(.3,-.34,-.5)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+longbow.rotation.set(.06,-.55,-.5);
+fpMedievalRanged(longbow);
 
 // First-person models for weapons dropped by the fallen.
 const fpMetal=new THREE.MeshStandardMaterial({color:0x3a4245,metalness:.62,roughness:.36});
@@ -1273,7 +1490,7 @@ const fpRevolver=fpBuild([
  [new THREE.BoxGeometry(.08,.18,.1),fpWood,0,-.13,.02,.18],
  [new THREE.BoxGeometry(.03,.04,.05),fpDark,0,.09,-.3]
 ],-.56);
-const fpModels={knife,sabre,axe,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
+const fpModels={knife,sabre,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,halberd,crossbow,longbow,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
@@ -1335,7 +1552,19 @@ const weaponSpecs={
  flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
  musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.05},
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
- briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'}
+ briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'},
+ // Mode 4 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
+ // the crossbow and longbow are single-shot ranged arms.
+ falchion:{name:'FALCHION',mag:0,damage:38,interval:520,model:'falchion',fireType:'knife',reach:2.3},
+ longsword:{name:'LONGSWORD',mag:0,damage:46,interval:640,model:'longsword',fireType:'knife',reach:2.45},
+ spear:{name:'SPEAR',mag:0,damage:34,interval:480,model:'spear',fireType:'knife',reach:2.9},
+ halberd:{name:'HALBERD',mag:0,damage:55,interval:760,model:'halberd',fireType:'knife',reach:3},
+ sword:{name:'SWORD',mag:0,damage:36,interval:520,model:'sword',fireType:'knife',reach:2.35},
+ dagger:{name:'DAGGER',mag:0,damage:24,interval:360,model:'dagger',fireType:'knife',reach:1.9},
+ rapier:{name:'RAPIER',mag:0,damage:30,interval:420,model:'rapier',fireType:'knife',reach:2.5},
+ // Crossbow and longbow carry several shots and leave arrow decals on impact.
+ crossbow:{name:'CROSSBOW',mag:5,damage:32,interval:900,model:'crossbow',fireType:'semi',spread:.012,decal:'arrow'},
+ longbow:{name:'LONGBOW',mag:6,damage:26,interval:800,model:'longbow',fireType:'semi',spread:.016,decal:'arrow'}
 };
 // Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
@@ -1582,6 +1811,7 @@ function blocked(x,z){
  // Modes 2 and 3 use rectangular battlefields; Mode 1 follows the island coast.
  if(gameMode===2){if(x<-32||x>32||z<-46||z>30)return true}
  else if(gameMode===3){if(x<-38||x>38||z<-44||z>28)return true}
+ else if(gameMode===4){if(x<-33||x>33||z<-39||z>29)return true}
  else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
@@ -1999,7 +2229,8 @@ function tryBayonetStab(now){
 
   // Only the knife keeps its stealth kill; the Mode 3 Sabre and melee pickups do not.
   const stealth=player.weapon==='knife'&&gameMode!==3;
-  const target=findMeleeTarget(2.25,.55);
+  // Longer-hafted arms (spear, halberd) reach farther; the dagger is shorter.
+  const target=findMeleeTarget(spec.reach||2.25,.55);
   if(target)meleeStrike(target,spec.damage,stealth);
   updateHud();return;
  }
@@ -2017,6 +2248,7 @@ function tryBayonetStab(now){
  // pellet, so the last shells throw the widest pattern.
  const pelletBonus=special==='pellets'?Math.max(0,spec.mag-ammoBefore):0;
  const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))*PLAYER_WEAPON_DAMAGE_MULTIPLIER/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
+ const arrowShot=spec.decal==='arrow';
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=moving();
@@ -2028,14 +2260,14 @@ function tryBayonetStab(now){
   const hit=hits[0];
   let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
   if(!target){
-   // Static geometry: leave a pooled bullet hole at the impact point.
+   // Static geometry: leave a pooled bullet hole (or an arrow) at the impact point.
    const n=hitWorldNormal(hit);
-   if(n)spawnBulletHole(hit.point,n);
+   if(n){if(arrowShot)spawnArrowHole(hit.point,n);else spawnBulletHole(hit.point,n)}
    continue;
   }
   // Wound decals: shotguns scatter several holes (capped), other weapons one.
   const placed=enemyHoleCount.get(target)||0;
-  if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit))}
+  if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit),arrowShot?.14:.085,arrowShot?.14:.085,arrowShot?enemyArrowHoleMat:enemyHoleMat)}
    if(!target.userData.alive){if(!damageByEnemy.has(target))damageByEnemy.set(target,{dead:true,hit,direction});continue;}
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
   let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
@@ -2095,6 +2327,16 @@ function dropWeapon(e){
   const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.34,.06),bladeMat);head.position.x=-.52;model.add(head);
   const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.04),bladeMat);edge.position.set(-.66,0,.02);model.add(edge);
   model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
+ }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow')&&fpModels[weaponSpecs[type].model]){
+  // Any other arm with its own first-person model: reuse it, normalized so
+  // every dropped weapon reads at a similar size in the ring.
+  model=fpModels[weaponSpecs[type].model].clone(true);
+  model.visible=true;
+  model.position.set(0,0,0);model.rotation.set(0,.55,.2);model.scale.setScalar(1);
+  const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+  const k=1.1/(Math.max(size.x,size.y,size.z)||1);
+  model.scale.setScalar(k);
+  model.position.copy(center).multiplyScalar(-k);
  }else{
   model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);
  }
@@ -2179,6 +2421,70 @@ function spawnBulletHole(point,normal,color=0x141414,size=.075,stretch=1){
  bulletHoleMesh.instanceMatrix.needsUpdate=true;
  if(bulletHoleMesh.instanceColor)bulletHoleMesh.instanceColor.needsUpdate=true;
 }
+// Arrows and bolts get their own decal - the shaft and fletching sticking out
+// of the entry hole - in a second pooled instanced mesh.
+function arrowHoleTexture(){
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const x=c.getContext('2d');
+ // Sooty entry hole.
+ const g=x.createRadialGradient(25,25,1,25,25,17);
+ g.addColorStop(0,'rgba(5,4,3,1)');
+ g.addColorStop(.4,'rgba(14,11,8,.9)');
+ g.addColorStop(.7,'rgba(24,19,14,.35)');
+ g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g;x.beginPath();x.arc(25,25,17,0,6.283);x.fill();
+ // Splinters fanned around the hole.
+ for(let i=0;i<10;i++){
+  const a=Math.random()*6.283,r=5+Math.random()*8;
+  x.fillStyle=`rgba(${120+Math.random()*50|0},${95+Math.random()*35|0},${60+Math.random()*20|0},${.35+Math.random()*.4})`;
+  const px=25+Math.cos(a)*r,py=25+Math.sin(a)*r;
+  x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*4,py+Math.sin(a)*4);x.lineTo(px+Math.cos(a+1.2)*1.5,py+Math.sin(a+1.2)*1.5);x.closePath();x.fill();
+ }
+ // Shaft running out of the hole toward the lower-right corner.
+ x.save();x.translate(25,25);x.rotate(Math.PI/4);
+ const shaft=x.createLinearGradient(0,0,38,0);
+ shaft.addColorStop(0,'#3a2817');shaft.addColorStop(.35,'#8a6238');shaft.addColorStop(.8,'#a67a46');shaft.addColorStop(1,'#6b4a2a');
+ x.fillStyle=shaft;x.beginPath();x.moveTo(1,-1.6);x.lineTo(38,-4);x.lineTo(38,4);x.lineTo(1,1.6);x.closePath();x.fill();
+ // Fletching feathers either side of the shaft.
+ for(const s of [-1,1]){
+  x.fillStyle='rgba(238,232,214,.98)';
+  x.beginPath();x.moveTo(20,s*2.4);x.lineTo(34,s*11);x.lineTo(40,s*1.6);x.closePath();x.fill();
+  x.fillStyle='rgba(170,52,38,.92)';
+  x.beginPath();x.moveTo(26,s*3.2);x.lineTo(33,s*8.4);x.lineTo(36,s*2);x.closePath();x.fill();
+ }
+ x.fillStyle='#3c2a18';x.fillRect(37,-4,3,8);
+ x.restore();
+ // Metal tip glinting at the hole mouth.
+ x.fillStyle='rgba(200,206,210,.92)';x.beginPath();x.arc(25,25,2.2,0,6.283);x.fill();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+const arrowHoleTex=arrowHoleTexture();
+const arrowHoleMat=new THREE.MeshBasicMaterial({map:arrowHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+const enemyArrowHoleMat=new THREE.MeshBasicMaterial({map:arrowHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+const MAX_ARROW_HOLES=32;
+const arrowHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,arrowHoleMat,MAX_ARROW_HOLES);
+arrowHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+arrowHoleMesh.count=0;arrowHoleMesh.frustumCulled=false;arrowHoleMesh.renderOrder=880;
+scene.add(arrowHoleMesh);
+const arrowHoles=[];
+let arrowHoleCount=0,arrowHoleNext=0;
+function spawnArrowHole(point,normal,size=.14){
+ if(!point)return;
+ const n=bulletHoleScratch.normal.copy(normal||bulletHoleScratch.z);
+ if(n.lengthSq()<1e-8)n.set(0,0,1);else n.normalize();
+ const quat=bulletHoleScratch.quat.setFromUnitVectors(bulletHoleScratch.z,n);
+ quat.multiply(bulletHoleScratch.roll.setFromAxisAngle(bulletHoleScratch.z,Math.random()*6.283));
+ const s=size*(.85+Math.random()*.3);
+ const record={pos:point.clone().addScaledVector(n,.007),quat:quat.clone(),sx:s,sy:s};
+ const slot=arrowHoleCount<MAX_ARROW_HOLES?arrowHoleCount++:arrowHoleNext;
+ arrowHoleNext=(slot+1)%MAX_ARROW_HOLES;
+ arrowHoles[slot]=record;
+ bulletHoleScratch.matrix.compose(record.pos,record.quat,bulletHoleScratch.scale.set(record.sx,record.sy,1));
+ arrowHoleMesh.setMatrixAt(slot,bulletHoleScratch.matrix);
+ arrowHoleMesh.count=arrowHoleCount;
+ arrowHoleMesh.instanceMatrix.needsUpdate=true;
+}
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
 const MAX_ENEMY_HOLES=16;
 const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
@@ -2197,12 +2503,13 @@ function hitDominantBone(hit){
  return best;
 }
 const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
-function spawnEnemyHole(hit,bone,sx=.085,sy=.085){
+function spawnEnemyHole(hit,bone,sx=.085,sy=.085,mat=enemyHoleMat){
  if(!hit||!hit.point||!bone)return;
  let mesh=enemyHoles[enemyHoleNext];
- if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMat);enemyHoles[enemyHoleNext]=mesh}
+ if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,mat);enemyHoles[enemyHoleNext]=mesh}
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
  if(mesh.parent)mesh.parent.remove(mesh);
+ mesh.material=mat;
  bone.add(mesh);
  bone.updateWorldMatrix(true,false);
  bone.getWorldPosition(enemyHoleScratch.bonePos);
@@ -2217,6 +2524,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085){
 }
 function clearBulletHoles(){
  bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
+ arrowHoles.length=0;arrowHoleCount=0;arrowHoleNext=0;arrowHoleMesh.count=0;
  for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
  enemyHoleNext=0;
 }
