@@ -194,16 +194,16 @@ const islandObstacles=obstacles.slice();
 const islandCover=coverMeshes.slice();
 const islandSky=scene.background;
 const archetypes={
- Scout:{hp:75,detection:16,speed:3.6,weapon:'Glock-17',drop:'glock',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:4,burst:1,cooldown:1,accuracy:.48}},
+ Scout:{hp:75,detection:16,speed:3.6,weapon:'DESERT EAGLE',drop:'deserteagle',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:6,burst:1,cooldown:1.2,accuracy:.5}},
  Ranger:{hp:85,detection:14,speed:3.1,weapon:'SKS',drop:'sks',engage:12,suit:0x71303d,accent:0xe0a63c,gear:0x2b211d,skin:0xb8794f,size:1,style:'hat',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.68}},
  Sapper:{hp:130,detection:8.5,speed:2.7,weapon:'M1014',drop:'m1014',engage:6,suit:0x9a5c17,accent:0xffb02e,gear:0x392b1a,skin:0xa96b45,size:1.03,style:'welder',fire:{rate:.5,damage:8,burst:1,cooldown:2,accuracy:.58,pellets:6}},
  Assault:{hp:85,detection:15,speed:3.3,weapon:'MP5',drop:'mp5',engage:9,suit:0x20282c,accent:0x9dff3d,gear:0x101517,skin:0x8a5a3b,size:.98,style:'mohawk',fire:{rate:10,damage:2,burst:5,cooldown:1,accuracy:.42}},
- Heavy:{hp:175,detection:12,speed:2.2,weapon:'M249',drop:'m249',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Heavy:{hp:175,detection:12,speed:2.2,weapon:'M60 MACHINE GUN',drop:'m60',engage:10,suit:0x2a3137,accent:0xff5a2b,gear:0x12181c,skin:0x8f5c3d,size:1.12,style:'juggernaut',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
  Breacher:{hp:120,detection:13,speed:2.9,weapon:'AA-12',drop:'aa12',engage:6.5,suit:0x3a2f68,accent:0x4fd8ff,gear:0x18142b,skin:0x9a6544,size:1.04,style:'riot',fire:{rate:.5,damage:3,burst:1,cooldown:2,accuracy:.52,pellets:8}},
- Infantry:{hp:100,detection:15,speed:3.2,weapon:'M4A1',drop:'m4',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:3,damage:2,burst:3,cooldown:1,accuracy:.55}},
- Sniper:{hp:60,detection:19,speed:3.1,weapon:'AWM',drop:'awm',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.5,damage:14,burst:1,cooldown:3,accuracy:.78}},
+ Infantry:{hp:100,detection:15,speed:3.2,weapon:'AK47',drop:'ak47',engage:9,suit:0x4c5d3a,accent:0xd8e36a,gear:0x27301f,skin:0xb87a4f,size:1,style:'infantry',fire:{rate:8,damage:2,burst:4,cooldown:1,accuracy:.5}},
+ Sniper:{hp:60,detection:19,speed:3.1,weapon:'STEYR SCOUT',drop:'steyrscout',engage:18,suit:0x3d4a35,accent:0x9ccf6a,gear:0x1d2419,skin:0xb8794f,size:1.02,style:'sniper',fire:{rate:.5,damage:15,burst:1,cooldown:3.2,accuracy:.8}},
  Medic:{hp:95,detection:13,speed:3.25,weapon:'UZI',drop:'uzi',engage:8,suit:0xd9ddd3,accent:0xff5a5a,gear:0x5a625c,skin:0xc78a5f,size:.98,style:'medic',fire:{rate:.5,damage:1,burst:1,cooldown:.5,accuracy:.35}},
- Officer:{hp:120,detection:14.5,speed:3.5,weapon:'Revolver',drop:'revolver',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:.5,damage:9,burst:1,cooldown:1,accuracy:.62}}
+ Officer:{hp:120,detection:14.5,speed:3.5,weapon:'COLT PYTHON',drop:'python',engage:10,suit:0x2f3b4a,accent:0xe0c46a,gear:0x141b22,skin:0xa96b45,size:1.04,style:'officer',fire:{rate:.5,damage:10,burst:1,cooldown:1.1,accuracy:.64}}
 };
 const enemyTypes=Object.keys(archetypes);
 function addPart(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
@@ -1532,12 +1532,12 @@ const MENU_TEXTS={
  5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
  6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the same arsenal as the island, starting with the Combat Knife.'
 };
-const KNIFE_NAMES={1:'COMBAT KNIFE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK'};
+const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',6:'MACHETE'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
 // harder than the knife, and the Sabre never gets the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
 const KNIFE_DAMAGE={1:15,2:15,3:30,4:20};
-const KNIFE_MODELS={1:'knife',2:'knife',3:'sabre',4:'pitchfork'};
+const KNIFE_MODELS={1:'machete',2:'knife',3:'sabre',4:'pitchfork',6:'machete'};
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
@@ -1671,6 +1671,14 @@ const tip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,3),bladeMat);tip.position
 const guard=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,.04),knifeGripMat);guard.position.set(.1,-.07,.02);knife.add(guard);
 const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.17,4,8),knifeGripMat);grip.position.set(.1,-.08,.13);grip.rotation.x=.16;knife.add(grip);
 knife.position.set(.4,-.33,-.78);knife.rotation.set(.06,-.1,-.14);knife.scale.setScalar(.9);knife.visible=false;camera.add(knife);
+
+// Machete first-person model (Mode 1 melee): a longer, broader blade.
+const machete=new THREE.Group();
+const macheteBlade=new THREE.Mesh(new THREE.BoxGeometry(.085,.02,.62),bladeMat);macheteBlade.position.set(.1,-.06,-.3);macheteBlade.rotation.z=-.06;machete.add(macheteBlade);
+const macheteTip=new THREE.Mesh(new THREE.ConeGeometry(.042,.14,4),bladeMat);macheteTip.position.set(.1,-.06,-.68);macheteTip.rotation.x=-Math.PI/2;machete.add(macheteTip);
+const macheteGuard=new THREE.Mesh(new THREE.BoxGeometry(.15,.03,.05),knifeGripMat);macheteGuard.position.set(.1,-.07,.02);machete.add(macheteGuard);
+const macheteGrip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.2,4,8),knifeGripMat);macheteGrip.position.set(.1,-.08,.16);macheteGrip.rotation.x=.16;machete.add(macheteGrip);
+machete.position.set(.4,-.33,-.78);machete.rotation.set(.06,-.1,-.14);machete.scale.setScalar(.9);machete.visible=false;camera.add(machete);
 
 // Sabre first-person model (Mode 3).
 const sabre=new THREE.Group();
@@ -1852,10 +1860,11 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={knife,sabre,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,halberd,crossbow,longbow,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
+const fpModels={knife,machete,sabre,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,halberd,crossbow,longbow,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
+machete.userData.baseY=-.33;machete.userData.baseZ=-.78;machete.userData.baseRZ=-.14;
 sabre.userData.baseY=-.33;sabre.userData.baseZ=-.78;sabre.userData.baseRZ=-.14;
 axe.userData.baseY=-.33;axe.userData.baseZ=-.78;axe.userData.baseRZ=-.14;
 let boltNeedsCycling=false,boltCycleT=0;
@@ -1913,6 +1922,12 @@ const weaponSpecs={
  awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt',spread:.004},
  uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full',spread:.055},
  revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi',spread:.028},
+ // Mode 1 class upgrades. Same roles as the stock arms they replace.
+ deserteagle:{name:'DESERT EAGLE',mag:7,damage:62,interval:430,model:'glock',fireType:'semi',spread:.03},
+ m60:{name:'M60 MACHINE GUN',mag:100,damage:30,interval:92,model:'m249',fireType:'full',spread:.055},
+ ak47:{name:'AK47',mag:30,damage:28,interval:105,model:'m4',fireType:'full',spread:.04},
+ steyrscout:{name:'STEYR SCOUT',mag:5,damage:110,interval:1200,model:'awm',fireType:'bolt',spread:.004,boltTime:400},
+ python:{name:'COLT PYTHON',mag:6,damage:58,interval:500,model:'revolver',fireType:'semi',spread:.026},
  // Mode 2 (WW1) loadout. Same spec shape as the modern guns, no specials.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
@@ -1985,6 +2000,12 @@ const WEAPON_SPECIALS={
  awm:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
  uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
  revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
+ // Mode 1 class upgrades.
+ deserteagle:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
+ m60:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
+ ak47:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
+ steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range shots deal more damage'},
+ python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill instantly'},
  // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
  // the Springfield infantry rifle instead carries a bayonet.
  m1911:{id:'limb',name:'LIMB BREAKER',desc:'Limb shots deal more damage'},
@@ -2680,8 +2701,8 @@ function tryBayonetStab(now){
  const fg=activeFp,bz=fg.userData.baseZ??-1.16;
  fg.position.z=bz+.1;setTimeout(()=>fg.position.z=bz,70);
  const mf=fg.userData.flash;if(mf){mf.visible=true;setTimeout(()=>mf.visible=false,45)}
- if(player.weapon!=='m4')m4FirstShot=true
  const special=specialId(player.weapon);
+ if(special!=='burst')m4FirstShot=true;
  const movingBonus=special==='run'&&moving();
  // More Pellets: every shell already fired from the magazine adds one extra
  // pellet, so the last shells throw the widest pattern.
