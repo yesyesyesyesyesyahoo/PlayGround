@@ -10,6 +10,7 @@
 .mode,.difficulty{border:1px solid #baff6588!important;background:#0d1a1888!important;color:#d3ddda!important;font:800 10px Arial!important;letter-spacing:1.5px!important;padding:10px 14px!important;margin:0!important;pointer-events:auto}
 .mode.selected,.difficulty.selected{background:#baff65!important;color:#101717!important;border-color:#baff65!important}
 .difficulty.hard.selected{background:#ff6a5e!important;border-color:#ff6a5e!important}
+.difficulty.insane.selected{background:#d92626!important;border-color:#d92626!important;color:#fff!important}
 .panel button:disabled{opacity:.5;cursor:default}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
@@ -18,7 +19,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><div class="modes"><button class="difficulty selected" data-difficulty="1">EASY</button><button class="difficulty" data-difficulty="2">NORMAL</button><button class="difficulty hard" data-difficulty="3">HARD</button></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="modes"><button class="mode selected" data-mode="1">MODE 1 · ISLAND</button><button class="mode" data-mode="2">MODE 2 · TRENCHES</button><button class="mode" data-mode="3">MODE 3 · FIELDS</button><button class="mode" data-mode="4">MODE 4 · DUNGEON</button></div><div class="modes"><button class="difficulty selected" data-difficulty="1">EASY</button><button class="difficulty" data-difficulty="2">NORMAL</button><button class="difficulty hard" data-difficulty="3">HARD</button><button class="difficulty insane" data-difficulty="4">INSANE</button></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1315,8 +1316,9 @@ for(const b of modeButtons)b.addEventListener('click',()=>{
 // player loadout are the same. Easy is the default.
 const DIFFICULTY_SPECS={
  1:{label:'EASY',enemyHp:1,enemyDamage:1,killHeal:1},
- 2:{label:'NORMAL',enemyHp:1.35,enemyDamage:1.3,killHeal:.6},
- 3:{label:'HARD',enemyHp:1.7,enemyDamage:1.6,killHeal:.3}
+ 2:{label:'NORMAL',enemyHp:1.5,enemyDamage:1.5,killHeal:.6},
+ 3:{label:'HARD',enemyHp:2,enemyDamage:2,killHeal:.3},
+ 4:{label:'INSANE',enemyHp:3,enemyDamage:3,killHeal:.15}
 };
 let selectedDifficulty=1,activeDifficulty=DIFFICULTY_SPECS[1];
 const difficultyButtons=[...document.querySelectorAll('.difficulty')];
@@ -1577,8 +1579,8 @@ const weaponSpecs={
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
  musket:{name:'MUSKET',mag:1,damage:55,interval:1000,model:'awm',fireType:'semi',spread:.012},
  musketbayonet:{name:'MUSKET & BAYONET',mag:1,damage:60,interval:1000,model:'awm',fireType:'semi',spread:.012},
- blunderbuss:{name:'BLUNDERBUSS',mag:1,damage:72,interval:900,model:'m1014',fireType:'semi',spread:.16,pellets:9},
- nockgun:{name:'NOCK GUN',mag:1,damage:92,interval:1100,model:'m249',fireType:'semi',spread:.09,pellets:4},
+ blunderbuss:{name:'BLUNDERBUSS',mag:1,damage:72,interval:900,model:'m1014',fireType:'semi',spread:.16,pellets:12},
+ nockgun:{name:'NOCK GUN',mag:1,damage:92,interval:1100,model:'m249',fireType:'semi',spread:.09,pellets:8},
  rifle:{name:'RIFLE',mag:1,damage:76,interval:1200,model:'awm',fireType:'semi',spread:.004},
  flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
  // The blunderbuss-style musketoon throws a small cluster of three balls.
@@ -1599,8 +1601,8 @@ const weaponSpecs={
  crossbow:{name:'CROSSBOW',mag:5,damage:48,interval:900,model:'crossbow',fireType:'bolt',spread:.012,decal:'arrow',boltTime:650},
  longbow:{name:'LONGBOW',mag:6,damage:39,interval:800,model:'longbow',fireType:'bolt',spread:.016,decal:'arrow',boltTime:400}
 };
-// Mode 3 ranged arms deal 50% more damage. Other modes and all melee keep their values.
-for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
+// Mode 3 ranged arms deal triple damage. Other modes and all melee keep their values.
+for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
