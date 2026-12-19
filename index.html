@@ -1745,10 +1745,11 @@ let buildingObjects=null;
 const buildingCover=[],buildingObstacles=[];
 // Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
 const buildingSpots=[[-23,-9],[-5,-15],[0,-12],[18,-15],[-23,-3],[-18,-14],[6,-14],[23,1],[-24,3],[23,-6]];
-// Initial guard facings on Building. Most look away from the player's entry
-// at (0,18), which is what makes the tight map playable with the stealth kit;
-// a couple still face the approach so it is not a free run.
-const buildingFacing=[Math.PI,Math.PI,0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI,-Math.PI/2,Math.PI/2,0];
+// Initial guard facings on Building. Six guards look away from the player's
+// entry at (0,18) and two look sideways, which is what makes the tight map
+// playable with the stealth kit; two still face the approach so it is not a
+// free run. Detection ranges and fire accuracy stay at the normal values.
+const buildingFacing=[3.70,3.45,0,2.75,2.25,3.82,2.82,.45,4.28,-.95];
 function cityFacadeTexture(){
  const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
  x.fillStyle='#23272e';x.fillRect(0,0,64,128);
@@ -3278,7 +3279,16 @@ function beginRagdoll(e,hit){
   // it, so the softer .78 factor let arms visibly pass through the head.
   const headPair=a.key==='head'||b.key==='head';
   const r=(a.r+b.r)*(headPair?.9:.78);
-  if(r>0)collide.push({a,b,r,headBias:a.key==='head'?1:(b.key==='head'?-1:0)});
+  if(r>0){
+   // A standing rifle grip legitimately holds an elbow near the chest and
+   // the arms near the head, inside the proxy sum. Begin those pairs at
+   // their authored separation and grow the radius back to full over the
+   // first moments; otherwise the overlap fires a large impulse on frame
+   // one and reverses the topple, while a hard jump later would snap.
+   const initial=a.pos.distanceTo(b.pos);
+   const rStart=initial<r?initial*.98:r;
+   collide.push({a,b,r,rStart,headBias:a.key==='head'?1:(b.key==='head'?-1:0)});
+  }
  }
 
  const mods=[],modBoneSet=new Set(),modByBone=new Map();
@@ -3379,86 +3389,41 @@ function beginRagdoll(e,hit){
  mods.sort((a,b)=>a.depth-b.depth);
  u.ragdollRest=mods.map(mod=>({bone:mod.bone,q:mod.restLocal,p:mod.bone.position.clone()}));
 
- // Initial shove: the finishing shot pushes the body, plus a little spin/jitter
- // so each collapse folds differently.
+ // Initial shove. Build one rigid velocity field (translation along the shot
+ // plus rotation about the centre of mass). A consistent rigid field keeps
+ // every link, torso band and limb distance exact on frame one, so the solver
+ // has no stretched constraints to snap back into motion; the earlier
+ // per-part kicks left those constraints fighting and flung parts downward.
  const dir=hit&&hit.dir?hit.dir.clone():new THREE.Vector3(0,0,1);
  dir.y=0;if(dir.lengthSq()<1e-5)dir.set(0,0,1);dir.normalize();
- const perp=new THREE.Vector3(-dir.z,0,dir.x);
  const zone=hit&&hit.zone?hit.zone:pointDeathZone(e,hit&&hit.point);
- let sideSign=hit&&hit.side==='left'?-1:1;
- if(hit&&hit.point){
-  const local=e.worldToLocal(hit.point.clone());
-  if(Math.abs(local.x)>.03)sideSign=Math.sign(local.x);
- }
- // Shot momentum scales the whole collapse. A pistol nudges the body over,
- // while a shotgun slug or railgun round visibly throws it down-range.
- const force=Math.max(.5,Math.min(3,hit&&hit.force?hit.force:1));
- const forceScale=.6+.65*force;
- const base=(zone==='leg'?1.35:(zone==='head'?1.55:1.45))*forceScale*.35;
- const sidePrefix=sideSign<0?'left':'right';
- // A shot body buckles rather than toppling like a plank. The torso carries
- // most of the momentum while the legs fold, and a random tumble around the
- // shoulder axis (plus the arms opening outward) keeps corpses from ending
- // up face down nearly every time.
- const tumble=(Math.random()<.5?-1:1)*2.5*(.7+Math.random()*.6)*(.75+.25*force);
+ // Centre of mass of the proxy particles.
+ const com=new THREE.Vector3();let totalMass=0;
+ for(const p of parts){const m=1/Math.max(.0001,p.inv);com.addScaledVector(p.pos,m);totalMass+=m}
+ if(totalMass>0)com.multiplyScalar(1/totalMass);
+ // Shot momentum scales the collapse: a pistol nudges, a slug throws.
+ const force=Math.max(.55,Math.min(2.6,hit&&hit.force?hit.force:1));
+ const speed=(1.05+.72*force);
+ const axis=new THREE.Vector3().crossVectors(_ragUp,dir);
+ if(axis.lengthSq()<1e-6)axis.set(1,0,0);else axis.normalize();
+ // Height of the wound relative to the centre of mass decides how strongly
+ // the shot tips the torso over in the direction the bullet was travelling.
+ const hitY=hit&&hit.point?hit.point.y:P.chest.pos.y;
+ const hRel=Math.max(0,Math.min(.75,hitY-com.y));
+ const zoneTip=zone==='head'?1.22:zone==='torso'?1.12:zone==='arm'?.88:.58;
+ const tipRate=zoneTip*(.72+.42*force)*(.9+.28*hRel/.45);
+ // Mostly topple down-range; a smaller random roll around the shot line
+ // gives some sideways collapses so every corpse does not land identically.
+ const sideRoll=(Math.random()<.16?1.9+Math.random()*1.1:.15+Math.random()*.55)*(Math.random()<.5?-1:1);
+ const yawSpin=(Math.random()-.5)*.5;
+ const omega=new THREE.Vector3()
+  .addScaledVector(axis,tipRate*(.85+Math.random()*.3))
+  .addScaledVector(dir,sideRoll)
+  .addScaledVector(_ragUp,yawSpin);
+ const r=_ragP1;
  for(const p of parts){
-  let m=.9;
-  if(zone==='torso')m=(p.key==='pelvis'||p.key==='chest'||p.key==='neck'||p.key==='head')?1.12:.86;
-  else if(zone==='head')m=(p.key==='head'||p.key==='neck')?1.35:(p.key==='chest'?1.02:.84);
-  else if(zone==='leg')m=(p.key===sidePrefix+'Leg'||p.key===sidePrefix+'Knee'||p.key===sidePrefix+'Foot')?1.15:.82;
-  else if(zone==='arm')m=(p.key===sidePrefix+'Arm'||p.key===sidePrefix+'Elbow'||p.key===sidePrefix+'Hand')?1.2:.84;
-  const legish=p.key==='pelvis'||/Leg|Knee|Foot/.test(p.key);
-  // Legs keep their footing while the upper body is thrown, so the body
-  // rotates over the hip instead of sliding away rigidly.
-  if(!legish)p.vel.copy(dir).multiplyScalar(base*m*(.86+Math.random()*.28));else p.vel.set(0,0,0);
-  const h=p.pos.y-P.pelvis.pos.y;
-  p.vel.addScaledVector(perp,tumble*h);
-  // Feet sweep out from under the body, which is what actually rotates a
-  // falling person onto their back rather than their face.
-  if(/Knee|Foot/.test(p.key))p.vel.addScaledVector(dir,3*(.8+.2*force));
-  // Arms fly open instead of staying folded across the chest.
-  if(/Arm|Elbow|Hand/.test(p.key))p.vel.addScaledVector(perp,(/left/.test(p.key)?1:-1)*1.5*(.85+.15*force));
-  p.vel.y+=-.15+Math.random()*.08;
- }
- const zoneBoost=(.6+.4*force)*.4;
- if(zone==='head'){
-  P.head.vel.addScaledVector(dir,.5*zoneBoost).addScaledVector(perp,.55*sideSign);P.head.vel.y+=.3*zoneBoost;
-  P.neck.vel.addScaledVector(dir,.35*zoneBoost).addScaledVector(perp,.4*sideSign);
- }
- if(zone==='leg'){
-  for(const k of [sidePrefix+'Leg',sidePrefix+'Knee',sidePrefix+'Foot'])P[k].vel.addScaledVector(perp,1.35*sideSign).addScaledVector(dir,.15*forceScale);
- }
- if(zone==='arm'){
-  for(const k of [sidePrefix+'Arm',sidePrefix+'Elbow',sidePrefix+'Hand'])P[k].vel.addScaledVector(perp,1.15*sideSign).addScaledVector(dir,.2*forceScale);
- }
- // A share of the shot's momentum is pure translation along the shot line,
- // so a corpse always travels the way the final shot pointed. It is uniform
- // across the body, which keeps every link length intact and does not bias
- // the tumble that decides whether the body lands on its face or back.
- for(const p of parts)p.vel.addScaledVector(dir,1.3*force);
- const spin=new THREE.Vector3((Math.random()-.5)*.9,(Math.random()-.5)*1.1,(Math.random()-.5)*.9);
- for(const p of parts){
-  _ragP1.subVectors(p.pos,P.pelvis.pos);
-  _ragP2.crossVectors(spin,_ragP1);
-  p.vel.add(_ragP2);
-  p.vel.x+=(Math.random()-.5)*.2;p.vel.y+=(Math.random()-.5)*.16;p.vel.z+=(Math.random()-.5)*.2;
- }
- // The shove above is deliberately not rigid (limbs are kicked independently),
- // which leaves the links stretched at t=0. Project the relative velocities
- // back onto the link directions so the solver does not have to fight that
- // mismatch on the first frame - that fight was what snapped the body down.
- for(let it=0;it<10;it++){
-  for(const c of links){
-   const a=c.a,b=c.b;
-   const dx=b.pos.x-a.pos.x,dy=b.pos.y-a.pos.y,dz=b.pos.z-a.pos.z;
-   const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-6)continue;
-   const nx=dx/dist,ny=dy/dist,nz=dz/dist;
-   const rel=(b.vel.x-a.vel.x)*nx+(b.vel.y-a.vel.y)*ny+(b.vel.z-a.vel.z)*nz;
-   const wsum=a.inv+b.inv;if(wsum<=0)continue;
-   const j=rel/wsum;
-   a.vel.x+=nx*j*a.inv;a.vel.y+=ny*j*a.inv;a.vel.z+=nz*j*a.inv;
-   b.vel.x-=nx*j*b.inv;b.vel.y-=ny*j*b.inv;b.vel.z-=nz*j*b.inv;
-  }
+  r.subVectors(p.pos,com);
+  p.vel.crossVectors(omega,r).addScaledVector(dir,speed);
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
@@ -3476,12 +3441,16 @@ function ragdollStep(d,dt){
  // The standing pose (rifle hold, bent elbows) can already sit past a joint
  // limit. Enforcing it at full stiffness on the first frame yanks the whole
  // skeleton into place, which reads as a snap. Ramp the limits in instead.
- const bendK=Math.min(1,Math.max(0,(d.t-.08)/.4));
+ const bendK=Math.min(1,Math.max(0,(d.t-.14)/.5));
  for(let s=0;s<steps;s++){
   for(const p of d.parts){
    p.prev.copy(p.pos);
    p.hit=false;
-   p.vel.y-=RAG_GRAVITY*h;
+   // Ease gravity in over the first fraction of a second: the collapse starts
+   // as a topple/knee-buckle instead of a straight free-fall drop that hits
+   // the floor like a slam.
+   const gravRamp=Math.min(1,.44+.56*(d.t/.42));
+   p.vel.y-=RAG_GRAVITY*gravRamp*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
   }
   for(let it=0;it<20;it++){
@@ -3505,12 +3474,14 @@ function ragdollStep(d,dt){
     else if(dist<c.min)ragdollSolveDistance(a,b,c.min,c.a.inv,c.b.inv);
    }
    ragdollLimitTorsoTwist(d);
+   const collideRamp=Math.min(1,Math.max(0,(d.t-.35)/1.2));
    for(const c of d.collide){
     const a=c.a.pos,b=c.b.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
     const d2=dx*dx+dy*dy+dz*dz;
-    if(d2>=c.r*c.r||d2<1e-10)continue;
-    const dist=Math.sqrt(d2),push=(c.r-dist)/dist;
+    const cr=c.rStart+(c.r-c.rStart)*collideRamp;
+    if(d2>=cr*cr||d2<1e-10)continue;
+    const dist=Math.sqrt(d2),push=(cr-dist)/dist;
     // The head is the priority body part: an arm or leg that ends up under
     // it yields almost completely, so it can never wedge the head away from
     // the shoulders and stretch the neck.
@@ -3544,7 +3515,7 @@ function ragdollStep(d,dt){
    const airShare=.05+.25*Math.min(1,Math.max(0,(d.t-1.5)/1.5));
    // Extra damping right after death bleeds off the impact energy instead of
    // letting the solver convert it into a violent slam.
-   const earlyDamp=d.t<.6?2.2*(1-d.t/.6):0;
+   const earlyDamp=d.t<.7?2.6*(1-d.t/.7):0;
    const drag=extraDrag*(p.groundT>0?1:airShare);
    const damp=Math.exp(-(.55+earlyDamp+drag)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
@@ -3561,10 +3532,16 @@ function ragdollStep(d,dt){
    // normal stumble, and total speed is kept in a plausible range.
    if(p.contact||p.hit)p.vel.y=Math.min(p.vel.y,0);
    else if(p.vel.y>1)p.vel.y=1;
+   // Solver position corrections can briefly register as a downward velocity
+   // spike, which reads as the body being flung into the floor. Cap downward
+   // speed along a gentle ramp instead of allowing free-fall slams; sideways
+   // momentum from the shot is left intact.
+   const downCap=1.25+2.35*Math.min(1,d.t/.85);
+   if(p.vel.y<-downCap)p.vel.y=-downCap;
    // Early in the death the solver can spike a limb to the speed cap. A
    // lower cap for the first moments keeps that from reading as a slam while
    // leaving ordinary falls untouched later.
-   const speedCap=d.t<.9?4.5:9;
+   const speedCap=d.t<1.2?4.8:9;
    const sp2=p.vel.lengthSq();
    if(sp2>speedCap*speedCap)p.vel.multiplyScalar(speedCap/Math.sqrt(sp2));
   }
@@ -3723,9 +3700,9 @@ function impulseRagdollDeath(d,point,dir,force){
   const dist=Math.hypot(dx,dy,dz);
   const fall=Math.max(0,1-dist/.75);
   if(fall<=0)continue;
-  p.vel.x+=dir.x*force*2*fall;
-  p.vel.z+=dir.z*force*2*fall;
-  p.vel.y+=Math.max(0,force*fall*.3);
+  p.vel.x+=dir.x*force*2.5*fall;
+  p.vel.z+=dir.z*force*2.5*fall;
+  p.vel.y+=Math.max(0,force*fall*.35);
  }
 }
 function beginDeathAnim(e,hit){
@@ -3835,9 +3812,10 @@ function bladeRayHit(reach){
  const hits=sharedRaycaster.intersectObjects(shotTargets,true);
  const meshHit=hits.length?hits[0]:null;
  // A corpse lying on the floor cannot be reached through its bind-pose mesh,
- // so the ragdoll spheres are the melee target for dead bodies.
+ // so the ragdoll spheres are the melee target for dead bodies. Carry the
+ // ray hit as the wound point so the blade shoves and marks the exact spot.
  const corpse=ragdollRayHit(camera.position,frameScratch.direction,reach);
- if(corpse&&(!meshHit||corpse.dist<meshHit.distance))return {target:corpse.enemy,hit:null,point:corpse.point};
+ if(corpse&&(!meshHit||corpse.dist<meshHit.distance))return {target:corpse.enemy,hit:{point:corpse.point},point:corpse.point};
  if(!meshHit)return null;
  let o=meshHit.object;while(o&&o.userData.hp===undefined)o=o.parent;
  return o?{target:o,hit:meshHit}:null;
@@ -3996,7 +3974,7 @@ function tryBayonetStab(now){
    let deadRec=damageByEnemy.get(corpse.enemy);
    if(!deadRec){deadRec={dead:true,pellets:0,hit:{point:corpse.point},direction};damageByEnemy.set(corpse.enemy,deadRec)}
    deadRec.pellets++;
-   if(deadRec.pellets<=holeCap)spawnCorpseHole(corpse.enemy.userData.death,corpse.point,direction);
+   if(deadRec.pellets<=holeCap)spawnCorpseHole(corpse.enemy.userData.death,corpse.point,direction,.085,.085,embedKind);
    continue;
   }
   if(!meshHit)continue;
@@ -4013,7 +3991,7 @@ function tryBayonetStab(now){
    let deadRec=damageByEnemy.get(target);
    if(!deadRec){deadRec={dead:true,pellets:0,hit,direction};damageByEnemy.set(target,deadRec)}
    deadRec.pellets++;
-   if(deadRec.pellets<=holeCap)spawnCorpseHole(target.userData.death,hit.point,direction);
+   if(deadRec.pellets<=holeCap)spawnCorpseHole(target.userData.death,hit.point,direction,.085,.085,embedKind);
    continue;
   }
   // Wound decals: shotguns scatter several holes (capped), other weapons one.
@@ -4333,7 +4311,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
 }
 // A corpse has no raycast face, so the wound decal is attached to the driven
 // bone nearest the impact and oriented against the shot direction.
-function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085){
+function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
  if(!d||d.fallback||!point)return;
  let best=null,bd=Infinity;
  for(const mod of d.mods){
@@ -4344,7 +4322,7 @@ function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085){
  }
  if(!best)return;
  const n=shotDir?shotDir.clone().negate():new THREE.Vector3(0,0,1);
- placeEnemyHole(best,point,n,sx,sy);
+ placeEnemyHole(best,point,n,sx,sy,embed);
 }
 function clearBulletHoles(){
  bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
