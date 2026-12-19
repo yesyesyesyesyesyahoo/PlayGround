@@ -2699,39 +2699,39 @@ function findMeleeTarget(maxDistance=2.25,minDot=.55){
  }
  return target;
 }
-function meleeStrike(target,baseDamage,instantKill=true){
+function meleeStrike(target,baseDamage,instantKill=true,hit=null){
  const forward=frameScratch.forward;camera.getWorldDirection(forward);
- const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
-
- // Knife and bayonet wound: the same thin slash decal, placed on the surface
- // facing the blade. The aim point is scattered a little across the body so
- // repeated stabs do not stack on one spot.
- frameScratch.toPlayer.set(target.position.x+(Math.random()-.5)*.36,1.12+Math.random()*.46,target.position.z+(Math.random()-.5)*.36);
- frameScratch.playerDir.copy(frameScratch.toPlayer).sub(camera.position).normalize();
- sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
- let slash=sharedRaycaster.intersectObject(target,true);
- if(!slash.length){
+ // Blades hit like a single gun pellet: the actual surface the crosshair ray
+ // lands on decides the wound and the hit zone. The automatic bayonet stab
+ // has no crosshair, so it aims at the chest instead.
+ let surface=hit;
+ if(!surface){
+  const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
   frameScratch.playerDir.copy(point).sub(camera.position).normalize();
-  sharedRaycaster.set(camera.position,frameScratch.playerDir);
-  slash=sharedRaycaster.intersectObject(target,true);
+  sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
+  const res=sharedRaycaster.intersectObject(target,true);
+  surface=res.length?res[0]:null;
  }
- if(slash&&slash.length)spawnEnemyHole(slash[0],hitDominantBone(slash[0]),.028,.15);
- const woundPoint=slash&&slash.length?slash[0].point:point;
+ const rigGroup=surface?(surface.object.userData.rigGroup||hitRigGroup(surface)):null;
+ const zone=(rigGroupToZone(rigGroup))||'torso';
+ if(surface)spawnEnemyHole(surface,hitDominantBone(surface),.028,.15);
+ const woundPoint=surface?surface.point:new THREE.Vector3(target.position.x,1.25,target.position.z);
 
  const undetected=instantKill&&!target.userData.targetPlayer&&!target.userData.sees;
  if(undetected){
-  killEnemy(target,{zone:'torso',point,dir:forward});
+  killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup});
  }else{
+  // Blades use one flat multiplier for every hit zone.
   target.userData.hp-=baseDamage*1.5;
   target.userData.targetPlayer=true;
   // Every landed melee blow sprays blood, not just gun hits.
-  spawnBlood(woundPoint,frameScratch.playerDir,.5);
-  beginHitReact(target,'torso','root');
+  spawnBlood(woundPoint,forward,.5);
+  beginHitReact(target,zone,rigGroup||'root');
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
-  if(target.userData.hp<=0)killEnemy(target,{zone:'torso',point,dir:forward});
+  if(target.userData.hp<=0)killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup});
  }
 }
 const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50;
@@ -2784,9 +2784,15 @@ function tryBayonetStab(now){
   // Only the plain combat knife keeps its stealth kill; the Sabre, Pitchfork
   // and melee pickups do not.
   const stealth=player.weapon==='knife'&&STEALTH_KNIFE_MODES.has(gameMode);
-  // Longer-hafted arms (spear, halberd) reach farther; the dagger is shorter.
-  const target=findMeleeTarget(spec.reach||2.25,.78);
-  if(target)meleeStrike(target,spec.damage,stealth);
+  // Same crosshair ray as a gun, capped at the blade's reach. Longer-hafted
+  // arms (spear, halberd) reach farther; the dagger is shorter.
+  const reach=spec.reach||2.25;
+  camera.getWorldDirection(frameScratch.direction);
+  sharedRaycaster.set(camera.position,frameScratch.direction);sharedRaycaster.near=0;sharedRaycaster.far=reach;
+  const hits=sharedRaycaster.intersectObjects(shotTargets,true);
+  let target=null,hit=null;
+  if(hits.length){let o=hits[0].object;while(o&&o.userData.hp===undefined)o=o.parent;if(o){target=o;hit=hits[0]}}
+  if(target)meleeStrike(target,spec.damage,stealth,hit);
   updateHud();return;
  }
  if(reloading())return;
