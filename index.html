@@ -1745,11 +1745,11 @@ let buildingObjects=null;
 const buildingCover=[],buildingObstacles=[];
 // Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
 const buildingSpots=[[-23,-9],[-5,-15],[0,-12],[18,-15],[-23,-3],[-18,-14],[6,-14],[23,1],[-24,3],[23,-6]];
-// Initial guard facings on Building. Six guards look away from the player's
-// entry at (0,18) and two look sideways, which is what makes the tight map
-// playable with the stealth kit; two still face the approach so it is not a
-// free run. Detection ranges and fire accuracy stay at the normal values.
-const buildingFacing=[3.70,3.45,0,2.75,2.25,3.82,2.82,.45,4.28,-.95];
+// Initial guard facings on Building. Entry-side guards mostly look away or
+// sideways so the stealth kit can open the fight, while the guards along the
+// opposite wall face the approach and cover each other once the player is
+// armed for a straight fight. Detection ranges and accuracy stay unchanged.
+const buildingFacing=[3.70,.15,0,-.50,2.25,.51,2.82,.45,4.28,-.95];
 function cityFacadeTexture(){
  const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
  x.fillStyle='#23272e';x.fillRect(0,0,64,128);
