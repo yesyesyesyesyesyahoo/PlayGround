@@ -2187,8 +2187,8 @@ function playEnemyVocal(scream,now){
   noiseBuffers.set('jitter',jitterBuffer);
  }
  const jitter=audioCtx.createBufferSource();jitter.buffer=jitterBuffer;jitter.loop=true;
- const jitterLp=audioCtx.createBiquadFilter();jitterLp.type='lowpass';jitterLp.frequency.value=36;
- const jitterGain=audioCtx.createGain();jitterGain.gain.value=(scream?9:6)*v.vib;
+ const jitterLp=audioCtx.createBiquadFilter();jitterLp.type='lowpass';jitterLp.frequency.value=scream?12:36;
+ const jitterGain=audioCtx.createGain();jitterGain.gain.value=(scream?4:6)*v.vib;
  jitter.connect(jitterLp);jitterLp.connect(jitterGain);
  const oscs=[
   {type:'sawtooth',detune:-8,level:(scream?.1:.15)+rasp*.08},
@@ -2257,19 +2257,7 @@ function playEnemyVocal(scream,now){
   raspNoise.connect(raspBp);raspBp.connect(raspGain);raspGain.connect(voiceEnv);
   raspNoise.start(now);raspNoise.stop(now+dur+.02);
  }
- // The death cry ends on a gurgling rattle instead of a clean tone.
- const rattle=audioCtx.createGain();rattle.gain.setValueAtTime(1,now);
- if(scream){
-  const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
-  lfo.type='triangle';lfo.frequency.setValueAtTime(17*v.vib,now);
-  lg.gain.setValueAtTime(0,now);
-  lg.gain.setValueAtTime(0,now+dur*.6);
-  lg.gain.linearRampToValueAtTime(.18,now+dur*.82);
-  lg.gain.linearRampToValueAtTime(.28,now+dur*.98);
-  lfo.connect(lg);lg.connect(rattle.gain);
-  lfo.start(now);lfo.stop(now+dur+.02);
- }
- voiceEnv.connect(rattle);rattle.connect(masterGain);
+ voiceEnv.connect(masterGain);
  vibrato.start(now);vibrato.stop(now+dur+.02);
 }
 function sfx(type,weapon=''){
