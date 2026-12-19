@@ -2732,7 +2732,7 @@ function deathJointFor(e,key){
  return spine&&Object.prototype.hasOwnProperty.call(spine,key)?spine[key]:null;
 }
 
-function buildZoneDeathTrack(e,zone,side){
+function buildZoneDeathTrack(e,zone,side,poseKind='back',variant=0){
  const tracks=[];
  for(const key of DEATH_KEYS){
   const joint=deathJointFor(e,key);if(!joint)continue;
@@ -2778,28 +2778,35 @@ function buildZoneDeathTrack(e,zone,side){
   }
   // Resting death pose: straight arms spread slightly away from the torso in
   // the coronal plane so they settle beside the body, with relaxed wrists.
-  const struckArm=(zone==='arm')&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
-  const otherArm=(zone==='arm')&&!struckArm&&(tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand');
-  const armSpread=.52+(struckArm?.20:otherArm?-.03:0);
+  // The side pose is chosen by how the body actually falls, not by the hit
+  // zone: landing on a shoulder needs the arms out of the coronal plane.
+  const sidePose=poseKind==='side';
+  const downArm=sidePose&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
+  const armSpread=.52+(variant===1?.08:variant===2?-.05:0);
   const armPlaneX=zone==='leg'?.06:-.06;
-  if(zone==='arm'){
-   // Side death: the body lands on its side, so spreading the arms in the
-   // coronal plane would point one arm at the sky. Both arms instead swing
-   // forward to rest on the ground, the lower one tucked beside the body and
-   // the upper one draped across the chest.
-   if(tr.key==='leftArm')end=struckArm?{x:-.88,y:0,z:-.20}:{x:-1.24,y:0,z:.08};
-   if(tr.key==='rightArm')end=struckArm?{x:-.88,y:0,z:.20}:{x:-1.24,y:0,z:-.08};
-   if(tr.key==='leftElbow')end={x:struckArm?0:-.12,y:0,z:0};
-   if(tr.key==='rightElbow')end={x:struckArm?0:-.12,y:0,z:0};
+  if(sidePose){
+   // The lower arm is tucked under the body, the upper one draped across.
+   if(tr.key==='leftArm')end=downArm?{x:-.88,y:0,z:-.20}:{x:-1.24,y:0,z:.08};
+   if(tr.key==='rightArm')end=downArm?{x:-.88,y:0,z:.20}:{x:-1.24,y:0,z:-.08};
+   if(tr.key==='leftElbow')end={x:downArm?0:-.12,y:0,z:0};
+   if(tr.key==='rightElbow')end={x:downArm?0:-.12,y:0,z:0};
   }else{
    if(tr.key==='leftArm')end={x:armPlaneX,y:0,z:-armSpread};
    if(tr.key==='rightArm')end={x:armPlaneX,y:0,z:armSpread};
-   if(tr.key==='leftElbow')end={x:0,y:0,z:0};
-   if(tr.key==='rightElbow')end={x:0,y:0,z:0};
+   // Face-down deaths tuck the elbows out so the chest, not the hands, rests.
+   if(tr.key==='leftElbow')end={x:poseKind==='front'?-.45:0,y:0,z:poseKind==='front'?-.12:0};
+   if(tr.key==='rightElbow')end={x:poseKind==='front'?-.45:0,y:0,z:poseKind==='front'?.12:0};
   }
   if(tr.key==='leftHand')end={x:.06,y:.02,z:.18};
   if(tr.key==='rightHand')end={x:.06,y:-.02,z:-.18};
   if(tr.key==='chest')end={x:-.05};
+  // Head follows the pose: turned aside when face-down, lolled when on a side.
+  if(tr.key==='neck'&&poseKind==='front')end={x:.22,y:.36*side,z:0};
+  if(tr.key==='neck'&&sidePose)end={x:-.08,y:.18*side,z:.1*side};
+  // Small per-death variations on top of every pose.
+  if(tr.key==='neck'&&end)end.y=(end.y||0)+(variant-1)*.10;
+  if(tr.key==='leftKnee'&&variant===2)end={...(end||{}),x:(end?.x||0)+.28};
+  if(tr.key==='rightKnee'&&variant===1)end={...(end||{}),x:(end?.x||0)+.22};
   if(end){
    const isArm=tr.key==='leftArm'||tr.key==='rightArm'||tr.key==='leftElbow'||tr.key==='rightElbow'||tr.key==='leftHand'||tr.key==='rightHand';
    if(isArm){
@@ -2828,7 +2835,6 @@ function beginDeathAnim(e,hit){
   const local=e.worldToLocal(point.clone());
   if(Math.abs(local.x)>.02)side=Math.sign(local.x);
  }
- const tracks=buildZoneDeathTrack(e,zone,side);
  // Fall direction follows the finishing shot, with the requested leg and arm exceptions.
  const up=new THREE.Vector3(0,1,0);
  const sideSign=side||1;
@@ -2838,6 +2844,12 @@ function beginDeathAnim(e,hit){
  if(zone==='arm')travelDir.set(sideSign,0,0).applyQuaternion(e.quaternion).setY(0).normalize();
  const localFallDir=travelDir.clone().applyQuaternion(worldToEnemy).setY(0).normalize();
  if(localFallDir.lengthSq()<1e-5)localFallDir.set(0,0,1);
+ // Which way the body topples decides the pose: onto its back, its face or
+ // its side. A headshot from the flank now lands on a shoulder instead of
+ // using the supine pose.
+ const poseKind=Math.abs(localFallDir.x)>.55?'side':(localFallDir.z>0?'front':'back');
+ const variant=(Math.random()*3)|0;
+ const tracks=buildZoneDeathTrack(e,zone,side,poseKind,variant);
  let fallAxis=new THREE.Vector3().crossVectors(up,localFallDir).normalize();
  if(fallAxis.lengthSq()<1e-5)fallAxis.set(1,0,0);
  // Lay the body parallel to the ground: a full quarter turn about the
