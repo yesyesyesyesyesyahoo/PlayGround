@@ -2273,7 +2273,7 @@ for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
  glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
- m1014:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
+ m1014:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  m249:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
@@ -2298,7 +2298,7 @@ const WEAPON_SPECIALS={
  // Mode 7 Space specials.
  lightpistol:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
  technosniper:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
- pulsemachine:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
+ pulsemachine:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  electrozapper:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  plasmacannon:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
  steelgun:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
@@ -2313,7 +2313,7 @@ const WEAPON_SPECIALS={
  dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
- trenchgun:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
+ trenchgun:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
@@ -2345,7 +2345,10 @@ const WEAPON_SPECIALS={
 // A few weapons change specials by mode. In Mode 4 the Axe is a plain medieval
 // drop, so it loses the Regenerating special it carries in Mode 3. In Mode 6
 // the AA-12 is a pellet weapon instead of the island's Adrenaline gun.
-const MODE_SPECIAL_OVERRIDES={1:{axe:null},6:{aa12:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'}}};
+// Mode 7 weapon colours for tracers; arms without a defining colour keep the
+// default warm tracer.
+const TRACER_COLORS={lightpistol:0xff9a2e,technosniper:0x54ff8a,pulsemachine:0xff3ce0,electrozapper:0xffe64a,plasmacannon:0xb44bff,laserrifle:0xff3b3b,railgun:0x4aa8ff,syringegun:0x4affea,goldenrevolver:0xffd24a};
+const MODE_SPECIAL_OVERRIDES={1:{axe:null},6:{aa12:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'}}};
 function weaponSpecial(type){
  const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
  if(overrides&&type in overrides)return overrides[type];
@@ -3072,17 +3075,18 @@ function tryBayonetStab(now){
  const special=specialId(player.weapon);
  if(special!=='burst')m4FirstShot=true;
  const movingBonus=special==='run'&&moving();
- // More Pellets: every shell already fired from the magazine adds one extra
- // pellet, so the last shells throw the widest pattern.
- const pelletBonus=special==='pellets'?Math.max(0,spec.mag-ammoBefore):0;
- const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=pelletCount>1?5:1;
+ // Best for Last: the emptier the magazine, the harder each shot hits
+ // (up to +50% on the final round).
+ const lastBonus=special==='last'?1+(1-ammoBefore/spec.mag)*.5:1;
+ const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(movingBonus?1.25:1)*lastBonus)/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=pelletCount>1?5:1;
  const embedKind=spec.decal||null;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
   const playerMoving=moving();
   const effectiveSpread=special==='burst'&&m4FirstShot?0:special==='bipod'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
-  spawnTracer(camera.position,direction,100,0xffcf58);
+  const tracerColor=gameMode===7?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
+  spawnTracer(camera.position,direction,100,tracerColor);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
   if(!hits.length)continue;
   const hit=hits[0];
@@ -3268,10 +3272,9 @@ const arrowFeatherGeo=new THREE.PlaneGeometry(.055,.11);
 // Embedded prop variants: tungsten railgun bolts and syringe-gun needles.
 const tungstenMat=new THREE.MeshStandardMaterial({color:0x9aa4ad,metalness:.85,roughness:.3});
 const tungstenTipMat=new THREE.MeshStandardMaterial({color:0xd8e2ea,metalness:.9,roughness:.2});
-const tungstenFinMat=new THREE.MeshStandardMaterial({color:0x5a6470,roughness:.5,side:THREE.DoubleSide});
-const boltShaftGeo=new THREE.CylinderGeometry(.007,.007,.4,6);
-const boltHeadGeo=new THREE.ConeGeometry(.016,.1,6);
-const boltFinGeo=new THREE.PlaneGeometry(.03,.07);
+const boltShaftGeo=new THREE.CylinderGeometry(.008,.013,.42,8);
+const boltHeadGeo=new THREE.ConeGeometry(.014,.1,8);
+const boltTailGeo=new THREE.SphereGeometry(.013,8,6);
 const syringeGlassMat=new THREE.MeshStandardMaterial({color:0xd8f6f2,transparent:true,opacity:.6,roughness:.15});
 const syringeLiquidMat=new THREE.MeshStandardMaterial({color:0x6affb0,emissive:0x2fae6a,emissiveIntensity:.8,roughness:.3});
 const syringeMetalMat=new THREE.MeshStandardMaterial({color:0xc8d0d6,metalness:.9,roughness:.2});
@@ -3284,13 +3287,10 @@ const arrowPropScratch={roll:new THREE.Quaternion(),tilt:new THREE.Quaternion(),
 function buildEmbedProp(kind){
  const g=new THREE.Group();
  if(kind==='tungsten'){
-  const shaft=new THREE.Mesh(boltShaftGeo,tungstenMat);shaft.position.y=.24;g.add(shaft);
-  const head=new THREE.Mesh(boltHeadGeo,tungstenTipMat);head.position.y=.46;g.add(head);
-  for(let i=0;i<2;i++){
-   const f=new THREE.Mesh(boltFinGeo,tungstenFinMat);
-   f.position.y=.1;f.position.x=i?.012:0;f.position.z=i?0:.012;f.rotation.y=i*Math.PI/2;
-   g.add(f);
-  }
+  // A solid slug: tapered shaft, pointed tip, rounded base - no fletching.
+  const shaft=new THREE.Mesh(boltShaftGeo,tungstenMat);shaft.position.y=.23;g.add(shaft);
+  const head=new THREE.Mesh(boltHeadGeo,tungstenTipMat);head.position.y=.47;g.add(head);
+  const tail=new THREE.Mesh(boltTailGeo,tungstenMat);tail.position.y=.02;g.add(tail);
  }else if(kind==='syringe'){
   const body=new THREE.Mesh(syringeBodyGeo,syringeGlassMat);body.position.y=.3;g.add(body);
   const liquid=new THREE.Mesh(syringeLiquidGeo,syringeLiquidMat);liquid.position.y=.28;g.add(liquid);
