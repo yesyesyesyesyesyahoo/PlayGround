@@ -232,7 +232,7 @@ const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVE
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
 // Hair textures are authored near-white, so they can be recolored by
 // multiplying mat.color without losing the strand shading.
-const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xe0762e,Medic:0xffdf8c,Heavy:0xc23b2e,Breacher:0x86dd94};
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xe0762e,Medic:0xffe9a6,Heavy:0xc23b2e,Breacher:0x86dd94};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -672,13 +672,16 @@ function tintHairMaterial(mat,tintHex){
  mat.map=tex;mat.color.setHex(0xffffff);
 }
 // VRoid underwear is painted into the body texture (often black or blue).
-// Repaint those texels white so a later tint pass can colour them freely,
-// while leaving skin and shading untouched.
+// Repaint those texels in each class's signature colour so a corpse's
+// undergarment reads as its class, while leaving skin and shading untouched.
+// Scout, Infantry and Heavy keep their authored black underwear.
+const ENEMY_UNDERWEAR_TINT={Sapper:0x9ad6ff,Ranger:0xe0a63c,Assault:0x9dff3d,Breacher:0x4fd8ff,Sniper:0x9ccf6a,Medic:0xff6b6b,Officer:0xe0c46a};
 const undergarmentCache=new Map();
 const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|upperleg|thigh/i;
-function whitenUndergarments(g,archetype){
+function decorateUndergarments(g,archetype){
  // Scout, Infantry and Heavy keep their authored undergarments.
  if(archetype==='Scout'||archetype==='Infantry'||archetype==='Heavy')return;
+ const tint=new THREE.Color(ENEMY_UNDERWEAR_TINT[archetype]??0xffffff);
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
   const geo=o.geometry,pos=geo.attributes.position,uv=geo.attributes.uv,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
@@ -687,7 +690,7 @@ function whitenUndergarments(g,archetype){
   for(const mat of ms){
    if(!mat||!mat.map||!mat.map.image||!/body_.*skin/i.test(mat.name||''))continue;
    const img=mat.map.image,flip=!!mat.map.flipY;
-   const key='under|'+img.uuid;
+   const key='under|'+archetype+'|'+img.uuid;
    let cached=undergarmentCache.get(key);
    if(cached===undefined){
     const torso=new Uint8Array(pos.count);
@@ -721,7 +724,11 @@ function whitenUndergarments(g,archetype){
      // torso mask (black, blue, white...) is undergarment.
      const skin=r>b+8&&r>=gg-6&&luma>.25;
      if(skin)continue;
-     px[i]=255;px[i+1]=255;px[i+2]=255;
+     // Keep the cloth's folds, but in the class colour.
+     const shade=.55+.5*luma;
+     px[i]=Math.min(255,Math.round(tint.r*255*shade));
+     px[i+1]=Math.min(255,Math.round(tint.g*255*shade));
+     px[i+2]=Math.min(255,Math.round(tint.b*255*shade));
     }
     sctx.putImageData(sd,0,0);
     const tex=new THREE.CanvasTexture(src);
@@ -947,7 +954,7 @@ function makeEnemy(archetype='Scout'){
  g.updateMatrixWorld(true);
  // Whiten the undergarment first: the death-only legwear repaint is built on
  // top of the whitened body texture, so underwear stays white after death.
- whitenUndergarments(g,archetype);
+ decorateUndergarments(g,archetype);
  skinLegwear(g,archetype);
  setEnemyWearVisible(g,true);
  applyEnemyArmPose(g,0,0);
@@ -3419,7 +3426,7 @@ function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
  // Progressive extra drag after the initial collapse keeps residual
  // constraint jitter from keeping a settled body twitching.
- const extraDrag=d.t>1?Math.min(20,(d.t-1)*10):0;
+ const extraDrag=d.t>1?Math.min(24,(d.t-1)*12):0;
  const floorLift=RAG_FLOOR_LIFT*Math.min(1,d.t/.12);
  // The standing pose (rifle hold, bent elbows) can already sit past a joint
  // limit. Enforcing it at full stiffness on the first frame yanks the whole
@@ -3487,7 +3494,10 @@ function ragdollStep(d,dt){
    p.groundT=p.contact?.3:Math.max(0,(p.groundT||0)-h);
    // Extra drag applies to parts that touched down recently so residual
    // floor jitter settles, while a limb held up in the air can still drop.
-   const drag=extraDrag*(p.groundT>0?1:.05);
+   // Late in the death even airborne limbs are damped so a slowly rocking
+   // body comes to rest instead of drifting for seconds.
+   const airShare=.05+.25*Math.min(1,Math.max(0,(d.t-1.5)/1.5));
+   const drag=extraDrag*(p.groundT>0?1:airShare);
    const damp=Math.exp(-(.55+drag)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    if(p.contact){
@@ -3706,9 +3716,14 @@ function updateDeath(e,dt){
    d.anchor[i].copy(d.parts[i].pos);
   }
   d.anchorT=0;
-  let poseLag=0;
+  let poseLag=0,maxSpeed=0;
   for(const mod of d.mods)poseLag=Math.max(poseLag,mod.prevTargetQ.angleTo(mod.targetQ));
-  d.settled=d.t>.7&&maxMove<.1&&poseLag<.03;
+  for(const p of d.parts)maxSpeed=Math.max(maxSpeed,p.vel.length());
+  // A body that is barely moving but still slowly sliding is at rest for
+  // gameplay purposes too; the speed check catches that earlier than the
+  // anchor drift alone. Without it a corpse can creep at ~0.2 m/s for the
+  // whole 5.5 s cap.
+  d.settled=d.t>.7&&poseLag<.05&&(maxMove<.14||maxSpeed<.35);
  }
  applyRagdollPose(e,d,dt);
  // Stop simulating once the body is at rest. The pose is left exactly as the
