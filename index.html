@@ -232,7 +232,7 @@ const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVE
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
 // Hair textures are authored near-white, so they can be recolored by
 // multiplying mat.color without losing the strand shading.
-const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c,Medic:0xffdf8c,Breacher:0x86dd94};
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xe0762e,Medic:0xffdf8c,Heavy:0xc23b2e,Breacher:0x86dd94};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -585,10 +585,11 @@ function skinLegwear(g,archetype){
    cached={tex};
    legwearCache.set(key,cached);
   }
-  mat.map=cached.tex;mat.color.set(0xffffff);
-  if(mat.emissive)mat.emissive.set(0x000000);
-  mat.needsUpdate=true;
- };
+   // Keep the authored legwear while alive; swap to the repainted skin
+   // texture only once the enemy dies (setEnemyFace restores it on revive).
+   if(!g.userData.legwearSwap)g.userData.legwearSwap=[];
+   g.userData.legwearSwap.push({mat,aliveMap:mat.map,aliveColor:mat.color.clone(),aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex:cached.tex});
+  };
 
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -669,6 +670,68 @@ function tintHairMaterial(mat,tintHex){
   hairTintTexCache.set(key,tex);
  }
  mat.map=tex;mat.color.setHex(0xffffff);
+}
+// VRoid underwear is painted into the body texture (often black or blue).
+// Repaint those texels white so a later tint pass can colour them freely,
+// while leaving skin and shading untouched.
+const undergarmentCache=new Map();
+const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast/i;
+function whitenUndergarments(g){
+ g.traverse(o=>{
+  if(!o.isSkinnedMesh||!o.visible)return;
+  const geo=o.geometry,pos=geo.attributes.position,uv=geo.attributes.uv,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
+  if(!pos||!uv||!si||!sw)return;
+  const ms=Array.isArray(o.material)?o.material:[o.material];
+  for(const mat of ms){
+   if(!mat||!mat.map||!mat.map.image||!/body_.*skin/i.test(mat.name||''))continue;
+   const img=mat.map.image,flip=!!mat.map.flipY;
+   const key='under|'+img.uuid;
+   let cached=undergarmentCache.get(key);
+   if(cached===undefined){
+    const torso=new Uint8Array(pos.count);
+    for(let i=0;i<pos.count;i++){
+     const bone=legwearDominantBone(o,i);
+     if(bone&&TORSO_BONE_RE.test(bone.name))torso[i]=1;
+    }
+    const mask=document.createElement('canvas');mask.width=img.width;mask.height=img.height;
+    const mctx=mask.getContext('2d');mctx.fillStyle='#fff';
+    const index=geo.index,triCount=index?index.count/3:pos.count/3;
+    const ux=tu=>tu*img.width,uy=tv=>(flip?1-tv:tv)*img.height;
+    for(let tri=0;tri<triCount;tri++){
+     const ia=index?index.getX(tri*3):tri*3,ib=index?index.getX(tri*3+1):tri*3+1,ic=index?index.getX(tri*3+2):tri*3+2;
+     if(!torso[ia]||!torso[ib]||!torso[ic])continue;
+     mctx.beginPath();
+     mctx.moveTo(ux(uv.getX(ia)),uy(uv.getY(ia)));
+     mctx.lineTo(ux(uv.getX(ib)),uy(uv.getY(ib)));
+     mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
+     mctx.closePath();mctx.fill();
+    }
+    const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
+    const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
+    const sd=sctx.getImageData(0,0,img.width,img.height);
+    const md=mctx.getImageData(0,0,img.width,img.height).data;
+    const px=sd.data;
+    for(let i=0;i<md.length;i+=4){
+     if(md[i+3]<16)continue;
+     const r=px[i],gg=px[i+1],b=px[i+2];
+     const luma=(r*.299+gg*.587+b*.114)/255;
+     // Warm, reasonably bright pixels are skin; everything else in the
+     // torso mask (black, blue, white...) is undergarment.
+     const skin=r>b+8&&r>=gg-6&&luma>.25;
+     if(skin)continue;
+     px[i]=255;px[i+1]=255;px[i+2]=255;
+    }
+    sctx.putImageData(sd,0,0);
+    const tex=new THREE.CanvasTexture(src);
+    tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
+    tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+    cached={tex};
+    undergarmentCache.set(key,cached);
+   }
+   mat.map=cached.tex;
+   mat.needsUpdate=true;
+  }
+ });
 }
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
@@ -880,13 +943,10 @@ function makeEnemy(archetype='Scout'){
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
  g.updateMatrixWorld(true);
+ // Whiten the undergarment first: the death-only legwear repaint is built on
+ // top of the whitened body texture, so underwear stays white after death.
+ whitenUndergarments(g);
  skinLegwear(g,archetype);
- // The tint table caches the alive-state colours setEnemyFace restores, so
- // refresh it after the legwear repaint.
- for(const entry of tintMats){
-  if(entry.mat.color)entry.color.copy(entry.mat.color);
-  if(entry.mat.emissive&&entry.emissive)entry.emissive.copy(entry.mat.emissive);
- }
  setEnemyWearVisible(g,true);
  applyEnemyArmPose(g,0,0);
  syncPose(g);
@@ -1039,6 +1099,19 @@ function setEnemyFace(e,dead){
   else if(dead&&!t.keepOnDeath){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
   else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
   t.mat.needsUpdate=true;
+ }
+ // Legwear is only swapped to the repainted skin version once the enemy is
+ // dead, so the authored socks/leggings stay visible while alive.
+ const swap=e.userData.legwearSwap;
+ if(swap)for(const sw of swap){
+  if(dead){
+   sw.mat.map=sw.deadTex;sw.mat.color.set(0xffffff);
+   if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
+  }else{
+   sw.mat.map=sw.aliveMap;sw.mat.color.copy(sw.aliveColor);
+   if(sw.mat.emissive&&sw.aliveEmissive)sw.mat.emissive.copy(sw.aliveEmissive);
+  }
+  sw.mat.needsUpdate=true;
  }
 }
 const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-27,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
