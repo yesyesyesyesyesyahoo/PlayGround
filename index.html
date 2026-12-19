@@ -1591,10 +1591,10 @@ const MODE6_LOADOUT={
 const MODE7_LOADOUT={
  Scout:{weapon:'LIGHT PISTOL',drop:'lightpistol',fire:{rate:.5,damage:6,burst:1,cooldown:1.1,accuracy:.52}},
  Ranger:{weapon:'TECHNO-SNIPER',drop:'technosniper',fire:{rate:.5,damage:14,burst:1,cooldown:2.8,accuracy:.74}},
- Sapper:{weapon:'STEEL GUN',drop:'steelgun',fire:{rate:7,damage:2,burst:4,cooldown:1,accuracy:.5}},
+ Sapper:{weapon:'STEEL SHOOTER',drop:'steelgun',fire:{rate:7,damage:2,burst:4,cooldown:1,accuracy:.5}},
  Assault:{weapon:'ELECTRO-ZAPPER',drop:'electrozapper',fire:{rate:10,damage:1.5,burst:5,cooldown:.9,accuracy:.45}},
  Heavy:{weapon:'PLASMA CANNON',drop:'plasmacannon',fire:{rate:4,damage:4,burst:4,cooldown:1.2,accuracy:.45}},
- Breacher:{weapon:'PULSE MACHINE',drop:'pulsemachine',fire:{rate:6,damage:2,burst:5,cooldown:1.1,accuracy:.42,pellets:3}},
+ Breacher:{weapon:'PULSE GUN',drop:'pulsemachine',fire:{rate:6,damage:2,burst:5,cooldown:1.1,accuracy:.42,pellets:3}},
  Infantry:{weapon:'LASER RIFLE',drop:'laserrifle',fire:{rate:8,damage:2,burst:4,cooldown:1,accuracy:.55}},
  Sniper:{weapon:'RAILGUN',drop:'railgun',fire:{rate:.5,damage:18,burst:1,cooldown:3.6,accuracy:.84}},
  Medic:{weapon:'SYRINGE GUN',drop:'syringegun',fire:{rate:10,damage:1,burst:5,cooldown:.8,accuracy:.4}},
@@ -1667,7 +1667,7 @@ const MENU_TEXTS={
  4:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
  5:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, Steyr Scout, UZI and Colt Python - and eliminate every hostile.',
  6:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
- 7:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse machine, electro-zapper, plasma cannon, steel gun, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.'
+ 7:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.'
 };
 const KNIFE_NAMES={1:'PITCHFORK',2:'SABRE',3:'COMBAT KNIFE',4:'TRENCH KNIFE',5:'MACHETE',6:'COMBAT KNIFE',7:'ENERGY SWORD'};
 // The starting melee arm per mode. Mode 2's Sabre and Mode 1's Pitchfork hit
@@ -2252,11 +2252,11 @@ const weaponSpecs={
  // Mode 7 (Space) arms. The light pistol's solar charger is lost once looted,
  // so it behaves as a plain magazine pistol for the player.
  lightpistol:{name:'LIGHT PISTOL',mag:14,damage:40,interval:230,model:'lightpistol',fireType:'semi',spread:.03},
- technosniper:{name:'TECHNO-SNIPER',mag:7,damage:85,interval:850,model:'technosniper',fireType:'semi',spread:.006},
- pulsemachine:{name:'PULSE MACHINE',mag:40,damage:11,interval:85,model:'pulsemachine',fireType:'full',spread:.09,pellets:10},
+ technosniper:{name:'TECHNO-SNIPER',mag:6,damage:85,interval:850,model:'technosniper',fireType:'semi',spread:.006},
+ pulsemachine:{name:'PULSE GUN',mag:40,damage:11,interval:85,model:'pulsemachine',fireType:'full',spread:.09,pellets:10},
  electrozapper:{name:'ELECTRO-ZAPPER',mag:36,damage:18,interval:55,model:'electrozapper',fireType:'full',spread:.06},
  plasmacannon:{name:'PLASMA CANNON',mag:24,damage:66,interval:240,model:'plasmacannon',fireType:'full',spread:.07},
- steelgun:{name:'STEEL GUN',mag:20,damage:38,interval:105,model:'steelgun',fireType:'full',spread:.035},
+ steelgun:{name:'STEEL SHOOTER',mag:20,damage:38,interval:105,model:'steelgun',fireType:'full',spread:.035},
  laserrifle:{name:'LASER RIFLE',mag:30,damage:32,interval:95,model:'laserrifle',fireType:'full',spread:.02},
  railgun:{name:'RAILGUN',mag:1,damage:420,interval:1400,model:'railgun',fireType:'bolt',spread:.002,boltTime:500,decal:'tungsten'},
  syringegun:{name:'SYRINGE GUN',mag:24,damage:12,interval:65,model:'syringegun',fireType:'full',spread:.05,decal:'syringe'},
@@ -3107,10 +3107,10 @@ function tryBayonetStab(now){
   record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
  if(special==='burst')m4FirstShot=false;
- let anyHit=false;
+ let anyHit=false,bloodSpawned=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
-   if(record.dead){spawnBlood(record.hit.point,record.direction,.75);continue}
+   if(record.dead){if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.75)}continue}
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
    const distance=camera.position.distanceTo(target.position);
@@ -3130,7 +3130,7 @@ function tryBayonetStab(now){
    target.userData.targetPlayer=true;sfx('hit');
   if(target.userData.hp>0)sfx('enemyHurt');
   if(target.userData.hp>0){
-   spawnBlood(record.hit.point,record.direction,.38);
+   if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
    beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
   }
