@@ -1545,14 +1545,17 @@ const MENU_TEXTS={
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
  4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.',
  5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
- 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with the island arsenal plus a few different class guns, starting with the Machete.'
+ 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with a distinct class arsenal, starting with the Combat Knife.'
 };
 const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',5:'COMBAT KNIFE',6:'COMBAT KNIFE'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
-// harder than the knife, and the Sabre never gets the stealth kill.
+// harder than the knife, and neither gets the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
 const KNIFE_DAMAGE={1:15,2:15,3:30,4:20};
 const KNIFE_MODELS={1:'machete',2:'knife',3:'sabre',4:'pitchfork',5:'knife',6:'knife'};
+// Modes whose starting melee arm (the Machete, Trench Knife and Combat Knife)
+// instantly kills an enemy that has not detected the player yet.
+const STEALTH_KNIFE_MODES=new Set([1,2,6]);
 const menuTextEl=document.getElementById('menuText');
 function applyMode(mode){
  gameMode=mode;
@@ -2718,8 +2721,9 @@ function tryBayonetStab(now){
    setTimeout(()=>{if(activeFp===fp){fp.rotation.z=br;fp.position.z=bz}},180);
   }
 
-  // Only the knife keeps its stealth kill; the Sabre, Pitchfork and melee pickups do not.
-  const stealth=player.weapon==='knife'&&(gameMode===1||gameMode===2);
+  // Only the plain combat knife keeps its stealth kill; the Sabre, Pitchfork
+  // and melee pickups do not.
+  const stealth=player.weapon==='knife'&&STEALTH_KNIFE_MODES.has(gameMode);
   // Longer-hafted arms (spear, halberd) reach farther; the dagger is shorter.
   const target=findMeleeTarget(spec.reach||2.25,.55);
   if(target)meleeStrike(target,spec.damage,stealth);
