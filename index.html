@@ -1311,22 +1311,10 @@ function buildDesertWorld(){
 }
 // ---------- Mode 7: Space ----------
 function spaceSky(){
- const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,0,256);
  g.addColorStop(0,'#060312');g.addColorStop(.5,'#180d2e');g.addColorStop(.8,'#34184a');g.addColorStop(1,'#100a1c');
- x.fillStyle=g;x.fillRect(0,0,512,256);
- for(let i=0;i<180;i++){
-  x.fillStyle=`rgba(${200+Math.random()*55|0},${215+Math.random()*40|0},255,${.2+Math.random()*.75})`;
-  const sz=Math.random()<.9?1:2;
-  x.fillRect(Math.random()*512,Math.random()*160,sz,sz);
- }
- x.save();x.translate(372,92);
- x.fillStyle='#c98a5e';x.beginPath();x.arc(0,0,36,0,6.283);x.fill();
- x.fillStyle='rgba(255,222,184,.28)';x.beginPath();x.arc(-10,-12,20,0,6.283);x.fill();
- x.strokeStyle='rgba(226,186,216,.55)';x.lineWidth=5;x.beginPath();x.ellipse(0,0,60,15,-.35,0,6.283);x.stroke();
- x.strokeStyle='rgba(170,132,192,.32)';x.lineWidth=2;x.beginPath();x.ellipse(0,0,70,18,-.35,0,6.283);x.stroke();
- x.restore();
- x.fillStyle='#9fb6d8';x.beginPath();x.arc(118,58,9,0,6.283);x.fill();
+ x.fillStyle=g;x.fillRect(0,0,2,256);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const spaceSkyTex=spaceSky();
@@ -1351,6 +1339,34 @@ function buildSpaceWorld(){
  const panelMat=new THREE.MeshStandardMaterial({color:0x8f9aa3,metalness:.5,roughness:.45});
  const glowCyan=new THREE.MeshStandardMaterial({color:0x7ffcff,emissive:0x4ad8e0,emissiveIntensity:1.4,roughness:.2});
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ // Real 3D starfield, ringed planet and moon: they parallax when you look
+ // around instead of sitting fixed on the screen like a skybox.
+ const starPos=new Float32Array(1500*3);
+ for(let i=0;i<1500;i++){
+  const a=Math.random()*Math.PI*2,b=Math.acos(Math.random()),r=185+Math.random()*20;
+  starPos[i*3]=Math.cos(a)*Math.sin(b)*r;
+  starPos[i*3+1]=Math.cos(b)*r*.95+6;
+  starPos[i*3+2]=Math.sin(a)*Math.sin(b)*r;
+ }
+ const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+ add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdfe8ff,size:1.5,sizeAttenuation:false,transparent:true,opacity:.9,fog:false,depthWrite:false})));
+ const brightPos=new Float32Array(120*3);
+ for(let i=0;i<120;i++){
+  const a=Math.random()*Math.PI*2,b=Math.acos(Math.random()),r=180+Math.random()*20;
+  brightPos[i*3]=Math.cos(a)*Math.sin(b)*r;
+  brightPos[i*3+1]=Math.cos(b)*r*.95+6;
+  brightPos[i*3+2]=Math.sin(a)*Math.sin(b)*r;
+ }
+ const brightGeo=new THREE.BufferGeometry();brightGeo.setAttribute('position',new THREE.BufferAttribute(brightPos,3));
+ add(new THREE.Points(brightGeo,new THREE.PointsMaterial({color:0xffe8c8,size:2.6,sizeAttenuation:false,transparent:true,opacity:.95,fog:false,depthWrite:false})));
+ const planet=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({color:0xc98a5e,fog:false}));
+ planet.position.set(-118,102,-136);add(planet);
+ const planetShade=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({color:0x6a3c28,transparent:true,opacity:.35,fog:false,depthWrite:false}));
+ planetShade.position.set(-112,100,-132);planetShade.scale.set(.96,.96,.96);add(planetShade);
+ const planetRing=new THREE.Mesh(new THREE.RingGeometry(40,58,48),new THREE.MeshBasicMaterial({color:0xd9b0d0,transparent:true,opacity:.42,side:THREE.DoubleSide,fog:false,depthWrite:false}));
+ planetRing.position.copy(planet.position);planetRing.rotation.set(-1.15,.3,.2);add(planetRing);
+ const moon=new THREE.Mesh(new THREE.SphereGeometry(7,16,10),new THREE.MeshBasicMaterial({color:0x9fb6d8,fog:false}));
+ moon.position.set(108,86,-150);add(moon);
  // Alien mesa skyline.
  [[-90,-70,60,12,46],[80,-95,66,13,48],[-120,24,56,11,40],[110,34,60,10,42],[0,-170,100,15,60],[-70,96,54,10,38],[90,104,58,11,40],[-130,-34,50,9,36]].forEach(d=>{
   const m=new THREE.Mesh(new THREE.CylinderGeometry(d[2]*.55,d[2],d[3],7),rockMat);m.scale.z=d[4]/d[2];m.position.set(d[0],d[3]/2-1,d[1]);m.rotation.y=Math.random()*6.28;m.receiveShadow=true;add(m);
@@ -2236,8 +2252,8 @@ const weaponSpecs={
  // Mode 7 (Space) arms. The light pistol's solar charger is lost once looted,
  // so it behaves as a plain magazine pistol for the player.
  lightpistol:{name:'LIGHT PISTOL',mag:14,damage:40,interval:230,model:'lightpistol',fireType:'semi',spread:.03},
- technosniper:{name:'TECHNO-SNIPER',mag:6,damage:120,interval:850,model:'technosniper',fireType:'semi',spread:.006},
- pulsemachine:{name:'PULSE MACHINE',mag:40,damage:9,interval:85,model:'pulsemachine',fireType:'full',spread:.09,pellets:16},
+ technosniper:{name:'TECHNO-SNIPER',mag:6,damage:95,interval:850,model:'technosniper',fireType:'semi',spread:.006},
+ pulsemachine:{name:'PULSE MACHINE',mag:40,damage:9,interval:85,model:'pulsemachine',fireType:'full',spread:.09,pellets:1},
  electrozapper:{name:'ELECTRO-ZAPPER',mag:36,damage:16,interval:55,model:'electrozapper',fireType:'full',spread:.06},
  plasmacannon:{name:'PLASMA CANNON',mag:24,damage:60,interval:240,model:'plasmacannon',fireType:'full',spread:.07},
  steelgun:{name:'STEEL GUN',mag:20,damage:38,interval:105,model:'steelgun',fireType:'full',spread:.035},
@@ -3059,7 +3075,7 @@ function tryBayonetStab(now){
  // More Pellets: every shell already fired from the magazine adds one extra
  // pellet, so the last shells throw the widest pattern.
  const pelletBonus=special==='pellets'?Math.max(0,spec.mag-ammoBefore):0;
- const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=(spec.pellets||1)>1?5:1;
+ const pelletCount=(spec.pellets||1)+pelletBonus,pelletDamage=(spec.damage*(movingBonus?1.25:1))/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=pelletCount>1?5:1;
  const embedKind=spec.decal||null;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
