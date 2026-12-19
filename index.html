@@ -3205,7 +3205,7 @@ function beginRagdoll(e,hit){
   mod.parentMod=pm||null;
  }
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
- for(const mod of mods)mod.depth=depthOf(mod.bone);
+ for(const mod of mods){mod.depth=depthOf(mod.bone);mod.restPos=wp(mod.bone);}
  mods.sort((a,b)=>a.depth-b.depth);
  u.ragdollRest=mods.map(mod=>({bone:mod.bone,q:mod.restLocal,p:mod.bone.position.clone()}));
 
@@ -3268,6 +3268,23 @@ function beginRagdoll(e,hit){
   p.vel.add(_ragP2);
   p.vel.x+=(Math.random()-.5)*.32;p.vel.y+=(Math.random()-.5)*.2;p.vel.z+=(Math.random()-.5)*.32;
  }
+ // The shove above is deliberately not rigid (limbs are kicked independently),
+ // which leaves the links stretched at t=0. Project the relative velocities
+ // back onto the link directions so the solver does not have to fight that
+ // mismatch on the first frame - that fight was what snapped the body down.
+ for(let it=0;it<10;it++){
+  for(const c of links){
+   const a=c.a,b=c.b;
+   const dx=b.pos.x-a.pos.x,dy=b.pos.y-a.pos.y,dz=b.pos.z-a.pos.z;
+   const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-6)continue;
+   const nx=dx/dist,ny=dy/dist,nz=dz/dist;
+   const rel=(b.vel.x-a.vel.x)*nx+(b.vel.y-a.vel.y)*ny+(b.vel.z-a.vel.z)*nz;
+   const wsum=a.inv+b.inv;if(wsum<=0)continue;
+   const j=rel/wsum;
+   a.vel.x+=nx*j*a.inv;a.vel.y+=ny*j*a.inv;a.vel.z+=nz*j*a.inv;
+   b.vel.x-=nx*j*b.inv;b.vel.y-=ny*j*b.inv;b.vel.z-=nz*j*b.inv;
+  }
+ }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
  return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
@@ -3281,6 +3298,10 @@ function ragdollStep(d,dt){
  // constraint jitter from keeping a settled body twitching.
  const extraDrag=d.t>1?Math.min(20,(d.t-1)*10):0;
  const floorLift=RAG_FLOOR_LIFT*Math.min(1,d.t/.12);
+ // The standing pose (rifle hold, bent elbows) can already sit past a joint
+ // limit. Enforcing it at full stiffness on the first frame yanks the whole
+ // skeleton into place, which reads as a snap. Ramp the limits in instead.
+ const bendK=Math.min(1,d.t/.4);
  for(let s=0;s<steps;s++){
   for(const p of d.parts){
    p.prev.copy(p.pos);
@@ -3298,8 +3319,8 @@ function ragdollStep(d,dt){
     // joint limits fight the links and never converge, which shows up as a
     // perpetual twitch. A fairly stiff partial step converges to the same
     // limits quickly enough that impacts do not visibly over-bend a joint.
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8,c.a.inv,c.c.inv);
+    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
+    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
    }
    for(const c of d.bands){
     const a=c.a.pos,b=c.b.pos;
@@ -3319,8 +3340,8 @@ function ragdollStep(d,dt){
     // it yields almost completely, so it can never wedge the head away from
     // the shoulders and stretch the neck.
     let wa=c.a.inv,wb=c.b.inv;
-    if(c.headBias===1){wa*=.06;wb*=1.7}
-    else if(c.headBias===-1){wb*=.06;wa*=1.7}
+    if(c.headBias===1){wa*=.15;wb*=1.4}
+    else if(c.headBias===-1){wb*=.15;wa*=1.4}
     const wsum=wa+wb;
     const ka=push*(wa/wsum),kb=push*(wb/wsum);
     a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
@@ -3448,11 +3469,16 @@ function applyRagdollPose(e,d,dt){
   if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
   else mod.prevTargetQ.copy(mod.targetQ);
  }
+ // Ease the visual skeleton into the simulated pose over the first frames.
+ // The solver is already gentle, but a bone that jumps a couple of
+ // centimetres in one frame still reads as a snap.
+ const poseBlend=Math.min(1,d.t/.12);
  for(const mod of d.mods){
+  const target=poseBlend>=1?mod.prevTargetQ:_ragQ3.copy(mod.q0).slerp(mod.prevTargetQ,poseBlend);
   const parentQ=ragdollNodeWorldQ(mod.bone.parent,e,d.rootQ,d.modByBone,0);
-  _ragQ2.copy(parentQ).invert().multiply(mod.prevTargetQ);
+  _ragQ2.copy(parentQ).invert().multiply(target);
   mod.bone.quaternion.copy(_ragQ2);
-  mod.wq.copy(mod.prevTargetQ);
+  mod.wq.copy(target);
   mod.worldReady=true;
  }
  e.updateMatrixWorld(true);
@@ -3469,6 +3495,7 @@ function applyRagdollPose(e,d,dt){
    const target=d.P[mod.posKey];if(!target)continue;
    _ragP3.copy(target.pos);
   }else continue;
+  if(poseBlend<1)_ragP3.lerpVectors(mod.restPos,_ragP3,poseBlend);
   mod.bone.parent.worldToLocal(_ragP3);
   mod.bone.position.copy(_ragP3);
   mod.bone.updateMatrixWorld(true);
@@ -3613,12 +3640,32 @@ function bladeRayHit(reach){
  camera.getWorldDirection(frameScratch.direction);
  sharedRaycaster.set(camera.position,frameScratch.direction);sharedRaycaster.near=0;sharedRaycaster.far=reach;
  const hits=sharedRaycaster.intersectObjects(shotTargets,true);
- if(!hits.length)return null;
- let o=hits[0].object;while(o&&o.userData.hp===undefined)o=o.parent;
- return o?{target:o,hit:hits[0]}:null;
+ const meshHit=hits.length?hits[0]:null;
+ // A corpse lying on the floor cannot be reached through its bind-pose mesh,
+ // so the ragdoll spheres are the melee target for dead bodies.
+ const corpse=ragdollRayHit(camera.position,frameScratch.direction,reach);
+ if(corpse&&(!meshHit||corpse.dist<meshHit.distance))return {target:corpse.enemy,hit:null,point:corpse.point};
+ if(!meshHit)return null;
+ let o=meshHit.object;while(o&&o.userData.hp===undefined)o=o.parent;
+ return o?{target:o,hit:meshHit}:null;
 }
 function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
  const forward=frameScratch.forward;camera.getWorldDirection(forward);
+ // Blades also shove corpses: find the nearest ragdoll part to the wound (the
+ // ray may have hit the standing bind pose instead of the fallen body).
+ if(target.userData&&target.userData.alive===false){
+  const d=target.userData.death;
+  if(d&&!d.fallback){
+   const point=hit&&hit.point?hit.point.clone():new THREE.Vector3(target.position.x,1.25,target.position.z);
+   let best=null,bd=Infinity;
+   for(const p of d.parts){const dd=p.pos.distanceToSquared(point);if(dd<bd){bd=dd;best=p}}
+   if(best&&bd>.09)point.copy(best.pos);
+   impulseRagdollDeath(d,point,forward,Math.max(.6,force)*.9);
+   spawnBlood(point,forward,.5);
+   sfx('hit');
+  }
+  return;
+ }
  // Blades hit like a single gun pellet: the actual surface the crosshair ray
  // lands on decides the wound and the hit zone. The automatic bayonet stab
  // has no crosshair, so it aims at the chest instead.
