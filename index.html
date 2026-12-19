@@ -2046,14 +2046,14 @@ const WEAPON_SPECIALS={
  m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
  trenchgun:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
- springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving'},
+ springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  // Mode 2 melee drops and the Infantry musket.
  axe:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  briquet:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
- musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving'},
+ musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  // Mode 2 ranged specials.
  flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  rifle:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
@@ -2069,7 +2069,7 @@ const WEAPON_SPECIALS={
  steyr1912:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  madsen:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
  tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
- martini:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving'},
+ martini:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  sharps:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  c96:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'}
@@ -2086,7 +2086,7 @@ function weaponSpecial(type){
 const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
 // Bullseye also braces the player: incoming damage is cut while it is held.
 // A bayonet special braces too, and keeps doing so after the blade breaks.
-const playerDamageScale=()=>{const s=specialId(player.weapon);return s==='bullseye'?.7:s==='bayonet'?.8:1};
+const playerDamageScale=()=>{const s=specialId(player.weapon);return s==='bullseye'?.7:(bayonetPerksActive()?.8:1)};
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -2725,12 +2725,25 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null){
 }
 const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50,BAYONET_MAX_HITS=8,BAYONET_INTERVAL=650;
 let bayonetHits=BAYONET_MAX_HITS,bayonetBroken=false,lastBayonetAt=0;
+function bayonetInStabRange(){
+ for(const e of enemies){
+  if(!e.userData.alive)continue;
+  const dx=e.position.x-player.x,dz=e.position.z-player.z;
+  if(dx*dx+dz*dz<=BAYONET_RANGE*BAYONET_RANGE)return true;
+ }
+ return false;
+}
+// The bayonet's passive perks are on while moving, or while standing in
+// stabbing range of a living enemy with an intact bayonet.
+function bayonetPerksActive(){
+ return specialId(player.weapon)==='bayonet'&&(moving()||(!bayonetBroken&&bayonetInStabRange()));
+}
 function tryBayonetStab(now){
  if(!playing||specialId(player.weapon)!=='bayonet'||bayonetBroken)return false;
  // Stabs on its own while the crosshair is on an enemy in range, until it breaks.
  if(now-lastBayonetAt<BAYONET_INTERVAL)return false;
  const strike=bladeRayHit(BAYONET_RANGE);
- if(!strike)return false;
+ if(!strike||!strike.target.userData.alive)return false;
  lastBayonetAt=now;sfx('knife');
  if(activeFp&&player.weapon!=='knife'){
   bayonetLunge.gun=activeFp;bayonetLunge.start=now;bayonetLunge.end=now+190;bayonetLunge.baseZ=activeFp.userData.baseZ??-1.16;
@@ -3346,7 +3359,7 @@ function animate(now){
     // Adrenaline: the lower the player's HP, the more the enemy's aim shakes,
     // up to half the normal hit chance at death's door.
     const lowHp=specialId(player.weapon)==='adrenaline'?Math.max(0,1-player.hp/100):0;
-    const chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection))*(1-.5*lowHp)*(moving()&&specialId(player.weapon)==='bayonet'?.8:1));
+    const chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection))*(1-.5*lowHp)*(bayonetPerksActive()?.8:1));
     const tracerColor=pellets>1?0xff9a38:0xff5a46;
     for(let p=0;p<pellets;p++)spawnTracer(frameScratch.losEye,frameScratch.enemyForward,100,tracerColor);
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
