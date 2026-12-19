@@ -2899,7 +2899,8 @@ function beginRagdoll(e,hit){
   const dir0=new THREE.Vector3().subVectors(pb.pos,pa.pos);
   if(dir0.lengthSq()<1e-8)return;
   dir0.normalize();
-  const mod={kind:'swing',bone,pa,pb,dir0,q0:wq(bone),restLocal:bone.quaternion.clone(),depth:0,targetQ:new THREE.Quaternion(),wq:new THREE.Quaternion(),worldReady:false};
+  const q0=wq(bone);
+  const mod={kind:'swing',bone,pa,pb,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  const addPelvisMod=bone=>{
@@ -2907,7 +2908,8 @@ function beginRagdoll(e,hit){
   _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
   _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
   ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
-  const mod={kind:'frame',bone,q0:wq(bone),qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:new THREE.Quaternion(),wq:new THREE.Quaternion(),worldReady:false};
+  const q0=wq(bone);
+  const mod={kind:'frame',bone,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  addPelvisMod(hipsBone);
@@ -2972,6 +2974,8 @@ function beginRagdoll(e,hit){
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+  frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
+  frameSide:bodyRight.clone(),
   hipL:boneFor(u.leftLeg),hipR:boneFor(u.rightLeg),restPelvisY:P.pelvis.pos.y,nudges:0};
 }
 function ragdollSolveHinge(h){
@@ -3088,43 +3092,59 @@ function ragdollStep(d,dt){
   for(const p of d.parts)if(p.pos.y<p.r){p.pos.y=p.r;if(p.vel.y<0)p.vel.y=0;}
  }
 }
-function ragdollDropSpot(d,out){
- const P=d.P;
- const cx=(P.pelvis.pos.x+P.chest.pos.x)*.5,cz=(P.pelvis.pos.z+P.chest.pos.z)*.5;
- let bx=cx,bz=cz,bs=-Infinity;
- for(const r of [.6,.82,1.02]){
-  for(let k=0;k<12;k++){
-   const a=k/12*Math.PI*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
-   if(blocked(x,z))continue;
-   let min2=Infinity;
-   for(const p of d.parts){const dx=p.pos.x-x,dz=p.pos.z-z,d2=dx*dx+dz*dz;if(d2<min2)min2=d2}
-   const score=Math.sqrt(min2)-Math.abs(r-.8)*.16;
-   if(score>bs){bs=score;bx=x;bz=z}
-  }
- }
- out.x=bx;out.z=bz;
-}
 function applyRagdollPose(e,d,dt){
  const P=d.P;
  for(const mod of d.mods)mod.worldReady=false;
  for(const mod of d.mods){
   if(mod.kind==='frame'){
    _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
+   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
+   d.frameUp.copy(_ragP1);
+   // Carry the body's roll reference forward instead of deriving it from the
+   // leg line each frame: crossing legs would otherwise flip the frame 180°
+   // and snap-twist the whole skeleton. Follow the hips only while they agree.
+   const fs=d.frameSide;
+   fs.addScaledVector(_ragP1,-fs.dot(_ragP1));
+   if(fs.lengthSq()<1e-8){
+    _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
+    fs.copy(_ragP2).addScaledVector(_ragP1,-_ragP2.dot(_ragP1));
+    if(fs.lengthSq()<1e-8)fs.set(1,0,0).addScaledVector(_ragP1,-_ragP1.x);
+    if(fs.lengthSq()<1e-8)fs.set(0,0,1).addScaledVector(_ragP1,-_ragP1.z);
+   }
+   fs.normalize();
    _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
-   ragdollFrameQuat(_ragP1,_ragP2,_ragQ1);
+   if(_ragP2.lengthSq()>1e-8){
+    _ragP2.normalize();
+    const align=_ragP2.dot(fs);
+    if(align>.15){
+     fs.addScaledVector(_ragP2,Math.min(.12,align)*.5).addScaledVector(_ragP1,-fs.dot(_ragP1)).normalize();
+    }
+   }
+   ragdollFrameQuat(_ragP1,fs,_ragQ1);
    mod.targetQ.copy(_ragQ1).multiply(mod.qOldInv).multiply(mod.q0);
   }else{
    _ragP1.subVectors(mod.pb.pos,mod.pa.pos);
-   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(mod.dir0);else _ragP1.normalize();
-   ragdollSwing(mod.dir0,_ragP1,_ragQ1);
-   mod.targetQ.copy(_ragQ1).multiply(mod.q0);
+   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(mod.curDir);else _ragP1.normalize();
+   // Incremental swing from the previous segment direction keeps orientation
+   // continuous even when a limb passes through an antiparallel pose.
+   ragdollSwing(mod.curDir,_ragP1,_ragQ1);
+   mod.curDir.copy(_ragP1);
+   mod.targetQ.premultiply(_ragQ1).normalize();
   }
+ }
+ // Cap how far any bone can rotate in one rendered frame. Real limb motion
+ // stays below this; only constraint snaps would exceed it and twist violently.
+ const maxStep=Math.max(.5,Math.min(.95,(dt||1/60)*36));
+ for(const mod of d.mods){
+  const ang=mod.prevTargetQ.angleTo(mod.targetQ);
+  if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
+  else mod.prevTargetQ.copy(mod.targetQ);
  }
  for(const mod of d.mods){
   const parentQ=ragdollNodeWorldQ(mod.bone.parent,e,d.rootQ,d.modByBone,0);
-  _ragQ2.copy(parentQ).invert().multiply(mod.targetQ);
+  _ragQ2.copy(parentQ).invert().multiply(mod.prevTargetQ);
   mod.bone.quaternion.copy(_ragQ2);
-  mod.wq.copy(mod.targetQ);
+  mod.wq.copy(mod.prevTargetQ);
   mod.worldReady=true;
  }
  e.updateMatrixWorld(true);
@@ -3133,13 +3153,6 @@ function applyRagdollPose(e,d,dt){
   _ragP1.add(_ragP2).multiplyScalar(.5);
   _ragP3.subVectors(P.pelvis.pos,_ragP1);
   e.position.add(_ragP3);
- }
- const drop=e.userData.dropPickup;
- if(drop&&pickups.indexOf(drop)>=0){
-  ragdollDropSpot(d,_ragP1);
-  const k=Math.min(1,(dt||.016)*10);
-  drop.position.x+=(_ragP1.x-drop.position.x)*k;
-  drop.position.z+=(_ragP1.z-drop.position.z)*k;
  }
 }
 function beginDeathAnim(e,hit){
@@ -3157,14 +3170,6 @@ function updateDeath(e,dt){
   const nx=d.startX+d.travelDir.x*.1*k,nz=d.startZ+d.travelDir.z*.1*k;
   if(!blocked(nx,e.position.z))e.position.x=nx;
   if(!blocked(e.position.x,nz))e.position.z=nz;
-  const drop=e.userData.dropPickup;
-  if(drop&&pickups.indexOf(drop)>=0){
-   const px=-d.travelDir.z,pz=d.travelDir.x;
-   let dx=e.position.x+px*.58,dz=e.position.z+pz*.58;
-   if(blocked(dx,dz)){dx=e.position.x-px*.58;dz=e.position.z-pz*.58}
-   if(blocked(dx,dz)){dx=e.position.x;dz=e.position.z}
-   drop.position.x=dx;drop.position.z=dz;
-  }
   e.position.y=0;
   d.boundsT=(d.boundsT||0)+dt;
   if(d.boundsT>=.045||raw>=1){
@@ -3225,8 +3230,6 @@ function updateDeath(e,dt){
  if(d.settled||d.t>5.5){
   const finalBox=deathBounds(e,true);
   e.position.y-=finalBox.min.y;
-  const drop=e.userData.dropPickup;
-  if(drop&&pickups.indexOf(drop)>=0){ragdollDropSpot(d,_ragP1);drop.position.x=_ragP1.x;drop.position.z=_ragP1.z}
   e.updateMatrixWorld(true);
   d.done=true;
  }
@@ -3470,7 +3473,25 @@ const pickupRingMat=new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true
 function dropWeapon(e){
  const type=archetypes[e.userData.type]&&archetypes[e.userData.type].drop;
  if(!type||!e.userData.rifle)return;
- const holder=new THREE.Group();holder.position.set(e.position.x,.55,e.position.z);
+ const holder=new THREE.Group();
+ // Place the drop once at a fixed spot beside the body. It is deliberately
+ // decoupled from the ragdoll simulation so the two never push or clip into
+ // one another, and it also keeps clear of earlier drops on the ground.
+ const pdx=player.x-e.position.x,pdz=player.z-e.position.z,pl=Math.hypot(pdx,pdz)||1;
+ const awayA=Math.atan2(-pdz/pl,-pdx/pl);
+ let dropX=e.position.x,dropZ=e.position.z,dropScore=-Infinity;
+ for(const r of [.95,1.1,1.25]){
+  for(let k=0;k<12;k++){
+   const a=k/12*Math.PI*2,x=e.position.x+Math.cos(a)*r,z=e.position.z+Math.sin(a)*r;
+   if(blocked(x,z))continue;
+   let near=9;
+   for(const q of pickups){const dd=Math.hypot(x-q.position.x,z-q.position.z);if(dd<near)near=dd}
+   const along=Math.abs(Math.cos(a-awayA));
+   const score=Math.min(near,1.4)-along*.28-(r-.95)*.12;
+   if(score>dropScore){dropScore=score;dropX=x;dropZ=z}
+  }
+ }
+ holder.position.set(dropX,.55,dropZ);
  let model;
  if(weaponSpecs[type].model==='sabre'){
   // A dropped sabre reads better than a cloned rifle.
