@@ -24,7 +24,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>ON</option><option value="0">OFF</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -638,7 +638,7 @@ function skinLegwear(g,archetype){
     if(!legCount)continue;
     for(let i=0;i<pos.count;i++)if(vertY[i]>=kneeCut+.08)legVert[i]=0;
     const under=g.userData.underlayTex&&g.userData.underlayTex.get(mat);
-    const tex=repaint(o,mat,legVert,'skin|'+archetype+'|'+name+'|'+tone.getHexString(),'stocking',under);
+    const tex=repaint(o,mat,legVert,'skin|'+archetype+'|'+name+'|'+tone.getHexString(),'stocking',under&&under.tex);
     if(tex){pushDeathSwap(g,mat,tex);if(under)g.userData.underlayTex.delete(mat);}
    }else{
     if(!legCount)continue;
@@ -703,16 +703,16 @@ const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|shoulder
 // undergarment mask (the panties' leg openings sit there) but never the latter.
 const UPPER_LEG_BONE_RE=/upperleg|thigh|_leg_/i;
 const LOWER_LEG_BONE_RE=/lowerleg|calf|knee|ankle|foot|toe|shin/i;
-function pushDeathSwap(g,mat,deadTex){
+function pushDeathSwap(g,mat,deadTex,skinTex){
  if(!g.userData.legwearSwap)g.userData.legwearSwap=[];
  const existing=g.userData.legwearSwap.find(sw=>sw.mat===mat);
- if(existing){existing.deadTex=deadTex;return}
- g.userData.legwearSwap.push({mat,aliveMap:mat.map,aliveColor:mat.color.clone(),aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex});
+ if(existing){existing.deadTex=deadTex;if(skinTex)existing.skinTex=skinTex;return}
+ g.userData.legwearSwap.push({mat,aliveMap:mat.map,aliveColor:mat.color.clone(),aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex,skinTex});
 }
 function flushUnderlaySwaps(g){
  const swaps=g.userData.underlayTex;
  if(!swaps)return;
- for(const [mat,tex] of swaps)pushDeathSwap(g,mat,tex);
+ for(const [mat,entry] of swaps)pushDeathSwap(g,mat,entry.tex,entry.skinTex);
  swaps.clear();
 }
 // VRoid underwear is painted into the body texture (often black or blue).
@@ -765,34 +765,40 @@ function decorateUndergarments(g,archetype){
      mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
      mctx.closePath();mctx.fill();
     }
-    const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
-    const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
-    const sd=sctx.getImageData(0,0,img.width,img.height);
     const md=mctx.getImageData(0,0,img.width,img.height).data;
-    const px=sd.data;
-    for(let i=0;i<md.length;i+=4){
-     if(md[i+3]<16)continue;
-     const r=px[i],gg=px[i+1],b=px[i+2];
-     const c=hsv(r,gg,b);
-     let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
-     // Skin keeps its hue at any brightness; undergarments are black, white,
-     // blue, pink... and all get the class colour.
-     const isSkin=c.v>.35&&c.s>.05&&c.s<.6&&dh<16;
-     if(isSkin)continue;
-     const shade=.85+.15*c.v;
-     px[i]=Math.min(255,Math.round(tint.r*255*shade));
-     px[i+1]=Math.min(255,Math.round(tint.g*255*shade));
-     px[i+2]=Math.min(255,Math.round(tint.b*255*shade));
-    }
-    sctx.putImageData(sd,0,0);
-    const tex=new THREE.CanvasTexture(src);
-    tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
-    tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
-    cached={tex};
+    // Paint the masked undergarment texels with one colour, keeping shading.
+    const paint=tintColor=>{
+     const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
+     const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
+     const sd=sctx.getImageData(0,0,img.width,img.height);
+     const px=sd.data;
+     for(let i=0;i<md.length;i+=4){
+      if(md[i+3]<16)continue;
+      const r=px[i],gg=px[i+1],b=px[i+2];
+      const c=hsv(r,gg,b);
+      let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
+      // Skin keeps its hue at any brightness; undergarments are black, white,
+      // blue, pink... and all get the selected colour.
+      const isSkin=c.v>.35&&c.s>.05&&c.s<.6&&dh<16;
+      if(isSkin)continue;
+      const shade=.85+.15*c.v;
+      px[i]=Math.min(255,Math.round(tintColor.r*255*shade));
+      px[i+1]=Math.min(255,Math.round(tintColor.g*255*shade));
+      px[i+2]=Math.min(255,Math.round(tintColor.b*255*shade));
+     }
+     sctx.putImageData(sd,0,0);
+     const tex=new THREE.CanvasTexture(src);
+     tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
+     tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+     return tex;
+    };
+    // The class colour for level 2 and the skin tone for level 3, built from
+    // the same mask so both are ready long before an enemy falls.
+    cached={tex:paint(tint),skinTex:paint(tone)};
     undergarmentCache.set(key,cached);
    }
    if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
-   g.userData.underlayTex.set(mat,cached.tex);
+   g.userData.underlayTex.set(mat,cached);
   }
  });
 }
@@ -1017,9 +1023,10 @@ function makeEnemy(archetype='Scout'){
  updateEnemyRifle(g,0);
  return g;
 }
-// When on (the default), a fallen enemy is stripped down to the body; when
-// off, the corpse keeps its full outfit, cosmetics and legwear.
-let skimpy=true;
+// Skimpy level for fallen enemies: 1 keeps the full outfit (default),
+// 2 strips it down to the body, 3 additionally paints the undergarments
+// in the skin tone.
+let skimpyLevel=1;
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
  // While alive, force every source node and material visible (some assets ship
@@ -1037,7 +1044,7 @@ function setEnemyWearVisible(e,visible){
  // Clothing materials stay visible: death fades them through their opacity
  // (setEnemyFace) instead of hiding them, so the skin body remains visible.
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
- if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||!skimpy;
+ if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||skimpyLevel<2;
  if(u.rifle)u.rifle.visible=!!visible;
  if(u.rifle&&u.rifle.userData.props){const want=visible?u.heldKind||null:null;for(const p of u.rifle.userData.gunParts)p.visible=!want;for(const kind in u.rifle.userData.props)u.rifle.userData.props[kind].visible=kind===want}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
@@ -1163,7 +1170,7 @@ function setEnemyFace(e,dead){
   // becomes fully transparent so only the body remains visible. Hair and
   // eye layers keep their authored blending.
   if(t.softAlpha){}
-  else if(dead&&!t.keepOnDeath&&skimpy){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
+  else if(dead&&!t.keepOnDeath&&skimpyLevel>=2){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
   else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
   t.mat.needsUpdate=true;
  }
@@ -1171,8 +1178,10 @@ function setEnemyFace(e,dead){
  // dead, so the authored socks/leggings stay visible while alive.
  const swap=e.userData.legwearSwap;
  if(swap)for(const sw of swap){
-  if(dead&&skimpy){
-   sw.mat.map=sw.deadTex;sw.mat.color.set(0xffffff);
+  if(dead&&skimpyLevel>=2){
+   // Level 3 swaps undergarments to their skin-toned copy; legwear (already
+   // repainted to skin) and anything without a skin copy keep deadTex.
+   sw.mat.map=skimpyLevel>=3&&sw.skinTex?sw.skinTex:sw.deadTex;sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
    sw.mat.map=sw.aliveMap;sw.mat.color.copy(sw.aliveColor);
@@ -2152,7 +2161,7 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
  difficultySelect.dataset.level=difficultySelect.value;
 });
 const skimpySelect=document.getElementById('skimpySelect');
-if(skimpySelect)skimpySelect.addEventListener('change',()=>{skimpy=skimpySelect.value==='1'});
+if(skimpySelect)skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1});
 scene.add(camera);
 
 // Glock-17 first-person model.
