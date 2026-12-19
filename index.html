@@ -2714,7 +2714,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,frameScratch.playerDir,.5);
   beginHitReact(target,'torso','root');
-  sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
+  if(target.userData.hp>0){sfx('hit');sfx('enemyHurt')}
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
@@ -2841,8 +2841,8 @@ function tryBayonetStab(now){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
-   target.userData.targetPlayer=true;sfx('hit');
-  if(target.userData.hp>0)sfx('enemyHurt');
+   target.userData.targetPlayer=true;
+  if(target.userData.hp>0){sfx('hit');sfx('enemyHurt')}
   if(target.userData.hp>0){
    spawnBlood(record.hit.point,record.direction,.38);
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
