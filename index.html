@@ -1745,6 +1745,10 @@ let buildingObjects=null;
 const buildingCover=[],buildingObstacles=[];
 // Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
 const buildingSpots=[[-23,-9],[-5,-15],[0,-12],[18,-15],[-23,-3],[-18,-14],[6,-14],[23,1],[-24,3],[23,-6]];
+// Initial guard facings on Building. Most look away from the player's entry
+// at (0,18), which is what makes the tight map playable with the stealth kit;
+// a couple still face the approach so it is not a free run.
+const buildingFacing=[Math.PI,Math.PI,0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI,-Math.PI/2,Math.PI/2,0];
 function cityFacadeTexture(){
  const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
  x.fillStyle='#23272e';x.fillRect(0,0,64,128);
@@ -2952,7 +2956,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -3045,7 +3049,7 @@ function pointDeathZone(e,point){
 // the skeleton on death. Particles sit at the live joint world positions, bone
 // lengths and limb fold limits are captured from the current pose, and each
 // simulated segment direction is converted back into bone world rotations.
-const RAG_GRAVITY=10.8;
+const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
@@ -3545,11 +3549,11 @@ function ragdollStep(d,dt){
    const damp=Math.exp(-(.55+earlyDamp+drag)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    if(p.contact){
-    const fr=Math.exp(-16*h);
+    const fr=Math.exp(-20*h);
     p.vel.x*=fr;p.vel.z*=fr;
     // Static friction: once a grounded part is barely sliding, stop it
     // completely instead of letting the body creep across the floor.
-    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<.02){p.vel.x=0;p.vel.z=0}
+    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<.08){p.vel.x=0;p.vel.z=0}
    }
    // Ground contact is fully inelastic: a floor correction must never turn
    // into an upward launch. Upward constraint snap is also capped for airborne
@@ -3560,7 +3564,7 @@ function ragdollStep(d,dt){
    // Early in the death the solver can spike a limb to the speed cap. A
    // lower cap for the first moments keeps that from reading as a slam while
    // leaving ordinary falls untouched later.
-   const speedCap=d.t<.6?5:9;
+   const speedCap=d.t<.9?4.5:9;
    const sp2=p.vel.lengthSq();
    if(sp2>speedCap*speedCap)p.vel.multiplyScalar(speedCap/Math.sqrt(sp2));
   }
@@ -3717,11 +3721,11 @@ function impulseRagdollDeath(d,point,dir,force){
  for(const p of d.parts){
   const dx=p.pos.x-center.x,dy=p.pos.y-center.y,dz=p.pos.z-center.z;
   const dist=Math.hypot(dx,dy,dz);
-  const fall=Math.max(0,1-dist/.6);
+  const fall=Math.max(0,1-dist/.75);
   if(fall<=0)continue;
-  p.vel.x+=dir.x*force*fall;
-  p.vel.z+=dir.z*force*fall;
-  p.vel.y+=Math.max(0,force*fall*.25);
+  p.vel.x+=dir.x*force*2*fall;
+  p.vel.z+=dir.z*force*2*fall;
+  p.vel.y+=Math.max(0,force*fall*.3);
  }
 }
 function beginDeathAnim(e,hit){
@@ -3851,7 +3855,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
    if(best&&bd>.09)point.copy(best.pos);
    // Blades leave the same narrow wound they leave on living enemies.
    spawnCorpseHole(d,point,forward,.028,.15);
-   impulseRagdollDeath(d,point,forward,Math.max(.6,force)*.9);
+   impulseRagdollDeath(d,point,forward,Math.max(.6,force)*1.5);
    spawnBlood(point,forward,.5);
    sfx('hit');
   }
@@ -4572,10 +4576,6 @@ function animate(now){
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
- // Building (Mode 6) is the tight stealth-melee map: enemies keep their
- // loadouts but are a little less perceptive and less accurate, so they do
- // not cover each other perfectly in the corridors.
- const aiDetect=gameMode===6?.78:1,aiAcc=gameMode===6?.85:1;
  // Melee-armed enemies close to arm's length instead of holding a firing line.
  const melee=!!(spec.fire&&spec.fire.melee),stopDist=melee?1.8:spec.engage;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
@@ -4586,7 +4586,7 @@ function animate(now){
  const marked=!!e.userData.targetPlayer;
  // Skip the LOS raycast entirely when the player is out of detection range
  // and the enemy has not been alerted - it cannot see them either way.
- if((d<=spec.detection*aiDetect||marked)&&((e.userData.losNext||0)<=now || (marked&&!sees))){
+ if((d<=spec.detection||marked)&&((e.userData.losNext||0)<=now || (marked&&!sees))){
   frameScratch.losEye.set(e.position.x,1.3,e.position.z);frameScratch.losTo.set(player.x,1.4,player.z).sub(frameScratch.losEye);
   const losDist=frameScratch.losTo.length();
   frameScratch.losTo.multiplyScalar(1/(losDist||1));
@@ -4594,7 +4594,7 @@ function animate(now){
   sees=(inFront||marked)&&!losRaycaster.intersectObjects(coverMeshes,false).length;
   e.userData.sees=sees; e.userData.losNext=now+90+(e.userData.phase*17&31);
  } else {
-  if(d>spec.detection*aiDetect*1.1&&!e.userData.targetPlayer)sees=false;
+  if(d>spec.detection*1.1&&!e.userData.targetPlayer)sees=false;
   e.userData.sees=sees;
  }
  if(sees){
@@ -4627,7 +4627,7 @@ function animate(now){
     // Adrenaline: the lower the player's HP, the more the enemy's aim shakes,
     // up to half the normal hit chance at death's door.
     const lowHp=specialId(player.weapon)==='adrenaline'?Math.max(0,1-player.hp/100):0;
-    const chance=Math.max(.08,(fireSpec.accuracy??.5)*aiAcc*(1-.55*Math.min(1,d/spec.detection))*(1-.5*lowHp)*(bayonetPerksActive()?.8:1));
+    const chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection))*(1-.5*lowHp)*(bayonetPerksActive()?.8:1));
     const tracerColor=pellets>1?0xff9a38:0xff5a46;
     for(let p=0;p<pellets;p++)spawnTracer(frameScratch.losEye,frameScratch.enemyForward,100,tracerColor);
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
