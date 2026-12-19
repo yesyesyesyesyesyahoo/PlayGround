@@ -2728,8 +2728,6 @@ const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
-const _ragFW1=new THREE.Vector3();
-const _ragHS1=new THREE.Vector3(),_ragHS2=new THREE.Vector3(),_ragHS3=new THREE.Vector3(),_ragHS4=new THREE.Vector3(),_ragHS5=new THREE.Vector3();
 const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:1,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
 const RAG_RADIUS={pelvis:.15,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
 
@@ -2855,41 +2853,42 @@ function beginRagdoll(e,hit){
   const maxD=(l1+l2)*.999;
   bendLimits.push({a,b,c,min:Math.min(minD,maxD),max:maxD});
  };
- // Pure hinges for elbows and knees: the child segment stays in the joint's
- // natural bend plane and cannot hyperextend or fold backwards/sideways.
- const hinges=[];
- const addHinge=(a,b,c,minAngle,maxAngle,fallbackAxis)=>{
-  if(!a||!b||!c)return;
-  const p0=new THREE.Vector3().subVectors(b.pos,a.pos);
-  const l1=p0.length(),l2=b.pos.distanceTo(c.pos);
-  if(l1<.02||l2<.02)return;
-  p0.multiplyScalar(1/l1);
-  const s0=new THREE.Vector3().subVectors(c.pos,b.pos).multiplyScalar(1/l2);
-  const h0=new THREE.Vector3().crossVectors(p0,s0);
-  if(h0.lengthSq()<.0036&&fallbackAxis){
-   h0.copy(fallbackAxis).addScaledVector(p0,-fallbackAxis.dot(p0));
-  }
-  if(h0.lengthSq()<1e-8)return;
-  h0.normalize();
-  hinges.push({a,b,c,p0,h0,l2,cr:c.r,min:minAngle,max:maxAngle});
- };
+ // Tight distance-based joint limits keep elbows and knees folded inside a
+ // natural range without forcing a rigid hinge plane (which fights the
+ // particle links near the floor and snaps limbs around).
  const bodyRight=new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos).normalize();
- addHinge(P.leftArm,P.leftElbow,P.leftHand,-.08,2.5,_ragFW1.copy(bodyRight).negate());
- addHinge(P.rightArm,P.rightElbow,P.rightHand,-.08,2.5,_ragFW1.copy(bodyRight).negate());
- addHinge(P.leftLeg,P.leftKnee,P.leftFoot,-.08,2.45,bodyRight);
- addHinge(P.rightLeg,P.rightKnee,P.rightFoot,-.08,2.45,bodyRight);
+ addBend(P.leftArm,P.leftElbow,P.leftHand,2.4);
+ addBend(P.rightArm,P.rightElbow,P.rightHand,2.4);
+ addBend(P.leftLeg,P.leftKnee,P.leftFoot,2.35);
+ addBend(P.rightLeg,P.rightKnee,P.rightFoot,2.35);
  addBend(P.chest,P.leftArm,P.leftElbow,2.72);
  addBend(P.chest,P.rightArm,P.rightElbow,2.72);
  addBend(P.chest,P.leftLeg,P.leftKnee,1.78);
  addBend(P.chest,P.rightLeg,P.rightKnee,1.78);
  addBend(P.chest,P.neck,P.head,1.05);
+ addBend(P.chest,P.pelvis,P.leftLeg,1.1);
+ addBend(P.chest,P.pelvis,P.rightLeg,1.1);
 
+ // The ribcage and pelvis are separate rigid triangles joined only by the
+ // spine link, so without a limit the shoulders can roll around the spine
+ // relative to the hips. Bound the shoulder-to-hip diagonals tightly so the
+ // torso can flex and twist a little but cannot wind up or flip over.
+ const bands=[];
+ const addBand=(a,b,minFrac,maxFrac)=>{
+  if(!a||!b)return;
+  const d=a.pos.distanceTo(b.pos);
+  if(d>.02)bands.push({a,b,min:d*minFrac,max:d*maxFrac});
+ };
+ addBand(P.leftArm,P.leftLeg,.95,1.05);
+ addBand(P.rightArm,P.rightLeg,.95,1.05);
+ addBand(P.leftArm,P.rightLeg,.95,1.05);
+ addBand(P.rightArm,P.leftLeg,.95,1.05);
  const collide=[];
  for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
   const a=parts[i],b=parts[j];
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   if(linkPairs.has(key))continue;
-  const r=(a.r+b.r)*.72;
+  const r=(a.r+b.r)*.74;
   if(r>0)collide.push({a,b,r});
  }
 
@@ -2973,57 +2972,10 @@ function beginRagdoll(e,hit){
   p.vel.x+=(Math.random()-.5)*.32;p.vel.y+=(Math.random()-.5)*.2;p.vel.z+=(Math.random()-.5)*.32;
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
- return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone(),
   hipL:boneFor(u.leftLeg),hipR:boneFor(u.rightLeg),restPelvisY:P.pelvis.pos.y,nudges:0};
-}
-function ragdollSolveHinge(h){
- const a=h.a.pos,b=h.b.pos,c=h.c.pos;
- _ragHS1.subVectors(b,a);
- const l1=_ragHS1.length();if(l1<1e-6)return;
- _ragHS1.multiplyScalar(1/l1);
- _ragHS2.subVectors(c,b);
- const l2=_ragHS2.length();if(l2<1e-6)return;
- _ragHS2.multiplyScalar(1/l2);
- ragdollSwing(h.p0,_ragHS1,_ragQ2);
- _ragHS3.copy(h.h0).applyQuaternion(_ragQ2);
- _ragHS3.addScaledVector(_ragHS1,-_ragHS3.dot(_ragHS1));
- if(_ragHS3.lengthSq()<1e-8)return;
- _ragHS3.normalize();
- _ragHS4.crossVectors(_ragHS3,_ragHS1);
- const theta=Math.atan2(_ragHS2.dot(_ragHS4),_ragHS2.dot(_ragHS1));
- let clamped=Math.max(h.min,Math.min(h.max,theta));
- // Keep the end joint (hand/foot) above the floor by rotating the limb the
- // minimum amount inside its allowed range. Choosing the nearest feasible
- // angle (instead of the highest point of the whole arc) avoids snapping a
- // resting leg into a sudden kick when the thigh shifts slightly.
- const ay=_ragHS1.y,by=_ragHS4.y,need=h.cr-b.y;
- const arcY=th=>ay*Math.cos(th)+by*Math.sin(th);
- if(h.l2*arcY(clamped)<need){
-  const A=Math.hypot(ay,by);
-  if(need/h.l2>A*1.000001){
-   // The whole allowed range is below the floor; leave it to the ground clamp.
-  }else if(A>.0001){
-   const target=Math.max(-1,Math.min(1,need/(h.l2*A)));
-   const alpha=Math.acos(target),delta=Math.atan2(by,ay);
-   let best=null,bestD=Infinity;
-   const consider=th=>{
-    if(th<h.min||th>h.max)return;
-    if(h.l2*arcY(th)<need-.0002)return;
-    const d=Math.abs(th-clamped);
-    if(d<bestD){bestD=d;best=th}
-   };
-   for(let k=-2;k<=2;k++){
-    consider(delta+alpha+k*Math.PI*2);
-    consider(delta-alpha+k*Math.PI*2);
-   }
-   consider(h.min);consider(h.max);
-   if(best!==null)clamped=best;
-  }
- }
- _ragHS5.copy(_ragHS1).multiplyScalar(Math.cos(clamped)).addScaledVector(_ragHS4,Math.sin(clamped));
- c.x=b.x+_ragHS5.x*h.l2;c.y=b.y+_ragHS5.y*h.l2;c.z=b.z+_ragHS5.z*h.l2;
 }
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
@@ -3033,6 +2985,7 @@ function ragdollStep(d,dt){
  for(let s=0;s<steps;s++){
   for(const p of d.parts){
    p.prev.copy(p.pos);
+   p.hit=false;
    p.vel.y-=RAG_GRAVITY*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
   }
@@ -3045,6 +2998,13 @@ function ragdollStep(d,dt){
     if(dist>c.max)ragdollSolveDistance(a,b,c.max,c.a.inv,c.c.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,c.min,c.a.inv,c.c.inv);
    }
+   for(const c of d.bands){
+    const a=c.a.pos,b=c.b.pos;
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
+    if(dist>c.max)ragdollSolveDistance(a,b,c.max,c.a.inv,c.b.inv);
+    else if(dist<c.min)ragdollSolveDistance(a,b,c.min,c.a.inv,c.b.inv);
+   }
    for(const c of d.collide){
     const a=c.a.pos,b=c.b.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
@@ -3056,22 +3016,19 @@ function ragdollStep(d,dt){
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
    }
    for(const p of d.parts){
-    if(p.pos.y<p.r)p.pos.y=p.r;
+    if(p.pos.y<p.r){p.pos.y=p.r;p.hit=true}
     if(blocked(p.pos.x,p.pos.z)){
      if(!blocked(p.prev.x,p.pos.z))p.pos.x=p.prev.x;
      else if(!blocked(p.pos.x,p.prev.z))p.pos.z=p.prev.z;
      else {p.pos.x=p.prev.x;p.pos.z=p.prev.z;}
     }
    }
-   // Hinge limits are solved last so the final pose stays inside the joint's
-   // natural bend plane and range instead of being pulled past the stop.
-   for(const c of d.hinges)ragdollSolveHinge(c);
   }
   for(const p of d.parts){
    p.vel.x=(p.pos.x-p.prev.x)/h;
    p.vel.y=(p.pos.y-p.prev.y)/h;
    p.vel.z=(p.pos.z-p.prev.z)/h;
-   p.contact=p.pos.y<=p.r+.02;
+   p.contact=p.pos.y<=p.r+.025;
    p.groundT=p.contact?.3:Math.max(0,(p.groundT||0)-h);
    // Extra drag applies to parts that touched down recently so residual
    // floor jitter settles, while a limb held up in the air can still drop.
@@ -3079,16 +3036,20 @@ function ragdollStep(d,dt){
    const damp=Math.exp(-(.55+drag)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    if(p.contact){
-    const fr=Math.exp(-9*h);
+    const fr=Math.exp(-10*h);
     p.vel.x*=fr;p.vel.z*=fr;
-    if(p.vel.y<0)p.vel.y=0;
    }
+   // Ground contact is fully inelastic: a floor correction must never turn
+   // into an upward launch. Upward constraint snap is also capped for airborne
+   // parts, since the initial death shove never lifts them faster than a
+   // normal stumble, and total speed is kept in a plausible range.
+   if(p.contact||p.hit)p.vel.y=Math.min(p.vel.y,0);
+   else if(p.vel.y>1)p.vel.y=1;
    const sp2=p.vel.lengthSq();
-   if(sp2>144)p.vel.multiplyScalar(12/Math.sqrt(sp2));
+   if(sp2>81)p.vel.multiplyScalar(9/Math.sqrt(sp2));
   }
   // Final ground clamp after velocity integration: keeps hands and feet from
-  // resting below the floor even when the hinge solve ran last in the
-  // constraint iteration, without feeding extra bounce back into the solver.
+  // resting below the floor without feeding extra bounce back into the solver.
   for(const p of d.parts)if(p.pos.y<p.r){p.pos.y=p.r;if(p.vel.y<0)p.vel.y=0;}
  }
 }
@@ -3134,7 +3095,7 @@ function applyRagdollPose(e,d,dt){
  }
  // Cap how far any bone can rotate in one rendered frame. Real limb motion
  // stays below this; only constraint snaps would exceed it and twist violently.
- const maxStep=Math.max(.5,Math.min(.95,(dt||1/60)*36));
+ const maxStep=Math.max(.32,Math.min(.58,(dt||1/60)*22));
  for(const mod of d.mods){
   const ang=mod.prevTargetQ.angleTo(mod.targetQ);
   if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
@@ -3188,20 +3149,6 @@ function updateDeath(e,dt){
  let maxV2=0,contacts=0;
  for(const p of d.parts){const v2=p.vel.lengthSq();if(v2>maxV2)maxV2=v2;if(p.contact)contacts++}
  const maxV=Math.sqrt(maxV2);
- // An inverted lower leg balanced straight up on the knee is an unstable
- // equilibrium that the pure sagittal hinge would otherwise hold forever.
- // Give its foot a sideways tip once it goes quiet so the leg falls over.
- for(const h of d.hinges){
-  const dx=h.c.pos.x-h.b.pos.x,dy=h.c.pos.y-h.b.pos.y,dz=h.c.pos.z-h.b.pos.z;
-  const l=Math.hypot(dx,dy,dz);
-  if(d.t>.9&&dy>l*.22&&h.c.vel.length()<.9&&(h.nudges||0)<2&&d.t-(h.nudgeT||-9)>1.1){
-   h.nudges=(h.nudges||0)+1;
-   h.nudgeT=d.t;
-   // Tip the vertical shin forward in the hinge plane so it extends and drops.
-   const px=h.b.pos.x-h.a.pos.x,pz=h.b.pos.z-h.a.pos.z,pl=Math.hypot(px,pz)||1;
-   h.c.vel.x+=px/pl*1.5;h.c.vel.z+=pz/pl*1.5;h.c.vel.y-=.25;
-  }
- }
  // A limp body should not balance upright on a rigid limb; nudge it over.
  if(d.t>.8&&d.t<4.5&&contacts>0&&maxV<.32&&d.P.pelvis.pos.y>d.restPelvisY*.58&&d.nudges<3){
   d.nudges++;
@@ -3224,7 +3171,9 @@ function updateDeath(e,dt){
    d.anchor[i].copy(d.parts[i].pos);
   }
   d.anchorT=0;
-  d.settled=d.t>.7&&maxMove<.14;
+  let poseLag=0;
+  for(const mod of d.mods)poseLag=Math.max(poseLag,mod.prevTargetQ.angleTo(mod.targetQ));
+  d.settled=d.t>.7&&maxMove<.14&&poseLag<.04;
  }
  applyRagdollPose(e,d,dt);
  if(d.settled||d.t>5.5){
