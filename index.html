@@ -2723,13 +2723,59 @@ function pointDeathZone(e,point){
 // lengths and limb fold limits are captured from the current pose, and each
 // simulated segment direction is converted back into bone world rotations.
 const RAG_GRAVITY=10.8;
+// Maximum shoulder-line rotation relative to the hip line around the spine
+// axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
+// wind up like a corkscrew on impact.
+const RAG_TORSO_TWIST=.24;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
+const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3();
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
 const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:1,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
 const RAG_RADIUS={pelvis:.15,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
+
+// Signed twist of the shoulder line relative to the hip line around the
+// pelvis-to-chest axis. Returns a sentinel when the frame is degenerate.
+function ragdollTorsoTwist(P){
+ _ragT1.subVectors(P.chest.pos,P.pelvis.pos);
+ const len=_ragT1.length();if(len<1e-5)return NaN;
+ _ragT1.multiplyScalar(1/len);
+ _ragT2.subVectors(P.rightArm.pos,P.leftArm.pos);_ragT2.addScaledVector(_ragT1,-_ragT2.dot(_ragT1));
+ _ragT3.subVectors(P.rightLeg.pos,P.leftLeg.pos);_ragT3.addScaledVector(_ragT1,-_ragT3.dot(_ragT1));
+ if(_ragT2.lengthSq()<1e-8||_ragT3.lengthSq()<1e-8)return NaN;
+ _ragT2.normalize();_ragT3.normalize();
+ return Math.atan2(_ragT1.dot(_ragT4.crossVectors(_ragT3,_ragT2)),_ragT3.dot(_ragT2));
+}
+function ragdollRotatePart(p,origin,axis,ang){
+ if(!p||!ang)return;
+ _ragT4.subVectors(p.pos,origin);
+ const c=Math.cos(ang),s=Math.sin(ang),k=axis.dot(_ragT4)*(1-c);
+ _ragT5.crossVectors(axis,_ragT4);
+ p.pos.set(
+  origin.x+_ragT4.x*c+_ragT5.x*s+axis.x*k,
+  origin.y+_ragT4.y*c+_ragT5.y*s+axis.y*k,
+  origin.z+_ragT4.z*c+_ragT5.z*s+axis.z*k
+ );
+}
+function ragdollLimitTorsoTwist(d){
+ const twist=ragdollTorsoTwist(d.P);
+ if(!Number.isFinite(twist))return;
+ let rel=twist-(d.twistRest||0);
+ rel=Math.atan2(Math.sin(rel),Math.cos(rel));
+ const limit=d.maxTwist??RAG_TORSO_TWIST;
+ const over=rel-Math.max(-limit,Math.min(limit,rel));
+ if(Math.abs(over)<1e-5)return;
+ const P=d.P,half=over*.5;
+ // Rotating each rigid shoulder/hip point around the spine axis through its
+ // parent keeps chest/shoulder and pelvis/hip links intact and only unwinds
+ // the twist; the child limbs follow through their own links.
+ ragdollRotatePart(P.leftArm,P.chest.pos,_ragT1,-half);
+ ragdollRotatePart(P.rightArm,P.chest.pos,_ragT1,-half);
+ ragdollRotatePart(P.leftLeg,P.pelvis.pos,_ragT1,half);
+ ragdollRotatePart(P.rightLeg,P.pelvis.pos,_ragT1,half);
+}
 
 function ragdollSwing(from,to,out){
  const d=from.dot(to);
@@ -2987,7 +3033,9 @@ function beginRagdoll(e,hit){
   p.vel.x+=(Math.random()-.5)*.32;p.vel.y+=(Math.random()-.5)*.2;p.vel.z+=(Math.random()-.5)*.32;
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
+ const twistRest=ragdollTorsoTwist(P);
  return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+  twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
 }
@@ -3022,6 +3070,7 @@ function ragdollStep(d,dt){
     if(dist>c.max)ragdollSolveDistance(a,b,c.max,c.a.inv,c.b.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,c.min,c.a.inv,c.b.inv);
    }
+   ragdollLimitTorsoTwist(d);
    for(const c of d.collide){
     const a=c.a.pos,b=c.b.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
