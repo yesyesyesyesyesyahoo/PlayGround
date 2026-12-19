@@ -1183,6 +1183,12 @@ const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
 const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
 let shotTargets=enemies.concat(coverMeshes);
+// Only living enemies are ray targets. A dead enemy's skinned mesh keeps
+// reporting hits in its standing bind pose after the ragdoll has fallen, which
+// left an invisible, shootable ghost at the old position (with wound decals
+// and blood in midair). Corpses are handled separately through the ragdoll
+// collision spheres, so removing them here loses nothing.
+function refreshShotTargets(){shotTargets=enemies.filter(e=>e.userData&&e.userData.alive).concat(coverMeshes)}
 // ---------- Game modes ----------
 // Mode 5 is the tropical island. Mode 4 is a WW1 trench line with its own
 // weapon set. Switching modes swaps world objects, collision, cover and the
@@ -1945,7 +1951,7 @@ const MODE7_LOADOUT={
 const MODE4_LOADOUT={
  Scout:{weapon:'M1911',drop:'m1911',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
  Ranger:{weapon:'RSC M1917',drop:'rsc1917',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
- Breacher:{weapon:'DB SHOTGUN',drop:'dbshotgun',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
+ Breacher:{weapon:'DOUBLE BARREL SHOTGUN',drop:'dbshotgun',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
  Assault:{weapon:'M1A1 SMG',drop:'m1a1',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
  Heavy:{weapon:'MG 34',drop:'mg34',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
  Sapper:{weapon:'TRENCH GUN',drop:'trenchgun',fire:{rate:.5,damage:4,burst:1,cooldown:2.2,accuracy:.5,pellets:6}},
@@ -1974,7 +1980,7 @@ const MODE1_LOADOUT={
  Breacher:{weapon:'LONGSWORD',drop:'longsword',fire:{rate:.5,damage:14,burst:1,cooldown:1.7,accuracy:1,melee:true}},
  Assault:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
  Heavy:{weapon:'HALBERD',drop:'halberd',fire:{rate:.5,damage:18,burst:1,cooldown:2,accuracy:1,melee:true}},
- Sapper:{weapon:'AXE',drop:'axe',fire:{rate:.5,damage:15,burst:1,cooldown:1.8,accuracy:1,melee:true}},
+ Sapper:{weapon:'BATTLEAXE',drop:'battleaxe',fire:{rate:.5,damage:15,burst:1,cooldown:1.8,accuracy:1,melee:true}},
  Infantry:{weapon:'SWORD',drop:'sword',fire:{rate:.5,damage:11,burst:1,cooldown:1.5,accuracy:1,melee:true}},
  Sniper:{weapon:'LONGBOW',drop:'longbow',fire:{rate:.5,damage:12,burst:1,cooldown:2.2,accuracy:.62}},
  Medic:{weapon:'DAGGER',drop:'dagger',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
@@ -1985,7 +1991,7 @@ const MODE1_LOADOUT={
 const MODE3_LOADOUT={
  Scout:{weapon:'COLT REVOLVING CARBINE',drop:'coltcarbine',fire:{rate:.5,damage:5,burst:1,cooldown:1.3,accuracy:.5}},
  Ranger:{weapon:'WINCHESTER 1873',drop:'winchester',fire:{rate:.5,damage:11,burst:1,cooldown:2.4,accuracy:.62}},
- Breacher:{weapon:'DOUBLE BARREL SHOTGUN',drop:'dbwild',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
+ Breacher:{weapon:'SAWED-OFF SHOTGUN',drop:'dbwild',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
  Assault:{weapon:'STEYR M1912',drop:'steyr1912',fire:{rate:9,damage:2,burst:5,cooldown:1.1,accuracy:.42}},
  Heavy:{weapon:'MADSEN MACHINE GUN',drop:'madsen',fire:{rate:.5,damage:3,burst:1,cooldown:.25,accuracy:.4}},
  Sapper:{weapon:'TABATIERE SHOTGUN',drop:'tabatiere',fire:{rate:.5,damage:6,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
@@ -1995,7 +2001,7 @@ const MODE3_LOADOUT={
  Officer:{weapon:'ADAMS MK III',drop:'adams',fire:{rate:.5,damage:10,burst:1,cooldown:1.3,accuracy:.64}}
 };
 // Which held prop an archetype carries, keyed by its dropped weapon.
-const HELD_WEAPON_KINDS={axe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
+const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
 function applyWeaponSet(mode){
  const table=mode===1?MODE1_LOADOUT:mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:mode===6?MODE6_LOADOUT:mode===7?MODE7_LOADOUT:MODE5_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
@@ -2003,9 +2009,9 @@ function applyWeaponSet(mode){
  for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
- 1:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, longsword, sword, rapier, dagger, spear, halberd, axe, crossbow and longbow - and cut every hostile down.',
+ 1:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, longsword, sword, rapier, dagger, spear, halberd, battleaxe, crossbow and longbow - and cut every hostile down.',
  2:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
- 3:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a double barrel shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
+ 3:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
  4:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
  5:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.',
  6:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
@@ -2118,7 +2124,7 @@ function applyMode(mode){
   activeSpots=spots;activeStart={x:-8,z:-4,angle:-.2};
   scene.background=islandSky;scene.fog.color.setHex(0xd7e9e2);scene.fog.near=72;scene.fog.far=190;
  }
- shotTargets=enemies.concat(coverMeshes);
+ refreshShotTargets();
  applyWeaponSet(mode);
  if(menuTextEl)menuTextEl.textContent=MENU_TEXTS[mode];
 }
@@ -2190,12 +2196,20 @@ const sabreKnuckle=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,14,Math.PI
 const sabreGrip=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.15,4,8),knifeGripMat);sabreGrip.position.set(.1,-.08,.14);sabreGrip.rotation.x=.16;sabre.add(sabreGrip);
 sabre.position.set(.4,-.33,-.78);sabre.rotation.set(.06,-.1,-.14);sabre.scale.setScalar(.9);sabre.visible=false;camera.add(sabre);
 
-// Big axe first-person model (Mode 3 Sapper drop).
+// Big axe first-person model (Mode 3 Sapper drop): wooden haft with leather
+// wraps, a wedge-shaped steel head with a beveled edge, a poll and a top spike.
 const axe=new THREE.Group();
-const axeShaft=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.8,6),knifeGripMat);axeShaft.rotation.x=Math.PI/2-.12;axeShaft.position.set(.1,-.08,-.32);axe.add(axeShaft);
-const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.07),bladeMat);axeHead.position.set(-.01,.02,-.7);axe.add(axeHead);
-const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.06,.22,.05),bladeMat);axeEdge.position.set(-.15,.02,-.7);axe.add(axeEdge);
-const axeButt=new THREE.Mesh(new THREE.BoxGeometry(.05,.08,.08),knifeGripMat);axeButt.position.set(.1,-.13,.05);axe.add(axeButt);
+const axeWoodMat=new THREE.MeshStandardMaterial({color:0x53381f,roughness:.92});
+const axeSteelMat=new THREE.MeshStandardMaterial({color:0x99a3a6,metalness:.78,roughness:.34});
+const axeWrapMat=new THREE.MeshStandardMaterial({color:0x2b2420,roughness:.96});
+const axeShaft=new THREE.Mesh(new THREE.CylinderGeometry(.02,.026,.82,7),axeWoodMat);axeShaft.rotation.x=Math.PI/2-.12;axeShaft.position.set(.1,-.08,-.32);axe.add(axeShaft);
+for(let i=0;i<4;i++){const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.029,.029,.035,8),axeWrapMat);wrap.rotation.x=Math.PI/2-.12;wrap.position.set(.1,-.08,.03-i*.06);axe.add(wrap)}
+const axeHead=new THREE.Mesh(new THREE.BoxGeometry(.18,.15,.055),axeSteelMat);axeHead.position.set(.02,.02,-.7);axe.add(axeHead);
+const axeCheek=new THREE.Mesh(new THREE.BoxGeometry(.12,.19,.05),axeSteelMat);axeCheek.position.set(-.11,.02,-.7);axe.add(axeCheek);
+const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.035,.25,.04),bladeMat);axeEdge.position.set(-.185,.02,-.7);axe.add(axeEdge);
+const axePoll=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.06),axeSteelMat);axePoll.position.set(.13,.02,-.7);axe.add(axePoll);
+const axeSpike=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,4),axeSteelMat);axeSpike.position.set(.02,.13,-.7);axe.add(axeSpike);
+const axeButt=new THREE.Mesh(new THREE.CylinderGeometry(.032,.036,.09,7),axeWrapMat);axeButt.rotation.x=Math.PI/2-.12;axeButt.position.set(.1,-.07,.11);axe.add(axeButt);
 axe.position.set(.4,-.33,-.78);axe.rotation.set(.06,-.1,-.14);axe.scale.setScalar(.9);axe.visible=false;camera.add(axe);
 
 // Mode 1 medieval first-person arms. All share the knife's hold transforms;
@@ -2245,6 +2259,14 @@ fpMedievalPart(crossbow,new THREE.BoxGeometry(.07,.06,.7),medievalWood,0,-.06,-.
 fpMedievalPart(crossbow,new THREE.BoxGeometry(.62,.03,.05),medievalIron,0,-.02,-.56);
 fpMedievalPart(crossbow,new THREE.CylinderGeometry(.012,.012,.5,6),medievalIron,0,-.02,-.3,Math.PI/2);
 fpMedievalPart(crossbow,new THREE.BoxGeometry(.05,.05,.1),medievalIron,0,-.04,.05);
+// Iron stirrup, drawn string, a loaded bolt and capped limb tips.
+fpMedievalPart(crossbow,new THREE.TorusGeometry(.075,.012,5,10),medievalIron,0,-.06,-.68);
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.02,.03,.04),medievalIron,-.31,-.02,-.56);
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.02,.03,.04),medievalIron,.31,-.02,-.56);
+crossbow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.31,-.02,-.56),new THREE.Vector3(0,-.02,-.44),new THREE.Vector3(.31,-.02,-.56)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+fpMedievalPart(crossbow,new THREE.CylinderGeometry(.008,.008,.5,6),medievalWood,0,.02,-.45,Math.PI/2);
+fpMedievalPart(crossbow,new THREE.ConeGeometry(.016,.09,4),medievalIron,0,.02,-.73,-Math.PI/2);
+fpMedievalPart(crossbow,new THREE.BoxGeometry(.05,.006,.07),medievalIron,0,.02,-.2);
 fpMedievalRanged(crossbow);
 const longbow=fpMedieval();
 // The bow arcs in the vertical x-y plane and is canted, so the curve reads
@@ -2308,7 +2330,16 @@ const fpM1014=fpBuild([
  [new THREE.CylinderGeometry(.032,.032,.4,8),fpTan,0,-.05,-.58,Math.PI/2],
  [new THREE.BoxGeometry(.085,.08,.2),fpDark,0,-.02,-.42],
  [new THREE.BoxGeometry(.06,.18,.1),fpTan,0,-.13,.02,.18],
- [new THREE.BoxGeometry(.06,.09,.24),fpDark,0,-.01,.16]
+ [new THREE.BoxGeometry(.06,.09,.24),fpDark,0,-.01,.16],
+ // Pump forend with grip ribs, barrel bands, muzzle bead, trigger guard and
+ // a brass shell sitting in the side carrier.
+ [new THREE.CylinderGeometry(.042,.042,.2,8),fpTan,0,-.05,-.52,Math.PI/2],
+ [new THREE.CylinderGeometry(.045,.045,.018,8),fpDark,0,-.05,-.43,Math.PI/2],
+ [new THREE.CylinderGeometry(.045,.045,.018,8),fpDark,0,-.05,-.61,Math.PI/2],
+ [new THREE.BoxGeometry(.05,.028,.05),fpMetal,0,0,-.8],
+ [new THREE.SphereGeometry(.012,6,4),fpMetal,0,.052,-.89],
+ [new THREE.TorusGeometry(.042,.007,5,10,Math.PI),fpMetal,0,-.085,-.3,0,0,Math.PI],
+ [new THREE.CylinderGeometry(.014,.014,.05,6),fpGold,.045,-.035,-.3,Math.PI/2]
 ],-1.02);
 const fpAA12=fpBuild([
  [new THREE.BoxGeometry(.16,.15,.42),fpMetal,0,0,-.12],
@@ -2353,8 +2384,17 @@ const fpRevolver=fpBuild([
  [new THREE.CylinderGeometry(.045,.045,.1,12),fpMetal,0,.01,-.05,Math.PI/2],
  [new THREE.CylinderGeometry(.018,.018,.24,8),fpMetal,0,.03,-.4,Math.PI/2],
  [new THREE.BoxGeometry(.08,.18,.1),fpWood,0,-.13,.02,.18],
- [new THREE.BoxGeometry(.03,.04,.05),fpDark,0,.09,-.3]
+ [new THREE.BoxGeometry(.03,.04,.05),fpDark,0,.09,-.3],
+ [new THREE.BoxGeometry(.012,.035,.03),fpMetal,0,.078,-.54],
+ [new THREE.BoxGeometry(.022,.05,.04),fpDark,0,.075,.02,.5],
+ [new THREE.CylinderGeometry(.008,.008,.2,6),fpMetal,0,-.02,-.38,Math.PI/2],
+ [new THREE.TorusGeometry(.036,.006,5,10,Math.PI),fpMetal,0,-.075,-.18,0,0,Math.PI],
+ [new THREE.BoxGeometry(.018,.03,.025),fpDark,0,-.075,-.22]
 ],-.56);
+for(let i=0;i<6;i++){
+ const a=i/6*Math.PI*2,chamber=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.104,6),fpDark);
+ chamber.rotation.x=Math.PI/2;chamber.position.set(Math.cos(a)*.045,.01+Math.sin(a)*.045,-.05);fpRevolver.add(chamber);
+}
 // ---------- Mode 7 Space first-person arms ----------
 const fpLightPistol=fpBuild([
  [new THREE.BoxGeometry(.09,.11,.34),fpBlackSleek,0,0,-.12],
@@ -2543,7 +2583,7 @@ const weaponSpecs={
  // Mode 4 (WW1) loadout. Same spec shape as the modern guns, no specials.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
- dbshotgun:{name:'DOUBLE BARREL SHOTGUN',mag:2,damage:110,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
+ dbshotgun:{name:'DOUBLE BARREL SHOTGUN',mag:2,damage:110,interval:700,model:'m1014',fireType:'semi',spread:.115,pellets:10},
  m1a1:{name:'M1A1',mag:30,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
  mg34:{name:'MG 34',mag:50,damage:14,interval:88,model:'m249',fireType:'full',spread:.055},
  trenchgun:{name:'TRENCH GUN',mag:6,damage:75,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8,boltTime:360},
@@ -2563,6 +2603,7 @@ const weaponSpecs={
  // The blunderbuss-style musketoon throws a small cluster of three balls.
  musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.018,pellets:3},
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
+ battleaxe:{name:'BATTLEAXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'},
  // Mode 1 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
  // the crossbow and longbow are single-shot ranged arms.
@@ -2583,7 +2624,7 @@ const weaponSpecs={
  derringer:{name:'DERRINGER',mag:2,damage:40,interval:480,model:'derringer',fireType:'semi',spread:.05,autoReload:true,reloadTime:1300},
  coltcarbine:{name:'COLT REVOLVING CARBINE',mag:6,damage:46,interval:650,model:'sks',fireType:'bolt',spread:.022,boltTime:300},
  winchester:{name:'WINCHESTER 1873',mag:12,damage:60,interval:700,model:'sks',fireType:'bolt',spread:.014,boltTime:280},
- dbwild:{name:'DOUBLE BARREL SHOTGUN',mag:2,damage:130,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
+ dbwild:{name:'SAWED-OFF SHOTGUN',mag:2,damage:185,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:14},
  steyr1912:{name:'STEYR M1912',mag:16,damage:20,interval:105,model:'glock',fireType:'full',spread:.052},
  madsen:{name:'MADSEN MACHINE GUN',mag:25,damage:24,interval:92,model:'m249',fireType:'full',spread:.052},
  tabatiere:{name:'TABATIERE SHOTGUN',mag:1,damage:170,interval:900,model:'m1014',fireType:'bolt',spread:.07,pellets:12,boltTime:450},
@@ -2698,7 +2739,7 @@ const WEAPON_SPECIALS={
 // Mode 7 weapon colours for tracers; arms without a defining colour keep the
 // default warm tracer.
 const TRACER_COLORS={lightpistol:0xff9a2e,technosniper:0x54ff8a,pulsemachine:0xff3ce0,electrozapper:0xffe64a,plasmacannon:0xb44bff,laserrifle:0xff3b3b,railgun:0x4aa8ff,syringegun:0x4affea,goldenrevolver:0xffd24a};
-const MODE_SPECIAL_OVERRIDES={1:{axe:null},6:{aa12:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'}}};
+const MODE_SPECIAL_OVERRIDES={1:{battleaxe:null},6:{aa12:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'}}};
 function weaponSpecial(type){
  const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
  if(overrides&&type in overrides)return overrides[type];
@@ -3012,7 +3053,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -3820,7 +3861,7 @@ function updateDeath(e,dt){
 }
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
- e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;setEnemyFace(e,true);setEnemyWearVisible(e,false);
+ e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;refreshShotTargets();setEnemyFace(e,true);setEnemyWearVisible(e,false);
  // Settle the eyes open so a mid-blink death does not freeze them shut.
  if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
  const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
@@ -3840,7 +3881,7 @@ function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
- e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
+ e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;refreshShotTargets();
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
  restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
  applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
