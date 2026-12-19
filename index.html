@@ -826,6 +826,46 @@ function decorateUndergarments(g,archetype){
         if(state[j]===1)queue.push(j);
        }
       }
+      // Straps and trim can sit just outside the bone-derived mask. Grow the
+      // patch a few pixels outward through anything that still is not skin, so
+      // those leftovers are covered as well; real skin stops the growth.
+      const spread=7;
+      const depth=new Int8Array(n).fill(-1);
+      const grow=[];
+      for(let i=0;i<n;i++)if(state[i]===2){depth[i]=0;grow.push(i)}
+      for(let head=0;head<grow.length;head++){
+       const i=grow[head],dep=depth[i];
+       if(dep>=spread)continue;
+       const x=i%w,y=(i/w)|0;
+       for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+        if(!ox&&!oy)continue;
+        const nx=x+ox,ny=y+oy;
+        if(nx<0||ny<0||nx>=w||ny>=h)continue;
+        const j=ny*w+nx;
+        if(state[j]!==0||depth[j]>=0)continue;
+        const r=px[j*4],g=px[j*4+1],b=px[j*4+2];
+        const c=hsv(r,g,b);
+        let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
+        if(c.v>.35&&c.s>.05&&c.s<.6&&dh<16)continue;
+        let rr=0,gg=0,bb=0,cc=0;
+        for(let oy2=-1;oy2<=1;oy2++)for(let ox2=-1;ox2<=1;ox2++){
+         if(!ox2&&!oy2)continue;
+         const mx2=nx+ox2,my2=ny+oy2;
+         if(mx2<0||my2<0||mx2>=w||my2>=h)continue;
+         const j2=my2*w+mx2;
+         if(state[j2]===2){rr+=px[j2*4];gg+=px[j2*4+1];bb+=px[j2*4+2];cc++;continue}
+         // Include bordering skin as a source too, so the grown edge blends
+         // into the skin it meets instead of only averaging inward.
+         if(state[j2]!==0)continue;
+         const c2=hsv(px[j2*4],px[j2*4+1],px[j2*4+2]);
+         let dh2=Math.abs(c2.h-skinHsv.h);if(dh2>180)dh2=360-dh2;
+         if(c2.v>.35&&c2.s>.05&&c2.s<.6&&dh2<16){rr+=px[j2*4];gg+=px[j2*4+1];bb+=px[j2*4+2];cc++}
+        }
+        if(!cc)continue;
+        px[j*4]=rr/cc;px[j*4+1]=gg/cc;px[j*4+2]=bb/cc;
+        state[j]=2;depth[j]=dep+1;grow.push(j);
+       }
+      }
       // Combine strategies: regions the flood never reached fall back to the
       // flat tone, and reached texels are kept within a band around the tone.
       // Local shading survives, but a stray dark outline or atlas neighbour
@@ -1034,6 +1074,8 @@ function makeEnemy(archetype='Scout'){
  const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.62,6),gear);axeHandle.position.set(0,.1,.14);axeHandle.rotation.x=.32;heldAxe.add(axeHandle);
  const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);heldAxe.add(axeBlade);
  const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);heldAxe.add(axeEdge);
+const axePoll=new THREE.Mesh(new THREE.BoxGeometry(.06,.1,.08),dark);axePoll.position.set(0,.4,.16);heldAxe.add(axePoll);
+const axeWrap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.1,6),dark);axeWrap.position.set(0,-.02,.09);axeWrap.rotation.x=.32;heldAxe.add(axeWrap);
  heldAxe.visible=false;rifle.add(heldAxe);
  // Melee props point forward from the grip rather than straight up, so the
  // blade never crosses the enemy's face in the aiming pose.
@@ -1042,6 +1084,8 @@ function makeEnemy(archetype='Scout'){
  const hsTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,4),metalMat);hsTip.position.set(0,.06,.56);hsTip.rotation.x=Math.PI/2;heldSword.add(hsTip);
  const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.12,.022,.04),gear);hsGuard.position.set(0,.05,.14);heldSword.add(hsGuard);
  const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.08,.03),gear);hsGrip.position.set(0,.03,.08);heldSword.add(hsGrip);
+const hsFuller=new THREE.Mesh(new THREE.BoxGeometry(.012,.004,.3),dark);hsFuller.position.set(0,.092,.34);heldSword.add(hsFuller);
+const hsPommel=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),metalMat);hsPommel.position.set(0,.03,.03);heldSword.add(hsPommel);
  heldSword.visible=false;rifle.add(heldSword);
  const heldPolearm=new THREE.Group();
  // A tilted sub-group pivots the whole haft from the grip, so the head stays
@@ -1050,13 +1094,20 @@ function makeEnemy(archetype='Scout'){
  const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.013,.017,.95,5),gear);hpShaft.position.set(0,.48,0);poleTilt.add(hpShaft);
  const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.16,.14),metalMat);hpHead.position.set(0,1.0,0);poleTilt.add(hpHead);
  const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.022,.15,4),metalMat);hpSpike.position.set(0,1.12,0);poleTilt.add(hpSpike);
+const hpGuard=new THREE.Mesh(new THREE.BoxGeometry(.16,.02,.03),metalMat);hpGuard.position.set(0,.9,0);poleTilt.add(hpGuard);
+const hpLanget=new THREE.Mesh(new THREE.BoxGeometry(.03,.12,.04),metalMat);hpLanget.position.set(0,.78,0);poleTilt.add(hpLanget);
  heldPolearm.visible=false;rifle.add(heldPolearm);
  const heldCrossbow=new THREE.Group();
  const hcBody=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.32),gear);hcBody.position.set(0,.1,.12);heldCrossbow.add(hcBody);
  const hcLimbs=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.03),metalMat);hcLimbs.position.set(0,.11,.24);heldCrossbow.add(hcLimbs);
+heldCrossbow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.15,.11,.24),new THREE.Vector3(0,.11,.16),new THREE.Vector3(.15,.11,.24)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+const hcBolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.3,5),dark);hcBolt.rotation.x=Math.PI/2;hcBolt.position.set(0,.13,.2);heldCrossbow.add(hcBolt);
+const hcTip=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,4),metalMat);hcTip.rotation.x=-Math.PI/2;hcTip.position.set(0,.13,.36);heldCrossbow.add(hcTip);
  heldCrossbow.visible=false;rifle.add(heldCrossbow);
  const heldBow=new THREE.Group();
  const hbArc=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,4,12,Math.PI),gear);hbArc.position.set(0,.15,.18);hbArc.rotation.set(0,Math.PI/2,Math.PI/2);heldBow.add(hbArc);
+heldBow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.15,.18),new THREE.Vector3(0,.45,.18)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.position.set(0,.15,.18);heldBow.add(hbGrip);
  heldBow.visible=false;rifle.add(heldBow);
  rifle.userData.gunParts=[gunBody,gunBarrel,gunSight,gunMag,gunStock,gunGrip];
  rifle.userData.props={axe:heldAxe,sword:heldSword,polearm:heldPolearm,crossbow:heldCrossbow,bow:heldBow};
