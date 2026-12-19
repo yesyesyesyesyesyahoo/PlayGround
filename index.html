@@ -36,7 +36,7 @@ const root=document.getElementById('scene');
 const damageEl=document.getElementById('damage'),crosshairEl=document.querySelector('.crosshair'),menuEl=document.getElementById('menu'),weaponLabelEl=document.getElementById('weaponLabel'),weaponSpecialEl=document.getElementById('weaponSpecial'),killsEl=document.getElementById('kills'),ammoEl=document.getElementById('ammo'),hpTextEl=document.getElementById('hpText'),hpBarEl=document.getElementById('hpBar'),objectiveEl=document.querySelector('.objective'),objectiveLabelEl=document.getElementById('objectiveLabel'),objectiveKillsEl=document.getElementById('objectiveKills'),extractValueEl=document.getElementById('extractValue');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x7fa0a1);scene.fog=new THREE.Fog(0x7fa0a1,24,72);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,260);camera.rotation.order='YXZ';
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;root.appendChild(renderer.domElement);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;root.appendChild(renderer.domElement);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 scene.add(new THREE.HemisphereLight(0xcfe9df,0x2f4a37,2.2));const sun=new THREE.DirectionalLight(0xffedc2,3);sun.position.set(-18,32,12);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.camera.near=.5;sun.shadow.camera.far=130;sun.shadow.normalBias=.02;scene.add(sun);
 // Semi-realistic tropical island: deep ocean, turquoise shallows, surf line, beach and vegetated interior.
 function skyGradient(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#4e9ec7');g.addColorStop(.5,'#8ac6d2');g.addColorStop(1,'#e2f0e7');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -2185,6 +2185,9 @@ pistolPart(new THREE.BoxGeometry(.025,.018,.035),pistolBodyMat,0,.105,-.07);
 for(let i=0;i<5;i++)pistolPart(new THREE.BoxGeometry(.012,.012,.018),pistolGripMat,.054,.045,-.12-i*.045);
 const pistolGuard=pistolPart(new THREE.TorusGeometry(.045,.007,5,12),pistolBodyMat,0,-.07,-.19);pistolGuard.rotation.x=Math.PI/2;
 for(const side of [-1,1])pistolPart(new THREE.BoxGeometry(.008,.1,.09),pistolGripMat,side*.048,-.15,-.015,.17);
+pistolPart(new THREE.BoxGeometry(.02,.012,.03),pistolBodyMat,0,.128,-.39);
+pistolPart(new THREE.BoxGeometry(.012,.035,.012),pistolGripMat,0,-.055,-.15,.3);
+pistolPart(new THREE.BoxGeometry(.055,.012,.09),pistolGripMat,0,-.25,-.01,.17);
 pistol.position.set(.42,-.36,-.98);pistol.rotation.set(.02,.03,.02);pistol.scale.setScalar(.8);pistol.visible=false;camera.add(pistol);
 const pistolFlash=new THREE.Mesh(new THREE.SphereGeometry(.04,6,4),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));pistolFlash.position.set(0,.02,-.52);pistolFlash.visible=false;pistol.add(pistolFlash);
 
@@ -2340,7 +2343,17 @@ const fpMp5=fpBuild([
  [new THREE.CylinderGeometry(.016,.016,.26,8),fpMetal,0,.01,-.62,Math.PI/2],
  [new THREE.BoxGeometry(.055,.18,.08),fpDark,0,-.13,-.08,.16],
  [new THREE.BoxGeometry(.06,.07,.18),fpDark,0,-.03,.12],
- [new THREE.BoxGeometry(.03,.04,.12),fpMetal,0,.09,-.3]
+ [new THREE.BoxGeometry(.03,.04,.12),fpMetal,0,.09,-.3],
+ // Handguard, sight hood, stock rods and pad, magazine, charging handle.
+ [new THREE.CylinderGeometry(.028,.028,.22,8),fpDark,0,.01,-.5,Math.PI/2],
+ [new THREE.TorusGeometry(.026,.005,5,10),fpMetal,0,.03,-.7],
+ [new THREE.CylinderGeometry(.008,.008,.24,5),fpMetal,.03,0,.24,Math.PI/2],
+ [new THREE.CylinderGeometry(.008,.008,.24,5),fpMetal,-.03,0,.24,Math.PI/2],
+ [new THREE.BoxGeometry(.07,.1,.03),fpDark,0,-.02,.36],
+ [new THREE.BoxGeometry(.04,.18,.07),fpDark,0,-.15,-.3,.25],
+ [new THREE.CylinderGeometry(.01,.01,.06,6),fpMetal,-.06,.04,-.44,0,0,Math.PI/2],
+ [new THREE.TorusGeometry(.03,.006,5,10,Math.PI),fpMetal,0,-.07,-.02,0,0,Math.PI],
+ [new THREE.CylinderGeometry(.02,.02,.05,8),fpDark,0,.01,-.76,Math.PI/2]
 ],-.78);
 const fpM249=fpBuild([
  [new THREE.BoxGeometry(.16,.16,.56),fpMetal,0,0,-.12],
@@ -2382,7 +2395,14 @@ const fpAA12=fpBuild([
  [new THREE.CylinderGeometry(.026,.026,.34,8),fpMetal,0,.02,-.48,Math.PI/2],
  [new THREE.CylinderGeometry(.09,.09,.1,12),fpDark,0,-.12,-.1,0,0,Math.PI/2],
  [new THREE.BoxGeometry(.06,.2,.1),fpDark,0,-.16,.06,.18],
- [new THREE.BoxGeometry(.06,.08,.22),fpDark,0,-.01,.16]
+ [new THREE.BoxGeometry(.06,.08,.22),fpDark,0,-.01,.16],
+ // Top rail with sights, muzzle brake, front grip and a drum face ring.
+ [new THREE.BoxGeometry(.05,.02,.3),fpDark,0,.085,-.16],
+ [new THREE.BoxGeometry(.03,.04,.04),fpMetal,0,.1,-.05],
+ [new THREE.BoxGeometry(.02,.035,.02),fpMetal,0,.1,-.4],
+ [new THREE.CylinderGeometry(.034,.034,.08,8),fpDark,0,.02,-.66,Math.PI/2],
+ [new THREE.BoxGeometry(.04,.1,.06),fpDark,0,-.12,-.36,.15],
+ [new THREE.TorusGeometry(.075,.01,5,12),fpMetal,.055,-.12,-.1,0,Math.PI/2,0]
 ],-.72);
 const fpM4=fpBuild([
  [new THREE.BoxGeometry(.12,.13,.52),fpMetal,0,0,-.14],
@@ -2464,7 +2484,13 @@ const fpLightPistol=fpBuild([
  [new THREE.CylinderGeometry(.014,.014,.12,8),fpDark,0,.02,-.46,Math.PI/2],
  [new THREE.BoxGeometry(.055,.15,.08),fpBlackSleek,0,-.1,.02,.16],
  [new THREE.BoxGeometry(.02,.055,.24),fpOrangeGlow,0,.07,-.13],
- [new THREE.BoxGeometry(.012,.02,.09),fpOrangeGlow,0,.045,-.38]
+ [new THREE.BoxGeometry(.012,.02,.09),fpOrangeGlow,0,.045,-.38],
+ // Muzzle ring, side panels, trigger guard and magazine plate.
+ [new THREE.TorusGeometry(.026,.006,5,10),fpOrangeGlow,0,.02,-.5],
+ [new THREE.BoxGeometry(.012,.03,.16),fpOrangeGlow,.046,0,-.16],
+ [new THREE.BoxGeometry(.012,.03,.16),fpOrangeGlow,-.046,0,-.16],
+ [new THREE.TorusGeometry(.03,.005,5,10,Math.PI),fpDark,0,-.06,-.1,0,0,Math.PI],
+ [new THREE.BoxGeometry(.05,.012,.07),fpDark,0,-.17,.03,.16]
 ],-.52);
 const fpTechnoSniper=fpBuild([
  [new THREE.BoxGeometry(.11,.12,.56),fpWhite,0,0,-.1],
@@ -2473,7 +2499,15 @@ const fpTechnoSniper=fpBuild([
  [new THREE.CylinderGeometry(.03,.03,.3,10),fpGreenGlow,0,.1,-.3,Math.PI/2],
  [new THREE.BoxGeometry(.05,.14,.09),fpWhite,0,-.11,.1,.22],
  [new THREE.BoxGeometry(.04,.04,.18),fpGreenGlow,0,.16,-.3],
- [new THREE.BoxGeometry(.06,.08,.22),fpWhite,0,-.005,.2]
+ [new THREE.BoxGeometry(.06,.08,.22),fpWhite,0,-.005,.2],
+ // Scope rings and lens, barrel fins, muzzle shroud and stock pad.
+ [new THREE.BoxGeometry(.02,.045,.04),fpWhiteDark,0,.07,-.22],
+ [new THREE.BoxGeometry(.02,.045,.04),fpWhiteDark,0,.07,-.38],
+ [new THREE.CylinderGeometry(.032,.032,.012,10),fpGreenGlow,0,.1,-.46,Math.PI/2],
+ [new THREE.BoxGeometry(.02,.06,.3),fpGreenGlow,.05,.02,-.72],
+ [new THREE.BoxGeometry(.02,.06,.3),fpGreenGlow,-.05,.02,-.72],
+ [new THREE.CylinderGeometry(.03,.03,.06,8),fpWhiteDark,0,.03,-1.36,Math.PI/2],
+ [new THREE.BoxGeometry(.06,.1,.05),fpWhiteDark,0,-.005,.33]
 ],-1.4);
 const fpPulseMachine=fpBuild([
  [new THREE.BoxGeometry(.16,.15,.46),fpWhite,0,0,-.12],
@@ -2481,7 +2515,14 @@ const fpPulseMachine=fpBuild([
  [new THREE.CylinderGeometry(.03,.03,.36,8),fpWhiteDark,0,.02,-.72,Math.PI/2],
  [new THREE.BoxGeometry(.08,.2,.1),fpWhiteDark,0,-.15,-.02,.18],
  [new THREE.BoxGeometry(.06,.08,.24),fpWhite,0,-.01,.18],
- [new THREE.CylinderGeometry(.09,.09,.12,12),fpMagentaGlow,0,-.1,-.1,0,0,Math.PI/2]
+ [new THREE.CylinderGeometry(.09,.09,.12,12),fpMagentaGlow,0,-.1,-.1,0,0,Math.PI/2],
+ // Barrel coils, top fin, muzzle shroud and side vents.
+ [new THREE.TorusGeometry(.045,.008,5,10),fpMagentaGlow,0,.02,-.62],
+ [new THREE.TorusGeometry(.045,.008,5,10),fpMagentaGlow,0,.02,-.78],
+ [new THREE.BoxGeometry(.05,.03,.22),fpWhiteDark,0,.09,-.1],
+ [new THREE.CylinderGeometry(.042,.042,.08,8),fpWhiteDark,0,.02,-.88,Math.PI/2],
+ [new THREE.BoxGeometry(.015,.05,.18),fpMagentaGlow,.085,.01,-.2],
+ [new THREE.BoxGeometry(.015,.05,.18),fpMagentaGlow,-.085,.01,-.2]
 ],-.92);
 const fpElectroZapper=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.4),fpWhite,0,0,-.12],
@@ -2489,7 +2530,14 @@ const fpElectroZapper=fpBuild([
  [new THREE.CylinderGeometry(.014,.014,.3,8),fpWhiteDark,0,.01,-.6,Math.PI/2],
  [new THREE.TorusGeometry(.05,.012,6,10),fpYellowGlow,0,.02,-.52],
  [new THREE.BoxGeometry(.05,.17,.08),fpWhiteDark,0,-.13,-.04,.14],
- [new THREE.BoxGeometry(.05,.07,.18),fpWhite,0,-.02,.1]
+ [new THREE.BoxGeometry(.05,.07,.18),fpWhite,0,-.02,.1],
+ // Twin electrode prongs, coil rings, an insulator and a pommel.
+ [new THREE.ConeGeometry(.012,.08,4),fpYellowGlow,-.02,.01,-.78,-Math.PI/2],
+ [new THREE.ConeGeometry(.012,.08,4),fpYellowGlow,.02,.01,-.78,-Math.PI/2],
+ [new THREE.TorusGeometry(.03,.007,5,10),fpYellowGlow,0,.01,-.6],
+ [new THREE.TorusGeometry(.03,.007,5,10),fpYellowGlow,0,.01,-.68],
+ [new THREE.CylinderGeometry(.02,.02,.1,6),fpYellowGlow,.06,.02,-.2,0,0,Math.PI/2],
+ [new THREE.SphereGeometry(.025,6,5),fpWhiteDark,0,-.15,.14]
 ],-.78);
 const fpPlasmaCannon=fpBuild([
  [new THREE.BoxGeometry(.18,.17,.5),fpWhite,0,0,-.12],
@@ -2562,8 +2610,18 @@ const fpGoldenRevolver=fpBuild([
  [new THREE.CylinderGeometry(.05,.05,.12,12),fpGold,0,.01,-.05,Math.PI/2],
  [new THREE.CylinderGeometry(.018,.018,.26,8),fpGold,0,.03,-.42,Math.PI/2],
  [new THREE.BoxGeometry(.08,.18,.1),fpDark,0,-.13,.02,.18],
- [new THREE.BoxGeometry(.03,.04,.05),fpWhite,0,.09,-.3]
+ [new THREE.BoxGeometry(.03,.04,.05),fpWhite,0,.09,-.3],
+ // Hammer, ejector rod, trigger guard, sight and butt cap.
+ [new THREE.BoxGeometry(.022,.05,.04),fpGold,0,.075,.02,.5],
+ [new THREE.CylinderGeometry(.008,.008,.2,6),fpGold,0,-.02,-.4,Math.PI/2],
+ [new THREE.TorusGeometry(.036,.006,5,10,Math.PI),fpGold,0,-.075,-.18,0,0,Math.PI],
+ [new THREE.BoxGeometry(.012,.035,.03),fpGold,0,.078,-.56],
+ [new THREE.BoxGeometry(.05,.02,.08),fpGold,0,-.22,.03,.18]
 ],-.58);
+for(let i=0;i<6;i++){
+ const a=i/6*Math.PI*2,chamber=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.124,6),fpGold);
+ chamber.rotation.x=Math.PI/2;chamber.position.set(Math.cos(a)*.05,.01+Math.sin(a)*.05,-.05);fpGoldenRevolver.add(chamber);
+}
 // Energy Sword: the Space starting blade - a glowing energy edge on a dark
 // hilt, sharing the knife's hold transforms.
 const energySwordMat=new THREE.MeshBasicMaterial({color:0x8ffcff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -3610,13 +3668,24 @@ function beginRagdoll(e,hit){
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
- return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+ return {fallback:false,owner:e,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
 }
+// Body capsules (x,z,radius,height) the corpse must not pass through, rebuilt
+// once per ragdoll step and reused across its substeps.
+const corpseColliders=[];
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
+ corpseColliders.length=0;
+ corpseColliders.push(player.x,player.z,.4,1.7);
+ for(const other of enemies){
+  if(other===d.owner||!other.userData.alive)continue;
+  const ox=other.position.x-d.P.pelvis.pos.x,oz=other.position.z-d.P.pelvis.pos.z;
+  if(ox*ox+oz*oz>9)continue;
+  corpseColliders.push(other.position.x,other.position.z,.34*other.scale.x,1.75*other.scale.y);
+ }
  // Progressive extra drag after the initial collapse keeps residual
  // constraint jitter from keeping a settled body twitching.
  const extraDrag=d.t>1?Math.min(24,(d.t-1)*12):0;
@@ -3682,6 +3751,17 @@ function ragdollStep(d,dt){
      if(!blocked(p.prev.x,p.pos.z))p.pos.x=p.prev.x;
      else if(!blocked(p.pos.x,p.prev.z))p.pos.z=p.prev.z;
      else {p.pos.x=p.prev.x;p.pos.z=p.prev.z;}
+    }
+    // Keep the corpse out of the living: the player and nearby standing
+    // enemies act as vertical capsules. Done inside the solver loop, like the
+    // floor and wall clamps, so the links settle around it.
+    for(let ci=0;ci<corpseColliders.length;ci+=4){
+     const bx=corpseColliders[ci],bz=corpseColliders[ci+1],br=corpseColliders[ci+2],bh=corpseColliders[ci+3];
+     if(p.pos.y>bh+p.r)continue;
+     const dx=p.pos.x-bx,dz=p.pos.z-bz,rr=br+p.r,d2=dx*dx+dz*dz;
+     if(d2>=rr*rr||d2<1e-9)continue;
+     const dist=Math.sqrt(d2),k=(rr-dist)/dist;
+     p.pos.x+=dx*k;p.pos.z+=dz*k;
     }
    }
   }
@@ -4090,7 +4170,9 @@ function tryBayonetStab(now){
  updateHud();
  return true;
 }
- function shoot(){
+ // Reused per-shot scratch maps; shoot() never runs re-entrantly.
+const shotDamageByEnemy=new Map(),shotEnemyHoleCount=new Map();
+function shoot(){
  if(!playing)return;
  // The animate loop updates the camera after movement, so a shot fired
  // between frames would otherwise start from last frame's position and angle.
@@ -4139,7 +4221,8 @@ function tryBayonetStab(now){
  // Best for Last: the emptier the magazine, the harder each shot hits
  // (up to +50% on the final round).
  const lastBonus=special==='last'?1+(1-ammoBefore/spec.mag)*.5:1;
- const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(movingBonus?1.25:1)*lastBonus)/pelletCount,damageByEnemy=new Map(),enemyHoleCount=new Map(),holeCap=pelletCount>1?5:1;
+ const pelletCount=spec.pellets||1,pelletDamage=(spec.damage*(movingBonus?1.25:1)*lastBonus)/pelletCount,damageByEnemy=shotDamageByEnemy,enemyHoleCount=shotEnemyHoleCount,holeCap=pelletCount>1?5:1;
+ damageByEnemy.clear();enemyHoleCount.clear();
  const embedKind=spec.decal||null;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
  for(let i=0;i<pelletCount;i++){
@@ -4686,6 +4769,9 @@ const CROSSHAIR_RADIUS=14, HALF_FOV_TAN=Math.tan(35*Math.PI/180);
 let crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;
 function animate(now){
  requestAnimationFrame(animate);
+ // Half-rate shadow refresh: the shadow pass is a full extra scene render
+ // and one frame of lag is invisible at speed.
+ renderer.shadowMap.needsUpdate=(frameIndex&1)===0;
  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
  surfMat.opacity=.64+Math.sin(now*.0012)*.07;
  updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);
