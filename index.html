@@ -232,7 +232,7 @@ const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVE
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
 // Hair textures are authored near-white, so they can be recolored by
 // multiplying mat.color without losing the strand shading.
-const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c,Medic:0xffffff};
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c,Medic:0xffdf8c,Breacher:0x86dd94};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -489,7 +489,7 @@ async function loadEnemyModels(){
 // shading). Only leg-weighted UVs are touched, so the outfit above the hips
 // and the shoes stay exactly as authored.
 const legwearCache=new Map();
-const LEG_BONE_RE=/thigh|calf|leg|foot|toe|knee|shin/i;
+const LEG_BONE_RE=/thigh|calf|leg|foot|toe|knee|shin|ankle/i;
 const legwearMaterialSkip=/shoe|boot|sock|hair|eye|face|skin|mouth|brow|lash|line/i;
 function legwearDominantBone(mesh,i){
  const si=mesh.geometry.attributes.skinIndex,sw=mesh.geometry.attributes.skinWeight;
@@ -3708,6 +3708,8 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
    let best=null,bd=Infinity;
    for(const p of d.parts){const dd=p.pos.distanceToSquared(point);if(dd<bd){bd=dd;best=p}}
    if(best&&bd>.09)point.copy(best.pos);
+   // Blades leave the same narrow wound they leave on living enemies.
+   spawnCorpseHole(d,point,forward,.028,.15);
    impulseRagdollDeath(d,point,forward,Math.max(.6,force)*.9);
    spawnBlood(point,forward,.5);
    sfx('hit');
@@ -4186,7 +4188,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
 }
 // A corpse has no raycast face, so the wound decal is attached to the driven
 // bone nearest the impact and oriented against the shot direction.
-function spawnCorpseHole(d,point,shotDir){
+function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085){
  if(!d||d.fallback||!point)return;
  let best=null,bd=Infinity;
  for(const mod of d.mods){
@@ -4197,7 +4199,7 @@ function spawnCorpseHole(d,point,shotDir){
  }
  if(!best)return;
  const n=shotDir?shotDir.clone().negate():new THREE.Vector3(0,0,1);
- placeEnemyHole(best,point,n);
+ placeEnemyHole(best,point,n,sx,sy);
 }
 function clearBulletHoles(){
  bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
