@@ -2704,10 +2704,17 @@ function meleeStrike(target,baseDamage,instantKill=true){
  const point=new THREE.Vector3(target.position.x,1.25,target.position.z);
 
  // Knife and bayonet wound: the same thin slash decal, placed on the surface
- // facing the blade.
- frameScratch.playerDir.copy(point).sub(camera.position).normalize();
+ // facing the blade. The aim point is scattered a little across the body so
+ // repeated stabs do not stack on one spot.
+ frameScratch.toPlayer.set(target.position.x+(Math.random()-.5)*.36,1.12+Math.random()*.46,target.position.z+(Math.random()-.5)*.36);
+ frameScratch.playerDir.copy(frameScratch.toPlayer).sub(camera.position).normalize();
  sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
- const slash=sharedRaycaster.intersectObject(target,true);
+ let slash=sharedRaycaster.intersectObject(target,true);
+ if(!slash.length){
+  frameScratch.playerDir.copy(point).sub(camera.position).normalize();
+  sharedRaycaster.set(camera.position,frameScratch.playerDir);
+  slash=sharedRaycaster.intersectObject(target,true);
+ }
  if(slash&&slash.length)spawnEnemyHole(slash[0],hitDominantBone(slash[0]),.028,.15);
  const woundPoint=slash&&slash.length?slash[0].point:point;
 
@@ -2778,7 +2785,7 @@ function tryBayonetStab(now){
   // and melee pickups do not.
   const stealth=player.weapon==='knife'&&STEALTH_KNIFE_MODES.has(gameMode);
   // Longer-hafted arms (spear, halberd) reach farther; the dagger is shorter.
-  const target=findMeleeTarget(spec.reach||2.25,.55);
+  const target=findMeleeTarget(spec.reach||2.25,.78);
   if(target)meleeStrike(target,spec.damage,stealth);
   updateHud();return;
  }
