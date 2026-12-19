@@ -2785,42 +2785,32 @@ function buildZoneDeathTrack(e,zone,side,poseKind='back',variant=0){
   const downArm=sidePose&&(hitLeft?tr.key.startsWith('left'):tr.key.startsWith('right'));
   const armPlaneX=zone==='leg'?.06:-.06;
   if(sidePose){
-   // The lower arm is pinned under the body; the upper arm folds at the elbow
-   // so the forearm rests on the chest instead of hanging in the air.
-   if(tr.key==='leftArm')end=downArm?{x:-.88,y:0,z:-.20}:(variant===2?{x:-1.05,y:0,z:.30}:{x:-.72,y:0,z:.42});
-   if(tr.key==='rightArm')end=downArm?{x:-.88,y:0,z:.20}:(variant===2?{x:-1.05,y:0,z:-.30}:{x:-.72,y:0,z:-.42});
-   if(tr.key==='leftElbow')end={x:downArm?-.1:(variant===1?-.3:-1.0),y:0,z:0};
-   if(tr.key==='rightElbow')end={x:downArm?-.1:(variant===1?-.3:-1.0),y:0,z:0};
-   // Variant 2: arms on opposite sides - one across the stomach, one behind the back.
+   // On a side-lying body the coronal plane is vertical, so any z spread lifts
+   // an arm into the air. Swing the arms in x instead (that plane is now the
+   // floor) and keep the elbows shallow so nothing clips into the torso.
+   if(tr.key==='leftArm')end=downArm?{x:-.55,y:0,z:0}:{x:variant===2?-1.35:-1.05,y:0,z:0};
+   if(tr.key==='rightArm')end=downArm?{x:-.55,y:0,z:0}:{x:variant===2?-1.35:-1.05,y:0,z:0};
+   if(tr.key==='leftElbow')end={x:downArm?-.15:(variant===1?-.3:-.6),y:0,z:0};
+   if(tr.key==='rightElbow')end={x:downArm?-.15:(variant===1?-.3:-.6),y:0,z:0};
+   // Variant 2: arms on opposite sides - one across the stomach, one behind.
    if(variant===2&&downArm){
-    if(tr.key==='leftArm')end={x:.55,y:0,z:-.15};
-    if(tr.key==='rightArm')end={x:.55,y:0,z:.15};
+    if(tr.key==='leftArm')end={x:.7,y:0,z:0};
+    if(tr.key==='rightArm')end={x:.7,y:0,z:0};
    }
-  }else if(poseKind==='front'){
-   // Face-down: hands by the head, elbows out, so the chest rests on the floor.
-   if(tr.key==='leftArm')end={x:-1.05,y:0,z:-.18};
-   if(tr.key==='rightArm')end={x:-1.05,y:0,z:.18};
-   if(tr.key==='leftElbow')end={x:-1.1,y:0,z:-.1};
-   if(tr.key==='rightElbow')end={x:-1.1,y:0,z:.1};
-   if(variant===1&&tr.key==='leftArm')end={x:-.4,y:0,z:-.55};
-   if(variant===2&&tr.key==='rightArm')end={x:-.4,y:0,z:.55};
   }else{
-   // On the back: arms spread in the (now horizontal) coronal plane.
-   const armSpread=.52;
-   if(tr.key==='leftArm')end={x:armPlaneX,y:0,z:-armSpread};
-   if(tr.key==='rightArm')end={x:armPlaneX,y:0,z:armSpread};
+   // On the back or the stomach the coronal plane is the floor: spread the
+   // arms in z and leave x at 0, so no arm props the torso up.
+   const spread=variant===0?.5:variant===1?.9:1.5;
+   if(tr.key==='leftArm')end={x:0,y:0,z:-spread};
+   if(tr.key==='rightArm')end={x:0,y:0,z:variant===1?.3:spread};
    if(tr.key==='leftElbow')end={x:0,y:0,z:0};
    if(tr.key==='rightElbow')end={x:0,y:0,z:0};
-   if(variant===1&&tr.key==='leftArm')end={x:-.6,y:0,z:-.1};
-   if(variant===1&&tr.key==='leftElbow')end={x:-.9};
-   if(variant===2&&tr.key==='rightArm')end={x:-1.1,y:0,z:.05};
-   if(variant===2&&tr.key==='leftArm')end={x:-1.1,y:0,z:-.05};
   }
   if(tr.key==='leftHand')end={x:.06,y:.02,z:.18};
   if(tr.key==='rightHand')end={x:.06,y:-.02,z:-.18};
   if(tr.key==='chest')end={x:-.05};
   // Head follows the pose: turned aside when face-down, lolled when on a side.
-  if(tr.key==='neck'&&poseKind==='front')end={x:.22,y:.36*side,z:0};
+  if(tr.key==='neck'&&poseKind==='front')end={x:0,y:.5*side,z:0};
   if(tr.key==='neck'&&sidePose)end={x:-.08,y:.18*side,z:.1*side};
   // Head roll varies per death, and one knee is drawn up in two variants.
   if(tr.key==='neck'&&end)end.y=(end.y||0)+(variant-1)*.28;
