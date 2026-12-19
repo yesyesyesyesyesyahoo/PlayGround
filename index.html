@@ -2122,11 +2122,19 @@ const HURT_VARIANTS=[
  {pitch:1.06,dur:1.08,start:1.22,peak:1.32,end:1.02,vib:1.45,formant:1.08,rasp:.9}
 ];
 const DEATH_VARIANTS=[
- {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
- {pitch:1.06,dur:1.1,start:.94,peak:1.1,end:.94,vib:.8,formant:1.06},
- {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.12,vib:1.25,formant:1.12},
- {pitch:1.04,dur:1.05,start:1.14,peak:1.25,end:1.02,vib:1.35,formant:1.08,rasp:1}
+ {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1,vowel:'ah'},
+ {pitch:.84,dur:.8,start:.9,peak:.9,end:.88,vib:.85,formant:1,vowel:'uh'},
+ {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.12,vib:1.25,formant:1.12,vowel:'ah'},
+ {pitch:1.04,dur:1.05,start:1.14,peak:1.25,end:1.02,vib:1.35,formant:1.08,rasp:1,vowel:'uh'},
+ {pitch:1.18,dur:.8,start:1.2,peak:1.12,end:1.18,vib:1.5,formant:1.15,vowel:'shriek'}
 ];
+// Vowel colors for the death bank: a full "ah", the hurt-like "uh" grunt and
+// a bright shriek.
+const DEATH_VOWELS={
+ ah:[ {f:960,q:3,g:1.1}, {f:1500,q:5,g:.9}, {f:2600,q:8,g:.4}, {f:3300,q:10,g:.12} ],
+ uh:[ {f:820,q:5,g:.9}, {f:1650,q:7,g:.55}, {f:2650,q:9,g:.24}, {f:3400,q:11,g:.08} ],
+ shriek:[ {f:1050,q:3.5,g:1.1}, {f:1900,q:6,g:.85}, {f:2900,q:9,g:.45}, {f:3500,q:11,g:.15} ]
+};
 function playEnemyVocal(scream,now){
  if(!audioCtx||!masterGain)return;
  const bank=scream?DEATH_VARIANTS:HURT_VARIANTS;
@@ -2221,11 +2229,9 @@ function playEnemyVocal(scream,now){
  sourceMix.connect(drive);
  // Parallel formants: the same warm open "ah" as the hurt yelp, collapsing
  // toward "uh" as the cry fades. High bands stay quiet - bright, not piercing.
- const formants=scream
-  ?[ {f:960,q:3,g:1.1}, {f:1500,q:5,g:.9}, {f:2600,q:8,g:.4}, {f:3300,q:10,g:.12} ]
-  :[ {f:820,q:5,g:.9}, {f:1650,q:7,g:.55}, {f:2650,q:9,g:.24}, {f:3400,q:11,g:.08} ];
+ const formants=scream?DEATH_VOWELS[v.vowel||'ah']:[ {f:820,q:5,g:.9}, {f:1650,q:7,g:.55}, {f:2650,q:9,g:.24}, {f:3400,q:11,g:.08} ];
  const voiceEnv=audioCtx.createGain();
- const peak=scream?.45:.7;
+ const peak=scream?.45:.9;
  voiceEnv.gain.setValueAtTime(.0001,now);
  voiceEnv.gain.exponentialRampToValueAtTime(peak*1.15,now+.028);
  voiceEnv.gain.exponentialRampToValueAtTime(peak,now+.07);
