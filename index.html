@@ -2212,7 +2212,7 @@ function playEnemyVocal(scream,now){
  // Soft saturation adds harmonics for a sharper cry without raising pitch.
  const drive=audioCtx.createWaveShaper();
  const curve=new Float32Array(1024);
- for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(x*(scream?1.6:1.35))}
+ for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(x*1.35)}
  drive.curve=curve;
  sourceMix.connect(drive);
  // Parallel formants: an open "ah" that collapses toward "uh" as the cry
@@ -2240,23 +2240,14 @@ function playEnemyVocal(scream,now){
  drive.connect(air);air.connect(airGain);airGain.connect(voiceEnv);
  // Thin aspiration riding the voice envelope keeps the cry breathy.
  const aspir=audioCtx.createBufferSource();aspir.buffer=buffer;
- const aspirHp=audioCtx.createBiquadFilter();aspirHp.type='highpass';aspirHp.frequency.value=scream?1500:1900;
+ const aspirHp=audioCtx.createBiquadFilter();aspirHp.type='highpass';aspirHp.frequency.value=1900;
  const aspirGain=audioCtx.createGain();
  aspirGain.gain.setValueAtTime(0,now);
- aspirGain.gain.linearRampToValueAtTime(scream?.4:.2,now+(scream?.02:.03));
- aspirGain.gain.exponentialRampToValueAtTime(scream?.08:.04,now+dur);
+ aspirGain.gain.linearRampToValueAtTime(.2,now+.03);
+ aspirGain.gain.exponentialRampToValueAtTime(.04,now+dur);
  aspir.connect(aspirHp);aspirHp.connect(aspirGain);aspirGain.connect(voiceEnv);
  aspir.start(now);aspir.stop(now+dur+.02);
- if(scream){
-  const raspNoise=audioCtx.createBufferSource();raspNoise.buffer=buffer;
-  const raspBp=audioCtx.createBiquadFilter();raspBp.type='bandpass';raspBp.frequency.value=1300;raspBp.Q.value=1.6;
-  const raspGain=audioCtx.createGain();
-  raspGain.gain.setValueAtTime(0,now);
-  raspGain.gain.linearRampToValueAtTime(.35,now+.04);
-  raspGain.gain.exponentialRampToValueAtTime(.08,now+dur);
-  raspNoise.connect(raspBp);raspBp.connect(raspGain);raspGain.connect(voiceEnv);
-  raspNoise.start(now);raspNoise.stop(now+dur+.02);
- }
+
  voiceEnv.connect(masterGain);
  vibrato.start(now);vibrato.stop(now+dur+.02);
 }
