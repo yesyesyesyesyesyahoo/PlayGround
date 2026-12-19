@@ -232,7 +232,7 @@ const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVE
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
 // Hair textures are authored near-white, so they can be recolored by
 // multiplying mat.color without losing the strand shading.
-const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c};
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c,Medic:0xffffff};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -627,6 +627,49 @@ function skinLegwear(g,archetype){
   }
  });
 }
+// Hair textures are usually near-white so a plain material tint colours them,
+// but some are painted dark. Normalising the texture's luminance into the tint
+// keeps the strand shading and alpha while still changing the colour.
+const hairTintTexCache=new Map(),hairLumaCache=new Map();
+function hairTextureLuma(img){
+ let v=hairLumaCache.get(img);
+ if(v!==undefined)return v;
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+ const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+ const d=ctx.getImageData(0,0,img.width,img.height).data;
+ let sum=0,n=0;
+ for(let i=0;i<d.length;i+=4){if(d[i+3]<64)continue;sum+=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;n++}
+ v=n?sum/n:1;hairLumaCache.set(img,v);
+ return v;
+}
+function tintHairMaterial(mat,tintHex){
+ const tint=new THREE.Color(tintHex);
+ if(!mat.map||!mat.map.image){mat.color.setHex(tintHex);return}
+ const img=mat.map.image;
+ if(hairTextureLuma(img)>=.55){mat.color.setHex(tintHex);return}
+ const key=img.uuid+'|'+tintHex;
+ let tex=hairTintTexCache.get(key);
+ if(!tex){
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+  const id=ctx.getImageData(0,0,img.width,img.height);
+  const d=id.data;
+  for(let i=0;i<d.length;i+=4){
+   if(d[i+3]<8)continue;
+   const l=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;
+   const shade=.78+.22*Math.min(1,l/.6);
+   d[i]=Math.min(255,Math.round(tint.r*255*shade));
+   d[i+1]=Math.min(255,Math.round(tint.g*255*shade));
+   d[i+2]=Math.min(255,Math.round(tint.b*255*shade));
+  }
+  ctx.putImageData(id,0,0);
+  tex=new THREE.CanvasTexture(c);
+  tex.flipY=mat.map.flipY;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
+  tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+  hairTintTexCache.set(key,tex);
+ }
+ mat.map=tex;mat.color.setHex(0xffffff);
+}
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
@@ -698,7 +741,7 @@ function makeEnemy(archetype='Scout'){
   if(isClothing&&tintClothing&&!textured)entry.mat.color.copy(entry.color).lerp(suitTint,mix);
   if(entry.emissive&&isClothing&&tintClothing&&!textured&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
   const hairTint=ENEMY_HAIR_TINT[archetype];
-  if(hairTint!==undefined&&/hair/i.test(name))entry.mat.color.setHex(hairTint);
+  if(hairTint!==undefined&&/hair/i.test(name))tintHairMaterial(entry.mat,hairTint);
   // setEnemyFace(false) restores these alive-state colors, so keep the
   // archetype tint as the baseline instead of reverting to the raw asset.
   entry.color.copy(entry.mat.color);
@@ -3261,12 +3304,17 @@ function beginRagdoll(e,hit){
  if(zone==='arm'){
   for(const k of [sidePrefix+'Arm',sidePrefix+'Elbow',sidePrefix+'Hand'])P[k].vel.addScaledVector(perp,1.15*sideSign).addScaledVector(dir,.2*forceScale);
  }
- const spin=new THREE.Vector3((Math.random()-.5)*1.4,(Math.random()-.5)*1.7,(Math.random()-.5)*1.4);
+ // A share of the shot's momentum is pure translation along the shot line,
+ // so a corpse always travels the way the final shot pointed. It is uniform
+ // across the body, which keeps every link length intact and does not bias
+ // the tumble that decides whether the body lands on its face or back.
+ for(const p of parts)p.vel.addScaledVector(dir,1.3*force);
+ const spin=new THREE.Vector3((Math.random()-.5)*.9,(Math.random()-.5)*1.1,(Math.random()-.5)*.9);
  for(const p of parts){
   _ragP1.subVectors(p.pos,P.pelvis.pos);
   _ragP2.crossVectors(spin,_ragP1);
   p.vel.add(_ragP2);
-  p.vel.x+=(Math.random()-.5)*.32;p.vel.y+=(Math.random()-.5)*.2;p.vel.z+=(Math.random()-.5)*.32;
+  p.vel.x+=(Math.random()-.5)*.2;p.vel.y+=(Math.random()-.5)*.16;p.vel.z+=(Math.random()-.5)*.2;
  }
  // The shove above is deliberately not rigid (limbs are kicked independently),
  // which leaves the links stretched at t=0. Project the relative velocities
@@ -3801,6 +3849,7 @@ function tryBayonetStab(now){
    let deadRec=damageByEnemy.get(corpse.enemy);
    if(!deadRec){deadRec={dead:true,pellets:0,hit:{point:corpse.point},direction};damageByEnemy.set(corpse.enemy,deadRec)}
    deadRec.pellets++;
+   if(deadRec.pellets<=holeCap)spawnCorpseHole(corpse.enemy.userData.death,corpse.point,direction);
    continue;
   }
   if(!meshHit)continue;
@@ -3817,6 +3866,7 @@ function tryBayonetStab(now){
    let deadRec=damageByEnemy.get(target);
    if(!deadRec){deadRec={dead:true,pellets:0,hit,direction};damageByEnemy.set(target,deadRec)}
    deadRec.pellets++;
+   if(deadRec.pellets<=holeCap)spawnCorpseHole(target.userData.death,hit.point,direction);
    continue;
   }
   // Wound decals: shotguns scatter several holes (capped), other weapons one.
@@ -4108,24 +4158,46 @@ function hitDominantBone(hit){
  return best;
 }
 const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
-function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
- if(!hit||!hit.point||!bone)return;
+function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
+ if(!bone||!point)return;
  let mesh=enemyHoles[enemyHoleNext];
  if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMat);enemyHoles[enemyHoleNext]=mesh}
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
  if(mesh.parent)mesh.parent.remove(mesh);
  bone.add(mesh);
  bone.updateWorldMatrix(true,false);
- bone.getWorldPosition(enemyHoleScratch.bonePos);
- enemyHoleScratch.dir.copy(hit.point).sub(enemyHoleScratch.bonePos);
+ enemyHoleScratch.dir.copy(normal||enemyHoleScratch.z);
  if(enemyHoleScratch.dir.lengthSq()<1e-8)enemyHoleScratch.dir.set(0,0,1);else enemyHoleScratch.dir.normalize();
  bone.getWorldQuaternion(enemyHoleScratch.boneQuat);
  enemyHoleScratch.localDir.copy(enemyHoleScratch.dir).applyQuaternion(enemyHoleScratch.boneQuat.invert());
- mesh.position.copy(bone.worldToLocal(hit.point.clone())).addScaledVector(enemyHoleScratch.localDir,.004);
+ mesh.position.copy(bone.worldToLocal(point.clone())).addScaledVector(enemyHoleScratch.localDir,.004);
  mesh.quaternion.copy(enemyHoleScratch.quat.setFromUnitVectors(enemyHoleScratch.z,enemyHoleScratch.localDir));
  mesh.scale.set(sx*(.8+Math.random()*.4),sy*(.8+Math.random()*.4),1);
  mesh.renderOrder=881;
  if(embed)spawnEnemyArrow(bone,mesh.position,enemyHoleScratch.localDir,embed);
+}
+function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
+ if(!hit||!hit.point||!bone)return;
+ bone.updateWorldMatrix(true,false);
+ bone.getWorldPosition(enemyHoleScratch.bonePos);
+ enemyHoleScratch.dir.copy(hit.point).sub(enemyHoleScratch.bonePos);
+ if(enemyHoleScratch.dir.lengthSq()<1e-8)enemyHoleScratch.dir.set(0,0,1);else enemyHoleScratch.dir.normalize();
+ placeEnemyHole(bone,hit.point,enemyHoleScratch.dir.clone(),sx,sy,embed);
+}
+// A corpse has no raycast face, so the wound decal is attached to the driven
+// bone nearest the impact and oriented against the shot direction.
+function spawnCorpseHole(d,point,shotDir){
+ if(!d||d.fallback||!point)return;
+ let best=null,bd=Infinity;
+ for(const mod of d.mods){
+  if(!mod.bone)continue;
+  mod.bone.getWorldPosition(enemyHoleScratch.bonePos);
+  const dd=enemyHoleScratch.bonePos.distanceToSquared(point);
+  if(dd<bd){bd=dd;best=mod.bone}
+ }
+ if(!best)return;
+ const n=shotDir?shotDir.clone().negate():new THREE.Vector3(0,0,1);
+ placeEnemyHole(best,point,n);
 }
 function clearBulletHoles(){
  bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
