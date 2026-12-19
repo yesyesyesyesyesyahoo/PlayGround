@@ -2727,6 +2727,12 @@ const RAG_GRAVITY=10.8;
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
 const RAG_TORSO_TWIST=.24;
+// Minimum interior joint angles for the torso and neck. The neck's rest pose
+// already carries a slight curve, so these cap the total flex at roughly 29°
+// at the chest and 36° at the neck instead of letting the head fold flat onto
+// the body.
+const RAG_TORSO_BEND=2.64;
+const RAG_NECK_BEND=2.52;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
@@ -2911,7 +2917,10 @@ function beginRagdoll(e,hit){
  addBend(P.chest,P.rightArm,P.rightElbow,2.3);
  addBend(P.chest,P.leftLeg,P.leftKnee,2.4);
  addBend(P.chest,P.rightLeg,P.rightKnee,2.4);
- addBend(P.chest,P.neck,P.head,.8);
+ addBend(P.chest,P.neck,P.head,RAG_NECK_BEND);
+ // Upper torso flex at the chest joint: keep the waist/spine segment from
+ // folding the ribcage back onto the hips.
+ addBend(P.pelvis,P.chest,P.neck,RAG_TORSO_BEND);
 
  // The ribcage and pelvis are separate rigid triangles joined only by the
  // spine link, so without a limit the shoulders can roll around the spine
@@ -2937,7 +2946,7 @@ function beginRagdoll(e,hit){
  }
 
  const mods=[],modBoneSet=new Set(),modByBone=new Map();
- const addSwingMod=(bone,pa,pb,posKey,posMix)=>{
+ const addSwingMod=(bone,pa,pb,posKey,posMix,anchorParent)=>{
   if(!bone||!pa||!pb||modBoneSet.has(bone))return;
   const dir0=new THREE.Vector3().subVectors(pb.pos,pa.pos);
   if(dir0.lengthSq()<1e-8)return;
@@ -2946,18 +2955,23 @@ function beginRagdoll(e,hit){
   // posKey pins the bone's origin to the simulated particle that stands for
   // that joint. Without it the visual skeleton is only rotated into place and
   // its roots drift away from the collision skeleton by up to half a metre,
-  // which reads as the corpse folding into itself. Spine bones instead pin to
-  // a fraction of the pelvis-chest axis so the torso keeps its rest spacing.
-  const mod={kind:'swing',bone,pa,pb,posKey,posMix,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  // which reads as the corpse folding into itself.
+  const mod={kind:'swing',bone,pa,pb,posKey,posMix,anchorParent:!!anchorParent,parentMod:null,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
- const addSpineMod=(bone,pa,pb)=>{
-  if(!bone)return;
-  const bp=wp(bone);
-  _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
-  const len2=_ragP1.lengthSq();
-  const f=len2>1e-8?Math.max(0,Math.min(1,new THREE.Vector3().subVectors(bp,P.pelvis.pos).dot(_ragP1)/len2)):0;
-  addSwingMod(bone,pa,pb,null,{a:'pelvis',b:'chest',f});
+ // Spine and chest bones inherit their roll from the simulated shoulder/hip
+ // frame instead of parallel-transporting freely while the body tumbles.
+ // That ties visual torso twist and bend to the bounded particle limits.
+ const addSpineFrameMod=(bone,frameKind)=>{
+  if(!bone||modBoneSet.has(bone))return;
+  _ragP1.subVectors(frameKind==='lower'?P.chest.pos:P.neck.pos,frameKind==='lower'?P.pelvis.pos:P.chest.pos);
+  if(_ragP1.lengthSq()<1e-8)return;
+  _ragP1.normalize();
+  _ragP2.subVectors(P.rightArm.pos,P.leftArm.pos);
+  ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
+  const q0=wq(bone);
+  const mod={kind:'spineFrame',frameKind,bone,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  const addPelvisMod=bone=>{
   if(!bone||modBoneSet.has(bone))return;
@@ -2970,12 +2984,12 @@ function beginRagdoll(e,hit){
  };
  addPelvisMod(hipsBone);
  if(u.spine){
-  addSpineMod(boneFor(u.spine.abdomen),P.pelvis,P.chest);
-  addSpineMod(boneFor(u.spine.torso),P.pelvis,P.chest);
-  addSwingMod(boneFor(u.spine.chest),P.chest,P.neck,'chest');
+  addSpineFrameMod(boneFor(u.spine.abdomen),'lower');
+  addSpineFrameMod(boneFor(u.spine.torso),'lower');
+  addSpineFrameMod(boneFor(u.spine.chest),'upper');
  }
- addSwingMod(boneFor(u.neck),P.neck,P.head,'neck');
- if(headBone)addSwingMod(headBone,P.neck,P.head,'head');
+ addSwingMod(boneFor(u.neck),P.neck,P.head,'neck',null,true);
+ if(headBone)addSwingMod(headBone,P.neck,P.head,'head',null,true);
  addSwingMod(boneFor(u.leftArm),P.leftArm,P.leftElbow,'leftArm');
  addSwingMod(boneFor(u.leftElbow),P.leftElbow,P.leftHand,'leftElbow');
  addSwingMod(boneFor(u.rightArm),P.rightArm,P.rightElbow,'rightArm');
@@ -2988,6 +3002,7 @@ function beginRagdoll(e,hit){
  addSwingMod(boneFor(u.rightKnee),P.rightKnee,P.rightFoot,'rightKnee');
  addSwingMod(boneFor(u.leftFoot),P.leftKnee,P.leftFoot,'leftFoot');
  addSwingMod(boneFor(u.rightFoot),P.rightKnee,P.rightFoot,'rightFoot');
+ for(const mod of mods)if(mod.anchorParent)mod.parentMod=modByBone.get(mod.bone.parent)||null;
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
  for(const mod of mods)mod.depth=depthOf(mod.bone);
  mods.sort((a,b)=>a.depth-b.depth);
@@ -3051,7 +3066,7 @@ function ragdollStep(d,dt){
    p.vel.y-=RAG_GRAVITY*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
   }
-  for(let it=0;it<12;it++){
+  for(let it=0;it<20;it++){
    for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
@@ -3059,9 +3074,10 @@ function ragdollStep(d,dt){
     const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
     // Under-relaxed projection: a full correction each iteration makes the
     // joint limits fight the links and never converge, which shows up as a
-    // perpetual twitch. A partial step converges to the same limits quietly.
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.4,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.4,c.a.inv,c.c.inv);
+    // perpetual twitch. A fairly stiff partial step converges to the same
+    // limits quickly enough that impacts do not visibly over-bend a joint.
+    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8,c.a.inv,c.c.inv);
+    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8,c.a.inv,c.c.inv);
    }
    for(const c of d.bands){
     const a=c.a.pos,b=c.b.pos;
@@ -3149,20 +3165,41 @@ function applyRagdollPose(e,d,dt){
    }
    ragdollFrameQuat(_ragP1,fs,_ragQ1);
    mod.targetQ.copy(_ragQ1).multiply(mod.qOldInv).multiply(mod.q0);
+  }else if(mod.kind==='spineFrame'){
+   if(mod.frameKind==='lower')_ragP1.subVectors(P.chest.pos,P.pelvis.pos);
+   else _ragP1.subVectors(P.neck.pos,P.chest.pos);
+   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
+   _ragP2.subVectors(P.rightArm.pos,P.leftArm.pos);
+   ragdollFrameQuat(_ragP1,_ragP2,_ragQ1);
+   mod.targetQ.copy(_ragQ1).multiply(mod.qOldInv).multiply(mod.q0);
   }else{
    _ragP1.subVectors(mod.pb.pos,mod.pa.pos);
    if(_ragP1.lengthSq()<1e-8)_ragP1.copy(mod.curDir);else _ragP1.normalize();
-   // Incremental swing from the previous segment direction keeps orientation
-   // continuous even when a limb passes through an antiparallel pose.
-   ragdollSwing(mod.curDir,_ragP1,_ragQ1);
+   if(mod.anchorParent&&mod.parentMod){
+    // Follow the parent bone's roll so the head and neck inherit torso twist
+    // instead of accumulating their own spin as the body tumbles; only the
+    // bend toward the new neck direction is applied.
+    _ragQ2.copy(mod.parentMod.targetQ).multiply(_ragQ3.copy(mod.parentMod.q0).invert());
+    _ragP2.copy(mod.dir0).applyQuaternion(_ragQ2);
+    ragdollSwing(_ragP2,_ragP1,_ragQ1);
+    mod.targetQ.copy(_ragQ1).multiply(_ragQ2).multiply(mod.q0).normalize();
+   }else{
+    // Incremental swing from the previous segment direction keeps orientation
+    // continuous even when a limb passes through an antiparallel pose.
+    ragdollSwing(mod.curDir,_ragP1,_ragQ1);
+    mod.targetQ.premultiply(_ragQ1).normalize();
+   }
    mod.curDir.copy(_ragP1);
-   mod.targetQ.premultiply(_ragQ1).normalize();
   }
  }
- // Cap how far any bone can rotate in one rendered frame. Real limb motion
- // stays below this; only constraint snaps would exceed it and twist violently.
+ // Limbs use world-space step limiting to soften constraint snaps. Torso,
+ // neck, and head are already bounded by the particle frame and joint limits
+ // and inherit their parent's roll; smoothing them independently would let
+ // children lag behind the chest and reintroduce relative neck twist, so
+ // they follow the solved pose directly.
  const maxStep=Math.max(.12,Math.min(.24,(dt||1/60)*8));
  for(const mod of d.mods){
+  if(mod.kind==='spineFrame'||mod.anchorParent){mod.prevTargetQ.copy(mod.targetQ);continue}
   const ang=mod.prevTargetQ.angleTo(mod.targetQ);
   if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
   else mod.prevTargetQ.copy(mod.targetQ);
