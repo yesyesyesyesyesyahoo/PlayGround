@@ -2779,7 +2779,7 @@ function ragdollSolveDistance(a,b,target,wa,wb){
 }
 function restoreRagdollBones(e){
  const list=e&&e.userData&&e.userData.ragdollRest;if(!list)return;
- for(const r of list)r.bone.quaternion.copy(r.q);
+ for(const r of list){r.bone.quaternion.copy(r.q);if(r.p)r.bone.position.copy(r.p)}
 }
 function beginFallbackDeath(e,hit){
  const pivot=ensureDeathPivot(e);
@@ -2849,7 +2849,7 @@ function beginRagdoll(e,hit){
   if(!a||!b||!c)return;
   const l1=a.pos.distanceTo(b.pos),l2=b.pos.distanceTo(c.pos);
   if(l1<.02||l2<.02)return;
-  const minD=Math.sqrt(Math.max(.0004,l1*l1+l2*l2+2*l1*l2*Math.cos(maxBend)));
+  const minD=Math.sqrt(Math.max(.0004,l1*l1+l2*l2-2*l1*l2*Math.cos(maxBend)));
   const maxD=(l1+l2)*.999;
   bendLimits.push({a,b,c,min:Math.min(minD,maxD),max:maxD});
  };
@@ -2857,17 +2857,15 @@ function beginRagdoll(e,hit){
  // natural range without forcing a rigid hinge plane (which fights the
  // particle links near the floor and snaps limbs around).
  const bodyRight=new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos).normalize();
- addBend(P.leftArm,P.leftElbow,P.leftHand,2.0);
- addBend(P.rightArm,P.rightElbow,P.rightHand,2.0);
- addBend(P.leftLeg,P.leftKnee,P.leftFoot,1.95);
- addBend(P.rightLeg,P.rightKnee,P.rightFoot,1.95);
+ addBend(P.leftArm,P.leftElbow,P.leftHand,2.4);
+ addBend(P.rightArm,P.rightElbow,P.rightHand,2.4);
+ addBend(P.leftLeg,P.leftKnee,P.leftFoot,2.6);
+ addBend(P.rightLeg,P.rightKnee,P.rightFoot,2.6);
  addBend(P.chest,P.leftArm,P.leftElbow,2.3);
  addBend(P.chest,P.rightArm,P.rightElbow,2.3);
- addBend(P.chest,P.leftLeg,P.leftKnee,1.45);
- addBend(P.chest,P.rightLeg,P.rightKnee,1.45);
+ addBend(P.chest,P.leftLeg,P.leftKnee,2.4);
+ addBend(P.chest,P.rightLeg,P.rightKnee,2.4);
  addBend(P.chest,P.neck,P.head,.8);
- addBend(P.chest,P.pelvis,P.leftLeg,.9);
- addBend(P.chest,P.pelvis,P.rightLeg,.9);
 
  // The ribcage and pelvis are separate rigid triangles joined only by the
  // spine link, so without a limit the shoulders can roll around the spine
@@ -2893,14 +2891,27 @@ function beginRagdoll(e,hit){
  }
 
  const mods=[],modBoneSet=new Set(),modByBone=new Map();
- const addSwingMod=(bone,pa,pb)=>{
+ const addSwingMod=(bone,pa,pb,posKey,posMix)=>{
   if(!bone||!pa||!pb||modBoneSet.has(bone))return;
   const dir0=new THREE.Vector3().subVectors(pb.pos,pa.pos);
   if(dir0.lengthSq()<1e-8)return;
   dir0.normalize();
   const q0=wq(bone);
-  const mod={kind:'swing',bone,pa,pb,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  // posKey pins the bone's origin to the simulated particle that stands for
+  // that joint. Without it the visual skeleton is only rotated into place and
+  // its roots drift away from the collision skeleton by up to half a metre,
+  // which reads as the corpse folding into itself. Spine bones instead pin to
+  // a fraction of the pelvis-chest axis so the torso keeps its rest spacing.
+  const mod={kind:'swing',bone,pa,pb,posKey,posMix,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
+ };
+ const addSpineMod=(bone,pa,pb)=>{
+  if(!bone)return;
+  const bp=wp(bone);
+  _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
+  const len2=_ragP1.lengthSq();
+  const f=len2>1e-8?Math.max(0,Math.min(1,new THREE.Vector3().subVectors(bp,P.pelvis.pos).dot(_ragP1)/len2)):0;
+  addSwingMod(bone,pa,pb,null,{a:'pelvis',b:'chest',f});
  };
  const addPelvisMod=bone=>{
   if(!bone||modBoneSet.has(bone))return;
@@ -2908,29 +2919,33 @@ function beginRagdoll(e,hit){
   _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
   ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
   const q0=wq(bone);
-  const mod={kind:'frame',bone,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  const mod={kind:'frame',bone,posKey:'pelvis',q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  addPelvisMod(hipsBone);
  if(u.spine){
-  addSwingMod(boneFor(u.spine.abdomen),P.pelvis,P.chest);
-  addSwingMod(boneFor(u.spine.torso),P.pelvis,P.chest);
-  addSwingMod(boneFor(u.spine.chest),P.chest,P.neck);
+  addSpineMod(boneFor(u.spine.abdomen),P.pelvis,P.chest);
+  addSpineMod(boneFor(u.spine.torso),P.pelvis,P.chest);
+  addSwingMod(boneFor(u.spine.chest),P.chest,P.neck,'chest');
  }
- addSwingMod(boneFor(u.neck),P.neck,P.head);
- if(headBone)addSwingMod(headBone,P.neck,P.head);
- addSwingMod(boneFor(u.leftArm),P.leftArm,P.leftElbow);
- addSwingMod(boneFor(u.leftElbow),P.leftElbow,P.leftHand);
- addSwingMod(boneFor(u.rightArm),P.rightArm,P.rightElbow);
- addSwingMod(boneFor(u.rightElbow),P.rightElbow,P.rightHand);
- addSwingMod(boneFor(u.leftLeg),P.leftLeg,P.leftKnee);
- addSwingMod(boneFor(u.leftKnee),P.leftKnee,P.leftFoot);
- addSwingMod(boneFor(u.rightLeg),P.rightLeg,P.rightKnee);
- addSwingMod(boneFor(u.rightKnee),P.rightKnee,P.rightFoot);
+ addSwingMod(boneFor(u.neck),P.neck,P.head,'neck');
+ if(headBone)addSwingMod(headBone,P.neck,P.head,'head');
+ addSwingMod(boneFor(u.leftArm),P.leftArm,P.leftElbow,'leftArm');
+ addSwingMod(boneFor(u.leftElbow),P.leftElbow,P.leftHand,'leftElbow');
+ addSwingMod(boneFor(u.rightArm),P.rightArm,P.rightElbow,'rightArm');
+ addSwingMod(boneFor(u.rightElbow),P.rightElbow,P.rightHand,'rightElbow');
+ addSwingMod(boneFor(u.leftHand),P.leftElbow,P.leftHand,'leftHand');
+ addSwingMod(boneFor(u.rightHand),P.rightElbow,P.rightHand,'rightHand');
+ addSwingMod(boneFor(u.leftLeg),P.leftLeg,P.leftKnee,'leftLeg');
+ addSwingMod(boneFor(u.leftKnee),P.leftKnee,P.leftFoot,'leftKnee');
+ addSwingMod(boneFor(u.rightLeg),P.rightLeg,P.rightKnee,'rightLeg');
+ addSwingMod(boneFor(u.rightKnee),P.rightKnee,P.rightFoot,'rightKnee');
+ addSwingMod(boneFor(u.leftFoot),P.leftKnee,P.leftFoot,'leftFoot');
+ addSwingMod(boneFor(u.rightFoot),P.rightKnee,P.rightFoot,'rightFoot');
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
  for(const mod of mods)mod.depth=depthOf(mod.bone);
  mods.sort((a,b)=>a.depth-b.depth);
- u.ragdollRest=mods.map(mod=>({bone:mod.bone,q:mod.restLocal}));
+ u.ragdollRest=mods.map(mod=>({bone:mod.bone,q:mod.restLocal,p:mod.bone.position.clone()}));
 
  // Initial shove: the finishing shot pushes the body, plus a little spin/jitter
  // so each collapse folds differently.
@@ -2974,8 +2989,7 @@ function beginRagdoll(e,hit){
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
-  frameSide:bodyRight.clone(),
-  hipL:boneFor(u.leftLeg),hipR:boneFor(u.rightLeg)};
+  frameSide:bodyRight.clone()};
 }
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
@@ -3112,11 +3126,22 @@ function applyRagdollPose(e,d,dt){
   mod.worldReady=true;
  }
  e.updateMatrixWorld(true);
- if(d.hipL&&d.hipR){
-  d.hipL.getWorldPosition(_ragP1);d.hipR.getWorldPosition(_ragP2);
-  _ragP1.add(_ragP2).multiplyScalar(.5);
-  _ragP3.subVectors(P.pelvis.pos,_ragP1);
-  e.position.add(_ragP3);
+ // Pin every driven bone's origin to its particle. The particles are the
+ // collision skeleton, so the rendered mesh now occupies exactly the pose the
+ // solver believes it is in. Bone positions are applied ancestors first, and
+ // each updated subtree is refreshed so children read a current parent matrix.
+ for(const mod of d.mods){
+  if(!mod.bone.parent)continue;
+  if(mod.posMix){
+   const A=d.P[mod.posMix.a].pos,B=d.P[mod.posMix.b].pos,f=mod.posMix.f;
+   _ragP3.set(A.x+(B.x-A.x)*f,A.y+(B.y-A.y)*f,A.z+(B.z-A.z)*f);
+  }else if(mod.posKey){
+   const target=d.P[mod.posKey];if(!target)continue;
+   _ragP3.copy(target.pos);
+  }else continue;
+  mod.bone.parent.worldToLocal(_ragP3);
+  mod.bone.position.copy(_ragP3);
+  mod.bone.updateMatrixWorld(true);
  }
 }
 function beginDeathAnim(e,hit){
