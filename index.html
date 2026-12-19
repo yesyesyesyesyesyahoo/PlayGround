@@ -24,7 +24,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>ON</option><option value="0">OFF</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1017,6 +1017,9 @@ function makeEnemy(archetype='Scout'){
  updateEnemyRifle(g,0);
  return g;
 }
+// When on (the default), a fallen enemy is stripped down to the body; when
+// off, the corpse keeps its full outfit, cosmetics and legwear.
+let skimpy=true;
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
  // While alive, force every source node and material visible (some assets ship
@@ -1034,7 +1037,7 @@ function setEnemyWearVisible(e,visible){
  // Clothing materials stay visible: death fades them through their opacity
  // (setEnemyFace) instead of hiding them, so the skin body remains visible.
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
- if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible;
+ if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||!skimpy;
  if(u.rifle)u.rifle.visible=!!visible;
  if(u.rifle&&u.rifle.userData.props){const want=visible?u.heldKind||null:null;for(const p of u.rifle.userData.gunParts)p.visible=!want;for(const kind in u.rifle.userData.props)u.rifle.userData.props[kind].visible=kind===want}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
@@ -1160,7 +1163,7 @@ function setEnemyFace(e,dead){
   // becomes fully transparent so only the body remains visible. Hair and
   // eye layers keep their authored blending.
   if(t.softAlpha){}
-  else if(dead&&!t.keepOnDeath){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
+  else if(dead&&!t.keepOnDeath&&skimpy){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
   else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
   t.mat.needsUpdate=true;
  }
@@ -1168,7 +1171,7 @@ function setEnemyFace(e,dead){
  // dead, so the authored socks/leggings stay visible while alive.
  const swap=e.userData.legwearSwap;
  if(swap)for(const sw of swap){
-  if(dead){
+  if(dead&&skimpy){
    sw.mat.map=sw.deadTex;sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
@@ -2148,6 +2151,8 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
  selectedDifficulty=+difficultySelect.value;
  difficultySelect.dataset.level=difficultySelect.value;
 });
+const skimpySelect=document.getElementById('skimpySelect');
+if(skimpySelect)skimpySelect.addEventListener('change',()=>{skimpy=skimpySelect.value==='1'});
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -4065,7 +4070,7 @@ function tryBayonetStab(now){
   // such as the plasma cannon look like they had no tracer at all.
   const tracerOrigin=frameScratch.tracerOrigin,muzzle=activeFp&&activeFp.userData.flash;
   if(muzzle)muzzle.getWorldPosition(tracerOrigin);else tracerOrigin.copy(camera.position);
-  spawnTracer(tracerOrigin,direction,100,tracerColor);
+  spawnTracer(tracerOrigin,direction,100,tracerColor,camera.position);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
   const meshHit=hits.length?hits[0]:null;
   // A corpse lying on the floor is hit through its ragdoll spheres, since the
@@ -4442,23 +4447,26 @@ function hitWorldNormal(hit){
 }
 const tracers=[];
 const tracerPool=[];
-function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58){
+function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58,rayOrigin=origin){
  // Tracers only need approximate block points: raycast static cover plus cheap
- // enemy spheres instead of every skinned character mesh.
+ // enemy spheres instead of every skinned character mesh. The ray is cast from
+ // rayOrigin (the camera for player shots) while the drawn line still starts at
+ // origin (the muzzle), so the tracer converges on the crosshair instead of
+ // running parallel below it at close range.
  let best=maxDistance;
- tracerRaycaster.set(origin,direction);tracerRaycaster.near=0;tracerRaycaster.far=maxDistance;
+ tracerRaycaster.set(rayOrigin,direction);tracerRaycaster.near=0;tracerRaycaster.far=maxDistance;
  const obstacles=tracerRaycaster.intersectObjects(coverMeshes,false);
  if(obstacles.length)best=obstacles[0].distance;
  for(let i=0;i<enemies.length;i++){
   const e=enemies[i];if(!e.userData.alive)continue;
   const r=.52*Math.max(e.scale.x,e.scale.z);
-  const cx=e.position.x-origin.x,cy=e.position.y+.95*e.scale.y-origin.y,cz=e.position.z-origin.z;
+  const cx=e.position.x-rayOrigin.x,cy=e.position.y+.95*e.scale.y-rayOrigin.y,cz=e.position.z-rayOrigin.z;
   const t=cx*direction.x+cy*direction.y+cz*direction.z;
   if(t<=0||t-r>=best)continue;
   const d2=cx*cx+cy*cy+cz*cz-t*t;
   if(d2<r*r){const h=t-Math.sqrt(r*r-d2);if(h>0&&h<best)best=h}
  }
- const end=frameScratch.end.copy(origin).addScaledVector(direction,best);
+ const end=frameScratch.end.copy(rayOrigin).addScaledVector(direction,best);
  let line=tracerPool.pop();
  if(!line){
   const geometry=new THREE.BufferGeometry().setFromPoints([origin,end]);
