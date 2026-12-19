@@ -826,6 +826,18 @@ function decorateUndergarments(g,archetype){
         if(state[j]===1)queue.push(j);
        }
       }
+      // Combine strategies: regions the flood never reached fall back to the
+      // flat tone, and reached texels are kept within a band around the tone.
+      // Local shading survives, but a stray dark outline or atlas neighbour
+      // can no longer leave a bruise-coloured patch on any class.
+      const tr=tintColor.r*255,tg=tintColor.g*255,tb=tintColor.b*255,lim=38;
+      for(let i=0;i<n;i++){
+       if(state[i]===0)continue;
+       if(state[i]===1){px[i*4]=tr;px[i*4+1]=tg;px[i*4+2]=tb;continue}
+       px[i*4]=tr+Math.max(-lim,Math.min(lim,px[i*4]-tr));
+       px[i*4+1]=tg+Math.max(-lim,Math.min(lim,px[i*4+1]-tg));
+       px[i*4+2]=tb+Math.max(-lim,Math.min(lim,px[i*4+2]-tb));
+      }
      }else{
       for(let i=0;i<md.length;i+=4){
        if(md[i+3]<16)continue;
@@ -3740,24 +3752,13 @@ function beginRagdoll(e,hit){
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
- return {fallback:false,owner:e,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
 }
-// Body capsules (x,z,radius,height) the corpse must not pass through, rebuilt
-// once per ragdoll step and reused across its substeps.
-const corpseColliders=[];
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
- corpseColliders.length=0;
- corpseColliders.push(player.x,player.z,.4,1.7);
- for(const other of enemies){
-  if(other===d.owner||!other.userData.alive)continue;
-  const ox=other.position.x-d.P.pelvis.pos.x,oz=other.position.z-d.P.pelvis.pos.z;
-  if(ox*ox+oz*oz>9)continue;
-  corpseColliders.push(other.position.x,other.position.z,.34*other.scale.x,1.75*other.scale.y);
- }
  // Progressive extra drag after the initial collapse keeps residual
  // constraint jitter from keeping a settled body twitching.
  const extraDrag=d.t>1?Math.min(24,(d.t-1)*12):0;
@@ -3823,17 +3824,6 @@ function ragdollStep(d,dt){
      if(!blocked(p.prev.x,p.pos.z))p.pos.x=p.prev.x;
      else if(!blocked(p.pos.x,p.prev.z))p.pos.z=p.prev.z;
      else {p.pos.x=p.prev.x;p.pos.z=p.prev.z;}
-    }
-    // Keep the corpse out of the living: the player and nearby standing
-    // enemies act as vertical capsules. Done inside the solver loop, like the
-    // floor and wall clamps, so the links settle around it.
-    for(let ci=0;ci<corpseColliders.length;ci+=4){
-     const bx=corpseColliders[ci],bz=corpseColliders[ci+1],br=corpseColliders[ci+2],bh=corpseColliders[ci+3];
-     if(p.pos.y>bh+p.r)continue;
-     const dx=p.pos.x-bx,dz=p.pos.z-bz,rr=br+p.r,d2=dx*dx+dz*dz;
-     if(d2>=rr*rr||d2<1e-9)continue;
-     const dist=Math.sqrt(d2),k=(rr-dist)/dist;
-     p.pos.x+=dx*k;p.pos.z+=dz*k;
     }
    }
   }
@@ -4046,21 +4036,7 @@ function beginDeathAnim(e,hit){
  return u.death;
 }
 function updateDeath(e,dt){
- const d=e.userData.death;if(!d)return;
- if(d.done){
-  if(d.fallback)return;
-  // A settled corpse only reacts if the simulation is running again. Wake it
-  // when the player is close enough to touch it, so walking into a body pushes
-  // it instead of the push silently doing nothing.
-  let near=false;
-  for(const p of d.parts){
-   if(p.pos.y>1.7+p.r)continue;
-   const dx=p.pos.x-player.x,dz=p.pos.z-player.z,rr=.4+p.r+.05;
-   if(dx*dx+dz*dz<rr*rr){near=true;break}
-  }
-  if(!near)return;
-  d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=Math.min(d.t,.8);
- }
+ const d=e.userData.death;if(!d||d.done)return;
  if(d.fallback){
   d.t+=Math.min(.033,dt);
   const raw=Math.min(1,d.t/d.dur),k=raw*raw*(3-2*raw);
