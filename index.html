@@ -230,6 +230,9 @@ const ENEMY_MODEL_OVERRIDES={
 };
 const ANIME_MODELS=Object.fromEntries(enemyTypes.map(type=>[type,ENEMY_MODEL_OVERRIDES[type]||SHARED_ENEMY_MODEL]));
 const ENEMY_PALETTE_MIX={Scout:.38,Ranger:.30,Sapper:.34,Assault:.36,Heavy:.42,Breacher:.40,Infantry:.34,Sniper:.32,Medic:.28,Officer:.44};
+// Hair textures are authored near-white, so they can be recolored by
+// multiplying mat.color without losing the strand shading.
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xffdf8c};
 const ENEMY_WEAR_NAME=/jacket|coat|vest|armor|plate|belt|pants|trouser|skirt|dress|shoe|boot|sock|glove|sleeve|shirt|cloth|outfit|uniform|strap|holster|helmet|hat|cap|hood|mask|goggle|visor/i;
 const ENEMY_SKIN_NAME=/skin|face|body|head/i;
 // Alive enemies render fully opaque; this tiny clip only drops texels with
@@ -550,6 +553,8 @@ function makeEnemy(archetype='Scout'){
   const textured=!!entry.mat.map;
   if(isClothing&&tintClothing&&!textured)entry.mat.color.copy(entry.color).lerp(suitTint,mix);
   if(entry.emissive&&isClothing&&tintClothing&&!textured&&spec.accent){entry.mat.emissive.setHex(spec.accent);entry.mat.emissiveIntensity=Math.max(entry.mat.emissiveIntensity||0,.025)}
+  const hairTint=ENEMY_HAIR_TINT[archetype];
+  if(hairTint!==undefined&&/hair/i.test(name))entry.mat.color.setHex(hairTint);
   // setEnemyFace(false) restores these alive-state colors, so keep the
   // archetype tint as the baseline instead of reverting to the raw asset.
   entry.color.copy(entry.mat.color);
