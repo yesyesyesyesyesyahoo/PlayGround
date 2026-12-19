@@ -678,7 +678,7 @@ function tintHairMaterial(mat,tintHex){
 // Repaint those texels in each class's signature colour so a corpse's
 // undergarment reads as its class, while leaving skin and shading untouched.
 // Scout, Infantry and Heavy keep their authored black underwear.
-const ENEMY_UNDERWEAR_TINT={Scout:0x3ef0d0,Ranger:0xe0a63c,Sapper:0x9ad6ff,Assault:0x9dff3d,Heavy:0xff5a2b,Breacher:0x4fd8ff,Infantry:0xd8e36a,Sniper:0x9ccf6a,Medic:0xff9ec4,Officer:0xe0c46a};
+const ENEMY_UNDERWEAR_TINT={Scout:0x3ef0d0,Ranger:0xe0a63c,Sapper:0x9ad6ff,Assault:0x9dff3d,Heavy:0xff5a2b,Breacher:0x4fd8ff,Infantry:0xd8e36a,Sniper:0x9ccf6a,Medic:0xffc9dc,Officer:0xe0c46a};
 const undergarmentCache=new Map();
 const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|shoulder|clavicle|upperleg|thigh/i;
 function pushDeathSwap(g,mat,deadTex){
@@ -1154,7 +1154,7 @@ function setEnemyFace(e,dead){
   sw.mat.needsUpdate=true;
  }
 }
-const spots=[[-30,-8],[24,-10],[-16,-24],[15,-25],[2,-38],[-27,-40],[29,-36],[8,-52],[-8,-50],[20,-18],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
+const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-52],[-3,-50],[22,-13],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
 const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
@@ -1522,7 +1522,7 @@ let desertObjects=null;
 const desertCover=[],desertObstacles=[];
 // All spots stay well outside the 19-unit max detection radius of the
 // deploy point at (0,24).
-const desertSpots=[[-30,-30],[-10,-34],[8,-30],[28,-26],[-30,-10],[-10,-8],[12,-10],[30,-6],[-20,12],[22,10]];
+const desertSpots=[[-25,-30],[-5,-34],[7,-25],[25,-22],[-26,-6],[-5,-8],[16,-6],[31,-1],[-26,18],[26,17]];
 function buildDesertWorld(){
  if(desertObjects)return desertObjects;
  const objects=[];desertObjects=objects;
@@ -1737,7 +1737,7 @@ const buildingSkyTex=buildingSky();
 let buildingObjects=null;
 const buildingCover=[],buildingObstacles=[];
 // Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
-const buildingSpots=[[-22,-14],[-10,-16],[6,-16],[22,-12],[-24,2],[-8,-4],[10,-4],[24,6],[-20,6],[20,0]];
+const buildingSpots=[[-23,-9],[-5,-15],[0,-12],[18,-15],[-23,-3],[-18,-14],[6,-14],[23,1],[-24,3],[23,-6]];
 function cityFacadeTexture(){
  const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
  x.fillStyle='#23272e';x.fillRect(0,0,64,128);
@@ -3263,7 +3263,10 @@ function beginRagdoll(e,hit){
   const a=parts[i],b=parts[j];
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   if(linkPairs.has(key))continue;
-  const r=(a.r+b.r)*.78;
+  // The head uses its full proxy radius: hair and the skull reach the edge of
+  // it, so the softer .78 factor let arms visibly pass through the head.
+  const headPair=a.key==='head'||b.key==='head';
+  const r=(a.r+b.r)*(headPair?.9:.78);
   if(r>0)collide.push({a,b,r,headBias:a.key==='head'?1:(b.key==='head'?-1:0)});
  }
 
