@@ -1965,7 +1965,7 @@ const MODE2_LOADOUT={
  Scout:{weapon:'CARBINE',drop:'carbine',fire:{rate:.5,damage:5,burst:1,cooldown:1.2,accuracy:.5}},
  Ranger:{weapon:'MUSKET',drop:'musket',fire:{rate:.5,damage:12,burst:1,cooldown:2.6,accuracy:.6}},
  Breacher:{weapon:'BLUNDERBUSS',drop:'blunderbuss',fire:{rate:.5,damage:3,burst:1,cooldown:2.6,accuracy:.48,pellets:8}},
- Assault:{weapon:'MUSKETOON',drop:'musketoon',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.68}},
+ Assault:{weapon:'MUSKETOON',drop:'musketoon',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.64}},
  Heavy:{weapon:'NOCK GUN',drop:'nockgun',fire:{rate:.5,damage:10,burst:1,cooldown:2.8,accuracy:.42,pellets:5}},
  Sapper:{weapon:'BIG AXE',drop:'axe',fire:{rate:.5,damage:14,burst:1,cooldown:1.6,accuracy:1,melee:true}},
  Infantry:{weapon:'MUSKET & BAYONET',drop:'musketbayonet',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.6}},
@@ -2601,7 +2601,7 @@ const weaponSpecs={
  rifle:{name:'RIFLE',mag:1,damage:76,interval:1200,model:'awm',fireType:'semi',spread:.004},
  flintlock:{name:'PISTOL',mag:1,damage:30,interval:600,model:'revolver',fireType:'semi',spread:.03},
  // The blunderbuss-style musketoon throws a small cluster of three balls.
- musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.018,pellets:3},
+ musketoon:{name:'MUSKETOON',mag:1,damage:48,interval:800,model:'m1014',fireType:'semi',spread:.026,pellets:3},
  axe:{name:'AXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  battleaxe:{name:'BATTLEAXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'},
@@ -2757,7 +2757,7 @@ const frameScratch={
  forward:new THREE.Vector3(),right:new THREE.Vector3(),up:new THREE.Vector3(),
  direction:new THREE.Vector3(),eye:new THREE.Vector3(),toPlayer:new THREE.Vector3(),
  hitPoint:new THREE.Vector3(),spread:new THREE.Vector3(),end:new THREE.Vector3(),
- losEye:new THREE.Vector3(),losTo:new THREE.Vector3(),enemyForward:new THREE.Vector3(),playerDir:new THREE.Vector3()
+ losEye:new THREE.Vector3(),losTo:new THREE.Vector3(),enemyForward:new THREE.Vector3(),playerDir:new THREE.Vector3(),tracerOrigin:new THREE.Vector3()
 };
 const sharedRaycaster=new THREE.Raycaster();
 const losRaycaster=new THREE.Raycaster();
@@ -4060,7 +4060,12 @@ function tryBayonetStab(now){
   const effectiveSpread=special==='burst'&&m4FirstShot?0:special==='bipod'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   const tracerColor=gameMode===7?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
-  spawnTracer(camera.position,direction,100,tracerColor);
+  // Start the tracer at the muzzle, not the eye: a line that begins at the
+  // camera projects to a dot at the crosshair, which made slow-firing arms
+  // such as the plasma cannon look like they had no tracer at all.
+  const tracerOrigin=frameScratch.tracerOrigin,muzzle=activeFp&&activeFp.userData.flash;
+  if(muzzle)muzzle.getWorldPosition(tracerOrigin);else tracerOrigin.copy(camera.position);
+  spawnTracer(tracerOrigin,direction,100,tracerColor);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
   const meshHit=hits.length?hits[0]:null;
   // A corpse lying on the floor is hit through its ragdoll spheres, since the
