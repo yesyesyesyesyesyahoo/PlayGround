@@ -24,7 +24,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1" selected>MODE 1 · ISLAND</option><option value="2">MODE 2 · TRENCHES</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DUNGEON</option><option value="5">MODE 5 · DESERT</option><option value="6">MODE 6 · BUILDING</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, Steyr Scout, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1" selected>MODE 1 · ISLAND</option><option value="2">MODE 2 · TRENCHES</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DUNGEON</option><option value="5">MODE 5 · DESERT</option><option value="6">MODE 6 · BUILDING</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1540,12 +1540,12 @@ function applyWeaponSet(mode){
  for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
- 1:'Sector 9 is occupied. Start with the knife. Walk over weapons dropped by the fallen, then eliminate every hostile. Each dropped weapon carries one clip; when it runs dry, you fall back to the knife.',
- 2:'No man\'s land. The trench line is held by ten hostiles. Start with the Trench Knife, take their period weapons from the fallen - bolt rifles, SMGs, shotguns and revolvers - and clear the field.',
- 3:'A Napoleonic field in the late afternoon. Start with the Sabre, take single-shot black powder arms from the fallen - carbines, muskets, blunderbusses, a Nock gun - and drive the enemy from the field.',
- 4:'Torchlit halls deep underground. Start with the Pitchfork, take medieval arms from the fallen - falchions, longswords, spears, halberds, a crossbow, a longbow - and cut every hostile down.',
- 5:'The Wild West. Everyone is armed - you carry a Derringer that reloads itself. Take proper guns from the fallen: revolving carbines, lever rifles, double barrels, repeating pistols and machine guns - and clear the desert.',
- 6:'A gutted office tower, high above the city. Hostiles hold the floor - clear the cubicles, the reception and the break room with a distinct class arsenal, starting with the Combat Knife.'
+ 1:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, Steyr Scout, UZI and Colt Python - and eliminate every hostile.',
+ 2:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
+ 3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
+ 4:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, longsword, sword, rapier, dagger, spear, halberd, axe, crossbow and longbow - and cut every hostile down.',
+ 5:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a double barrel, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
+ 6:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.'
 };
 const KNIFE_NAMES={1:'MACHETE',2:'TRENCH KNIFE',3:'SABRE',4:'PITCHFORK',5:'COMBAT KNIFE',6:'COMBAT KNIFE'};
 // The starting melee arm per mode. Mode 3's Sabre and Mode 4's Pitchfork hit
@@ -1931,37 +1931,37 @@ function equip(type,ammo){
 const weaponSpecs={
  knife:{name:'COMBAT KNIFE',mag:0,damage:20,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
- sks:{name:'SKS RIFLE',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
- mp5:{name:'MP5 SMG',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
- m249:{name:'M249 LMG',mag:60,damage:26,interval:85,model:'m249',fireType:'full',spread:.05},
- m1014:{name:'M1014 SHOTGUN',mag:7,damage:116,interval:620,model:'m1014',fireType:'semi',spread:.12,pellets:8},
- aa12:{name:'AA-12 SHOTGUN',mag:8,damage:96,interval:300,model:'aa12',fireType:'full',spread:.14,pellets:8},
- m4:{name:'M4A1 RIFLE',mag:30,damage:24,interval:100,model:'m4',fireType:'full',spread:.03},
+ sks:{name:'SKS',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
+ mp5:{name:'MP5',mag:30,damage:22,interval:95,model:'mp5',fireType:'full',spread:.045},
+ m249:{name:'M249',mag:60,damage:26,interval:85,model:'m249',fireType:'full',spread:.05},
+ m1014:{name:'M1014',mag:7,damage:116,interval:620,model:'m1014',fireType:'semi',spread:.12,pellets:8},
+ aa12:{name:'AA-12',mag:8,damage:96,interval:300,model:'aa12',fireType:'full',spread:.14,pellets:8},
+ m4:{name:'M4A1',mag:30,damage:24,interval:100,model:'m4',fireType:'full',spread:.03},
  awm:{name:'AWM',mag:5,damage:120,interval:1150,model:'awm',fireType:'bolt',spread:.004},
  uzi:{name:'UZI',mag:25,damage:18,interval:80,model:'uzi',fireType:'full',spread:.055},
  revolver:{name:'REVOLVER',mag:6,damage:60,interval:520,model:'revolver',fireType:'semi',spread:.028},
  // Mode 1 class upgrades. Same roles as the stock arms they replace.
  deserteagle:{name:'DESERT EAGLE',mag:7,damage:62,interval:430,model:'glock',fireType:'semi',spread:.03},
- m60:{name:'M60 MACHINE GUN',mag:100,damage:30,interval:92,model:'m249',fireType:'full',spread:.055},
+ m60:{name:'M60',mag:100,damage:30,interval:92,model:'m249',fireType:'full',spread:.055},
  ak47:{name:'AK47',mag:30,damage:28,interval:105,model:'m4',fireType:'full',spread:.04},
  steyrscout:{name:'STEYR SCOUT',mag:5,damage:110,interval:1200,model:'awm',fireType:'bolt',spread:.004,boltTime:400},
  python:{name:'COLT PYTHON',mag:6,damage:58,interval:500,model:'revolver',fireType:'semi',spread:.026},
  // Building class swaps (Mode 6 shares the island table otherwise).
  famas:{name:'FAMAS',mag:25,damage:24,interval:95,model:'m4',fireType:'full',spread:.04},
  dragunov:{name:'DRAGUNOV',mag:10,damage:80,interval:700,model:'awm',fireType:'semi',spread:.008},
- p90:{name:'P90 SMG',mag:50,damage:20,interval:85,model:'mp5',fireType:'full',spread:.048},
+ p90:{name:'P90',mag:50,damage:20,interval:85,model:'mp5',fireType:'full',spread:.048},
  ump45:{name:'UMP45',mag:25,damage:30,interval:130,model:'mp5',fireType:'full',spread:.04},
  mac10:{name:'MAC-10',mag:30,damage:18,interval:75,model:'uzi',fireType:'full',spread:.06},
  sw500:{name:'S&W 500',mag:5,damage:90,interval:700,model:'revolver',fireType:'semi',spread:.03},
  // Mode 2 (WW1) loadout. Same spec shape as the modern guns, no specials.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
- dbshotgun:{name:'DB SHOTGUN',mag:2,damage:110,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
- m1a1:{name:'M1A1 SMG',mag:30,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
+ dbshotgun:{name:'DOUBLE BARREL',mag:2,damage:110,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
+ m1a1:{name:'M1A1',mag:30,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
  mg34:{name:'MG 34',mag:50,damage:14,interval:88,model:'m249',fireType:'full',spread:.055},
  trenchgun:{name:'TRENCH GUN',mag:6,damage:75,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8,boltTime:360},
  springfield:{name:'M1903 SPRINGFIELD',mag:5,damage:65,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
- kar98k:{name:'KAR98K SCOPE',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
+ kar98k:{name:'KAR98K',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
  webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
@@ -1998,10 +1998,10 @@ const weaponSpecs={
  winchester:{name:'WINCHESTER 1873',mag:12,damage:60,interval:700,model:'sks',fireType:'bolt',spread:.014,boltTime:280},
  dbwild:{name:'DOUBLE BARREL',mag:2,damage:130,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:10},
  steyr1912:{name:'STEYR M1912',mag:16,damage:20,interval:105,model:'glock',fireType:'full',spread:.052},
- madsen:{name:'MADSEN LMG',mag:25,damage:24,interval:92,model:'m249',fireType:'full',spread:.052},
- tabatiere:{name:'TABATIERE SHOTGUN',mag:1,damage:120,interval:900,model:'m1014',fireType:'bolt',spread:.105,pellets:8,boltTime:450},
+ madsen:{name:'MADSEN',mag:25,damage:24,interval:92,model:'m249',fireType:'full',spread:.052},
+ tabatiere:{name:'TABATIERE',mag:1,damage:120,interval:900,model:'m1014',fireType:'bolt',spread:.105,pellets:8,boltTime:450},
  martini:{name:'MARTINI HENRY',mag:1,damage:95,interval:1000,model:'awm',fireType:'bolt',spread:.008,boltTime:420},
- sharps:{name:'SHARPS RIFLE',mag:1,damage:130,interval:1150,model:'awm',fireType:'bolt',spread:.003,boltTime:520},
+ sharps:{name:'SHARPS',mag:1,damage:130,interval:1150,model:'awm',fireType:'bolt',spread:.003,boltTime:520},
  c96:{name:'MAUSER C96',mag:10,damage:28,interval:280,model:'glock',fireType:'semi',spread:.032},
  adams:{name:'ADAMS MK III',mag:6,damage:40,interval:460,model:'revolver',fireType:'bolt',spread:.028,boltTime:260}
 };
@@ -2015,69 +2015,69 @@ for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
- glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
- m1014:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
+ glock:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
+ m1014:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- mp5:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
- m249:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
- aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
- m4:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
- awm:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
- uzi:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
+ mp5:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ m249:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
+ aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ m4:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ awm:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
+ uzi:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'},
  // Mode 1 class upgrades.
- deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
- m60:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
- ak47:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
- steyrscout:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
- python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
+ deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
+ m60:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
+ ak47:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ steyrscout:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
+ python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'},
  // Building class swaps.
- famas:{id:'burst',name:'BURST FIRE',desc:'Sporadic fire has perfect accuracy'},
+ famas:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
  dragunov:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- p90:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
- ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
- mac10:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
+ p90:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ mac10:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'},
  // Mode 2 mostly inherits the special of the Mode 1 weapon of the same class;
  // the Springfield infantry rifle instead carries a bayonet.
- m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
+ m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
- m1a1:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
- mg34:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
- trenchgun:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'},
- springfield:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
- kar98k:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
- smle:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
+ dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ mg34:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
+ trenchgun:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'},
+ springfield:{id:'bayonet',name:'BAYONET',desc:'Stabs enemies that come into range'},
+ kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
+ smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'},
  // Mode 3 melee drops and the Infantry musket.
- axe:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- briquet:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
+ axe:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ briquet:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ musketbayonet:{id:'bayonet',name:'BAYONET',desc:'Stabs enemies that come into range'},
  // Mode 3 ranged specials.
- flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'},
- rifle:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
+ flintlock:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'},
+ rifle:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  carbine:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  musket:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  blunderbuss:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  nockgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  // Mode 5 Wild West specials, mirroring each class's familiar ability.
  derringer:{id:'reload',name:'BREAK ACTION',desc:'Auto-reloads after both barrels'},
- coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Limb hits deal 1.5x, torso hits 2x'},
+ coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  winchester:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
- steyr1912:{id:'run',name:'RUN AND GUN',desc:'More damage and fire rate while moving'},
- madsen:{id:'bipod',name:'BIPOD',desc:'Better stats when not moving'},
- tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, harder to hit at low HP'},
- martini:{id:'bayonet',name:'BAYONET',desc:'Move into enemies to stab them'},
- sharps:{id:'marksman',name:'MARKSMAN',desc:'Long range and headshots deal more damage'},
- c96:{id:'regen',name:'REGENERATING',desc:'Successful hits heal'},
- adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes less damage'}
+ dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ steyr1912:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ madsen:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
+ tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ martini:{id:'bayonet',name:'BAYONET',desc:'Stabs enemies that come into range'},
+ sharps:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
+ c96:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill within 20m; 30% less damage taken'}
 };
 // A few weapons change specials by mode. In Mode 4 the Axe is a plain medieval
 // drop, so it loses the Regenerating special it carries in Mode 3. In Mode 6
 // the AA-12 is a pellet weapon instead of the island's Adrenaline gun.
-const MODE_SPECIAL_OVERRIDES={4:{axe:null},6:{aa12:{id:'pellets',name:'MORE PELLETS',desc:'+1 pellet per shell fired'}}};
+const MODE_SPECIAL_OVERRIDES={4:{axe:null},6:{aa12:{id:'pellets',name:'MORE PELLETS',desc:'Each shell already fired adds +1 pellet'}}};
 function weaponSpecial(type){
  const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
  if(overrides&&type in overrides)return overrides[type];
