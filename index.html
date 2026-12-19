@@ -771,7 +771,7 @@ function decorateUndergarments(g,archetype){
     }
     const md=mctx.getImageData(0,0,img.width,img.height).data;
     // Paint the masked undergarment texels with one colour, keeping shading.
-    const paint=tintColor=>{
+    const paint=(tintColor,exact)=>{
      const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
      const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
      const sd=sctx.getImageData(0,0,img.width,img.height);
@@ -785,7 +785,7 @@ function decorateUndergarments(g,archetype){
       // blue, pink... and all get the selected colour.
       const isSkin=c.v>.35&&c.s>.05&&c.s<.6&&dh<16;
       if(isSkin)continue;
-      const shade=.9+.1*c.v;
+      const shade=exact?1:.9+.1*c.v;
       px[i]=Math.min(255,Math.round(tintColor.r*255*shade));
       px[i+1]=Math.min(255,Math.round(tintColor.g*255*shade));
       px[i+2]=Math.min(255,Math.round(tintColor.b*255*shade));
@@ -798,7 +798,7 @@ function decorateUndergarments(g,archetype){
     };
     // The class colour for level 2 and the skin tone for level 3, built from
     // the same mask so both are ready long before an enemy falls.
-    cached={tex:paint(tint),skinTex:paint(tone)};
+    cached={tex:paint(tint,false),skinTex:paint(tone,true)};
     undergarmentCache.set(key,cached);
    }
    if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
@@ -2324,7 +2324,15 @@ const fpSks=fpBuild([
  [new THREE.CylinderGeometry(.018,.018,.62,8),fpMetal,0,.03,-1.06,Math.PI/2],
  [new THREE.BoxGeometry(.07,.16,.11),fpWood,0,-.13,.12,.24],
  [new THREE.BoxGeometry(.045,.06,.22),fpDark,0,.1,-.3],
- [new THREE.CylinderGeometry(.028,.028,.16,8),fpDark,0,.13,-.32,Math.PI/2]
+ [new THREE.CylinderGeometry(.028,.028,.16,8),fpDark,0,.13,-.32,Math.PI/2],
+ // Upper handguard, barrel band, front sight, bolt handle and trigger group.
+ [new THREE.BoxGeometry(.05,.035,.3),fpWood,0,.065,-.62],
+ [new THREE.CylinderGeometry(.026,.026,.03,8),fpMetal,0,.03,-.98,Math.PI/2],
+ [new THREE.BoxGeometry(.018,.05,.03),fpMetal,0,.08,-1.2],
+ [new THREE.CylinderGeometry(.01,.01,.07,6),fpMetal,.055,.02,-.16,0,0,Math.PI/2],
+ [new THREE.SphereGeometry(.014,6,5),fpMetal,.095,.02,-.16],
+ [new THREE.TorusGeometry(.03,.006,5,10,Math.PI),fpMetal,0,-.075,-.02,0,0,Math.PI],
+ [new THREE.BoxGeometry(.02,.03,.025),fpDark,0,-.075,-.06]
 ],-1.38);
 const fpMp5=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.34),fpMetal,0,0,-.14],
@@ -2341,7 +2349,16 @@ const fpM249=fpBuild([
  [new THREE.BoxGeometry(.18,.2,.2),fpDark,0,-.13,-.05],
  [new THREE.BoxGeometry(.06,.22,.1),fpDark,0,-.16,.14,.2],
  [new THREE.CylinderGeometry(.03,.03,.3,8),fpMetal,-.09,.02,-.92,Math.PI/2],
- [new THREE.CylinderGeometry(.03,.03,.3,8),fpMetal,.09,.02,-.92,Math.PI/2]
+ [new THREE.CylinderGeometry(.03,.03,.3,8),fpMetal,.09,.02,-.92,Math.PI/2],
+ // Top cover with sights, an ammo box and belt, a folded bipod and a hider.
+ [new THREE.BoxGeometry(.14,.05,.3),fpDark,0,.1,-.28],
+ [new THREE.BoxGeometry(.04,.04,.16),fpDark,0,.15,-.16],
+ [new THREE.BoxGeometry(.03,.03,.03),fpMetal,0,.15,-.08],
+ [new THREE.BoxGeometry(.1,.14,.12),fpDark,-.13,-.1,-.1],
+ [new THREE.BoxGeometry(.02,.02,.3),fpGold,-.06,-.02,-.35,0,0,.2],
+ [new THREE.CylinderGeometry(.018,.018,.42,6),fpMetal,-.12,-.2,-.68,0,0,.35],
+ [new THREE.CylinderGeometry(.018,.018,.42,6),fpMetal,.12,-.2,-.68,0,0,-.35],
+ [new THREE.CylinderGeometry(.032,.032,.1,8),fpDark,0,.02,-1.4,Math.PI/2]
 ],-1.46);
 const fpM1014=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.46),fpMetal,0,0,-.12],
@@ -2374,7 +2391,15 @@ const fpM4=fpBuild([
  [new THREE.BoxGeometry(.06,.18,.09),fpDark,0,-.14,-.04,.2],
  [new THREE.BoxGeometry(.07,.09,.24),fpDark,0,-.005,.16],
  [new THREE.BoxGeometry(.04,.04,.22),fpMetal,0,.09,-.2],
- [new THREE.BoxGeometry(.05,.06,.1),fpDark,0,.11,-.34]
+ [new THREE.BoxGeometry(.05,.06,.1),fpDark,0,.11,-.34],
+ // Ventilated handguard, top rails, iron sights, magazine, stock tube.
+ [new THREE.CylinderGeometry(.034,.034,.3,8),fpDark,0,.01,-.6,Math.PI/2],
+ [new THREE.BoxGeometry(.09,.02,.26),fpDark,0,.055,-.55],
+ [new THREE.BoxGeometry(.05,.02,.24),fpDark,0,.075,-.05],
+ [new THREE.BoxGeometry(.025,.04,.025),fpMetal,0,.085,-.38],
+ [new THREE.BoxGeometry(.045,.13,.075),fpDark,0,-.1,-.22,.16],
+ [new THREE.CylinderGeometry(.025,.025,.18,8),fpDark,0,.02,.32,Math.PI/2],
+ [new THREE.CylinderGeometry(.022,.022,.07,8),fpDark,0,.02,-1.02,Math.PI/2]
 ],-1.1);
 const fpAWM=fpBuild([
  [new THREE.BoxGeometry(.12,.13,.58),fpWood,0,0,-.08],
@@ -2382,7 +2407,18 @@ const fpAWM=fpBuild([
  [new THREE.CylinderGeometry(.016,.016,.75,8),fpMetal,0,.03,-1.16,Math.PI/2],
  [new THREE.CylinderGeometry(.035,.035,.26,10),fpDark,0,.12,-.32,Math.PI/2],
  [new THREE.BoxGeometry(.06,.16,.1),fpWood,0,-.13,.12,.24],
- [new THREE.BoxGeometry(.035,.04,.14),fpDark,0,.16,-.32]
+ [new THREE.BoxGeometry(.035,.04,.14),fpDark,0,.16,-.32],
+ // Scope rings with a lens, bolt handle, folded bipod and a muzzle brake.
+ [new THREE.BoxGeometry(.02,.04,.05),fpDark,0,.08,-.26],
+ [new THREE.BoxGeometry(.02,.04,.05),fpDark,0,.08,-.4],
+ [new THREE.CylinderGeometry(.045,.045,.03,10),fpDark,0,.12,-.46,Math.PI/2],
+ [new THREE.CylinderGeometry(.032,.032,.012,10),new THREE.MeshStandardMaterial({color:0x8fd8ff,metalness:.5,roughness:.12,emissive:0x1b3a55,emissiveIntensity:.8}),0,.12,-.465,Math.PI/2],
+ [new THREE.CylinderGeometry(.012,.012,.09,6),fpMetal,.05,.01,.02,0,0,Math.PI/2],
+ [new THREE.SphereGeometry(.018,6,5),fpMetal,.1,.01,.02],
+ [new THREE.CylinderGeometry(.014,.014,.3,6),fpDark,-.05,-.08,-1.2,0,0,.25],
+ [new THREE.CylinderGeometry(.014,.014,.3,6),fpDark,.05,-.08,-1.2,0,0,-.25],
+ [new THREE.CylinderGeometry(.024,.024,.1,8),fpDark,0,.03,-1.52,Math.PI/2],
+ [new THREE.BoxGeometry(.05,.035,.14),fpWood,0,.05,.02]
 ],-1.58);
 // Bayonet lug under the Springfield barrel; only shown while that rifle's special is active.
 const fpBayonet=new THREE.Group();
@@ -2396,7 +2432,14 @@ const fpUzi=fpBuild([
  [new THREE.CylinderGeometry(.014,.014,.18,8),fpMetal,0,.01,-.44,Math.PI/2],
  [new THREE.BoxGeometry(.05,.18,.07),fpDark,0,-.13,-.04,.12],
  [new THREE.BoxGeometry(.05,.06,.16),fpDark,0,-.02,.1],
- [new THREE.BoxGeometry(.03,.04,.1),fpMetal,0,.08,-.2]
+ [new THREE.BoxGeometry(.03,.04,.1),fpMetal,0,.08,-.2],
+ // Top cover with sights, magazine, folding stock and a muzzle cap.
+ [new THREE.BoxGeometry(.06,.02,.22),fpDark,0,.06,-.14],
+ [new THREE.TorusGeometry(.028,.006,5,10),fpMetal,0,.055,-.36],
+ [new THREE.BoxGeometry(.04,.14,.055),fpDark,0,-.12,-.16,.08],
+ [new THREE.CylinderGeometry(.008,.008,.22,5),fpMetal,.045,-.01,.16,Math.PI/2],
+ [new THREE.BoxGeometry(.02,.08,.03),fpMetal,.045,-.04,.3],
+ [new THREE.CylinderGeometry(.016,.016,.05,6),fpDark,0,.01,-.51,Math.PI/2]
 ],-.6);
 const fpRevolver=fpBuild([
  [new THREE.BoxGeometry(.09,.1,.34),fpMetal,0,.02,-.16],
@@ -2454,7 +2497,14 @@ const fpPlasmaCannon=fpBuild([
  [new THREE.BoxGeometry(.14,.14,.24),fpWhiteDark,0,-.01,-.36],
  [new THREE.BoxGeometry(.1,.22,.12),fpWhiteDark,0,-.15,-.02,.2],
  [new THREE.CylinderGeometry(.1,.1,.14,12),fpPurpleGlow,0,-.12,-.08,0,0,Math.PI/2],
- [new THREE.BoxGeometry(.06,.08,.26),fpWhite,0,-.01,.18]
+ [new THREE.BoxGeometry(.06,.08,.26),fpWhite,0,-.01,.18],
+ // Magnetic coils around the barrel, side vents, a canister and a sight.
+ [new THREE.TorusGeometry(.06,.012,5,10),fpPurpleGlow,0,.02,-.4],
+ [new THREE.TorusGeometry(.06,.012,5,10),fpPurpleGlow,0,.02,-.56],
+ [new THREE.BoxGeometry(.02,.06,.18),fpWhiteDark,.09,.04,-.3],
+ [new THREE.BoxGeometry(.02,.06,.18),fpWhiteDark,-.09,.04,-.3],
+ [new THREE.CylinderGeometry(.035,.035,.16,8),fpPurpleGlow,.1,-.06,-.12,0,0,Math.PI/2],
+ [new THREE.BoxGeometry(.05,.03,.14),fpWhiteDark,0,.11,-.12]
 ],-.74);
 const fpSteelGun=fpBuild([
  [new THREE.BoxGeometry(.11,.12,.5),fpWood,0,0,-.1],
@@ -2470,7 +2520,13 @@ const fpLaserRifle=fpBuild([
  [new THREE.CylinderGeometry(.016,.016,.36,8),fpRedGlow,0,.02,-.78,Math.PI/2],
  [new THREE.BoxGeometry(.05,.05,.3),fpRedGlow,0,.1,-.24],
  [new THREE.BoxGeometry(.05,.16,.09),fpWhiteDark,0,-.12,-.02,.2],
- [new THREE.BoxGeometry(.06,.08,.22),fpWhite,0,-.005,.16]
+ [new THREE.BoxGeometry(.06,.08,.22),fpWhite,0,-.005,.16],
+ // Emitter, cooling fins, battery cell and rear sight.
+ [new THREE.CylinderGeometry(.03,.03,.04,8),fpRedGlow,0,.02,-.94,Math.PI/2],
+ [new THREE.BoxGeometry(.015,.07,.24),fpWhiteDark,.065,.01,-.3],
+ [new THREE.BoxGeometry(.015,.07,.24),fpWhiteDark,-.065,.01,-.3],
+ [new THREE.CylinderGeometry(.028,.028,.14,8),fpRedGlow,0,-.05,-.22,Math.PI/2],
+ [new THREE.BoxGeometry(.05,.04,.12),fpWhite,0,.07,-.04]
 ],-1);
 const fpRailgun=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.6),fpWhite,0,0,-.1],
@@ -2479,7 +2535,15 @@ const fpRailgun=fpBuild([
  [new THREE.BoxGeometry(.03,.05,.6),fpBlueGlow,0,.08,-.42],
  [new THREE.BoxGeometry(.05,.15,.09),fpWhite,0,-.11,.08,.22],
  [new THREE.BoxGeometry(.06,.08,.22),fpWhiteDark,0,-.005,.2],
- [new THREE.BoxGeometry(.09,.03,.3),fpWhiteDark,0,-.06,-.4]
+ [new THREE.BoxGeometry(.09,.03,.3),fpWhiteDark,0,-.06,-.4],
+ // Twin accelerator rails, coil rings, a scope and a stock pad.
+ [new THREE.BoxGeometry(.012,.02,.62),fpBlueGlow,-.035,.03,-.45],
+ [new THREE.BoxGeometry(.012,.02,.62),fpBlueGlow,.035,.03,-.45],
+ [new THREE.TorusGeometry(.035,.008,5,10),fpWhiteDark,0,.03,-.8],
+ [new THREE.TorusGeometry(.035,.008,5,10),fpWhiteDark,0,.03,-.95],
+ [new THREE.BoxGeometry(.05,.03,.22),fpDark,0,.09,-.16],
+ [new THREE.CylinderGeometry(.02,.02,.012,8),fpBlueGlow,0,.1,-.06,Math.PI/2],
+ [new THREE.BoxGeometry(.07,.1,.14),fpWhiteDark,0,-.01,.3]
 ],-1.55);
 const fpSyringeGun=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.4),fpWhite,0,0,-.12],
@@ -2487,7 +2551,11 @@ const fpSyringeGun=fpBuild([
  [new THREE.CylinderGeometry(.012,.012,.24,8),fpWhiteDark,0,.02,-.64,Math.PI/2],
  [new THREE.BoxGeometry(.06,.16,.08),fpWhiteDark,0,-.12,-.02,.14],
  [new THREE.BoxGeometry(.05,.07,.18),fpWhite,0,-.02,.1],
- [new THREE.BoxGeometry(.02,.03,.12),fpCyanGlow,0,.1,-.2]
+ [new THREE.BoxGeometry(.02,.03,.12),fpCyanGlow,0,.1,-.2],
+ // Needle, glass vial and plunger.
+ [new THREE.ConeGeometry(.008,.12,4),fpMetal,0,.02,-.82,-Math.PI/2],
+ [new THREE.CylinderGeometry(.026,.026,.14,8),fpCyanGlow,0,.08,-.24,Math.PI/2],
+ [new THREE.CylinderGeometry(.01,.01,.07,6),fpWhiteDark,0,.08,-.14,Math.PI/2]
 ],-.8);
 const fpGoldenRevolver=fpBuild([
  [new THREE.BoxGeometry(.09,.1,.36),fpGold,0,.02,-.16],
