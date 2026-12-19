@@ -742,9 +742,29 @@ function resetPose(e,sync=true){
  const sp=e.userData.spine;if(sp)for(const k in sp)sp[k].rotation.set(0,0,0);
  if(sync)syncPose(e);
 }
+// A bullet also nudges a living enemy: a short, damped slide in the shot
+// direction that reads as impact without shoving them across the map.
+function addEnemyKnock(e,dir,force){
+ if(!e||!e.userData||!e.userData.alive||!dir)return;
+ if(!e.userData.knock)e.userData.knock=new THREE.Vector3();
+ const k=e.userData.knock,scale=Math.max(.25,Math.min(2.6,force))*.75;
+ k.x+=dir.x*scale;k.z+=dir.z*scale;
+ const sp=Math.hypot(k.x,k.z);
+ if(sp>2.6){k.x*=2.6/sp;k.z*=2.6/sp}
+}
+function applyEnemyKnock(e,dt){
+ const u=e.userData,k=u&&u.knock;if(!k)return;
+ if(Math.hypot(k.x,k.z)<.02){u.knock=null;return}
+ const nx=e.position.x+k.x*dt,nz=e.position.z+k.z*dt;
+ if(!blocked(nx,e.position.z))e.position.x=nx;
+ if(!blocked(e.position.x,nz))e.position.z=nz;
+ const damp=Math.exp(-6.5*dt);
+ k.x*=damp;k.z*=damp;
+}
 // Location-specific recoil poses. These procedural reactions work across every archetype.
-function beginHitReact(e,zone,rigGroup=null,scale=1){
+function beginHitReact(e,zone,rigGroup=null,scale=1,force=1,dir=null){
  if(!e||!e.userData||!e.userData.alive)return;
+ addEnemyKnock(e,dir,force);
  e.userData.hitReact=zone||'torso';
  e.userData.hitReactScale=scale;
  e.userData.hitReactT=({head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60)*scale;
@@ -2274,6 +2294,14 @@ for(const type of ['m1911','rsc1917','dbshotgun','m1a1','mg34','trenchgun','spri
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
+// Physical shove carried by one shot or swing, roughly proportional to its
+// momentum. Shotguns get a little extra because the whole pellet cluster
+// arrives together. Used for living flinches and the death ragdoll impulse.
+function weaponImpact(spec){
+ if(!spec)return 1;
+ const pellets=spec.pellets||1;
+ return Math.max(.8,Math.min(2.6,.8+spec.damage/150+pellets*.03));
+}
 // Named weapon specials (Mode 1 loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
@@ -2629,7 +2657,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.knock=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -2737,10 +2765,16 @@ const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
-const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3();
+const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
 const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:1,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
 const RAG_RADIUS={pelvis:.15,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
+// Proxy radii track joint centres, but the rendered skin extends a few
+// centimetres past them. Hold the collision floor slightly above the visual
+// ground so shoulders, hips and hair rest on the surface instead of clipping
+// through it. It ramps in over the first fraction of a second so the standing
+// body is not popped upward on the frame it dies.
+const RAG_FLOOR_LIFT=.06;
 
 // Signed twist of the shoulder line relative to the hip line around the
 // pelvis-to-chest axis. Returns a sentinel when the frame is degenerate.
@@ -2970,7 +3004,20 @@ function beginRagdoll(e,hit){
   _ragP2.subVectors(P.rightArm.pos,P.leftArm.pos);
   ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
   const q0=wq(bone);
-  const mod={kind:'spineFrame',frameKind,bone,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  // Pin the spine bones to the solved torso: the upper chest follows the
+  // chest particle, and the lower spine bones are blended along the pelvis-
+  // to-chest segment so the visual torso cannot stretch or sink away from
+  // the collision skeleton.
+  let posKey=null,posMix=null;
+  if(frameKind==='upper')posKey='chest';
+  else {
+   _ragP2.subVectors(P.chest.pos,P.pelvis.pos);
+   const len2=_ragP2.lengthSq();
+   const bp=wp(bone);
+   const f=len2>1e-8?Math.max(0,Math.min(1,new THREE.Vector3().subVectors(bp,P.pelvis.pos).dot(_ragP2)/len2)):0;
+   posMix={a:'pelvis',b:'chest',f};
+  }
+  const mod={kind:'spineFrame',frameKind,bone,posKey,posMix,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  const addPelvisMod=bone=>{
@@ -2990,19 +3037,41 @@ function beginRagdoll(e,hit){
  }
  addSwingMod(boneFor(u.neck),P.neck,P.head,'neck',null,true);
  if(headBone)addSwingMod(headBone,P.neck,P.head,'head',null,true);
- addSwingMod(boneFor(u.leftArm),P.leftArm,P.leftElbow,'leftArm');
- addSwingMod(boneFor(u.leftElbow),P.leftElbow,P.leftHand,'leftElbow');
- addSwingMod(boneFor(u.rightArm),P.rightArm,P.rightElbow,'rightArm');
- addSwingMod(boneFor(u.rightElbow),P.rightElbow,P.rightHand,'rightElbow');
- addSwingMod(boneFor(u.leftHand),P.leftElbow,P.leftHand,'leftHand');
- addSwingMod(boneFor(u.rightHand),P.rightElbow,P.rightHand,'rightHand');
+ // Arm chains inherit their parent's roll. Without this, each arm bone is
+ // re-aimed independently and the visual shoulder can wind up more than a
+ // hundred degrees away from the chest even though the particles are fine.
+ addSwingMod(boneFor(u.leftArm),P.leftArm,P.leftElbow,'leftArm',null,true);
+ addSwingMod(boneFor(u.leftElbow),P.leftElbow,P.leftHand,'leftElbow',null,true);
+ addSwingMod(boneFor(u.rightArm),P.rightArm,P.rightElbow,'rightArm',null,true);
+ addSwingMod(boneFor(u.rightElbow),P.rightElbow,P.rightHand,'rightElbow',null,true);
+ addSwingMod(u.spine&&boneFor(u.spine.leftHand),P.leftElbow,P.leftHand,'leftHand',null,true);
+ addSwingMod(u.spine&&boneFor(u.spine.rightHand),P.rightElbow,P.rightHand,'rightHand',null,true);
  addSwingMod(boneFor(u.leftLeg),P.leftLeg,P.leftKnee,'leftLeg');
  addSwingMod(boneFor(u.leftKnee),P.leftKnee,P.leftFoot,'leftKnee');
  addSwingMod(boneFor(u.rightLeg),P.rightLeg,P.rightKnee,'rightLeg');
  addSwingMod(boneFor(u.rightKnee),P.rightKnee,P.rightFoot,'rightKnee');
- addSwingMod(boneFor(u.leftFoot),P.leftKnee,P.leftFoot,'leftFoot');
- addSwingMod(boneFor(u.rightFoot),P.rightKnee,P.rightFoot,'rightFoot');
- for(const mod of mods)if(mod.anchorParent)mod.parentMod=modByBone.get(mod.bone.parent)||null;
+ // Feet get an extra ankle-style pitch limit: the rendered foot stays rigid
+ // to the shin, so without it a horizontal shin drives the toes straight into
+ // the floor. Store the rest toe direction so applyRagdollPose can rotate the
+ // foot up around the ankle when it would point too far below horizontal.
+ const addFootMod=(bone,pa,pb,posKey)=>{
+  addSwingMod(bone,pa,pb,posKey);
+  const mod=bone&&modByBone.get(bone);if(!mod)return;
+  let toe=null;bone.traverse(o=>{if(!toe&&o.isBone&&o!==bone&&/toe/i.test(o.name))toe=o});
+  if(!toe)return;
+  const dir=wp(toe).sub(wp(bone));if(dir.lengthSq()<1e-8)return;
+  mod.footDir0=dir.normalize();
+  mod.maxFootDown=Math.sin(.62); // ~35 degrees below horizontal
+ };
+ addFootMod(u.spine&&boneFor(u.spine.leftFoot),P.leftKnee,P.leftFoot,'leftFoot');
+ addFootMod(u.spine&&boneFor(u.spine.rightFoot),P.rightKnee,P.rightFoot,'rightFoot');
+ // A bone's parent is often an unmodified helper node, so walk up to the
+ // nearest driven ancestor instead of stopping at the immediate parent.
+ for(const mod of mods)if(mod.anchorParent){
+  let p=mod.bone.parent,pm=null;
+  while(p&&p!==e){pm=modByBone.get(p);if(pm)break;p=p.parent}
+  mod.parentMod=pm||null;
+ }
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
  for(const mod of mods)mod.depth=depthOf(mod.bone);
  mods.sort((a,b)=>a.depth-b.depth);
@@ -3019,7 +3088,11 @@ function beginRagdoll(e,hit){
   const local=e.worldToLocal(hit.point.clone());
   if(Math.abs(local.x)>.03)sideSign=Math.sign(local.x);
  }
- const base=zone==='leg'?1.35:(zone==='head'?1.55:1.45);
+ // Shot momentum scales the whole collapse. A pistol nudges the body over,
+ // while a shotgun slug or railgun round visibly throws it down-range.
+ const force=Math.max(.5,Math.min(3,hit&&hit.force?hit.force:1));
+ const forceScale=.6+.65*force;
+ const base=(zone==='leg'?1.35:(zone==='head'?1.55:1.45))*forceScale;
  const sidePrefix=sideSign<0?'left':'right';
  for(const p of parts){
   let m=.9;
@@ -3030,15 +3103,16 @@ function beginRagdoll(e,hit){
   p.vel.copy(dir).multiplyScalar(base*m*(.86+Math.random()*.28));
   p.vel.y+=.06+Math.random()*.08;
  }
+ const zoneBoost=.6+.4*force;
  if(zone==='head'){
-  P.head.vel.addScaledVector(dir,1.05).addScaledVector(perp,.55*sideSign);P.head.vel.y+=.3;
-  P.neck.vel.addScaledVector(dir,.7).addScaledVector(perp,.4*sideSign);
+  P.head.vel.addScaledVector(dir,1.05*zoneBoost).addScaledVector(perp,.55*sideSign);P.head.vel.y+=.3*zoneBoost;
+  P.neck.vel.addScaledVector(dir,.7*zoneBoost).addScaledVector(perp,.4*sideSign);
  }
  if(zone==='leg'){
-  for(const k of [sidePrefix+'Leg',sidePrefix+'Knee',sidePrefix+'Foot'])P[k].vel.addScaledVector(perp,1.35*sideSign).addScaledVector(dir,.15);
+  for(const k of [sidePrefix+'Leg',sidePrefix+'Knee',sidePrefix+'Foot'])P[k].vel.addScaledVector(perp,1.35*sideSign).addScaledVector(dir,.15*forceScale);
  }
  if(zone==='arm'){
-  for(const k of [sidePrefix+'Arm',sidePrefix+'Elbow',sidePrefix+'Hand'])P[k].vel.addScaledVector(perp,1.15*sideSign).addScaledVector(dir,.2);
+  for(const k of [sidePrefix+'Arm',sidePrefix+'Elbow',sidePrefix+'Hand'])P[k].vel.addScaledVector(perp,1.15*sideSign).addScaledVector(dir,.2*forceScale);
  }
  const spin=new THREE.Vector3((Math.random()-.5)*1.4,(Math.random()-.5)*1.7,(Math.random()-.5)*1.4);
  for(const p of parts){
@@ -3059,6 +3133,7 @@ function ragdollStep(d,dt){
  // Progressive extra drag after the initial collapse keeps residual
  // constraint jitter from keeping a settled body twitching.
  const extraDrag=d.t>1?Math.min(20,(d.t-1)*10):0;
+ const floorLift=RAG_FLOOR_LIFT*Math.min(1,d.t/.12);
  for(let s=0;s<steps;s++){
   for(const p of d.parts){
    p.prev.copy(p.pos);
@@ -3098,7 +3173,7 @@ function ragdollStep(d,dt){
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
    }
    for(const p of d.parts){
-    if(p.pos.y<p.r){p.pos.y=p.r;p.hit=true}
+    if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
     if(blocked(p.pos.x,p.pos.z)){
      if(!blocked(p.prev.x,p.pos.z))p.pos.x=p.prev.x;
      else if(!blocked(p.pos.x,p.prev.z))p.pos.z=p.prev.z;
@@ -3110,7 +3185,7 @@ function ragdollStep(d,dt){
    p.vel.x=(p.pos.x-p.prev.x)/h;
    p.vel.y=(p.pos.y-p.prev.y)/h;
    p.vel.z=(p.pos.z-p.prev.z)/h;
-   p.contact=p.pos.y<=p.r+.025;
+   p.contact=p.pos.y<=p.r+floorLift+.025;
    p.groundT=p.contact?.3:Math.max(0,(p.groundT||0)-h);
    // Extra drag applies to parts that touched down recently so residual
    // floor jitter settles, while a limb held up in the air can still drop.
@@ -3132,7 +3207,7 @@ function ragdollStep(d,dt){
   }
   // Final ground clamp after velocity integration: keeps hands and feet from
   // resting below the floor without feeding extra bounce back into the solver.
-  for(const p of d.parts)if(p.pos.y<p.r){p.pos.y=p.r;if(p.vel.y<0)p.vel.y=0;}
+  for(const p of d.parts)if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;if(p.vel.y<0)p.vel.y=0;}
  }
 }
 function applyRagdollPose(e,d,dt){
@@ -3190,6 +3265,21 @@ function applyRagdollPose(e,d,dt){
     mod.targetQ.premultiply(_ragQ1).normalize();
    }
    mod.curDir.copy(_ragP1);
+   if(mod.footDir0){
+    // Pitch the ankle up until the toe is at most maxFootDown below level.
+    _ragQ2.copy(mod.targetQ).multiply(_ragQ3.copy(mod.q0).invert());
+    _ragP2.copy(mod.footDir0).applyQuaternion(_ragQ2);
+    if(_ragP2.y<-mod.maxFootDown){
+     const hl=Math.hypot(_ragP2.x,_ragP2.z);
+     if(hl>1e-4){
+      const delta=Math.asin(Math.min(1,-_ragP2.y))-Math.asin(mod.maxFootDown);
+      _ragT1.set(_ragP2.x/hl,0,_ragP2.z/hl);
+      _ragT2.crossVectors(_ragT1,_ragUp);
+      _ragQ1.setFromAxisAngle(_ragT2,delta);
+      mod.targetQ.premultiply(_ragQ1).normalize();
+     }
+    }
+   }
   }
  }
  // Limbs use world-space step limiting to soften constraint snaps. Torso,
@@ -3294,7 +3384,8 @@ function killEnemy(e,hit){
  if(dir.lengthSq()<1e-5)dir.set(0,0,1);
  dir.normalize();
  const h=hit||{};
- e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right'});
+ e.userData.knock=null;
+ e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
  spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
  const healed=Math.min(Math.max(0,100-player.hp),KILL_HEAL*activeDifficulty.killHeal);
@@ -3305,7 +3396,7 @@ function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
- e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
+ e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.knock=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
  restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
  applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
@@ -3334,7 +3425,7 @@ function bladeRayHit(reach){
  let o=hits[0].object;while(o&&o.userData.hp===undefined)o=o.parent;
  return o?{target:o,hit:hits[0]}:null;
 }
-function meleeStrike(target,baseDamage,instantKill=true,hit=null){
+function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
  const forward=frameScratch.forward;camera.getWorldDirection(forward);
  // Blades hit like a single gun pellet: the actual surface the crosshair ray
  // lands on decides the wound and the hit zone. The automatic bayonet stab
@@ -3354,19 +3445,19 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null){
 
  const undetected=instantKill&&!target.userData.targetPlayer&&!target.userData.sees;
  if(undetected){
-  killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup});
+  killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
  }else{
   // Blades use one flat multiplier for every hit zone.
   target.userData.hp-=baseDamage*1.5;
   target.userData.targetPlayer=true;
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,forward,.5);
-  beginHitReact(target,zone,rigGroup||'root');
+  beginHitReact(target,zone,rigGroup||'root',1,force,forward);
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup});
+  if(target.userData.hp<=0)killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
  }
 }
 const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50,BAYONET_MAX_HITS=8,BAYONET_INTERVAL=650;
@@ -3395,7 +3486,7 @@ function tryBayonetStab(now){
   bayonetLunge.gun=activeFp;bayonetLunge.start=now;bayonetLunge.end=now+190;bayonetLunge.baseZ=activeFp.userData.baseZ??-1.16;
  }
  // The bayonet wounds like the knife but hits harder and never gets the knife's stealth kill.
- meleeStrike(strike.target,BAYONET_DAMAGE,false,strike.hit);
+ meleeStrike(strike.target,BAYONET_DAMAGE,false,strike.hit,1.15);
  if(--bayonetHits<=0){
   bayonetBroken=true;sfx('empty');
   const sp=weaponSpecial(player.weapon);
@@ -3415,6 +3506,7 @@ function tryBayonetStab(now){
  camera.rotation.z=0;
  camera.updateMatrixWorld();
  const spec=weaponSpecs[player.weapon];
+ const impact=weaponImpact(spec);
  if(spec.fireType==='knife'){
   const now=performance.now();
   if(now-lastKnifeAttack<spec.interval)return;
@@ -3432,7 +3524,7 @@ function tryBayonetStab(now){
   // Same crosshair ray as a gun, capped at the blade's reach. Longer-hafted
   // arms (spear, halberd) reach farther; the dagger is shorter.
   const strike=bladeRayHit(spec.reach||2.25);
-  if(strike)meleeStrike(strike.target,spec.damage,stealth,strike.hit);
+  if(strike)meleeStrike(strike.target,spec.damage,stealth,strike.hit,impact);
   updateHud();return;
  }
  if(reloading())return;
@@ -3477,8 +3569,8 @@ function tryBayonetStab(now){
   if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit),.085,.085,embedKind)}
    if(!target.userData.alive){if(!damageByEnemy.has(target))damageByEnemy.set(target,{dead:true,hit,direction});continue;}
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
-  let record=damageByEnemy.get(target);if(!record){record={damage:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
-  record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
+  let record=damageByEnemy.get(target);if(!record){record={damage:0,pellets:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
+  record.pellets++;record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
  if(special==='burst')m4FirstShot=false;
  let anyHit=false,bloodSpawned=false;
@@ -3503,12 +3595,15 @@ function tryBayonetStab(now){
    }
    target.userData.targetPlayer=true;sfx('hit');
   if(target.userData.hp>0)sfx('enemyHurt');
+  // Only the pellets that actually landed contribute momentum. A single
+  // shotgun pellet staggers, a full blast really moves the target.
+  const hitForce=impact*(.6+.4*Math.min(1,record.pellets/pelletCount));
   if(target.userData.hp>0){
    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
-   beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
+   beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1,hitForce,record.direction);
   }
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup})
+  if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce})
  }
  if(anyHit)flashCrosshairHit();
  if(player.ammo<=0){
@@ -3999,6 +4094,7 @@ function animate(now){
    e.userData.dartY+=(e.userData.dartTargetY-e.userData.dartY)*Math.min(1,dt*6);
    for(const b of eyes){b.scale.y=b.userData.restScaleY*lid;b.rotation.y=b.userData.restRotY+e.userData.dartY}
   }
+  applyEnemyKnock(e,dt);
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
