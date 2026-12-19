@@ -2249,7 +2249,7 @@ function playEnemyVocal(scream,now){
  aspir.start(now);aspir.stop(now+dur+.02);
  if(scream){
   const raspNoise=audioCtx.createBufferSource();raspNoise.buffer=buffer;
-  const raspBp=audioCtx.createBiquadFilter();raspBp.type='bandpass';raspBp.frequency.value=1300;raspBp.Q.value=.9;
+  const raspBp=audioCtx.createBiquadFilter();raspBp.type='bandpass';raspBp.frequency.value=1300;raspBp.Q.value=1.6;
   const raspGain=audioCtx.createGain();
   raspGain.gain.setValueAtTime(0,now);
   raspGain.gain.linearRampToValueAtTime(.35,now+.04);
@@ -2261,11 +2261,11 @@ function playEnemyVocal(scream,now){
  const rattle=audioCtx.createGain();rattle.gain.setValueAtTime(1,now);
  if(scream){
   const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
-  lfo.type='triangle';lfo.frequency.setValueAtTime(27*v.vib,now);
+  lfo.type='triangle';lfo.frequency.setValueAtTime(17*v.vib,now);
   lg.gain.setValueAtTime(0,now);
   lg.gain.setValueAtTime(0,now+dur*.6);
-  lg.gain.linearRampToValueAtTime(.45,now+dur*.82);
-  lg.gain.linearRampToValueAtTime(.65,now+dur*.98);
+  lg.gain.linearRampToValueAtTime(.18,now+dur*.82);
+  lg.gain.linearRampToValueAtTime(.28,now+dur*.98);
   lfo.connect(lg);lg.connect(rattle.gain);
   lfo.start(now);lfo.stop(now+dur+.02);
  }
