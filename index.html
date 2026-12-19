@@ -527,6 +527,8 @@ function legwearSkinTone(g){
  return tone||new THREE.Color(0xe2ab8e);
 }
 function skinLegwear(g,archetype){
+ // Heavy keeps its authored bodysuit and stockings.
+ if(archetype==='Heavy')return;
  const tone=legwearSkinTone(g);
  // Derive hip and knee heights from the actual skeleton so differently
  // scaled or proportioned models use the same rules.
@@ -567,10 +569,10 @@ function skinLegwear(g,archetype){
     if(md[i+3]<16)continue;
     const k=i;
     const luma=(px[k]*.299+px[k+1]*.587+px[k+2]*.114)/255;
-    if(mode==='stocking'&&luma>.5)continue;
-    // Stockings have their own cloth shading; map them into a narrow band
-    // around the skin tone instead of preserving that shading verbatim.
-    const shade=mode==='stocking'?.82+.28*luma:.55+.6*luma;
+    // Stockings are removed entirely: every masked texel becomes the skin
+    // tone with only a whisper of its original shading, so no darker sock
+    // band is left behind. Garment pieces keep slightly more shading.
+    const shade=mode==='stocking'?.96+.04*luma:.85+.15*luma;
     px[k]=Math.min(255,Math.round(tone.r*255*shade));
     px[k+1]=Math.min(255,Math.round(tone.g*255*shade));
     px[k+2]=Math.min(255,Math.round(tone.b*255*shade));
@@ -3106,7 +3108,7 @@ function beginRagdoll(e,hit){
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   if(linkPairs.has(key))continue;
   const r=(a.r+b.r)*.78;
-  if(r>0)collide.push({a,b,r});
+  if(r>0)collide.push({a,b,r,headBias:a.key==='head'?1:(b.key==='head'?-1:0)});
  }
 
  const mods=[],modBoneSet=new Set(),modByBone=new Map();
@@ -3312,8 +3314,15 @@ function ragdollStep(d,dt){
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
     const d2=dx*dx+dy*dy+dz*dz;
     if(d2>=c.r*c.r||d2<1e-10)continue;
-    const dist=Math.sqrt(d2),push=(c.r-dist)/dist,wsum=c.a.inv+c.b.inv;
-    const ka=push*(c.a.inv/wsum),kb=push*(c.b.inv/wsum);
+    const dist=Math.sqrt(d2),push=(c.r-dist)/dist;
+    // The head is the priority body part: an arm or leg that ends up under
+    // it yields almost completely, so it can never wedge the head away from
+    // the shoulders and stretch the neck.
+    let wa=c.a.inv,wb=c.b.inv;
+    if(c.headBias===1){wa*=.06;wb*=1.7}
+    else if(c.headBias===-1){wb*=.06;wa*=1.7}
+    const wsum=wa+wb;
+    const ka=push*(wa/wsum),kb=push*(wb/wsum);
     a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
    }
@@ -3463,6 +3472,45 @@ function applyRagdollPose(e,d,dt){
   mod.bone.parent.worldToLocal(_ragP3);
   mod.bone.position.copy(_ragP3);
   mod.bone.updateMatrixWorld(true);
+ }
+}
+// Later shots still move a corpse: the impulse is spread over the ragdoll
+// parts nearest the wound, and a settled body is woken so it rocks and
+// re-settles instead of staying frozen.
+// Skinned meshes raycast in their bind pose, so a corpse that has fallen over
+// cannot be hit where it is drawn. Test the ragdoll's collision spheres
+// instead and return the nearest corpse hit along the ray.
+function ragdollRayHit(origin,dir,maxDist){
+ let best=null;
+ for(const e of enemies){
+  const d=e.userData&&e.userData.death;
+  if(!d||d.fallback||!d.parts||e.userData.alive)continue;
+  for(const p of d.parts){
+   const ox=p.pos.x-origin.x,oy=p.pos.y-origin.y,oz=p.pos.z-origin.z;
+   const t=ox*dir.x+oy*dir.y+oz*dir.z;
+   if(t<0||t>maxDist)continue;
+   const cx=origin.x+dir.x*t-p.pos.x,cy=origin.y+dir.y*t-p.pos.y,cz=origin.z+dir.z*t-p.pos.z;
+   const perp2=cx*cx+cy*cy+cz*cz,r2=p.r*p.r;
+   if(perp2>r2)continue;
+   const hitT=t-Math.sqrt(r2-perp2);
+   if(hitT<0||(best&&hitT>=best.dist))continue;
+   best={enemy:e,part:p,dist:hitT,point:new THREE.Vector3(origin.x+dir.x*hitT,origin.y+dir.y*hitT,origin.z+dir.z*hitT)};
+  }
+ }
+ return best;
+}
+function impulseRagdollDeath(d,point,dir,force){
+ if(!d||d.fallback||!d.parts||!dir)return;
+ if(d.done){d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=Math.min(d.t,.8)}
+ const center=point||d.P.chest.pos;
+ for(const p of d.parts){
+  const dx=p.pos.x-center.x,dy=p.pos.y-center.y,dz=p.pos.z-center.z;
+  const dist=Math.hypot(dx,dy,dz);
+  const fall=Math.max(0,1-dist/.6);
+  if(fall<=0)continue;
+  p.vel.x+=dir.x*force*fall;
+  p.vel.z+=dir.z*force*fall;
+  p.vel.y+=Math.max(0,force*fall*.25);
  }
 }
 function beginDeathAnim(e,hit){
@@ -3698,8 +3746,18 @@ function tryBayonetStab(now){
   const tracerColor=gameMode===7?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
   spawnTracer(camera.position,direction,100,tracerColor);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
-  if(!hits.length)continue;
-  const hit=hits[0];
+  const meshHit=hits.length?hits[0]:null;
+  // A corpse lying on the floor is hit through its ragdoll spheres, since the
+  // skinned mesh only reports hits in its standing bind pose.
+  const corpse=ragdollRayHit(camera.position,direction,meshHit?meshHit.distance:100);
+  if(corpse){
+   let deadRec=damageByEnemy.get(corpse.enemy);
+   if(!deadRec){deadRec={dead:true,pellets:0,hit:{point:corpse.point},direction};damageByEnemy.set(corpse.enemy,deadRec)}
+   deadRec.pellets++;
+   continue;
+  }
+  if(!meshHit)continue;
+  const hit=meshHit;
   let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
   if(!target){
    // Static geometry: the usual pooled bullet hole, plus an embedded arrow
@@ -3708,10 +3766,15 @@ function tryBayonetStab(now){
    if(n){spawnBulletHole(hit.point,n);if(embedKind)spawnArrowProp(hit.point,n,embedKind)}
    continue;
   }
+  if(!target.userData.alive){
+   let deadRec=damageByEnemy.get(target);
+   if(!deadRec){deadRec={dead:true,pellets:0,hit,direction};damageByEnemy.set(target,deadRec)}
+   deadRec.pellets++;
+   continue;
+  }
   // Wound decals: shotguns scatter several holes (capped), other weapons one.
   const placed=enemyHoleCount.get(target)||0;
   if(placed<holeCap){enemyHoleCount.set(target,placed+1);spawnEnemyHole(hit,hitDominantBone(hit),.085,.085,embedKind)}
-   if(!target.userData.alive){if(!damageByEnemy.has(target))damageByEnemy.set(target,{dead:true,hit,direction});continue;}
   const rigGroup=hit.object.userData.rigGroup||hitRigGroup(hit);
   let record=damageByEnemy.get(target);if(!record){record={damage:0,pellets:0,hit,direction,rigGroup};damageByEnemy.set(target,record)}
   record.pellets++;record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
@@ -3720,7 +3783,13 @@ function tryBayonetStab(now){
  let anyHit=false,bloodSpawned=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
-   if(record.dead){if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.75)}continue}
+   if(record.dead){
+    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.75)}
+    // Bullets keep applying force after death.
+    const corpse=target.userData.death;
+    if(corpse&&!corpse.fallback)impulseRagdollDeath(corpse,record.hit.point,record.direction,impact*(.7+.3*Math.min(1,record.pellets/pelletCount)));
+    continue;
+   }
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
    const distance=camera.position.distanceTo(target.position);
