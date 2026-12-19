@@ -2857,17 +2857,17 @@ function beginRagdoll(e,hit){
  // natural range without forcing a rigid hinge plane (which fights the
  // particle links near the floor and snaps limbs around).
  const bodyRight=new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos).normalize();
- addBend(P.leftArm,P.leftElbow,P.leftHand,2.4);
- addBend(P.rightArm,P.rightElbow,P.rightHand,2.4);
- addBend(P.leftLeg,P.leftKnee,P.leftFoot,2.35);
- addBend(P.rightLeg,P.rightKnee,P.rightFoot,2.35);
- addBend(P.chest,P.leftArm,P.leftElbow,2.72);
- addBend(P.chest,P.rightArm,P.rightElbow,2.72);
- addBend(P.chest,P.leftLeg,P.leftKnee,1.78);
- addBend(P.chest,P.rightLeg,P.rightKnee,1.78);
- addBend(P.chest,P.neck,P.head,1.05);
- addBend(P.chest,P.pelvis,P.leftLeg,1.1);
- addBend(P.chest,P.pelvis,P.rightLeg,1.1);
+ addBend(P.leftArm,P.leftElbow,P.leftHand,2.0);
+ addBend(P.rightArm,P.rightElbow,P.rightHand,2.0);
+ addBend(P.leftLeg,P.leftKnee,P.leftFoot,1.95);
+ addBend(P.rightLeg,P.rightKnee,P.rightFoot,1.95);
+ addBend(P.chest,P.leftArm,P.leftElbow,2.3);
+ addBend(P.chest,P.rightArm,P.rightElbow,2.3);
+ addBend(P.chest,P.leftLeg,P.leftKnee,1.45);
+ addBend(P.chest,P.rightLeg,P.rightKnee,1.45);
+ addBend(P.chest,P.neck,P.head,.8);
+ addBend(P.chest,P.pelvis,P.leftLeg,.9);
+ addBend(P.chest,P.pelvis,P.rightLeg,.9);
 
  // The ribcage and pelvis are separate rigid triangles joined only by the
  // spine link, so without a limit the shoulders can roll around the spine
@@ -2879,16 +2879,16 @@ function beginRagdoll(e,hit){
   const d=a.pos.distanceTo(b.pos);
   if(d>.02)bands.push({a,b,min:d*minFrac,max:d*maxFrac});
  };
- addBand(P.leftArm,P.leftLeg,.95,1.05);
- addBand(P.rightArm,P.rightLeg,.95,1.05);
- addBand(P.leftArm,P.rightLeg,.95,1.05);
- addBand(P.rightArm,P.leftLeg,.95,1.05);
+ addBand(P.leftArm,P.leftLeg,.985,1.015);
+ addBand(P.rightArm,P.rightLeg,.985,1.015);
+ addBand(P.leftArm,P.rightLeg,.985,1.015);
+ addBand(P.rightArm,P.leftLeg,.985,1.015);
  const collide=[];
  for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
   const a=parts[i],b=parts[j];
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   if(linkPairs.has(key))continue;
-  const r=(a.r+b.r)*.74;
+  const r=(a.r+b.r)*.78;
   if(r>0)collide.push({a,b,r});
  }
 
@@ -2975,13 +2975,13 @@ function beginRagdoll(e,hit){
  return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone(),
-  hipL:boneFor(u.leftLeg),hipR:boneFor(u.rightLeg),restPelvisY:P.pelvis.pos.y,nudges:0};
+  hipL:boneFor(u.leftLeg),hipR:boneFor(u.rightLeg)};
 }
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
  // Progressive extra drag after the initial collapse keeps residual
  // constraint jitter from keeping a settled body twitching.
- const extraDrag=d.t>2?Math.min(4.5,(d.t-2)*3):0;
+ const extraDrag=d.t>1?Math.min(20,(d.t-1)*10):0;
  for(let s=0;s<steps;s++){
   for(const p of d.parts){
    p.prev.copy(p.pos);
@@ -2989,14 +2989,17 @@ function ragdollStep(d,dt){
    p.vel.y-=RAG_GRAVITY*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
   }
-  for(let it=0;it<8;it++){
+  for(let it=0;it<12;it++){
    for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
     const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
-    if(dist>c.max)ragdollSolveDistance(a,b,c.max,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,c.min,c.a.inv,c.c.inv);
+    // Under-relaxed projection: a full correction each iteration makes the
+    // joint limits fight the links and never converge, which shows up as a
+    // perpetual twitch. A partial step converges to the same limits quietly.
+    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.4,c.a.inv,c.c.inv);
+    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.4,c.a.inv,c.c.inv);
    }
    for(const c of d.bands){
     const a=c.a.pos,b=c.b.pos;
@@ -3095,7 +3098,7 @@ function applyRagdollPose(e,d,dt){
  }
  // Cap how far any bone can rotate in one rendered frame. Real limb motion
  // stays below this; only constraint snaps would exceed it and twist violently.
- const maxStep=Math.max(.32,Math.min(.58,(dt||1/60)*22));
+ const maxStep=Math.max(.12,Math.min(.24,(dt||1/60)*8));
  for(const mod of d.mods){
   const ang=mod.prevTargetQ.angleTo(mod.targetQ);
   if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
@@ -3146,18 +3149,6 @@ function updateDeath(e,dt){
  dt=Math.min(dt,.033);
  d.t+=dt;
  ragdollStep(d,dt);
- let maxV2=0,contacts=0;
- for(const p of d.parts){const v2=p.vel.lengthSq();if(v2>maxV2)maxV2=v2;if(p.contact)contacts++}
- const maxV=Math.sqrt(maxV2);
- // A limp body should not balance upright on a rigid limb; nudge it over.
- if(d.t>.8&&d.t<4.5&&contacts>0&&maxV<.32&&d.P.pelvis.pos.y>d.restPelvisY*.58&&d.nudges<3){
-  d.nudges++;
-  const a=Math.random()*Math.PI*2;
-  _ragP1.set(Math.cos(a),0,Math.sin(a));
-  for(const k of ['chest','neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand']){
-   const p=d.P[k];p.vel.addScaledVector(_ragP1,.9);p.vel.y+=.25;
-  }
- }
  // Robust settle check: compare against an anchor every half second. Small
  // residual solver jitter stays inside the radius, while a body still falling
  // or sliding clearly drifts past it.
@@ -3173,15 +3164,13 @@ function updateDeath(e,dt){
   d.anchorT=0;
   let poseLag=0;
   for(const mod of d.mods)poseLag=Math.max(poseLag,mod.prevTargetQ.angleTo(mod.targetQ));
-  d.settled=d.t>.7&&maxMove<.14&&poseLag<.04;
+  d.settled=d.t>.7&&maxMove<.1&&poseLag<.03;
  }
  applyRagdollPose(e,d,dt);
- if(d.settled||d.t>5.5){
-  const finalBox=deathBounds(e,true);
-  e.position.y-=finalBox.min.y;
-  e.updateMatrixWorld(true);
-  d.done=true;
- }
+ // Stop simulating once the body is at rest. The pose is left exactly as the
+ // simulation produced it: no snap, no refit to the ground, no artificial
+ // nudge, so the corpse never keeps moving on its own.
+ if(d.settled||d.t>5.5)d.done=true;
 }
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
