@@ -2173,9 +2173,9 @@ function playEnemyVocal(scream,now){
  const pitchEnd=f0*(scream?.7:.7)*v.end;
  const sourceMix=audioCtx.createGain();sourceMix.gain.value=1;
  const vibrato=audioCtx.createOscillator(),vibratoGain=audioCtx.createGain();
- vibrato.type='sine';vibrato.frequency.setValueAtTime((scream?8.5:12)*v.vib,now);
- vibratoGain.gain.setValueAtTime((scream?10:7)*v.vib,now);
- vibratoGain.gain.exponentialRampToValueAtTime((scream?3.5:2.5)*v.vib,now+dur);
+ vibrato.type='sine';vibrato.frequency.setValueAtTime((scream?6.5:12)*v.vib,now);
+ vibratoGain.gain.setValueAtTime((scream?2:7)*v.vib,now);
+ vibratoGain.gain.exponentialRampToValueAtTime((scream?.8:2.5)*v.vib,now+dur);
  vibrato.connect(vibratoGain);
  // Smoothed noise as pitch jitter: real voices are never perfectly steady.
  let jitterBuffer=noiseBuffers.get('jitter');
@@ -2714,7 +2714,7 @@ function meleeStrike(target,baseDamage,instantKill=true){
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,frameScratch.playerDir,.5);
   beginHitReact(target,'torso','root');
-  if(target.userData.hp>0){sfx('hit');sfx('enemyHurt')}
+  sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
@@ -2841,8 +2841,8 @@ function tryBayonetStab(now){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
-   target.userData.targetPlayer=true;
-  if(target.userData.hp>0){sfx('hit');sfx('enemyHurt')}
+   target.userData.targetPlayer=true;sfx('hit');
+  if(target.userData.hp>0)sfx('enemyHurt');
   if(target.userData.hp>0){
    spawnBlood(record.hit.point,record.direction,.38);
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
