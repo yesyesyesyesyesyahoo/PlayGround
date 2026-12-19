@@ -24,7 +24,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small>ELIMINATION</small><strong><span id="kills">0</span> / <span id="total">10</span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, Steyr Scout, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1" selected>MODE 1 · ISLAND</option><option value="2">MODE 2 · TRENCHES</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DUNGEON</option><option value="5">MODE 5 · DESERT</option><option value="6">MODE 6 · BUILDING</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, Steyr Scout, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="4">MODE 4 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="5">MODE 5 · DESERT</option><option value="2">MODE 2 · TRENCHES</option><option value="1" selected>MODE 1 · ISLAND</option><option value="6">MODE 6 · BUILDING</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -2123,9 +2123,9 @@ const HURT_VARIANTS=[
 ];
 const DEATH_VARIANTS=[
  {pitch:1,dur:1,start:1,peak:1,end:1,vib:1,formant:1},
- {pitch:.92,dur:1.1,start:.86,peak:1.1,end:.82,vib:.75,formant:.9},
- {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.15,vib:1.3,formant:1.12},
- {pitch:1.04,dur:1.05,start:1.18,peak:1.3,end:1.08,vib:1.35,formant:1.06,rasp:1}
+ {pitch:1.06,dur:1.1,start:.94,peak:1.1,end:.94,vib:.8,formant:1.06},
+ {pitch:1.1,dur:.85,start:1.1,peak:.96,end:1.12,vib:1.25,formant:1.12},
+ {pitch:1.04,dur:1.05,start:1.14,peak:1.25,end:1.02,vib:1.35,formant:1.08,rasp:1}
 ];
 function playEnemyVocal(scream,now){
  if(!audioCtx||!masterGain)return;
@@ -2137,7 +2137,7 @@ function playEnemyVocal(scream,now){
  // as a dying scream instead of a hiss.
  const dur=(scream?.62:.34)*v.dur;
  const pitch=(scream?1:.94)*(.95+Math.random()*.1)*v.pitch;
- const noiseLen=Math.max(1,Math.floor(audioCtx.sampleRate*(scream?.4:.24)));
+ const noiseLen=Math.max(1,Math.floor(audioCtx.sampleRate*(scream?.28:.24)));
  const noiseKey='vocal'+(scream?'death':'hurt');
  let buffer=noiseBuffers.get(noiseKey);
  if(!buffer){
@@ -2161,8 +2161,9 @@ function playEnemyVocal(scream,now){
  const breathGain=audioCtx.createGain();
  breathGain.gain.setValueAtTime(0,now);
  breathGain.gain.linearRampToValueAtTime(.2*(1+rasp*.45),now+.02);
- breathGain.gain.exponentialRampToValueAtTime(.08,now+dur*.5);
- breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
+ const hissEnd=scream?Math.min(dur,.32):dur;
+ breathGain.gain.exponentialRampToValueAtTime(.08,now+hissEnd*.5);
+ breathGain.gain.exponentialRampToValueAtTime(.001,now+hissEnd);
  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
  breath.start(now);breath.stop(now+dur+.02);
  // Voiced source: a human cry. A short upward scoop into the note, a peak,
@@ -2247,7 +2248,7 @@ function playEnemyVocal(scream,now){
  const aspirGain=audioCtx.createGain();
  aspirGain.gain.setValueAtTime(0,now);
  aspirGain.gain.linearRampToValueAtTime(.2,now+.03);
- aspirGain.gain.exponentialRampToValueAtTime(.04,now+dur);
+ aspirGain.gain.exponentialRampToValueAtTime(scream?.001:.04,now+(scream?Math.min(dur,.3):dur));
  aspir.connect(aspirHp);aspirHp.connect(aspirGain);aspirGain.connect(voiceEnv);
  aspir.start(now);aspir.stop(now+dur+.02);
  voiceEnv.connect(masterGain);
