@@ -2225,7 +2225,7 @@ function playEnemyVocal(scream,now){
   ?[ {f:960,q:3,g:1.1}, {f:1500,q:5,g:.9}, {f:2600,q:8,g:.4}, {f:3300,q:10,g:.12} ]
   :[ {f:820,q:5,g:.9}, {f:1650,q:7,g:.55}, {f:2650,q:9,g:.24}, {f:3400,q:11,g:.08} ];
  const voiceEnv=audioCtx.createGain();
- const peak=scream?.45:.4;
+ const peak=scream?.45:.7;
  voiceEnv.gain.setValueAtTime(.0001,now);
  voiceEnv.gain.exponentialRampToValueAtTime(peak*1.15,now+.028);
  voiceEnv.gain.exponentialRampToValueAtTime(peak,now+.07);
