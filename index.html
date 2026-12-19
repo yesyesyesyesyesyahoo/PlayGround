@@ -527,8 +527,8 @@ function legwearSkinTone(g){
  return tone||new THREE.Color(0xe2ab8e);
 }
 function skinLegwear(g,archetype){
- // Heavy keeps its authored bodysuit and stockings.
- if(archetype==='Heavy')return;
+ // Heavy and Scout keep their authored bodysuits and legwear.
+ if(archetype==='Heavy'||archetype==='Scout')return;
  const tone=legwearSkinTone(g);
  // Derive hip and knee heights from the actual skeleton so differently
  // scaled or proportioned models use the same rules.
@@ -572,7 +572,7 @@ function skinLegwear(g,archetype){
     // Stockings are removed entirely: every masked texel becomes the skin
     // tone with only a whisper of its original shading, so no darker sock
     // band is left behind. Garment pieces keep slightly more shading.
-    const shade=mode==='stocking'?.96+.04*luma:.85+.15*luma;
+    const shade=mode==='stocking'?.96+.04*luma:.92+.08*luma;
     px[k]=Math.min(255,Math.round(tone.r*255*shade));
     px[k+1]=Math.min(255,Math.round(tone.g*255*shade));
     px[k+2]=Math.min(255,Math.round(tone.b*255*shade));
