@@ -483,6 +483,148 @@ async function loadEnemyModels(){
  window.__QM=assets;
  return assets;
 }
+// Some models wear leggings, tights or long stockings that reach past the
+// knee. Instead of leaving dark cloth on the legs, repaint the texture texels
+// those leg vertices use with the model's own skin tone (keeping the original
+// shading). Only leg-weighted UVs are touched, so the outfit above the hips
+// and the shoes stay exactly as authored.
+const legwearCache=new Map();
+const LEG_BONE_RE=/thigh|calf|leg|foot|toe|knee|shin/i;
+const legwearMaterialSkip=/shoe|boot|sock|hair|eye|face|skin|mouth|brow|lash|line/i;
+function legwearDominantBone(mesh,i){
+ const si=mesh.geometry.attributes.skinIndex,sw=mesh.geometry.attributes.skinWeight;
+ if(!si||!sw||!mesh.skeleton)return null;
+ let best=-1,bi=0;
+ for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>best){best=w;bi=si.getComponent(i,k)}}
+ return mesh.skeleton.bones[bi]||null;
+}
+function legwearSkinTone(g){
+ let tone=null;
+ g.traverse(o=>{
+  if(tone||!o.isSkinnedMesh)return;
+  const ms=Array.isArray(o.material)?o.material:[o.material];
+  const pos=o.geometry.attributes.position,uv=o.geometry.attributes.uv;
+  if(!pos||!uv)return;
+  for(const m of ms){
+   if(!m||!m.map||!m.map.image||!/body_.*skin/i.test(m.name||''))continue;
+   const img=m.map.image,flip=!!m.map.flipY;
+   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+   const data=ctx.getImageData(0,0,img.width,img.height).data;
+   const v=new THREE.Vector3();let r=0,gg=0,b=0,n=0;
+   for(let i=0;i<pos.count;i+=2){
+    v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);o.localToWorld(v);
+    if(v.y<.55||v.y>.9)continue; // bare thigh, above any stockings
+    const x=Math.min(img.width-1,Math.max(0,Math.floor(uv.getX(i)*img.width)));
+    const yy=uv.getY(i);const y=Math.min(img.height-1,Math.max(0,Math.floor((flip?1-yy:yy)*img.height)));
+    const k=(y*img.width+x)*4;
+    if(data[k+3]<64)continue;
+    r+=data[k];gg+=data[k+1];b+=data[k+2];n++;
+   }
+   if(n>8){tone=new THREE.Color(r/n/255,gg/n/255,b/n/255);return}
+  }
+ });
+ return tone||new THREE.Color(0xe2ab8e);
+}
+function skinLegwear(g,archetype){
+ const tone=legwearSkinTone(g);
+ // Derive hip and knee heights from the actual skeleton so differently
+ // scaled or proportioned models use the same rules.
+ const jointY=(proxy)=>{if(!proxy)return null;const p=new THREE.Vector3();proxy.getWorldPosition(p);return p.y};
+ const u=g.userData;
+ const thighY=[jointY(u&&u.leftLeg),jointY(u&&u.rightLeg)].filter(v=>v!=null);
+ const kneeY=[jointY(u&&u.leftKnee),jointY(u&&u.rightKnee)].filter(v=>v!=null);
+ const hipY=thighY.length?Math.max(...thighY):1.04;
+ const kneeCut=kneeY.length?Math.min(...kneeY)+.1:.62;
+
+ // Repaint the texels of every UV triangle whose vertices are all masked.
+ // mode 'cloth' shifts the colour to the skin tone, preserving shading;
+ // mode 'stocking' only touches dark texels so real skin is left alone.
+ const repaint=(o,mat,legVert,key,mode)=>{
+  const geo=o.geometry,uv=geo.attributes.uv,img=mat.map.image,flip=!!mat.map.flipY;
+  let cached=legwearCache.get(key);
+  if(!cached){
+   const mask=document.createElement('canvas');mask.width=img.width;mask.height=img.height;
+   const mctx=mask.getContext('2d');mctx.fillStyle='#fff';
+   const index=geo.index;
+   const triCount=index?index.count/3:geo.attributes.position.count/3;
+   const ux=tu=>tu*img.width,uy=tv=>(flip?1-tv:tv)*img.height;
+   for(let tri=0;tri<triCount;tri++){
+    const ia=index?index.getX(tri*3):tri*3,ib=index?index.getX(tri*3+1):tri*3+1,ic=index?index.getX(tri*3+2):tri*3+2;
+    if(!legVert[ia]||!legVert[ib]||!legVert[ic])continue;
+    mctx.beginPath();
+    mctx.moveTo(ux(uv.getX(ia)),uy(uv.getY(ia)));
+    mctx.lineTo(ux(uv.getX(ib)),uy(uv.getY(ib)));
+    mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
+    mctx.closePath();mctx.fill();
+   }
+   const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
+   const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
+   const sd=sctx.getImageData(0,0,img.width,img.height);
+   const md=mctx.getImageData(0,0,img.width,img.height).data;
+   const px=sd.data;
+   for(let i=0;i<md.length;i+=4){
+    if(md[i+3]<16)continue;
+    const k=i;
+    const luma=(px[k]*.299+px[k+1]*.587+px[k+2]*.114)/255;
+    if(mode==='stocking'&&luma>.5)continue;
+    // Stockings have their own cloth shading; map them into a narrow band
+    // around the skin tone instead of preserving that shading verbatim.
+    const shade=mode==='stocking'?.82+.28*luma:.55+.6*luma;
+    px[k]=Math.min(255,Math.round(tone.r*255*shade));
+    px[k+1]=Math.min(255,Math.round(tone.g*255*shade));
+    px[k+2]=Math.min(255,Math.round(tone.b*255*shade));
+   }
+   sctx.putImageData(sd,0,0);
+   const tex=new THREE.CanvasTexture(src);
+   tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
+   tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+   tex.needsUpdate=true;
+   cached={tex};
+   legwearCache.set(key,cached);
+  }
+  mat.map=cached.tex;mat.color.set(0xffffff);
+  if(mat.emissive)mat.emissive.set(0x000000);
+  mat.needsUpdate=true;
+ };
+
+ g.traverse(o=>{
+  if(!o.isSkinnedMesh||!o.visible)return;
+  const geo=o.geometry,pos=geo.attributes.position,uv=geo.attributes.uv,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
+  if(!pos||!uv||!si||!sw)return;
+  const ms=Array.isArray(o.material)?o.material:[o.material];
+  const v=new THREE.Vector3();
+  for(const mat of ms){
+   if(!mat||!mat.map||!mat.map.image)continue;
+   const name=mat.name||'';
+   const isSkin=/body_.*skin/i.test(name);
+   if(!isSkin&&legwearMaterialSkip.test(name))continue;
+   // Classify this material's vertices once: is a vertex on a leg, and
+   // where is it vertically?
+   const legVert=new Uint8Array(pos.count),vertY=new Float32Array(pos.count);
+   let coversKnee=false,legCount=0;
+   for(let i=0;i<pos.count;i++){
+    const bone=legwearDominantBone(o,i);
+    if(!bone||!LEG_BONE_RE.test(bone.name))continue;
+    v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);o.localToWorld(v);
+    vertY[i]=v.y;
+    if(v.y<hipY+.06){legVert[i]=1;legCount++}
+    if(v.y<kneeCut)coversKnee=true;
+   }
+   if(!coversKnee)continue;
+   if(isSkin){
+    // Knee-down only: the body texture can carry dark stockings, while the
+    // hip area holds underwear that must not be lightened.
+    if(!legCount)continue;
+    for(let i=0;i<pos.count;i++)if(vertY[i]>=kneeCut+.08)legVert[i]=0;
+    repaint(o,mat,legVert,'skin|'+archetype+'|'+name+'|'+tone.getHexString(),'stocking');
+   }else{
+    if(!legCount)continue;
+    repaint(o,mat,legVert,archetype+'|'+name+'|'+tone.getHexString(),'cloth');
+   }
+  }
+ });
+}
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
@@ -692,6 +834,14 @@ function makeEnemy(archetype='Scout'){
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
  g.scale.setScalar(.98*(spec.size||1));
+ g.updateMatrixWorld(true);
+ skinLegwear(g,archetype);
+ // The tint table caches the alive-state colours setEnemyFace restores, so
+ // refresh it after the legwear repaint.
+ for(const entry of tintMats){
+  if(entry.mat.color)entry.color.copy(entry.mat.color);
+  if(entry.mat.emissive&&entry.emissive)entry.emissive.copy(entry.mat.emissive);
+ }
  setEnemyWearVisible(g,true);
  applyEnemyArmPose(g,0,0);
  syncPose(g);
@@ -742,29 +892,9 @@ function resetPose(e,sync=true){
  const sp=e.userData.spine;if(sp)for(const k in sp)sp[k].rotation.set(0,0,0);
  if(sync)syncPose(e);
 }
-// A bullet also nudges a living enemy: a short, damped slide in the shot
-// direction that reads as impact without shoving them across the map.
-function addEnemyKnock(e,dir,force){
- if(!e||!e.userData||!e.userData.alive||!dir)return;
- if(!e.userData.knock)e.userData.knock=new THREE.Vector3();
- const k=e.userData.knock,scale=Math.max(.25,Math.min(2.6,force))*.75;
- k.x+=dir.x*scale;k.z+=dir.z*scale;
- const sp=Math.hypot(k.x,k.z);
- if(sp>2.6){k.x*=2.6/sp;k.z*=2.6/sp}
-}
-function applyEnemyKnock(e,dt){
- const u=e.userData,k=u&&u.knock;if(!k)return;
- if(Math.hypot(k.x,k.z)<.02){u.knock=null;return}
- const nx=e.position.x+k.x*dt,nz=e.position.z+k.z*dt;
- if(!blocked(nx,e.position.z))e.position.x=nx;
- if(!blocked(e.position.x,nz))e.position.z=nz;
- const damp=Math.exp(-6.5*dt);
- k.x*=damp;k.z*=damp;
-}
 // Location-specific recoil poses. These procedural reactions work across every archetype.
-function beginHitReact(e,zone,rigGroup=null,scale=1,force=1,dir=null){
+function beginHitReact(e,zone,rigGroup=null,scale=1){
  if(!e||!e.userData||!e.userData.alive)return;
- addEnemyKnock(e,dir,force);
  e.userData.hitReact=zone||'torso';
  e.userData.hitReactScale=scale;
  e.userData.hitReactT=({head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60)*scale;
@@ -2657,7 +2787,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.knock=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -3092,21 +3222,36 @@ function beginRagdoll(e,hit){
  // while a shotgun slug or railgun round visibly throws it down-range.
  const force=Math.max(.5,Math.min(3,hit&&hit.force?hit.force:1));
  const forceScale=.6+.65*force;
- const base=(zone==='leg'?1.35:(zone==='head'?1.55:1.45))*forceScale;
+ const base=(zone==='leg'?1.35:(zone==='head'?1.55:1.45))*forceScale*.35;
  const sidePrefix=sideSign<0?'left':'right';
+ // A shot body buckles rather than toppling like a plank. The torso carries
+ // most of the momentum while the legs fold, and a random tumble around the
+ // shoulder axis (plus the arms opening outward) keeps corpses from ending
+ // up face down nearly every time.
+ const tumble=(Math.random()<.5?-1:1)*2.5*(.7+Math.random()*.6)*(.75+.25*force);
  for(const p of parts){
   let m=.9;
   if(zone==='torso')m=(p.key==='pelvis'||p.key==='chest'||p.key==='neck'||p.key==='head')?1.12:.86;
   else if(zone==='head')m=(p.key==='head'||p.key==='neck')?1.35:(p.key==='chest'?1.02:.84);
   else if(zone==='leg')m=(p.key===sidePrefix+'Leg'||p.key===sidePrefix+'Knee'||p.key===sidePrefix+'Foot')?1.15:.82;
   else if(zone==='arm')m=(p.key===sidePrefix+'Arm'||p.key===sidePrefix+'Elbow'||p.key===sidePrefix+'Hand')?1.2:.84;
-  p.vel.copy(dir).multiplyScalar(base*m*(.86+Math.random()*.28));
-  p.vel.y+=.06+Math.random()*.08;
+  const legish=p.key==='pelvis'||/Leg|Knee|Foot/.test(p.key);
+  // Legs keep their footing while the upper body is thrown, so the body
+  // rotates over the hip instead of sliding away rigidly.
+  if(!legish)p.vel.copy(dir).multiplyScalar(base*m*(.86+Math.random()*.28));else p.vel.set(0,0,0);
+  const h=p.pos.y-P.pelvis.pos.y;
+  p.vel.addScaledVector(perp,tumble*h);
+  // Feet sweep out from under the body, which is what actually rotates a
+  // falling person onto their back rather than their face.
+  if(/Knee|Foot/.test(p.key))p.vel.addScaledVector(dir,3*(.8+.2*force));
+  // Arms fly open instead of staying folded across the chest.
+  if(/Arm|Elbow|Hand/.test(p.key))p.vel.addScaledVector(perp,(/left/.test(p.key)?1:-1)*1.5*(.85+.15*force));
+  p.vel.y+=-.15+Math.random()*.08;
  }
- const zoneBoost=.6+.4*force;
+ const zoneBoost=(.6+.4*force)*.4;
  if(zone==='head'){
-  P.head.vel.addScaledVector(dir,1.05*zoneBoost).addScaledVector(perp,.55*sideSign);P.head.vel.y+=.3*zoneBoost;
-  P.neck.vel.addScaledVector(dir,.7*zoneBoost).addScaledVector(perp,.4*sideSign);
+  P.head.vel.addScaledVector(dir,.5*zoneBoost).addScaledVector(perp,.55*sideSign);P.head.vel.y+=.3*zoneBoost;
+  P.neck.vel.addScaledVector(dir,.35*zoneBoost).addScaledVector(perp,.4*sideSign);
  }
  if(zone==='leg'){
   for(const k of [sidePrefix+'Leg',sidePrefix+'Knee',sidePrefix+'Foot'])P[k].vel.addScaledVector(perp,1.35*sideSign).addScaledVector(dir,.15*forceScale);
@@ -3384,7 +3529,6 @@ function killEnemy(e,hit){
  if(dir.lengthSq()<1e-5)dir.set(0,0,1);
  dir.normalize();
  const h=hit||{};
- e.userData.knock=null;
  e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
  spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
@@ -3396,7 +3540,7 @@ function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
- e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.knock=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
+ e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
  restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
  applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
@@ -3452,7 +3596,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   target.userData.targetPlayer=true;
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,forward,.5);
-  beginHitReact(target,zone,rigGroup||'root',1,force,forward);
+  beginHitReact(target,zone,rigGroup||'root');
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
@@ -3601,7 +3745,7 @@ function tryBayonetStab(now){
   if(target.userData.hp>0){
    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
-   beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1,hitForce,record.direction);
+   beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
   }
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce})
  }
@@ -4094,7 +4238,6 @@ function animate(now){
    e.userData.dartY+=(e.userData.dartTargetY-e.userData.dartY)*Math.min(1,dt*6);
    for(const b of eyes){b.scale.y=b.userData.restScaleY*lid;b.rotation.y=b.userData.restRotY+e.userData.dartY}
   }
-  applyEnemyKnock(e,dt);
   const reacting=updateHitReact(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
