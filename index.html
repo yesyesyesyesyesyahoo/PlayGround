@@ -2152,26 +2152,24 @@ function playEnemyVocal(scream,now){
   noiseBuffers.set(noiseKey,buffer);
  }
  // Breathy gasp layer: sharp airy inhale then a thin exhale under the voice.
- // Dropped on the death cry for now - the voiced layers carry it alone.
- if(!scream){
-  const breath=audioCtx.createBufferSource();breath.buffer=buffer;
-  const breathFilter=audioCtx.createBiquadFilter();
-  breathFilter.type='bandpass';breathFilter.Q.value=1.4;
-  breathFilter.frequency.setValueAtTime(1900*pitch*v.formant,now);
-  breathFilter.frequency.exponentialRampToValueAtTime(1750*pitch*v.formant,now+dur*.7);
-  const breathGain=audioCtx.createGain();
-  breathGain.gain.setValueAtTime(0,now);
-  breathGain.gain.linearRampToValueAtTime(.2*(1+rasp*.45),now+.02);
-  breathGain.gain.exponentialRampToValueAtTime(.08,now+dur*.5);
-  breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
-  breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
-  breath.start(now);breath.stop(now+dur+.02);
- }
+ // Kept at the hurt sound's level on the death cry too - no extra hiss.
+ const breath=audioCtx.createBufferSource();breath.buffer=buffer;
+ const breathFilter=audioCtx.createBiquadFilter();
+ breathFilter.type='bandpass';breathFilter.Q.value=1.4;
+ breathFilter.frequency.setValueAtTime(1900*pitch*v.formant,now);
+ breathFilter.frequency.exponentialRampToValueAtTime(1750*pitch*v.formant,now+dur*.7);
+ const breathGain=audioCtx.createGain();
+ breathGain.gain.setValueAtTime(0,now);
+ breathGain.gain.linearRampToValueAtTime(.2*(1+rasp*.45),now+.02);
+ breathGain.gain.exponentialRampToValueAtTime(.08,now+dur*.5);
+ breathGain.gain.exponentialRampToValueAtTime(.001,now+dur);
+ breath.connect(breathFilter);breathFilter.connect(breathGain);breathGain.connect(masterGain);
+ breath.start(now);breath.stop(now+dur+.02);
  // Voiced source: a human cry. A short upward scoop into the note, a peak,
  // then a sagging tail; jitter and vibrato keep the pitch from sounding like
  // a synth tone. The death cry sits an octave-ish above the hurt yelp so the
  // two stay distinct.
- const f0=(scream?450:385)*pitch;
+ const f0=(scream?560:385)*pitch;
  const pitchStart=f0*v.start*(scream?.85:.8);
  const pitchPeak=f0*(scream?1.25:1.3)*v.peak;
  const pitchSettle=f0*(scream?1.02:1)*v.peak;
@@ -2242,17 +2240,16 @@ function playEnemyVocal(scream,now){
  const air=audioCtx.createBiquadFilter();air.type='highpass';air.frequency.value=1150;
  const airGain=audioCtx.createGain();airGain.gain.value=.1;
  drive.connect(air);air.connect(airGain);airGain.connect(voiceEnv);
- // Thin aspiration riding the voice envelope keeps the hurt cry breathy.
- if(!scream){
-  const aspir=audioCtx.createBufferSource();aspir.buffer=buffer;
-  const aspirHp=audioCtx.createBiquadFilter();aspirHp.type='highpass';aspirHp.frequency.value=1900;
-  const aspirGain=audioCtx.createGain();
-  aspirGain.gain.setValueAtTime(0,now);
-  aspirGain.gain.linearRampToValueAtTime(.2,now+.03);
-  aspirGain.gain.exponentialRampToValueAtTime(.04,now+dur);
-  aspir.connect(aspirHp);aspirHp.connect(aspirGain);aspirGain.connect(voiceEnv);
-  aspir.start(now);aspir.stop(now+dur+.02);
- }
+ // Thin aspiration riding the voice envelope keeps the cry breathy - same
+ // level on both cries.
+ const aspir=audioCtx.createBufferSource();aspir.buffer=buffer;
+ const aspirHp=audioCtx.createBiquadFilter();aspirHp.type='highpass';aspirHp.frequency.value=1900;
+ const aspirGain=audioCtx.createGain();
+ aspirGain.gain.setValueAtTime(0,now);
+ aspirGain.gain.linearRampToValueAtTime(.2,now+.03);
+ aspirGain.gain.exponentialRampToValueAtTime(.04,now+dur);
+ aspir.connect(aspirHp);aspirHp.connect(aspirGain);aspirGain.connect(voiceEnv);
+ aspir.start(now);aspir.stop(now+dur+.02);
  voiceEnv.connect(masterGain);
  vibrato.start(now);vibrato.stop(now+dur+.02);
 }
