@@ -741,7 +741,21 @@ function flushUnderlaySwaps(g){
 // Find the left/right breast apex UVs on the body mesh so skimpy level 3 can
 // add small brownish-pink chest dots only where the top undergarment sits.
 const _chestDotV=new THREE.Vector3(),_chestEye=new THREE.Vector3(),_chestHead=new THREE.Vector3();
-const CHEST_DOT_RGB=[176,112,106];
+// Chest dots and the pelvic line share one accent per enemy: a warm brown at
+// one end of the range, a soft pink at the other, picked deterministically
+// from the archetype so a body keeps the same colour across deaths/revives.
+function undergarmentAccent(archetype){
+ let hash=0;
+ const name=archetype||'';
+ for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))>>>0;
+ const t=(hash%1000)/999;
+ const brown=[168,104,92],pink=[224,132,154];
+ return [
+  Math.round(brown[0]+(pink[0]-brown[0])*t),
+  Math.round(brown[1]+(pink[1]-brown[1])*t),
+  Math.round(brown[2]+(pink[2]-brown[2])*t)
+ ];
+}
 function bodyFrontVector(g){
  _chestEye.set(0,0,0);let eyes=0,hasHead=false;
  g.traverse(b=>{
@@ -833,6 +847,7 @@ function lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb){
 // undergarment stays exactly as it looks while alive.
 function decorateUndergarments(g,archetype){
  const tint=new THREE.Color(ENEMY_UNDERWEAR_TINT[archetype]??0xffffff);
+ const accent=undergarmentAccent(archetype);
  const tone=legwearSkinTone(g);
  const hsv=(r,gg,b)=>{
   r/=255;gg/=255;b/=255;
@@ -1064,7 +1079,7 @@ function decorateUndergarments(g,archetype){
       // A soft vertical crease along the front centre of the lower
       // undergarment, in the same brownish-pink as the chest dots.
       if(lowerLine){
-       const [dotR,dotG,dotB]=CHEST_DOT_RGB;
+       const [dotR,dotG,dotB]=accent;
        const cx=lowerLine.u*w;
        const yA=(flip?1-lowerLine.v0:lowerLine.v0)*h;
        const yB=(flip?1-lowerLine.v1:lowerLine.v1)*h;
@@ -1111,7 +1126,7 @@ function decorateUndergarments(g,archetype){
      // located from the breast bones, so bare level-3 models keep a subtle
      // reminder of where the top undergarment was without any cloth.
      if(exact&&dots&&dots.length){
-      const [dotR,dotG,dotB]=CHEST_DOT_RGB;
+      const [dotR,dotG,dotB]=accent;
       for(const d of dots){
        const cx=d.u*w,cy=(flip?1-d.v:d.v)*h,rad=Math.max(3,w*.0085);
        const x0=Math.max(0,Math.floor(cx-rad-1)),x1=Math.min(w-1,Math.ceil(cx+rad+1));
@@ -3822,6 +3837,10 @@ const RAG_TORSO_TWIST=.24;
 // the body.
 const RAG_TORSO_BEND=2.64;
 const RAG_NECK_BEND=2.52;
+// The shoulder is a ball joint, not a hinge: give it a wider cone than the
+// elbows so a slumped arm can swing across the chest without the limit
+// fighting the links.
+const RAG_SHOULDER_BEND=2.78;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
@@ -4008,8 +4027,8 @@ function beginRagdoll(e,hit){
  addBend(P.rightArm,P.rightElbow,P.rightHand,2.4);
  addBend(P.leftLeg,P.leftKnee,P.leftFoot,2.6);
  addBend(P.rightLeg,P.rightKnee,P.rightFoot,2.6);
- addBend(P.chest,P.leftArm,P.leftElbow,2.3);
- addBend(P.chest,P.rightArm,P.rightElbow,2.3);
+ addBend(P.chest,P.leftArm,P.leftElbow,RAG_SHOULDER_BEND);
+ addBend(P.chest,P.rightArm,P.rightElbow,RAG_SHOULDER_BEND);
  addBend(P.chest,P.leftLeg,P.leftKnee,2.4);
  addBend(P.chest,P.rightLeg,P.rightKnee,2.4);
  addBend(P.chest,P.neck,P.head,RAG_NECK_BEND);
@@ -4586,7 +4605,7 @@ function beginCorpseCarry(e){
  const torso=[];
  for(const key of ['chest','pelvis','head']){
   const p=d.P&&d.P[key];if(!p)continue;
-  torso.push({p,off:p.pos.clone().sub(anchor),k:key==='head'?.3:.6});
+  torso.push({p,off:p.pos.clone().sub(anchor),k:key==='head'?.5:1});
  }
  heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign};
  firing=false;d.done=false;d.settled=false;
@@ -4607,12 +4626,6 @@ function updateCorpseCarry(now,dt){
  const fwd=new THREE.Vector3(-Math.sin(player.angle),0,-Math.cos(player.angle));
  const right=new THREE.Vector3(Math.cos(player.angle),0,-Math.sin(player.angle));
  const toward=fwd.clone().negate();
- // The body faces back toward the player; slightly left of centre so the
- // crosshair stays clear.
- const target=_carryTarget.copy(camera.position)
-  .addScaledVector(fwd,1.8)
-  .addScaledVector(right,-.4)
-  .addScaledVector(CARRY_UP,-.35+Math.sin(now*.0021)*.025);
  // Stand the body upright and turn its chest toward the player.
  _holdQ1.setFromUnitVectors(heldCarry.up0,CARRY_UP);
  _holdV1.copy(heldCarry.front0).applyQuaternion(_holdQ1);
@@ -4620,34 +4633,59 @@ function updateCorpseCarry(now,dt){
  const twist=Math.atan2(_holdV2.dot(CARRY_UP),_holdV1.dot(toward));
  _holdQ2.setFromAxisAngle(CARRY_UP,twist);
  _holdQ3.copy(_holdQ2).multiply(_holdQ1);
+ // Keep the hold out of walls: if the body would be pinned into geometry,
+ // pull it closer to the player until the grips are clear. The body must
+ // yield to the map rather than fuse with it.
+ const bob=-.35+Math.sin(now*.0021)*.025;
+ let holdDist=1.8,blockedGrips=0;
+ for(;;){
+  _carryTarget.copy(camera.position)
+   .addScaledVector(fwd,holdDist)
+   .addScaledVector(right,-.4)
+   .addScaledVector(CARRY_UP,bob);
+  blockedGrips=0;
+  for(const t of heldCarry.torso){
+   _carryOff.copy(t.off).applyQuaternion(_holdQ3).add(_carryTarget);
+   if(blocked(_carryOff.x,_carryOff.z))blockedGrips++;
+  }
+  if((!blockedGrips&&!blocked(_carryTarget.x,_carryTarget.z))||holdDist<=.8)break;
+  holdDist=Math.max(.8,holdDist-.15);
+ }
+ const target=_carryTarget;
+ // Even at arm's length a tight corner can leave a grip in geometry; ease
+ // the pin off instead of fighting the wall with it.
+ const pinBase=blockedGrips?Math.max(.12,.6-blockedGrips*.18):.6;
  // Simulate first, then pin the grips. The pin is applied after the solver,
  // so the limbs keep hanging from the links while the torso stays upright.
  d.t=.9;
  ragdollStep(d,dt);
  for(const t of heldCarry.torso){
   _carryOff.copy(t.off).applyQuaternion(_holdQ3).add(target);
-  t.p.pos.lerp(_carryOff,t.k);
+  t.p.pos.lerp(_carryOff,pinBase*t.k);
   t.p.vel.multiplyScalar(.35);
  }
  // The two centreline grips fix the body's axis but not its roll, so twist
  // the held body gently around that axis until the chest faces the player.
- const axis=_holdV1.subVectors(d.P.chest.pos,d.P.pelvis.pos);
- if(axis.lengthSq()>1e-8){
-  axis.normalize();
-  const curSide=_holdV2.subVectors(d.P.rightArm.pos,d.P.leftArm.pos);
-  curSide.addScaledVector(axis,-curSide.dot(axis));
-  if(curSide.lengthSq()>1e-8){
-   curSide.normalize();
-   const wantSide=new THREE.Vector3().crossVectors(toward,CARRY_UP).multiplyScalar(heldCarry.sideSign).normalize();
-   const cross=new THREE.Vector3().crossVectors(curSide,wantSide);
-   const ang=Math.atan2(cross.dot(axis),curSide.dot(wantSide));
-   const twist=Math.max(-.14,Math.min(.14,ang*.28));
-   if(Math.abs(twist)>1e-4){
-    const pivot=new THREE.Vector3().addVectors(d.P.chest.pos,d.P.pelvis.pos).multiplyScalar(.5);
-    _holdQ1.setFromAxisAngle(axis,twist);
-    for(const p of d.parts){
-     p.pos.sub(pivot).applyQuaternion(_holdQ1).add(pivot);
-     p.vel.applyQuaternion(_holdQ1);
+ // Skip it while pressed into geometry so it cannot push the body back in.
+ if(!blockedGrips){
+  const axis=_holdV1.subVectors(d.P.chest.pos,d.P.pelvis.pos);
+  if(axis.lengthSq()>1e-8){
+   axis.normalize();
+   const curSide=_holdV2.subVectors(d.P.rightArm.pos,d.P.leftArm.pos);
+   curSide.addScaledVector(axis,-curSide.dot(axis));
+   if(curSide.lengthSq()>1e-8){
+    curSide.normalize();
+    const wantSide=new THREE.Vector3().crossVectors(toward,CARRY_UP).multiplyScalar(heldCarry.sideSign).normalize();
+    const cross=new THREE.Vector3().crossVectors(curSide,wantSide);
+    const ang=Math.atan2(cross.dot(axis),curSide.dot(wantSide));
+    const twistStep=Math.max(-.14,Math.min(.14,ang*.28));
+    if(Math.abs(twistStep)>1e-4){
+     const pivot=new THREE.Vector3().addVectors(d.P.chest.pos,d.P.pelvis.pos).multiplyScalar(.5);
+     _holdQ1.setFromAxisAngle(axis,twistStep);
+     for(const p of d.parts){
+      p.pos.sub(pivot).applyQuaternion(_holdQ1).add(pivot);
+      p.vel.applyQuaternion(_holdQ1);
+     }
     }
    }
   }
