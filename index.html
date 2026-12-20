@@ -4127,25 +4127,27 @@ const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
-const RAG_TORSO_TWIST=.34;
+const RAG_TORSO_TWIST=.24;
 // Minimum interior joint angles for the torso and neck. The neck's rest pose
-// already carries a slight curve, so these cap the total flex at roughly 31°
-// at the chest and 36° at the neck instead of letting the head fold flat onto
-// the body.
-const RAG_TORSO_BEND=2.66;
-const RAG_NECK_BEND=2.52;
+// already carries a slight curve, so these cap the flex at roughly 21° at each
+// spine joint and 26° at the neck instead of letting the body curl into a ball
+// or folding the head flat onto the chest.
+const RAG_TORSO_BEND=2.74;
+const RAG_NECK_BEND=2.66;
 // Ball joints (shoulders and hips) keep a broad cone: a limp arm or leg can
 // swing across the body, with collision handling keeping it out of the torso.
 // The values are the minimum interior angle, so a smaller number is more free.
-const RAG_SHOULDER_MIN=.12;
+// Keep them below the rest-pose angles (~33° at the shoulder, ~136° at the
+// hip) so the limits bite into crumpled poses without snapping the death pose.
+const RAG_SHOULDER_MIN=.4;
 // The hip is wider than a hinge but still a cone: the thigh should not fold
-// flat up against the ribcage. ~60° minimum interior angle caps flexion near
-// 120°, the natural end of a raised knee.
-const RAG_HIP_MIN=1.05;
+// flat up against the ribcage. ~92° minimum interior angle caps flexion near
+// 88° from straight, so knees still bend naturally but do not tuck to the chest.
+const RAG_HIP_MIN=1.6;
 // Hinges only bend in one plane and one direction. Elbows fold forward up to
-// ~146° and knees fold backward up to ~139°, never hyperextending or twisting.
-const RAG_ELBOW_MAX_FLEX=2.55;
-const RAG_KNEE_MAX_FLEX=2.42;
+// ~126° and knees fold backward up to ~120°, never hyperextending or twisting.
+const RAG_ELBOW_MAX_FLEX=2.2;
+const RAG_KNEE_MAX_FLEX=2.1;
 // When a hinge is nearly straight its fold plane is numerically undefined:
 // a microscopic sideways or backward offset carries almost no visual bend,
 // and enforcing the plane there just fights the floor and makes a resting
@@ -4409,8 +4411,19 @@ function beginRagdoll(e,hit){
  // rotating backwards, unlike a pure angle limit.
  const frontVec=bodyFrontVector(e);
  const ragFront=new THREE.Vector3(frontVec[0],0,frontVec[1]);
- if(ragFront.lengthSq()<1e-6)ragFront.set(0,0,1);
- else ragFront.normalize();
+ // Cross-check the eye/head front against the chest's anatomical frame
+ // (shoulder line x spine). Rigs with misnamed or oddly placed eye bones can
+ // report the opposite front, which turns the carried body around. Fall back
+ // to the anatomical frame whenever they disagree.
+ const _anatSide=new THREE.Vector3().subVectors(P.rightArm.pos,P.leftArm.pos);
+ const _anatUp=new THREE.Vector3().subVectors(P.neck.pos,P.chest.pos);
+ const _anatFront=new THREE.Vector3().crossVectors(_anatSide,_anatUp);
+ _anatFront.y=0;
+ if(_anatFront.lengthSq()>1e-6){
+  _anatFront.normalize();
+  if(ragFront.lengthSq()<1e-6||ragFront.normalize().dot(_anatFront)<.25)ragFront.copy(_anatFront);
+ }
+ if(ragFront.lengthSq()<1e-6)ragFront.set(0,0,1);else ragFront.normalize();
  const ragBack=ragFront.clone().negate();
  const hinges=[];
  const addHinge=(a,b,c,maxFlex,fallbackDir)=>{
@@ -5278,13 +5291,10 @@ function beginCorpseCarry(e){
   const p=d.P&&d.P[key];if(!p)continue;
   torso.push({p,off:rp[key].clone().sub(anchorRest),k:1});
  }
- // Neutral rotation of the ribcage block relative to the hip block. The
- // spine bones blend between these two frames, so restoring this relation
- // removes death-pose twist and side-bend around the stomach.
- const restHipsQ=ragdollFrameQuat(new THREE.Vector3().subVectors(rp.waist,rp.pelvis),new THREE.Vector3().subVectors(rp.rightLeg,rp.leftLeg),new THREE.Quaternion());
- const restUpperQ=ragdollFrameQuat(new THREE.Vector3().subVectors(rp.neck,rp.chest),new THREE.Vector3().subVectors(rp.rightArm,rp.leftArm),new THREE.Quaternion());
- const restRelQ=restHipsQ.clone().invert().multiply(restUpperQ).normalize();
- heldCarry={d,torso,anchorRest,rp,up0,front0,restRelQ,stats:corpseShieldStats(e.userData.type)};
+ // Head/neck reach: the carried head is re-aimed toward the player each
+ // frame at this fixed offset length so the neck skin never stretches.
+ const headLen=rp.head.distanceTo(rp.neck);
+ heldCarry={d,torso,anchorRest,rp,up0,front0,headLen,stats:corpseShieldStats(e.userData.type)};
  firing=false;d.done=false;d.settled=false;d.restT=0;d.carryHold=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
@@ -5314,6 +5324,12 @@ function updateCorpseCarry(now,dt){
  const twist=Math.atan2(_carryV2.dot(CARRY_UP),_carryV1.dot(toward));
  _carryQ2.setFromAxisAngle(CARRY_UP,twist);
  _carryQ3.copy(_carryQ2).multiply(_carryQ1).normalize();
+ // Upright world frame for the hips: local Y is world up and local Z points
+ // at the player. The upper body then leans a touch toward the player so the
+ // neck and head sit clearly in front of the torso while the chest still
+ // faces them squarely.
+ _carryV2.crossVectors(CARRY_UP,toward).normalize();
+ ragdollFrameQuat(CARRY_UP,_carryV2,_carryQ1);
  // Keep the hold out of walls: if the body would be pinned into geometry,
  // pull it closer to the player until the grips are clear. The body must
  // yield to the map rather than fuse with it.
@@ -5334,19 +5350,18 @@ function updateCorpseCarry(now,dt){
  }
  const target=_carryTarget;
  // Even at arm's length a tight corner can leave a grip in geometry; ease
- // the hold off instead of fighting the wall with it.
+ // the hold off instead of fighting the wall with it. Keep the turning rate
+ // high enough that the shield never lingers turned away from the player.
  const pinBase=blockedGrips?Math.max(.12,.6-blockedGrips*.18):.6;
- const kPos=pinBase,kRot=Math.min(.36,pinBase*.55);
- // Rigidly move the whole body from its current hip frame toward the neutral
- // upright carry frame. This preserves every link exactly, so limbs never
- // smear behind the hold while it is picked up.
+ const kPos=pinBase,kRot=Math.max(.3,Math.min(.5,pinBase*.82));
+ // Rigidly move the whole body toward the upright carry frame. The hip
+ // frame's goal is world up with its side axis square to the player, so the
+ // body stands vertical and facing the player with no accumulated drift.
  _carryV1.copy(rp.pelvis).sub(heldCarry.anchorRest).applyQuaternion(_carryQ3).add(target); // goal hip origin
- _carryV2.copy(rp.waist).sub(rp.pelvis).applyQuaternion(_carryQ3); // goal hip up
- _carryV3.copy(rp.rightLeg).sub(rp.leftLeg).applyQuaternion(_carryQ3); // goal hip side
  _carryV4.copy(P.waist.pos).sub(P.pelvis.pos); // current hip up
  _carryV5.copy(P.rightLeg.pos).sub(P.leftLeg.pos); // current hip side
  ragdollFrameQuat(_carryV4,_carryV5,_carryQCur);
- ragdollFrameQuat(_carryV2,_carryV3,_carryQGoal);
+ _carryQGoal.copy(_carryQ1);
  _carryQInv.copy(_carryQCur).invert();
  _carryQRel.copy(_carryQGoal).multiply(_carryQInv).normalize();
  carryStepQuat(_carryQRel,kRot,_carryQStep);
@@ -5358,26 +5373,30 @@ function updateCorpseCarry(now,dt){
   p.pos.sub(pivotH).applyQuaternion(_carryQStep).add(pivotH).add(_carryV6);
   p.vel.applyQuaternion(_carryQStep);
  }
- // Restore the neutral ribcage orientation relative to the hips by rotating
- // the upper block (chest, neck, arms, head) about the waist joint. The
- // waist-chest link length is preserved because the rotation pivot is the
- // waist particle; torso twist/bend around the stomach unwinds smoothly.
+ // Turn the upper block (chest, neck, arms, head) to its carry frame: square
+ // to the player with a small forward lean, so the neck and head stay ahead
+ // of the torso instead of inheriting the rest pose's backward spine curve.
  _carryV4.copy(P.neck.pos).sub(P.chest.pos);
  _carryV5.copy(P.rightArm.pos).sub(P.leftArm.pos);
  ragdollFrameQuat(_carryV4,_carryV5,_carryQCur);
- _carryV4.copy(P.waist.pos).sub(P.pelvis.pos);
- _carryV5.copy(P.rightLeg.pos).sub(P.leftLeg.pos);
- ragdollFrameQuat(_carryV4,_carryV5,_carryQGoal);
- _carryQGoal.multiply(heldCarry.restRelQ).normalize(); // desired upper frame for current hips
+ _carryV3.copy(CARRY_UP).addScaledVector(toward,.16).normalize();
+ ragdollFrameQuat(_carryV3,_carryV2,_carryQGoal);
  _carryQInv.copy(_carryQCur).invert();
  _carryQRel.copy(_carryQGoal).multiply(_carryQInv).normalize();
- carryStepQuat(_carryQRel,Math.min(.5,kRot*1.25),_carryQStep);
+ carryStepQuat(_carryQRel,Math.min(.55,kRot*1.25),_carryQStep);
  carryRotateParts(d,_carryUpperKeys,P.waist.pos,_carryQStep);
- // Pin the held torso chain at the two grip points (chest and pelvis) plus
- // the waist/neck joints that keep the ribcage upright. The head and limbs
- // are free, so they hang and swing naturally under gravity.
+ // Hold the head leaning gently toward the player rather than drooping
+ // behind the shoulders. The neck-head link keeps its exact rest reach, so
+ // the head point stays in front of the body with the skin attached.
+ if(P.head&&P.neck&&heldCarry.headLen>1e-5){
+  _carryV4.copy(CARRY_UP).addScaledVector(toward,.55).normalize();
+  P.head.pos.copy(P.neck.pos).addScaledVector(_carryV4,heldCarry.headLen);
+  P.head.vel.set(0,0,0);
+ }
+ // Pin the held torso chain (chest, pelvis, waist, neck) and the head while
+ // the limbs stay free to hang and swing under gravity.
  const pinned=[];
- for(const key of ['pelvis','waist','chest','neck']){
+ for(const key of ['pelvis','waist','chest','neck','head']){
   const p=P[key];if(!p)continue;
   pinned.push([p,p.inv]);p.inv=0;p.vel.set(0,0,0);
  }
