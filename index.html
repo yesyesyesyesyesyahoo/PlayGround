@@ -808,7 +808,7 @@ function undergarmentAccent(archetype){
   Math.round(brown[2]+(pink[2]-brown[2])*t)
  ];
 }
-function bodyFrontVector(g,strict=false){
+function bodyFrontVector(g){
  _chestEye.set(0,0,0);let eyes=0,hasHead=false;
  g.traverse(b=>{
   if(!b.isBone)return;
@@ -816,14 +816,13 @@ function bodyFrontVector(g,strict=false){
   if(/head/i.test(nm)&&!/eye|brow/i.test(nm)){if(!hasHead){b.getWorldPosition(_chestHead);hasHead=true}}
   else if(/eye/i.test(nm)&&!/brow|lash|line/i.test(nm)){b.getWorldPosition(_chestDotV);_chestEye.add(_chestDotV);eyes++}
  });
- if(strict&&(!eyes||!hasHead))return null;
  let fx=0,fz=1;
  if(eyes&&hasHead){
   _chestEye.multiplyScalar(1/eyes);
   fx=_chestEye.x-_chestHead.x;fz=_chestEye.z-_chestHead.z;
  }
  const fl=Math.hypot(fx,fz);
- if(fl>1e-5){fx/=fl;fz/=fl}else if(strict)return null;else{fx=0;fz=1}
+ if(fl>1e-5){fx/=fl;fz/=fl}else{fx=0;fz=1}
  return [fx,fz];
 }
 function chestDotUVs(g,o,pos,uv){
@@ -4109,24 +4108,25 @@ const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
-const RAG_TORSO_TWIST=.28;
-// Minimum interior joint angles for the torso and neck. These tighter caps
-// prevent a limp head or ribcage from folding flat while preserving a natural
-// over-shoulder or side-lean resting pose.
-const RAG_TORSO_BEND=2.78;
-const RAG_NECK_BEND=2.68;
+const RAG_TORSO_TWIST=.34;
+// Minimum interior joint angles for the torso and neck. The neck's rest pose
+// already carries a slight curve, so these cap the total flex at roughly 31°
+// at the chest and 36° at the neck instead of letting the head fold flat onto
+// the body.
+const RAG_TORSO_BEND=2.66;
+const RAG_NECK_BEND=2.52;
 // Ball joints (shoulders and hips) keep a broad cone: a limp arm or leg can
 // swing across the body, with collision handling keeping it out of the torso.
 // The values are the minimum interior angle, so a smaller number is more free.
-const RAG_SHOULDER_MIN=.18;
+const RAG_SHOULDER_MIN=.12;
 // The hip is wider than a hinge but still a cone: the thigh should not fold
-// flat up against the ribcage. ~70° minimum interior angle prevents deep knee
-// flexion into the abdomen while retaining a natural raised-knee settle.
-const RAG_HIP_MIN=1.20;
-// Hinges only bend in one plane and one direction. Elbows and knees keep a
-// deliberate straightening margin and cannot roll past the captured rest plane.
-const RAG_ELBOW_MAX_FLEX=2.48;
-const RAG_KNEE_MAX_FLEX=2.34;
+// flat up against the ribcage. ~60° minimum interior angle caps flexion near
+// 120°, the natural end of a raised knee.
+const RAG_HIP_MIN=1.05;
+// Hinges only bend in one plane and one direction. Elbows fold forward up to
+// ~146° and knees fold backward up to ~139°, never hyperextending or twisting.
+const RAG_ELBOW_MAX_FLEX=2.55;
+const RAG_KNEE_MAX_FLEX=2.42;
 // When a hinge is nearly straight its fold plane is numerically undefined:
 // a microscopic sideways or backward offset carries almost no visual bend,
 // and enforcing the plane there just fights the floor and makes a resting
@@ -5220,10 +5220,7 @@ function beginCorpseCarry(e){
  // upright and untwisted with level shoulders when the body is lifted.
  const up0=new THREE.Vector3().subVectors(rp.chest,rp.pelvis);
  if(up0.lengthSq()<1e-8)up0.set(0,1,0);up0.normalize();
- // Prefer rendered facial landmarks when available; some rigs capture a
- // restFront that points backward or sideways despite having usable eye bones.
- const liveFace=bodyFrontVector(e,true);
- const front0=liveFace?new THREE.Vector3(liveFace[0],0,liveFace[1]):(d.restFront||new THREE.Vector3(0,0,1)).clone();
+ const front0=(d.restFront||new THREE.Vector3(0,0,1)).clone();
  front0.addScaledVector(up0,-front0.dot(up0));
  if(front0.lengthSq()<1e-8){
   const side=new THREE.Vector3().subVectors(rp.rightArm,rp.leftArm);
