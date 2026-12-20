@@ -5256,6 +5256,9 @@ function updateCorpseCarry(now,dt){
   }
  }
  applyRagdollPose(heldCorpse,d,dt);
+ // A held body is still a body: its hair, skirt and chest springs keep
+ // answering the ragdoll motion while it is pinned and turned.
+ updateJiggle(heldCorpse,dt);
 }
 function updateCorpseHint(){
  let text='';
@@ -5283,7 +5286,6 @@ function killEnemy(e,hit){
  if(dir.lengthSq()<1e-5)dir.set(0,0,1);
  dir.normalize();
  const h=hit||{};
- resetJiggle(e);
  e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
  spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
@@ -6099,7 +6101,7 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
- for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(heldCorpse===e)continue;if(e.userData.death)updateDeath(e,dt);continue}
+ for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(heldCorpse===e)continue;if(e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}continue}
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
   if(eyes&&eyes.length){
@@ -6188,7 +6190,7 @@ function animate(now){
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death)updateDeath(e,dt)}}renderer.render(scene,camera)}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}renderer.render(scene,camera)}
 equip('knife',0);
 camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
