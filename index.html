@@ -1002,11 +1002,11 @@ function decorateUndergarments(g,archetype){
     // Small anatomical hints on bare skin: a navel dimple, a faint sternum
     // midline, and an under-breast crease at skin level. All are shading-only,
     // so they follow the surrounding skin tone instead of looking painted on.
-    const paintBodyDetails=(px,w,h,flip,exact)=>{
+    const paintBodyDetails=(px,w,h,flip,exact,coveredMask)=>{
      if(!details)return;
-     const cloth=i=>!exact&&md[i*4+3]>=16;
+     const covered=i=>!!coveredMask&&coveredMask[i]===1;
      const blend=(i,f,tr,tg,tb,a)=>{
-      if(cloth(i))return;
+      if(covered(i))return;
       px[i*4]=Math.max(0,Math.min(255,px[i*4]*f*(1-a)+tr*a));
       px[i*4+1]=Math.max(0,Math.min(255,px[i*4+1]*f*(1-a)+tg*a));
       px[i*4+2]=Math.max(0,Math.min(255,px[i*4+2]*f*(1-a)+tb*a));
@@ -1031,9 +1031,9 @@ function decorateUndergarments(g,archetype){
       }
      }
      // Inframammary fold: a soft crescent under each breast, painted from the
-     // underside texels themselves. Only once the top is gone (level 3); at
-     // level 2 the bra covers it anyway.
-     if(exact)for(const d of details.underBreast){
+     // underside texels themselves. At levels 1 and 2 the per-pixel cloth mask
+     // keeps it off undergarments; level 3 removes the top and shows it fully.
+     for(const d of details.underBreast){
       const cx=d.u*w,cy=(flip?1-d.v:d.v)*h;
       const rx=Math.max(2,w*(d.width*.7+.006)),ry=Math.max(1.2,w*.0034);
       for(let y=Math.floor(cy-ry*2);y<=Math.ceil(cy+ry*2);y++){
@@ -1065,19 +1065,77 @@ function decorateUndergarments(g,archetype){
      }
     };
     // Paint the masked undergarment texels with one colour, keeping shading.
-    const paint=(tintColor,exact,dots)=>{
+    // clothMask marks original undergarment cloth (not bare skin inside the
+    // bone-derived torso mask). Level 2 and the always-on level-1 skin details
+    // use it so only details not covered by undergarments are painted.
+    let clothMask=null;
+    const paint=(tintColor,exact,dots,alive=false)=>{
      const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
      const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
      const w=img.width,h=img.height;
      const sd=sctx.getImageData(0,0,w,h);
      const px=sd.data;
+     const orig=new Uint8ClampedArray(px);
+     if(!clothMask){
+      clothMask=new Uint8Array(w*h);
+      for(let i=0;i<w*h;i++){
+       if(md[i*4+3]<16||orig[i*4+3]<16)continue;
+       if(!isSkinRgb(orig[i*4],orig[i*4+1],orig[i*4+2]))clothMask[i]=1;
+      }
+     }
+     // Draw the lower-garment front crease (brownish-pink, matching the chest
+     // dots). `blocked(i)` skips texels covered by remaining cloth/garments.
+     const paintLowerLine=blocked=>{
+      if(!lowerLine)return;
+      const [dotR,dotG,dotB]=accent;
+      const cx=lowerLine.u*w;
+      const yA=(flip?1-lowerLine.v0:lowerLine.v0)*h;
+      const yB=(flip?1-lowerLine.v1:lowerLine.v1)*h;
+      const yMin=Math.min(yA,yB),yMax=Math.max(yA,yB),span=Math.max(1,yMax-yMin);
+      const half=Math.max(1.6,w*.0032),fade=Math.max(1,span*.16);
+      for(let y=Math.floor(yMin);y<=Math.ceil(yMax);y++){
+       if(y<0||y>=h)continue;
+       const edge=Math.min(1,(y-yMin)/fade,(yMax-y)/fade);
+       if(edge<=0)continue;
+       const rowAlpha=.8*edge;
+       for(let x=Math.floor(cx-half);x<=Math.ceil(cx+half);x++){
+        if(x<0||x>=w)continue;
+        const dx=Math.abs(x-cx);if(dx>=half)continue;
+        const i=y*w+x;if(blocked&&blocked(i))continue;
+        const a=rowAlpha*Math.cos(dx/half*Math.PI/2);
+        px[i*4]=px[i*4]*(1-a)+dotR*a;
+        px[i*4+1]=px[i*4+1]*(1-a)+dotG*a;
+        px[i*4+2]=px[i*4+2]*(1-a)+dotB*a;
+       }
+      }
+     };
+     // Two soft brownish-pink chest dots at the breast apex UVs, skipped where
+     // an undergarment still covers them (levels 1-2); painted fully at level 3.
+     const paintChestDots=blocked=>{
+      if(!dots||!dots.length)return;
+      const [dotR,dotG,dotB]=accent;
+      for(const d of dots){
+       const cx=d.u*w,cy=(flip?1-d.v:d.v)*h,rad=Math.max(3,w*.0085);
+       const x0=Math.max(0,Math.floor(cx-rad-1)),x1=Math.min(w-1,Math.ceil(cx+rad+1));
+       const y0=Math.max(0,Math.floor(cy-rad-1)),y1=Math.min(h-1,Math.ceil(cy+rad+1));
+       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const dx=x-cx,dy=y-cy,dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist>rad)continue;
+        const i0=y*w+x;if(blocked&&blocked(i0))continue;
+        const t=dist/rad,a=.86*(1-t*t);
+        const i=i0*4;
+        px[i]=px[i]*(1-a)+dotR*a;
+        px[i+1]=px[i+1]*(1-a)+dotG*a;
+        px[i+2]=px[i+2]*(1-a)+dotB*a;
+       }
+      }
+     };
      if(exact){
       // Skin level: flood the undergarment region inward from its outline,
       // each texel taking the average of the already-known skin around it.
       // The patch therefore follows the local skin shading and meets the
       // surrounding skin with matching colour on both sides of the seam.
       const n=w*h,state=new Uint8Array(n),fillDist=new Uint16Array(n),queue=[];
-      const orig=new Uint8ClampedArray(px);
       for(let i=0;i<n;i++)if(md[i*4+3]>=16)state[i]=1;
       for(let i=0;i<n;i++){
        if(state[i]!==1)continue;
@@ -1221,30 +1279,8 @@ function decorateUndergarments(g,archetype){
       }
       // A soft vertical crease along the front centre of the lower
       // undergarment, in the same brownish-pink as the chest dots.
-      if(lowerLine){
-       const [dotR,dotG,dotB]=accent;
-       const cx=lowerLine.u*w;
-       const yA=(flip?1-lowerLine.v0:lowerLine.v0)*h;
-       const yB=(flip?1-lowerLine.v1:lowerLine.v1)*h;
-       const yMin=Math.min(yA,yB),yMax=Math.max(yA,yB),span=Math.max(1,yMax-yMin);
-       const half=Math.max(1.6,w*.0032),fade=Math.max(1,span*.16);
-       for(let y=Math.floor(yMin);y<=Math.ceil(yMax);y++){
-        if(y<0||y>=h)continue;
-        const edge=Math.min(1,(y-yMin)/fade,(yMax-y)/fade);
-        if(edge<=0)continue;
-        const rowAlpha=.8*edge;
-        for(let x=Math.floor(cx-half);x<=Math.ceil(cx+half);x++){
-         if(x<0||x>=w)continue;
-         const dx=Math.abs(x-cx);if(dx>=half)continue;
-         const i=y*w+x;if(state[i]===0)continue;
-         const a=rowAlpha*Math.cos(dx/half*Math.PI/2);
-         px[i*4]=px[i*4]*(1-a)+dotR*a;
-         px[i*4+1]=px[i*4+1]*(1-a)+dotG*a;
-         px[i*4+2]=px[i*4+2]*(1-a)+dotB*a;
-        }
-       }
-      }
-     }else{
+      paintLowerLine(i=>state[i]===0);
+     }else if(!alive){
       // THREE.Color(hex) stores working-linear components, while the canvas
       // pixels are authored in sRGB. Convert once so the level-2 class colour
       // matches its declared hex value instead of coming out double-darkened.
@@ -1265,38 +1301,24 @@ function decorateUndergarments(g,archetype){
        px[i+2]=Math.min(255,Math.round(tb*shade));
       }
      }
-     // Skin level adds two soft brownish-pink areola dots at the chest UVs
-     // located from the breast bones, so bare level-3 models keep a subtle
-     // reminder of where the top undergarment was without any cloth.
-     if(exact&&dots&&dots.length){
-      const [dotR,dotG,dotB]=accent;
-      for(const d of dots){
-       const cx=d.u*w,cy=(flip?1-d.v:d.v)*h,rad=Math.max(3,w*.0085);
-       const x0=Math.max(0,Math.floor(cx-rad-1)),x1=Math.min(w-1,Math.ceil(cx+rad+1));
-       const y0=Math.max(0,Math.floor(cy-rad-1)),y1=Math.min(h-1,Math.ceil(cy+rad+1));
-       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-        const dx=x-cx,dy=y-cy,dist=Math.sqrt(dx*dx+dy*dy);
-        if(dist>rad)continue;
-        const t=dist/rad,a=.86*(1-t*t);
-        const i=(y*w+x)*4;
-        px[i]=px[i]*(1-a)+dotR*a;
-        px[i+1]=px[i+1]*(1-a)+dotG*a;
-        px[i+2]=px[i+2]*(1-a)+dotB*a;
-       }
-      }
-     }
-     paintBodyDetails(px,w,h,flip,exact);
+     // Skin level adds the chest dots everywhere; level 2 (and the always-on
+     // level-1 skin details) add them only where no undergarment covers them.
+     paintChestDots(exact?null:i=>clothMask[i]);
+     if(!exact)paintLowerLine(i=>clothMask[i]);
+     paintBodyDetails(px,w,h,flip,exact,exact?null:clothMask);
      sctx.putImageData(sd,0,0);
      const tex=new THREE.CanvasTexture(src);
      tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
      tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
      return tex;
     };
-    // The class colour for level 2 and the skin tone for level 3, built from
-    // the same mask so both are ready long before an enemy falls.
-    cached={tex:paint(tint,false),skinTex:paint(tone,true,dots)};
+    // The class colour for level 2, the skin tone for level 3, and the
+    // always-visible body texture for exposed skin at level 1 (and alive
+    // enemies), all built from the same mask before an enemy falls.
+    cached={tex:paint(tint,false),skinTex:paint(tone,true,dots),aliveTex:paint(tone,false,dots,true)};
     undergarmentCache.set(key,cached);
    }
+   if(cached&&cached.aliveTex){mat.map=cached.aliveTex;mat.needsUpdate=true}
    if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
    g.userData.underlayTex.set(mat,cached);
   }
@@ -4544,6 +4566,7 @@ function ragdollSolveHinges(d,bendK){
 // along the surface. The map-boundary fallback walks toward the arena centre.
 function ragdollResolveWorld(p,rescue){
  const r=Math.max(.04,p.r*.7);
+ const startX=p.pos.x,startZ=p.pos.z;
  const bd=arenaBounds();
  if(bd){
   if(p.pos.x<bd[0]+r)p.pos.x=bd[0]+r;
@@ -4577,6 +4600,13 @@ function ragdollResolveWorld(p,rescue){
  }
  const f=Math.min(hi,.12/len);
  p.pos.x=sx*(1-f);p.pos.z=sz*(1-f);
+ // Bound the total horizontal correction from one call. The world pass is
+ // the last constraint in every solver iteration, so a big last-moment shove
+ // out of a wall used to leave the final link lengths visibly stretched.
+ // Several capped passes per substep still clear deep penetration, while each
+ // individual correction is small enough for the next link pass to absorb.
+ const dx=p.pos.x-startX,dz=p.pos.z-startZ,dl=Math.hypot(dx,dz);
+ if(dl>.012){const k=.012/dl;p.pos.x=startX+dx*k;p.pos.z=startZ+dz*k}
 }
 function ragdollStep(d,dt){
  const steps=RAG_SUBSTEPS;
@@ -4637,10 +4667,55 @@ function ragdollStep(d,dt){
     ragdollResolveWorld(p,it===RAG_ITERATIONS-1);
    }
   }
+  // Tail contact-first passes: let the joints and links re-close after the
+  // last contact projection instead of leaving a stretched limb at the wall.
+  for(let pass=0;pass<8;pass++){
+   for(const p of d.parts){
+    if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
+    ragdollResolveWorld(p,true);
+   }
+   for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
+   for(const c of d.bendLimits){
+    const a=c.a.pos,b=c.c.pos;
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
+    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
+    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
+   }
+   ragdollSolveHinges(d,bendK);
+   ragdollLimitShoulderCone(d);
+   ragdollLimitTorsoTwist(d);
+   for(const c of d.collide){
+    const a=c.a.pos,b=c.b.pos;
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+    const d2=dx*dx+dy*dy+dz*dz,cr=c.r;
+    if(d2>=cr*cr||d2<1e-10)continue;
+    const dist=Math.sqrt(d2),push=(cr-dist)/dist;
+    const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
+    const ka=push*(wa/wsum),kb=push*(wb/wsum);
+    a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
+    b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
+   }
+  }
   for(const p of d.parts){
    p.vel.x=(p.pos.x-p.prev.x)/h;
    p.vel.y=(p.pos.y-p.prev.y)/h;
    p.vel.z=(p.pos.z-p.prev.z)/h;
+  }
+  // Position projection must never create kinetic energy. When hard floor,
+  // link, hinge and self-collision constraints fight in a jammed limb the
+  // Gauss-Seidel passes can oscillate and turn tiny corrections into large
+  // velocities; cap the total at the pre-solve energy BEFORE contact friction
+  // removes energy, so gravity-driven projection cannot replenish the kinetic
+  // energy friction just took away (which made resting bodies creep at a
+  // steady ~0.7 m/s forever).
+  let keAfter=0;
+  for(const p of d.parts)keAfter+=.5*p.vel.lengthSq()/p.inv;
+  if(keAfter>keBefore*1.0001&&keAfter>1e-9){
+   const sc=Math.sqrt((keBefore*1.0001)/keAfter);
+   for(const p of d.parts)p.vel.multiplyScalar(sc);
+  }
+  for(const p of d.parts){
    p.contact=p.pos.y<=p.r+floorLift+.025;
    if(p.contact){
     const fr=Math.exp(-RAG_GROUND_FRICTION*(p.fric??1)*h);
@@ -4659,17 +4734,6 @@ function ragdollStep(d,dt){
    if(p.vel.y<-downCap)p.vel.y=-downCap;
    const sp2=p.vel.lengthSq();
    if(sp2>speedCap*speedCap)p.vel.multiplyScalar(speedCap/Math.sqrt(sp2));
-  }
-  // Position projection must never create kinetic energy. When hard floor,
-  // link, hinge and self-collision constraints fight in a jammed limb the
-  // Gauss-Seidel passes can oscillate and turn tiny corrections into large
-  // velocities; cap the total at the pre-solve energy so contacts and limits
-  // can only redistribute or remove energy, never pump it in.
-  let keAfter=0;
-  for(const p of d.parts)keAfter+=.5*p.vel.lengthSq()/p.inv;
-  if(keAfter>keBefore*1.0001&&keAfter>1e-9){
-   const sc=Math.sqrt((keBefore*1.0001)/keAfter);
-   for(const p of d.parts)p.vel.multiplyScalar(sc);
   }
  }
 }
