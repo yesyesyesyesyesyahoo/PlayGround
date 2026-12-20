@@ -4140,9 +4140,9 @@ const RAG_HINGE_PLANE=.38;
 // old huge drag hacks that made corpses freeze mid-fall.
 const RAG_SUBSTEPS=4;
 const RAG_ITERATIONS=30;
-const RAG_AIR_DRAG=.22;
-const RAG_GROUND_FRICTION=9;
-const RAG_GROUND_STATIC=.055;
+const RAG_AIR_DRAG=.42;
+const RAG_GROUND_FRICTION=14;
+const RAG_GROUND_STATIC=.12;
 const RAG_MAX_SPEED=24;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
@@ -5126,25 +5126,6 @@ function updateDeath(e,dt){
  d.t+=dt;
  ragdollStep(d,dt);
  applyRagdollPose(e,d,dt);
- // Adaptive rest: only sleep after the fall has been underway long enough,
- // all particles are nearly motionless, and no particle moves more than a
- // millimetre between samples. This freezes the pose without a fixed timeout.
- if(!d.carryHold&&d.t>2.25){
-  let moving=false,energy=0;
-  for(const p of d.parts){
-   if(p.inv<=0)continue;
-   const dx=p.pos.x-p.prev.x,dy=p.pos.y-p.prev.y,dz=p.pos.z-p.prev.z;
-   const step=Math.sqrt(dx*dx+dy*dy+dz*dz);
-   energy+=p.vel.lengthSq();
-   if(step>0.001||p.vel.lengthSq()>0.018||p.pos.y<p.r+RAG_FLOOR_LIFT-.015)moving=true;
-  }
-  d.restT=moving?0:(d.restT||0)+dt;
-  d.restEnergy=energy;
-  if(d.restT>.28){
-   d.done=true;
-   for(const p of d.parts){p.vel.set(0,0,0);p.prev.copy(p.pos)}
-  }
- }
 }
 // ---------- Corpse carrying ----------
 // Picking a fallen enemy up reuses its ragdoll as a body shield. The torso is
