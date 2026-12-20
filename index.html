@@ -4156,7 +4156,7 @@ const RAG_MAX_SPEED=24;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
-const _rollY=new THREE.Vector3(),_rollRef=new THREE.Vector3(),_rollCur=new THREE.Vector3(),_rollQ=new THREE.Quaternion();
+const _rollAxis=new THREE.Vector3(),_rollQ=new THREE.Quaternion(),_rollRel=new THREE.Quaternion(),_rollD=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
@@ -4448,7 +4448,8 @@ function beginRagdoll(e,hit){
   // bound that only stops half-turn flips; limb segments stay near their
   // parent's roll.
   const rollMax=posKey==='head'||posKey==='neck'?1.2:posKey==='leftHand'||posKey==='rightHand'||posKey==='leftFoot'||posKey==='rightFoot'?.55:.6;
-  const mod={kind:'swing',bone,pa,pb,posKey,posMix,rollMax,anchorParent:!!anchorParent,parentMod:null,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  const limbLocal=dir0.clone().applyQuaternion(q0.clone().invert()).normalize();
+  const mod={kind:'swing',bone,pa,pb,posKey,posMix,rollMax,limbLocal,anchorParent:!!anchorParent,parentMod:null,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  // Spine and chest bones inherit their roll from the simulated shoulder/hip
@@ -4529,6 +4530,14 @@ function beginRagdoll(e,hit){
   let p=mod.bone.parent,pm=null;
   while(p&&p!==e){pm=modByBone.get(p);if(pm)break;p=p.parent}
   mod.parentMod=pm||null;
+ }
+ // Roll limits are measured as the twist relative to the joint's rest
+ // orientation, so store the inverse rest relative orientation for each
+ // child bone.
+ for(const mod of mods){
+  if(mod.parentMod&&mod.parentMod.q0&&mod.q0){
+   mod.relRestInv=mod.q0.clone().invert().multiply(mod.parentMod.q0);
+  }else mod.relRestInv=null;
  }
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
  for(const mod of mods){mod.depth=depthOf(mod.bone);mod.restPos=wp(mod.bone);}
@@ -4747,6 +4756,10 @@ function ragdollStep(d,dt){
   for(const p of d.parts){
    p.prev.copy(p.pos);
    p.hit=false;
+   // Kinematic hold pins (carried body torso) stay fixed while gravity and
+   // links act on the free limbs. Skipping integration keeps them exactly at
+   // the hold frame without gravity pulling the whole body out of the grip.
+   if(p.inv<=0){p.vel.set(0,0,0);continue}
    p.vel.y-=RAG_GRAVITY*gravRamp*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
    keBefore+=.5*p.vel.lengthSq()/p.inv;
@@ -4781,6 +4794,7 @@ function ragdollStep(d,dt){
    // Contacts are always the last constraint of the pass, so the solved
    // pose never ends a frame with a limb pushed through the floor or a wall.
    for(const p of d.parts){
+    if(p.inv<=0)continue;
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
     ragdollResolveWorld(p,it===RAG_ITERATIONS-1);
    }
@@ -4792,6 +4806,7 @@ function ragdollStep(d,dt){
   // ribcage from winding up after everything else has settled.
   for(let pass=0;pass<6;pass++){
    for(const p of d.parts){
+    if(p.inv<=0)continue;
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
     ragdollResolveWorld(p,true);
    }
@@ -4844,12 +4859,13 @@ function ragdollStep(d,dt){
   // energy friction just took away (which made resting bodies creep at a
   // steady ~0.7 m/s forever).
   let keAfter=0;
-  for(const p of d.parts)keAfter+=.5*p.vel.lengthSq()/p.inv;
+  for(const p of d.parts)if(p.inv>0)keAfter+=.5*p.vel.lengthSq()/p.inv;
   if(keAfter>keBefore*1.0001&&keAfter>1e-9){
    const sc=Math.sqrt((keBefore*1.0001)/keAfter);
-   for(const p of d.parts)p.vel.multiplyScalar(sc);
+   for(const p of d.parts)if(p.inv>0)p.vel.multiplyScalar(sc);
   }
   for(const p of d.parts){
+   if(p.inv<=0)continue;
    p.contact=p.pos.y<=p.r+floorLift+.025;
    if(p.contact){
     const fr=Math.exp(-RAG_GROUND_FRICTION*(p.fric??1)*h);
@@ -4877,23 +4893,27 @@ function ragdollStep(d,dt){
 // turn against its parent, which reads as the mesh twisting through itself.
 // Bound the roll relative to the parent's orientation: this rotates the bone
 // around its own length only, so links, hinges and contacts are untouched.
+// Twist of a child bone relative to its parent since the rest pose, measured
+// around the child's actual limb axis (not always the bone's local Y: ankle
+// bones point toward the toes, 64 degrees off the shin). Projecting a parent
+// reference axis onto a plane perpendicular to the limb is singular whenever
+// the limb points along that reference, which used to spin limbs by 140+
+// degrees; decomposing the relative quaternion has no such singularity.
 function ragdollStabilizeRoll(mod,maxRoll){
- const pm=mod.parentMod;if(!pm||!pm.targetQ)return;
- mod.targetQ.normalize();
- _rollY.set(0,1,0).applyQuaternion(mod.targetQ);
- _rollRef.set(1,0,0).applyQuaternion(pm.targetQ);
- _rollRef.addScaledVector(_rollY,-_rollRef.dot(_rollY));
- if(_rollRef.lengthSq()<1e-4)return;
- _rollRef.normalize();
- _rollCur.set(1,0,0).applyQuaternion(mod.targetQ);
- _rollCur.addScaledVector(_rollY,-_rollCur.dot(_rollY));
- if(_rollCur.lengthSq()<1e-4)return;
- _rollCur.normalize();
- const ang=Math.atan2(_rollRef.cross(_rollCur).dot(_rollY),_rollRef.dot(_rollCur));
+ const pm=mod.parentMod;if(!pm||!pm.targetQ||!mod.limbLocal||!mod.relRestInv)return;
+ // Relative rotation since rest, expressed in the child's rest-local frame.
+ _rollRel.copy(pm.targetQ).invert().multiply(mod.targetQ).normalize();
+ _rollD.copy(mod.relRestInv).multiply(_rollRel).normalize();
+ if(_rollD.w<0)_rollD.set(-_rollD.x,-_rollD.y,-_rollD.z,-_rollD.w);
+ const L=mod.limbLocal;
+ const s=_rollD.x*L.x+_rollD.y*L.y+_rollD.z*L.z;
+ let ang=2*Math.atan2(s,_rollD.w);
+ if(ang>Math.PI)ang-=2*Math.PI;else if(ang<-Math.PI)ang+=2*Math.PI;
  const over=ang-Math.max(-maxRoll,Math.min(maxRoll,ang));
  if(Math.abs(over)>1e-4){
-  _rollQ.setFromAxisAngle(_rollY,-over);
-  mod.targetQ.premultiply(_rollQ);
+  _rollAxis.copy(L).applyQuaternion(mod.targetQ).normalize();
+  _rollQ.setFromAxisAngle(_rollAxis,-over);
+  mod.targetQ.premultiply(_rollQ).normalize();
  }
 }
 function applyRagdollPose(e,d,dt,snap=false){
@@ -5091,33 +5111,9 @@ function updateDeath(e,dt){
  dt=Math.min(dt,.033);
  d.t+=dt;
  ragdollStep(d,dt);
- // Robust settle check: compare against an anchor every half second. Small
- // residual solver jitter stays inside the radius, while a body still falling
- // or sliding clearly drifts past it.
- if(!d.anchor){d.anchor=d.parts.map(p=>p.pos.clone());d.anchorT=0;d.settled=false}
- d.anchorT+=dt;
- if(d.anchorT>=.6){
-  let maxMove=0;
-  for(let i=0;i<d.parts.length;i++){
-   const m=d.parts[i].pos.distanceTo(d.anchor[i]);
-   if(m>maxMove)maxMove=m;
-   d.anchor[i].copy(d.parts[i].pos);
-  }
-  d.anchorT=0;
-  let poseLag=0,maxSpeed=0;
-  for(const mod of d.mods)poseLag=Math.max(poseLag,mod.prevTargetQ.angleTo(mod.targetQ));
-  for(const p of d.parts)maxSpeed=Math.max(maxSpeed,p.vel.length());
-  // A body that is barely moving but still slowly sliding is at rest for
-  // gameplay purposes too; the speed check catches that earlier than the
-  // anchor drift alone. Without it a corpse can creep at ~0.2 m/s for the
-  // whole 5.5 s cap.
-  d.settled=d.t>.7&&poseLag<.05&&(maxMove<.14||maxSpeed<.35);
- }
+ // No sleep timer: an ideal ragdoll should come to rest on its own, so keep
+ // stepping the solver instead of freezing the pose once it looks settled.
  applyRagdollPose(e,d,dt);
- // Stop simulating once the body is at rest. The pose is left exactly as the
- // simulation produced it: no snap, no refit to the ground, no artificial
- // nudge, so the corpse never keeps moving on its own.
- if(d.settled||d.t>5.5)d.done=true;
 }
 // ---------- Corpse carrying ----------
 // Picking a fallen enemy up reuses its ragdoll as a body shield. The torso is
@@ -5207,12 +5203,14 @@ function beginCorpseCarry(e){
  for(const p of d.parts)anchor.add(p.pos);
  anchor.multiplyScalar(1/d.parts.length);
  const frame=corpseFrame(d);
- // Two grip points, one above the other once the body stands upright, plus a
- // light guide at the head so it cannot fold out of the hold.
+ // Two grip points: the upper centre of the torso (chest) and the lower
+ // centre (pelvis). Holding just these two centres fixes the body's position
+ // and axis without pinning the neck or limbs, so everything else still hangs
+ // and swings naturally from the hold.
  const torso=[];
- for(const key of ['chest','pelvis','head']){
+ for(const key of ['chest','pelvis']){
   const p=d.P&&d.P[key];if(!p)continue;
-  torso.push({p,off:p.pos.clone().sub(anchor),k:key==='head'?.5:1});
+  torso.push({p,off:p.pos.clone().sub(anchor),k:1});
  }
  heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign,stats:corpseShieldStats(e.userData.type)};
  firing=false;d.done=false;d.settled=false;
@@ -5262,17 +5260,14 @@ function updateCorpseCarry(now,dt){
  // Even at arm's length a tight corner can leave a grip in geometry; ease
  // the pin off instead of fighting the wall with it.
  const pinBase=blockedGrips?Math.max(.12,.6-blockedGrips*.18):.6;
- // Simulate first, then move the hold. The correction is applied after the
- // solver, so the limbs keep hanging from the links while the torso stays up.
- d.t=.9;
- ragdollStep(d,dt);
- // Rigid hold: translate and turn the whole body toward the grip frame
- // instead of dragging three torso points independently. Dragging single
+ // Rigid hold: translate and turn the whole body toward the two-point grip
+ // frame instead of dragging torso points independently. Dragging single
  // parts leaves every link between a pinned part and its neighbours
  // stretched - the body visibly lags and smears behind the hold, and the
  // neck can stretch to several times its length. A rigid transform moves the
- // body without changing any limb length; the solver then relaxes the
- // hanging limbs under gravity.
+ // body without changing any limb length; the two grip points are then
+ // pinned while the solver lets the head and limbs hang and swing under
+ // gravity.
  const P=d.P;
  _carryGoal.set(0,0,0);_holdV1.set(0,0,0);let wsum=0;
  for(const t of heldCarry.torso){
@@ -5300,9 +5295,6 @@ function updateCorpseCarry(now,dt){
  // The step is accumulated into the pin orientation for the next frame,
  // which is what actually turns the whole body (head and limbs included).
  // Skip it while pressed into geometry so it cannot push the body back in.
- // The two centreline grips fix the body's axis but not its roll, so twist
- // the held body gently around that axis until the chest faces the player.
- // Skip it while pressed into geometry so it cannot push the body back in.
  if(!blockedGrips){
   const axis=_holdV1.subVectors(d.P.chest.pos,d.P.pelvis.pos);
   if(axis.lengthSq()>1e-8){
@@ -5326,6 +5318,20 @@ function updateCorpseCarry(now,dt){
    }
   }
  }
+ // Pin the held torso chain at the two grip points for the solver pass. The
+ // neck and head follow the held chest rather than being gripped themselves,
+ // so they cannot fold over and stretch the neck skin. With zero inverse
+ // mass the links, joint limits and collisions move only the free limbs, so
+ // gravity in the held body's frame makes them hang and swing instead of
+ // floating in whatever pose the corpse was picked up in.
+ const pinned=[];
+ for(const key of ['pelvis','chest','neck','head']){
+  const p=P[key];if(!p)continue;
+  pinned.push([p,p.inv]);p.inv=0;p.vel.set(0,0,0);
+ }
+ d.t=.9;
+ ragdollStep(d,dt);
+ for(const [p,inv] of pinned)p.inv=inv;
  applyRagdollPose(heldCorpse,d,dt);
  // A held body is still a body: its hair, skirt and chest springs keep
  // answering the ragdoll motion while it is pinned and turned.
