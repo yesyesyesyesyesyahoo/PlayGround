@@ -6189,10 +6189,24 @@ const syringeLiquidGeo=new THREE.CylinderGeometry(.011,.011,.12,7);
 const syringeFlangeGeo=new THREE.BoxGeometry(.045,.008,.045);
 const syringePlungerGeo=new THREE.CylinderGeometry(.006,.006,.12,6);
 const syringeNeedleGeo=new THREE.ConeGeometry(.004,.14,5);
+const dartShaftGeo=new THREE.CylinderGeometry(.004,.006,.18,7);
+const dartHeadGeo=new THREE.ConeGeometry(.008,.045,7);
+const dartTailGeo=new THREE.ConeGeometry(.012,.025,6);
+const tomahawkEmbedHaftGeo=new THREE.CylinderGeometry(.018,.024,.52,6);
+const tomahawkEmbedHeadGeo=new THREE.BoxGeometry(.10,.12,.09);
+const tomahawkEmbedEdgeGeo=new THREE.BoxGeometry(.035,.20,.09);
 const arrowPropScratch={roll:new THREE.Quaternion(),tilt:new THREE.Quaternion(),axis:new THREE.Vector3(),n:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
 function buildEmbedProp(kind){
  const g=new THREE.Group();
- if(kind==='tungsten'){
+ if(kind==='tomahawk'){
+  const haft=new THREE.Mesh(tomahawkEmbedHaftGeo,arrowWoodMat);haft.position.y=.18;haft.rotation.z=.08;g.add(haft);
+  const head=new THREE.Mesh(tomahawkEmbedHeadGeo,arrowHeadMat);head.position.set(.035,.46,.02);g.add(head);
+  const edge=new THREE.Mesh(tomahawkEmbedEdgeGeo,tungstenTipMat);edge.position.set(.07,.46,.02);g.add(edge);
+ }else if(kind==='dart'||kind==='blowdart'){
+  const shaft=new THREE.Mesh(dartShaftGeo,arrowWoodMat);shaft.position.y=.10;g.add(shaft);
+  const head=new THREE.Mesh(dartHeadGeo,arrowHeadMat);head.position.y=.20;g.add(head);
+  const tail=new THREE.Mesh(dartTailGeo,arrowFeatherMat);tail.position.y=.005;tail.rotation.z=Math.PI;g.add(tail);
+ }else if(kind==='tungsten'){
   // A solid slug: tapered shaft, pointed tip, rounded base - no fletching.
   const shaft=new THREE.Mesh(boltShaftGeo,tungstenMat);shaft.position.y=.23;g.add(shaft);
   const head=new THREE.Mesh(boltHeadGeo,tungstenTipMat);head.position.y=.47;g.add(head);
