@@ -1692,8 +1692,8 @@ const JIGGLE_SPECS=[
  {re:/^J_Sec_Hair5/,k:520,zeta:.26,max:.20},
  {re:/^J_Sec_[LR]_Skirt/,k:420,zeta:.40,max:.18},
  {re:/^J_Sec_[LR]_(Lower|Tip)?Sleeve/,k:620,zeta:.50,max:.10},
- {re:/^Breast_[LR]_/,k:220,zeta:.38,max:.16},
- {re:/^J_Sec_[LR]_Bust2/,k:210,zeta:.40,max:.14},
+ {re:/^Breast_[LR]_/,k:160,zeta:.28,max:.30},
+ {re:/^J_Sec_[LR]_Bust2/,k:160,zeta:.30,max:.24},
 ];
 const JIGGLE_ACCEL_REF=30;
 const JIGGLE_ACCEL_MAX=140;
@@ -4162,6 +4162,15 @@ const RAG_HINGE_PLANE=.38;
 const RAG_SUBSTEPS=4;
 const RAG_ITERATIONS=30;
 const RAG_AIR_DRAG=.42;
+// A held body shield travels with the player, so its hanging limbs should keep
+// up with the hold instead of lagging behind as if they were in molasses. While
+// carrying, the air drag is relaxed and gravity is a touch stronger, and the
+// arms are softly steered toward a relaxed hang under the shoulders. The
+// steering only sets limb velocities; the normal links, hinges and collisions
+// still own the pose.
+const RAG_CARRY_AIR_DRAG=.12;
+const RAG_CARRY_GRAVITY=1.35;
+const RAG_CARRY_ARM_GAIN=150;
 const RAG_GROUND_FRICTION=14;
 const RAG_GROUND_STATIC=.12;
 const RAG_MAX_SPEED=24;
@@ -4179,6 +4188,7 @@ const _ragQHips=new THREE.Quaternion(),_ragQChest=new THREE.Quaternion(),_ragQDe
 const _rollAxis=new THREE.Vector3(),_rollQ=new THREE.Quaternion(),_rollRel=new THREE.Quaternion(),_rollD=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
+const _ragCarryT=new THREE.Vector3();
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
 // Inverse masses. The head is weighted far heavier than the limbs so it is
 // the priority body part in every projection; doing that through mass (rather
@@ -4804,7 +4814,21 @@ function ragdollStep(d,dt){
    // links act on the free limbs. Skipping integration keeps them exactly at
    // the hold frame without gravity pulling the whole body out of the grip.
    if(p.inv<=0){p.vel.set(0,0,0);continue}
-   p.vel.y-=RAG_GRAVITY*gravRamp*h;
+   p.vel.y-=RAG_GRAVITY*gravRamp*h*(d.carryHold?RAG_CARRY_GRAVITY:1);
+   // Soft arm steering while the body is held: pull the elbow and hand toward
+   // a relaxed hang below the shoulder. Driving velocities (not positions)
+   // keeps the joint limits and links in charge, while the arms follow the
+   // turning hold promptly instead of trailing a frame behind it.
+   if(d.carryHold&&d.carryDrive){
+    const side=p.key==='leftElbow'||p.key==='leftHand'?'left':p.key==='rightElbow'||p.key==='rightHand'?'right':null;
+    if(side){
+     const sd=d.carryDrive[side],PP=d.P;
+     if(p.key==='leftHand'||p.key==='rightHand')_ragCarryT.copy(PP[side+'Elbow'].pos).addScaledVector(sd.foreDir,sd.l2);
+     else _ragCarryT.copy(PP[side+'Arm'].pos).addScaledVector(sd.upperDir,sd.l1);
+     _ragCarryT.sub(p.pos);
+     p.vel.addScaledVector(_ragCarryT,Math.min(RAG_CARRY_ARM_GAIN*h,1));
+    }
+   }
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
    keBefore+=.5*p.vel.lengthSq()/p.inv;
   }
@@ -4918,7 +4942,7 @@ function ragdollStep(d,dt){
     // instead of letting the body creep across the floor.
     if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<RAG_GROUND_STATIC*RAG_GROUND_STATIC){p.vel.x=0;p.vel.z=0}
    }
-   const damp=Math.exp(-(RAG_AIR_DRAG+earlyDamp)*h);
+   const damp=Math.exp(-((d.carryHold?RAG_CARRY_AIR_DRAG:RAG_AIR_DRAG)+earlyDamp)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    // Ground contact is inelastic: a floor correction must never become an
    // upward launch.
@@ -5294,7 +5318,16 @@ function beginCorpseCarry(e){
  // Head/neck reach: the carried head is re-aimed toward the player each
  // frame at this fixed offset length so the neck skin never stretches.
  const headLen=rp.head.distanceTo(rp.neck);
- heldCarry={d,torso,anchorRest,rp,up0,front0,headLen,stats:corpseShieldStats(e.userData.type)};
+ // Arm steering: keep the rest segment lengths so a driven elbow or hand is
+ // placed at the right distance from its parent joint, and re-aim the hang
+ // directions every frame as the hold turns.
+ const armDrive={};
+ for(const side of ['left','right']){
+  const arm=rp[side+'Arm'],elbow=rp[side+'Elbow'],hand=rp[side+'Hand'];
+  armDrive[side]={upperDir:new THREE.Vector3(0,-1,0),foreDir:new THREE.Vector3(0,-1,0),
+   l1:arm&&elbow?arm.distanceTo(elbow):0,l2:elbow&&hand?elbow.distanceTo(hand):0};
+ }
+ heldCarry={d,torso,anchorRest,rp,up0,front0,headLen,armDrive,stats:corpseShieldStats(e.userData.type)};
  firing=false;d.done=false;d.settled=false;d.restT=0;d.carryHold=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
@@ -5330,6 +5363,15 @@ function updateCorpseCarry(now,dt){
  // faces them squarely.
  _carryV2.crossVectors(CARRY_UP,toward).normalize();
  ragdollFrameQuat(CARRY_UP,_carryV2,_carryQ1);
+ // Aim the arm steering at a relaxed hang: down, splayed slightly outward
+ // and forward so the elbows clear the torso and the hands rest ahead of the
+ // hips. Re-aimed from the hold frame every frame, so turning the shield
+ // carries the arms with it instead of leaving them behind.
+ for(const side of ['left','right']){
+  const sd=heldCarry.armDrive[side],out=side==='left'?-1:1;
+  sd.upperDir.copy(CARRY_UP).multiplyScalar(-1).addScaledVector(_carryV2,out*.14).addScaledVector(toward,.04).normalize();
+  sd.foreDir.copy(CARRY_UP).multiplyScalar(-1).addScaledVector(_carryV2,out*.05).addScaledVector(toward,.07).normalize();
+ }
  // Keep the hold out of walls: if the body would be pinned into geometry,
  // pull it closer to the player until the grips are clear. The body must
  // yield to the map rather than fuse with it.
@@ -5401,9 +5443,11 @@ function updateCorpseCarry(now,dt){
   pinned.push([p,p.inv]);p.inv=0;p.vel.set(0,0,0);
  }
  d.t=.9;
+ d.carryDrive=heldCarry.armDrive;
  d.carryHold=true;
  ragdollStep(d,dt);
  d.carryHold=false;
+ d.carryDrive=null;
  for(const [p,inv] of pinned)p.inv=inv;
  applyRagdollPose(heldCorpse,d,dt);
  // A held body is still a body: its hair, skirt and chest springs keep
