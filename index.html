@@ -559,7 +559,7 @@ function skinLegwear(g,archetype){
  // Repaint the texels of every UV triangle whose vertices are all masked.
  // mode 'cloth' shifts the colour to the skin tone, preserving shading;
  // mode 'stocking' only touches dark texels so real skin is left alone.
- const repaint=(o,mat,legVert,key,mode,srcTex)=>{
+ const repaint=(o,mat,legVert,key,mode,srcTex,minVerts=3)=>{
   const srcMap=srcTex||mat.map;
   const geo=o.geometry,uv=geo.attributes.uv,img=srcMap.image,flip=!!srcMap.flipY;
   let cached=legwearCache.get(key);
@@ -571,7 +571,7 @@ function skinLegwear(g,archetype){
    const ux=tu=>tu*img.width,uy=tv=>(flip?1-tv:tv)*img.height;
    for(let tri=0;tri<triCount;tri++){
     const ia=index?index.getX(tri*3):tri*3,ib=index?index.getX(tri*3+1):tri*3+1,ic=index?index.getX(tri*3+2):tri*3+2;
-    if(!legVert[ia]||!legVert[ib]||!legVert[ic])continue;
+    if((legVert[ia]?1:0)+(legVert[ib]?1:0)+(legVert[ic]?1:0)<minVerts)continue;
     mctx.beginPath();
     mctx.moveTo(ux(uv.getX(ia)),uy(uv.getY(ia)));
     mctx.lineTo(ux(uv.getX(ib)),uy(uv.getY(ib)));
@@ -636,13 +636,20 @@ function skinLegwear(g,archetype){
     // Knee-down only: the body texture can carry dark stockings, while the
     // hip area holds underwear that must not be lightened.
     if(!legCount)continue;
+    // The level-2 copy stops at the knee so the class-coloured undergarment
+    // around the hips survives; the level-3 copy uses the full hip-to-ankle
+    // mask, since bare skin is wanted everywhere, and catches thigh-high
+    // stockings, garters and sock tops above the knee.
+    const hipVert=legVert.slice();
     for(let i=0;i<pos.count;i++)if(vertY[i]>=kneeCut+.08)legVert[i]=0;
     const under=g.userData.underlayTex&&g.userData.underlayTex.get(mat);
     const key='skin|'+archetype+'|'+name+'|'+tone.getHexString();
-    const tex=repaint(o,mat,legVert,key,'stocking',under&&under.tex);
+    // Two of three vertices is enough at the mask edge: boundary triangles
+    // otherwise leave a dark one-triangle strip of stocking behind.
+    const tex=repaint(o,mat,legVert,key,'stocking',under&&under.tex,2);
     // The undergarment and the legs share one texture, so paint the legs on
     // top of the skin-toned undergarment too and keep both variants.
-    const skinTex=under?repaint(o,mat,legVert,key+'|skin','stocking',under.skinTex):undefined;
+    const skinTex=repaint(o,mat,hipVert,key+'|skin','stocking',(under&&under.skinTex)||mat.map,2);
     if(tex){pushDeathSwap(g,mat,tex,skinTex);if(under)g.userData.underlayTex.delete(mat);}
    }else{
     if(!legCount)continue;
@@ -770,6 +777,27 @@ function decorateUndergarments(g,archetype){
      mctx.closePath();mctx.fill();
     }
     const md=mctx.getImageData(0,0,img.width,img.height).data;
+    // The painted undergarment is surrounded by its own dark outline and trim,
+    // which the bone mask does not capture. Pull every non-skin texel within a
+    // few pixels of the mask into it, so the outline is removed with the rest.
+    {
+     const iw=img.width,ih=img.height,reach=4,near=new Uint8Array(iw*ih);
+     for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){
+      if(md[(y*iw+x)*4+3]<16)continue;
+      for(let oy=-reach;oy<=reach;oy++){const ny=y+oy;if(ny<0||ny>=ih)continue;
+       for(let ox=-reach;ox<=reach;ox++){const nx=x+ox;if(nx<0||nx>=iw)continue;near[ny*iw+nx]=1}
+      }
+     }
+     const sc=document.createElement('canvas');sc.width=iw;sc.height=ih;const sctx2=sc.getContext('2d');sctx2.drawImage(img,0,0);
+     const srcData=sctx2.getImageData(0,0,iw,ih).data;
+     for(let i=0;i<iw*ih;i++){
+      if(!near[i]||md[i*4+3]>=16)continue;
+      const c=hsv(srcData[i*4],srcData[i*4+1],srcData[i*4+2]);
+      let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
+      if(c.v>.35&&c.s>.05&&c.s<.6&&dh<16)continue;
+      md[i*4+3]=255;
+     }
+    }
     // Paint the masked undergarment texels with one colour, keeping shading.
     const paint=(tintColor,exact)=>{
      const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
@@ -782,7 +810,7 @@ function decorateUndergarments(g,archetype){
       // each texel taking the average of the already-known skin around it.
       // The patch therefore follows the local skin shading and meets the
       // surrounding skin with matching colour on both sides of the seam.
-      const n=w*h,state=new Uint8Array(n),queue=[];
+      const n=w*h,state=new Uint8Array(n),fillDist=new Uint16Array(n),queue=[];
       for(let i=0;i<n;i++)if(md[i*4+3]>=16)state[i]=1;
       for(let i=0;i<n;i++){
        if(state[i]!==1)continue;
@@ -800,7 +828,7 @@ function decorateUndergarments(g,archetype){
        const i=queue[head];
        if(state[i]!==1)continue;
        const x=i%w,y=(i/w)|0;
-       let r=0,g=0,b=0,c=0,r2=0,g2=0,b2=0,c2=0;
+       let r=0,g=0,b=0,c=0,mdist=Infinity;
        const tr=tintColor.r*255,tg=tintColor.g*255,tb=tintColor.b*255;
        for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
         if(!ox&&!oy)continue;
@@ -808,16 +836,18 @@ function decorateUndergarments(g,archetype){
         if(nx<0||ny<0||nx>=w||ny>=h)continue;
         const j=ny*w+nx;
         if(state[j]===1)continue;
+        mdist=Math.min(mdist,fillDist[j]);
         const jr=px[j*4],jg=px[j*4+1],jb=px[j*4+2];
-        r2+=jr;g2+=jg;b2+=jb;c2++;
         // Ignore dark outlines and unrelated atlas neighbours: only average
         // colours that are plausibly skin around the overall skin tone.
         if(Math.abs(jr-tr)+Math.abs(jg-tg)+Math.abs(jb-tb)>135)continue;
         r+=jr;g+=jg;b+=jb;c++;
        }
-       if(!c2)continue;
-       if(!c){r=r2;g=g2;b=b2;c=c2}
+       // No plausible skin neighbour yet: leave it for a later pass instead
+       // of averaging in a dark outline and sealing it under the patch.
+       if(!c)continue;
        px[i*4]=r/c;px[i*4+1]=g/c;px[i*4+2]=b/c;
+       fillDist[i]=(Number.isFinite(mdist)?mdist:0)+1;
        state[i]=2;
        for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
         const nx=x+ox,ny=y+oy;
@@ -829,7 +859,7 @@ function decorateUndergarments(g,archetype){
       // Straps and trim can sit just outside the bone-derived mask. Grow the
       // patch a few pixels outward through anything that still is not skin, so
       // those leftovers are covered as well; real skin stops the growth.
-      const spread=7;
+      const spread=7,toneV=Math.max(tintColor.r,tintColor.g,tintColor.b);
       const depth=new Int8Array(n).fill(-1);
       const grow=[];
       for(let i=0;i<n;i++)if(state[i]===2){depth[i]=0;grow.push(i)}
@@ -846,7 +876,9 @@ function decorateUndergarments(g,archetype){
         const r=px[j*4],g=px[j*4+1],b=px[j*4+2];
         const c=hsv(r,g,b);
         let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
-        if(c.v>.35&&c.s>.05&&c.s<.6&&dh<16)continue;
+        // A dark undergarment outline still passes the hue test, so only stop
+        // at skin that is actually as bright as the tone around it.
+        if(c.v>.35&&c.v>=toneV*.62&&c.s>.05&&c.s<.6&&dh<16)continue;
         let rr=0,gg=0,bb=0,cc=0;
         for(let oy2=-1;oy2<=1;oy2++)for(let ox2=-1;ox2<=1;ox2++){
          if(!ox2&&!oy2)continue;
@@ -863,20 +895,44 @@ function decorateUndergarments(g,archetype){
         }
         if(!cc)continue;
         px[j*4]=rr/cc;px[j*4+1]=gg/cc;px[j*4+2]=bb/cc;
+        fillDist[j]=fillDist[i];
         state[j]=2;depth[j]=dep+1;grow.push(j);
        }
       }
       // Combine strategies: regions the flood never reached fall back to the
-      // flat tone, and reached texels are kept within a band around the tone.
-      // Local shading survives, but a stray dark outline or atlas neighbour
-      // can no longer leave a bruise-coloured patch on any class.
-      const tr=tintColor.r*255,tg=tintColor.g*255,tb=tintColor.b*255,lim=38;
+      // flat tone, while reached texels blend from the local skin at the
+      // boundary toward the overall tone deeper inside. The edge stays
+      // seamless and the middle cannot keep a bruise-coloured plate.
+      const tr=tintColor.r*255,tg=tintColor.g*255,tb=tintColor.b*255;
       for(let i=0;i<n;i++){
        if(state[i]===0)continue;
        if(state[i]===1){px[i*4]=tr;px[i*4+1]=tg;px[i*4+2]=tb;continue}
-       px[i*4]=tr+Math.max(-lim,Math.min(lim,px[i*4]-tr));
-       px[i*4+1]=tg+Math.max(-lim,Math.min(lim,px[i*4+1]-tg));
-       px[i*4+2]=tb+Math.max(-lim,Math.min(lim,px[i*4+2]-tb));
+       const k=Math.min(1,fillDist[i]/9)*.7;
+       px[i*4]=px[i*4]*(1-k)+tr*k;
+       px[i*4+1]=px[i*4+1]*(1-k)+tg*k;
+       px[i*4+2]=px[i*4+2]*(1-k)+tb*k;
+      }
+      // Final blend: two blur passes over the patch and the skin bordering it,
+      // so no band or discoloured plate is left between the two.
+      const smooth=new Uint8ClampedArray(px);
+      for(let pass=0;pass<2;pass++){
+       for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+        const i=y*w+x;
+        if(state[i]===0)continue;
+        let r=0,g=0,b=0,c=0;
+        for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+         const j=(y+oy)*w+(x+ox);
+         if(state[j]===0){
+          const c2=hsv(smooth[j*4],smooth[j*4+1],smooth[j*4+2]);
+          let dh2=Math.abs(c2.h-skinHsv.h);if(dh2>180)dh2=360-dh2;
+          if(!(c2.v>.35&&c2.s>.05&&c2.s<.6&&dh2<16))continue;
+         }
+         r+=smooth[j*4];g+=smooth[j*4+1];b+=smooth[j*4+2];c++;
+        }
+        if(!c)continue;
+        px[i*4]=r/c;px[i*4+1]=g/c;px[i*4+2]=b/c;
+       }
+       smooth.set(px);
       }
      }else{
       for(let i=0;i<md.length;i+=4){
@@ -4460,8 +4516,12 @@ function dropWeapon(e){
   // A dropped sabre reads better than a cloned rifle.
   model=new THREE.Group();
   const blade=new THREE.Mesh(new THREE.BoxGeometry(1.05,.022,.06),bladeMat);blade.position.x=-.28;model.add(blade);
+  const sabreFuller=new THREE.Mesh(new THREE.BoxGeometry(.95,.004,.022),new THREE.MeshStandardMaterial({color:0x8d989b,metalness:.7,roughness:.4}));sabreFuller.position.set(-.28,.014,0);model.add(sabreFuller);
+  const sabreTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,4),bladeMat);sabreTip.position.x=-.85;sabreTip.rotation.z=Math.PI/2;model.add(sabreTip);
   const guard=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),knifeGripMat);guard.scale.set(.35,1,1);model.add(guard);
+  const knuckle=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,5,12,Math.PI),knifeGripMat);knuckle.rotation.set(0,Math.PI/2,0);knuckle.position.x=.08;model.add(knuckle);
   const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.18,4,8),knifeGripMat);grip.position.x=.2;grip.rotation.z=Math.PI/2;model.add(grip);
+  const sabrePommel=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),bladeMat);sabrePommel.position.x=.33;model.add(sabrePommel);
   model.rotation.set(0,0,.25);model.position.y=.05;model.scale.setScalar(1.15);
  }else if(weaponSpecs[type].model==='axe'){
   // A dropped axe: haft across the ring with a broad head.
@@ -4469,6 +4529,9 @@ function dropWeapon(e){
   const haft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.05,6),knifeGripMat);haft.rotation.z=Math.PI/2;model.add(haft);
   const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.34,.06),bladeMat);head.position.x=-.52;model.add(head);
   const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.04),bladeMat);edge.position.set(-.66,0,.02);model.add(edge);
+  const poll=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.07),bladeMat);poll.position.x=-.36;model.add(poll);
+  const wrapMat=new THREE.MeshStandardMaterial({color:0x2b2420,roughness:.96});
+  for(let i=0;i<3;i++){const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.06,6),wrapMat);wrap.rotation.z=Math.PI/2;wrap.position.x=.12+i*.12;model.add(wrap)}
   model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
  }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow')&&fpModels[weaponSpecs[type].model]){
   // Any other arm with its own first-person model: reuse it, normalized so
