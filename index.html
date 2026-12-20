@@ -18,12 +18,14 @@
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
+.corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s}.corpse-hint:not(:empty){opacity:1}
+.grab{position:absolute;right:26px;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 94px);width:66px;height:66px;border:2px solid #fff9;border-radius:50%;background:#2f4a48dd;color:#fff;font:900 11px Arial;pointer-events:auto}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
 </style></head><body>
-<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div></div>
-<div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
+<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
+<div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="grab" id="grab">GRAB</button><button class="fire" id="fire">FIRE</button></div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -3717,7 +3719,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){endCorpseCarry(false);applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -4310,7 +4312,7 @@ function ragdollStep(d,dt){
   for(const p of d.parts)if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;if(p.vel.y<0)p.vel.y=0;}
  }
 }
-function applyRagdollPose(e,d,dt){
+function applyRagdollPose(e,d,dt,snap=false){
  const P=d.P;
  for(const mod of d.mods)mod.worldReady=false;
  for(const mod of d.mods){
@@ -4389,7 +4391,7 @@ function applyRagdollPose(e,d,dt){
  // they follow the solved pose directly.
  const maxStep=Math.max(.12,Math.min(.24,(dt||1/60)*8));
  for(const mod of d.mods){
-  if(mod.kind==='spineFrame'||mod.anchorParent){mod.prevTargetQ.copy(mod.targetQ);continue}
+  if(snap||mod.kind==='spineFrame'||mod.anchorParent){mod.prevTargetQ.copy(mod.targetQ);continue}
   const ang=mod.prevTargetQ.angleTo(mod.targetQ);
   if(ang>maxStep&&ang>1e-6)mod.prevTargetQ.slerp(mod.targetQ,maxStep/ang);
   else mod.prevTargetQ.copy(mod.targetQ);
@@ -4436,7 +4438,7 @@ function ragdollRayHit(origin,dir,maxDist){
  let best=null;
  for(const e of enemies){
   const d=e.userData&&e.userData.death;
-  if(!d||d.fallback||!d.parts||e.userData.alive)continue;
+  if(!d||d.fallback||!d.parts||e.userData.alive||e===heldCorpse)continue;
   for(const p of d.parts){
    const ox=p.pos.x-origin.x,oy=p.pos.y-origin.y,oz=p.pos.z-origin.z;
    const t=ox*dir.x+oy*dir.y+oz*dir.z;
@@ -4495,6 +4497,35 @@ function updateDeath(e,dt){
  dt=Math.min(dt,.033);
  d.t+=dt;
  ragdollStep(d,dt);
+ // A thrown corpse carries its momentum into whatever it hits: living
+ // enemies stagger (no damage), other corpses get woken and shoved.
+ if(d.thrownT>0){
+  d.thrownT-=dt;
+  for(const other of enemies){
+   if(other===e)continue;
+   if(other.userData.alive){
+    let struck=false;
+    for(const p of d.parts){
+     const dx=p.pos.x-other.position.x,dz=p.pos.z-other.position.z;
+     if(dx*dx+dz*dz<.4&&p.pos.y>.35&&p.pos.y<1.8){struck=true;break}
+    }
+    if(struck){beginHitReact(other,'torso',null,1.25);sfx('hit');d.thrownT=0;break}
+   }else{
+    const od=other.userData.death;
+    if(!od||od.fallback||!od.parts)continue;
+    for(const p of d.parts){
+     const sp=p.vel.length();if(sp<2.5)continue;
+     for(const op of od.parts){
+      const dx=p.pos.x-op.pos.x,dy=p.pos.y-op.pos.y,dz=p.pos.z-op.pos.z;
+      const rr=p.r+op.r+.06;
+      if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
+      impulseRagdollDeath(od,p.pos,_carryPush.copy(p.vel).normalize(),Math.min(2.4,.6+sp*.14));
+      break;
+     }
+    }
+   }
+  }
+ }
  // Robust settle check: compare against an anchor every half second. Small
  // residual solver jitter stays inside the radius, while a body still falling
  // or sliding clearly drifts past it.
@@ -4523,6 +4554,94 @@ function updateDeath(e,dt){
  // nudge, so the corpse never keeps moving on its own.
  if(d.settled||d.t>5.5)d.done=true;
 }
+// ---------- Corpse carrying ----------
+// Picking a fallen enemy up reuses its ragdoll. While carried the solver is
+// paused and the collision particles are moved rigidly in front of the player;
+// throwing hands them back to the simulation with the throw's momentum, so the
+// body tumbles, knocks other corpses awake and staggers anyone it hits.
+const CARRY_UP=new THREE.Vector3(0,1,0);
+const _carryOff=new THREE.Vector3(),_carryPush=new THREE.Vector3();
+let heldCorpse=null,heldCarry=null,carryHintText='';
+const carryHintEl=document.getElementById('corpseHint');
+const carryGrabEl=document.getElementById('grab');
+function nearestCorpse(maxDist=2.6){
+ let best=null,bd=maxDist*maxDist;
+ for(const e of enemies){
+  const d=e.userData&&e.userData.death;
+  if(e.userData.alive||!d||d.fallback||!d.parts)continue;
+  if(d.reGrabAt&&performance.now()<d.reGrabAt)continue;
+  for(const p of d.parts){
+   const dx=p.pos.x-camera.position.x,dy=p.pos.y-camera.position.y,dz=p.pos.z-camera.position.z;
+   const dist2=dx*dx+dy*dy+dz*dz;
+   if(dist2<bd){bd=dist2;best=e}
+  }
+ }
+ return best;
+}
+function beginCorpseCarry(e){
+ const d=e&&e.userData&&e.userData.death;
+ if(!d||d.fallback||!d.parts||heldCorpse)return false;
+ heldCorpse=e;
+ const anchor=new THREE.Vector3();
+ for(const p of d.parts)anchor.add(p.pos);
+ anchor.multiplyScalar(1/d.parts.length);
+ const qInv=new THREE.Quaternion().setFromAxisAngle(CARRY_UP,-player.angle);
+ heldCarry={d,anchor,offsets:d.parts.map(p=>p.pos.clone().sub(anchor).applyQuaternion(qInv))};
+ firing=false;d.thrownT=0;
+ for(const p of d.parts)p.vel.set(0,0,0);
+ sfx('pickup');
+ return true;
+}
+function endCorpseCarry(throwIt){
+ if(!heldCorpse||!heldCarry)return;
+ const d=heldCarry.d;
+ if(throwIt){
+  const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y+=.14;dir.normalize();
+  const axis=new THREE.Vector3(dir.z,0,-dir.x);
+  if(axis.lengthSq()<1e-6)axis.set(1,0,0);else axis.normalize();
+  const speed=11.5,spin=(Math.random()<.5?-1:1)*(1.2+Math.random()*.9);
+  for(const p of d.parts){
+   _carryOff.subVectors(p.pos,heldCarry.anchor);
+   p.vel.copy(dir).multiplyScalar(speed)
+    .addScaledVector(_carryPush.crossVectors(axis,_carryOff),spin)
+    .addScaledVector(CARRY_UP,1.4);
+  }
+  d.thrownT=1.15;
+  d.reGrabAt=performance.now()+450;
+  sfx('hit');
+ }else{
+  for(const p of d.parts)p.vel.set(0,0,0);
+  d.reGrabAt=performance.now()+250;
+ }
+ d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=.5;
+ heldCorpse=null;heldCarry=null;
+}
+function updateCorpseCarry(now,dt){
+ if(!heldCorpse||!heldCarry)return;
+ const d=heldCarry.d;
+ const fwd=new THREE.Vector3(-Math.sin(player.angle),0,-Math.cos(player.angle));
+ const right=new THREE.Vector3(Math.cos(player.angle),0,-Math.sin(player.angle));
+ const target=new THREE.Vector3().copy(camera.position)
+  .addScaledVector(fwd,1.85)
+  .addScaledVector(right,.35)
+  .addScaledVector(CARRY_UP,-.62+Math.sin(now*.0021)*.025);
+ const q=new THREE.Quaternion().setFromAxisAngle(CARRY_UP,player.angle+Math.sin(now*.0013)*.05);
+ for(let i=0;i<d.parts.length;i++){
+  _carryOff.copy(heldCarry.offsets[i]).applyQuaternion(q);
+  d.parts[i].pos.copy(target).add(_carryOff);
+  d.parts[i].vel.set(0,0,0);
+ }
+ applyRagdollPose(heldCorpse,d,dt,true);
+}
+function updateCorpseHint(){
+ let text='';
+ if(heldCorpse)text='FIRE · THROW     E · DROP';
+ else if(playing&&nearestCorpse())text='E · PICK UP BODY';
+ if(text===carryHintText)return;
+ carryHintText=text;
+ if(carryHintEl)carryHintEl.textContent=text;
+ if(carryGrabEl)carryGrabEl.textContent=heldCorpse?'DROP':'GRAB';
+}
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;refreshShotTargets();setEnemyFace(e,true);setEnemyWearVisible(e,false);
@@ -4543,6 +4662,7 @@ function killEnemy(e,hit){
 }
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
+ if(heldCorpse===e)endCorpseCarry(false);
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;refreshShotTargets();
@@ -5204,12 +5324,13 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;endCorpseCarry(false);extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
 function pressFire(){
  if(!playing)return;
+ if(heldCorpse){endCorpseCarry(true);return}
  const spec=weaponSpecs[player.weapon];
  if(spec.fireType==='full')firing=true;
  else if(spec.fireType==='semi')shoot();
@@ -5234,6 +5355,11 @@ fireButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.id
 fireButton.addEventListener('touchcancel',()=>{releaseFire();fireId=null},{passive:true});
 fireButton.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pressFire()});
 fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFire()});
+if(carryGrabEl)carryGrabEl.addEventListener('pointerdown',e=>{
+ e.preventDefault();if(!playing)return;
+ if(heldCorpse)endCorpseCarry(false);
+ else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
+});
 // Desktop controls: WASD/arrows move, mouse aims (pointer lock or drag) and fires.
 const MOVE_CODES={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
 const heldMove=new Set();
@@ -5243,6 +5369,12 @@ function refreshKeyMove(){
 }
 addEventListener('keydown',e=>{
  if(MOVE_CODES[e.code]){if(!playing)return;e.preventDefault();heldMove.add(e.code);refreshKeyMove();return}
+ if(e.code==='KeyE'){
+  if(!playing)return;e.preventDefault();if(e.repeat)return;
+  if(heldCorpse)endCorpseCarry(false);
+  else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
+  return;
+ }
  if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
 });
 addEventListener('keyup',e=>{
@@ -5320,14 +5452,16 @@ function animate(now){
  const baseFireInterval=weaponSpec.interval;
  const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;
  if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}
+ if(heldCorpse)updateCorpseCarry(now,dt);
+ updateCorpseHint();
  if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}
  if(playing){
-  const speed=4.5*dt;const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));
+  const speed=4.5*dt*(heldCorpse?.7:1);const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));
   let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;
   if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));
   if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));
   collectPickups(now,dt);
-  if(weaponSpecial==='bayonet')tryBayonetStab(now);
+  if(weaponSpecial==='bayonet'&&!heldCorpse)tryBayonetStab(now);
   if(activeFp&&weaponSpec.fireType!=='knife'&&now>meleeSwingUntil){
    const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;let lunge=0;
    if(bayonetLunge.gun===activeFp){const lt=(now-bayonetLunge.start)/(bayonetLunge.end-bayonetLunge.start);if(lt>=1){activeFp.position.z=bayonetLunge.baseZ;bayonetLunge.gun=null}else if(lt>0)lunge=Math.sin(Math.PI*lt)}
@@ -5336,7 +5470,7 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
- for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(e.userData.death)updateDeath(e,dt);continue}
+ for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(heldCorpse===e)continue;if(e.userData.death)updateDeath(e,dt);continue}
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
   if(eyes&&eyes.length){
