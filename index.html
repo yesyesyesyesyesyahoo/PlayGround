@@ -3837,10 +3837,15 @@ const RAG_TORSO_TWIST=.24;
 // the body.
 const RAG_TORSO_BEND=2.64;
 const RAG_NECK_BEND=2.52;
-// The shoulder is a ball joint, not a hinge: give it a wider cone than the
-// elbows so a slumped arm can swing across the chest without the limit
-// fighting the links.
-const RAG_SHOULDER_BEND=2.78;
+// Ball joints (shoulders and hips) keep a broad cone: a limp arm or leg can
+// swing across the body, with collision handling keeping it out of the torso.
+// The values are the minimum interior angle, so a smaller number is more free.
+const RAG_SHOULDER_MIN=.12;
+const RAG_HIP_MIN=.62;
+// Hinges only bend in one plane and one direction. Elbows fold forward up to
+// ~146° and knees fold backward up to ~139°, never hyperextending or twisting.
+const RAG_ELBOW_MAX_FLEX=2.55;
+const RAG_KNEE_MAX_FLEX=2.42;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
@@ -4011,6 +4016,8 @@ function beginRagdoll(e,hit){
  addLink(P.rightLeg,P.rightKnee);addLink(P.rightKnee,P.rightFoot);
 
  const bendLimits=[];
+ // maxBend here is the smallest allowed interior angle at the joint
+ // (π = straight). Smaller values mean more freedom to fold.
  const addBend=(a,b,c,maxBend)=>{
   if(!a||!b||!c)return;
   const l1=a.pos.distanceTo(b.pos),l2=b.pos.distanceTo(c.pos);
@@ -4019,18 +4026,45 @@ function beginRagdoll(e,hit){
   const maxD=(l1+l2)*.999;
   bendLimits.push({a,b,c,min:Math.min(minD,maxD),max:maxD});
  };
- // Tight distance-based joint limits keep elbows and knees folded inside a
- // natural range without forcing a rigid hinge plane (which fights the
- // particle links near the floor and snaps limbs around).
+ // Hinge joints (elbows and knees) get a directional plane as well as a bend
+ // range: the lower segment may only fold in the natural direction from the
+ // captured rest pose. That stops knees bending sideways/forward and elbows
+ // rotating backwards, unlike a pure angle limit.
+ const frontVec=bodyFrontVector(e);
+ const ragFront=new THREE.Vector3(frontVec[0],0,frontVec[1]);
+ if(ragFront.lengthSq()<1e-6)ragFront.set(0,0,1);
+ else ragFront.normalize();
+ const ragBack=ragFront.clone().negate();
+ const hinges=[];
+ const addHinge=(a,b,c,maxFlex,fallbackDir)=>{
+  if(!a||!b||!c)return;
+  const l1=a.pos.distanceTo(b.pos),l2=b.pos.distanceTo(c.pos);
+  if(l1<.02||l2<.02)return;
+  const u0=new THREE.Vector3().subVectors(b.pos,a.pos).normalize();
+  const v0=new THREE.Vector3().subVectors(c.pos,b.pos).normalize();
+  const axis=new THREE.Vector3().crossVectors(u0,v0);
+  if(axis.lengthSq()<.02){
+   // Nearly straight at rest: use the anatomical fold direction.
+   const fd=fallbackDir.clone().addScaledVector(u0,-fallbackDir.dot(u0));
+   if(fd.lengthSq()<1e-4)fd.copy(_ragUp).addScaledVector(u0,-u0.dot(_ragUp));
+   if(fd.lengthSq()<1e-4)fd.set(1,0,0).addScaledVector(u0,-u0.x);
+   if(fd.lengthSq()<1e-6)return;
+   axis.crossVectors(u0,fd);
+  }
+  if(axis.lengthSq()<1e-8)return;
+  axis.normalize();
+  hinges.push({a,b,c,l1,l2,maxFlex,axis,prevU:u0.clone()});
+ };
  const bodyRight=new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos).normalize();
- addBend(P.leftArm,P.leftElbow,P.leftHand,2.4);
- addBend(P.rightArm,P.rightElbow,P.rightHand,2.4);
- addBend(P.leftLeg,P.leftKnee,P.leftFoot,2.6);
- addBend(P.rightLeg,P.rightKnee,P.rightFoot,2.6);
- addBend(P.chest,P.leftArm,P.leftElbow,RAG_SHOULDER_BEND);
- addBend(P.chest,P.rightArm,P.rightElbow,RAG_SHOULDER_BEND);
- addBend(P.chest,P.leftLeg,P.leftKnee,2.4);
- addBend(P.chest,P.rightLeg,P.rightKnee,2.4);
+ addHinge(P.leftArm,P.leftElbow,P.leftHand,RAG_ELBOW_MAX_FLEX,ragFront);
+ addHinge(P.rightArm,P.rightElbow,P.rightHand,RAG_ELBOW_MAX_FLEX,ragFront);
+ addHinge(P.leftLeg,P.leftKnee,P.leftFoot,RAG_KNEE_MAX_FLEX,ragBack);
+ addHinge(P.rightLeg,P.rightKnee,P.rightFoot,RAG_KNEE_MAX_FLEX,ragBack);
+ // Ball joints: broad cones, collision handles the torso contact.
+ addBend(P.chest,P.leftArm,P.leftElbow,RAG_SHOULDER_MIN);
+ addBend(P.chest,P.rightArm,P.rightElbow,RAG_SHOULDER_MIN);
+ addBend(P.chest,P.leftLeg,P.leftKnee,RAG_HIP_MIN);
+ addBend(P.chest,P.rightLeg,P.rightKnee,RAG_HIP_MIN);
  addBend(P.chest,P.neck,P.head,RAG_NECK_BEND);
  // Upper torso flex at the chest joint: keep the waist/spine segment from
  // folding the ribcage back onto the hips.
@@ -4207,7 +4241,7 @@ function beginRagdoll(e,hit){
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
- return {fallback:false,parts,P,links,bendLimits,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,hinges,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
@@ -4233,6 +4267,22 @@ function ragdollStep(d,dt){
    p.vel.y-=RAG_GRAVITY*gravRamp*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
   }
+  // Carry each hinge axis along with the upper segment so the fold plane
+  // follows the arm or thigh as it swings.
+  for(const hj of d.hinges){
+   const dx=hj.b.pos.x-hj.a.pos.x,dy=hj.b.pos.y-hj.a.pos.y,dz=hj.b.pos.z-hj.a.pos.z;
+   const len=Math.hypot(dx,dy,dz);if(len<1e-6)continue;
+   _ragP1.set(dx/len,dy/len,dz/len);
+   ragdollSwing(hj.prevU,_ragP1,_ragQ1);
+   hj.axis.applyQuaternion(_ragQ1);
+   hj.axis.addScaledVector(_ragP1,-hj.axis.dot(_ragP1));
+   if(hj.axis.lengthSq()<1e-8){
+    _ragP2.set(1,0,0);if(Math.abs(_ragP1.x)>.8)_ragP2.set(0,0,1);
+    hj.axis.crossVectors(_ragP1,_ragP2);
+   }
+   hj.axis.normalize();
+   hj.prevU.copy(_ragP1);
+  }
   for(let it=0;it<20;it++){
    for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
    for(const c of d.bendLimits){
@@ -4245,6 +4295,28 @@ function ragdollStep(d,dt){
     // limits quickly enough that impacts do not visibly over-bend a joint.
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
+   }
+   if(bendK>0)for(const hj of d.hinges){
+    const a=hj.a.pos,b=hj.b.pos,c=hj.c.pos;
+    const l1=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);if(l1<1e-6)continue;
+    const ux=(b.x-a.x)/l1,uy=(b.y-a.y)/l1,uz=(b.z-a.z)/l1;
+    const hx=hj.axis.x,hy=hj.axis.y,hz=hj.axis.z;
+    // In-plane fold direction (perpendicular to both hinge axis and limb).
+    const fx=hy*uz-hz*uy,fy=hz*ux-hx*uz,fz=hx*uy-hy*ux;
+    const vx=c.x-b.x,vy=c.y-b.y,vz=c.z-b.z;
+    const vl=Math.hypot(vx,vy,vz);if(vl<1e-6)continue;
+    const nx=vx/vl,ny=vy/vl,nz=vz/vl;
+    const dotU=nx*ux+ny*uy+nz*uz,dotF=nx*fx+ny*fy+nz*fz;
+    let phi=Math.atan2(dotF,dotU);
+    if(phi<0)phi=0;else if(phi>hj.maxFlex)phi=hj.maxFlex;
+    const cs=Math.cos(phi),sn=Math.sin(phi);
+    const tx=ux*cs+fx*sn,ty=uy*cs+fy*sn,tz=uz*cs+fz*sn;
+    // Remove any sideways/hyperextended component and pull the lower
+    // segment back onto the hinge plane and within its fold range.
+    const k=.8*bendK;
+    c.x+=((b.x+tx*hj.l2)-c.x)*k;
+    c.y+=((b.y+ty*hj.l2)-c.y)*k;
+    c.z+=((b.z+tz*hj.l2)-c.z)*k;
    }
    for(const c of d.bands){
     const a=c.a.pos,b=c.b.pos;
