@@ -709,13 +709,13 @@ function tintHairMaterial(mat,tintHex){
 const ENEMY_UNDERWEAR_TINT={
  Scout:0x121214,      // black
  Ranger:0xe0a63c,
- Sapper:0x63d68e,     // green-leaning teal
+ Sapper:0x2e6fb8,     // dark blue
  Assault:0x8a4fd6,    // purple
  Heavy:0xff5a2b,
- Breacher:0x4fd8ff,
+ Breacher:0x3ecf6f,   // green
  Infantry:0x7a4b2a,   // brown
  Sniper:0xffffff,     // white
- Medic:0xffe4ec,
+ Medic:0xdb6f96,      // darker pink
  Officer:0xe0c46a
 };
 const undergarmentCache=new Map();
@@ -736,6 +736,42 @@ function flushUnderlaySwaps(g){
  if(!swaps)return;
  for(const [mat,entry] of swaps)pushDeathSwap(g,mat,entry.tex,entry.skinTex);
  swaps.clear();
+}
+// Find the left/right breast apex UVs on the body mesh so skimpy level 3 can
+// add small brownish-pink chest dots only where the top undergarment sits.
+const _chestDotV=new THREE.Vector3(),_chestEye=new THREE.Vector3(),_chestHead=new THREE.Vector3();
+function chestDotUVs(g,o,pos,uv){
+ _chestEye.set(0,0,0);let eyes=0,hasHead=false;
+ g.traverse(b=>{
+  if(!b.isBone)return;
+  const nm=b.name||'';
+  if(/head/i.test(nm)&&!/eye|brow/i.test(nm)){if(!hasHead){b.getWorldPosition(_chestHead);hasHead=true}}
+  else if(/eye/i.test(nm)&&!/brow|lash|line/i.test(nm)){b.getWorldPosition(_chestDotV);_chestEye.add(_chestDotV);eyes++}
+ });
+ let fx=0,fz=1;
+ if(eyes&&hasHead){
+  _chestEye.multiplyScalar(1/eyes);
+  fx=_chestEye.x-_chestHead.x;fz=_chestEye.z-_chestHead.z;
+ }
+ const fl=Math.hypot(fx,fz);
+ if(fl>1e-5){fx/=fl;fz/=fl}else{fx=0;fz=1}
+ const sides={L:[],R:[]};
+ for(let i=0;i<pos.count;i++){
+  const bone=legwearDominantBone(o,i);if(!bone)continue;
+  const bn=bone.name||'';if(!/breast/i.test(bn))continue;
+  const side=/_l(?:_|\d|$)/i.test(bn)?'L':/_r(?:_|\d|$)/i.test(bn)?'R':(uv.getX(i)>=.5?'L':'R');
+  _chestDotV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_chestDotV);o.localToWorld(_chestDotV);
+  sides[side].push({u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz});
+ }
+ const dots=[];
+ for(const k of ['L','R']){
+  const arr=sides[k];if(!arr.length)continue;
+  arr.sort((a,b)=>b.p-a.p);
+  const top=arr.slice(0,6);let su=0,sv=0;
+  for(const t of top){su+=t.u;sv+=t.v}
+  dots.push({u:su/top.length,v:sv/top.length});
+ }
+ return dots;
 }
 // VRoid underwear is painted into the body texture (often black or blue).
 // Build a class-coloured copy of those texels while leaving skin and shading
@@ -809,8 +845,9 @@ function decorateUndergarments(g,archetype){
       md[i*4+3]=255;
      }
     }
+    const dots=chestDotUVs(g,o,pos,uv);
     // Paint the masked undergarment texels with one colour, keeping shading.
-    const paint=(tintColor,exact)=>{
+    const paint=(tintColor,exact,dots)=>{
      const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
      const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
      const w=img.width,h=img.height;
@@ -985,6 +1022,26 @@ function decorateUndergarments(g,archetype){
        px[i+2]=Math.min(255,Math.round(tb*shade));
       }
      }
+     // Skin level adds two soft brownish-pink areola dots at the chest UVs
+     // located from the breast bones, so bare level-3 models keep a subtle
+     // reminder of where the top undergarment was without any cloth.
+     if(exact&&dots&&dots.length){
+      const dotR=176,dotG=112,dotB=106;
+      for(const d of dots){
+       const cx=d.u*w,cy=(flip?1-d.v:d.v)*h,rad=Math.max(3,w*.0085);
+       const x0=Math.max(0,Math.floor(cx-rad-1)),x1=Math.min(w-1,Math.ceil(cx+rad+1));
+       const y0=Math.max(0,Math.floor(cy-rad-1)),y1=Math.min(h-1,Math.ceil(cy+rad+1));
+       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const dx=x-cx,dy=y-cy,dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist>rad)continue;
+        const t=dist/rad,a=.86*(1-t*t);
+        const i=(y*w+x)*4;
+        px[i]=px[i]*(1-a)+dotR*a;
+        px[i+1]=px[i+1]*(1-a)+dotG*a;
+        px[i+2]=px[i+2]*(1-a)+dotB*a;
+       }
+      }
+     }
      sctx.putImageData(sd,0,0);
      const tex=new THREE.CanvasTexture(src);
      tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
@@ -993,7 +1050,7 @@ function decorateUndergarments(g,archetype){
     };
     // The class colour for level 2 and the skin tone for level 3, built from
     // the same mask so both are ready long before an enemy falls.
-    cached={tex:paint(tint,false),skinTex:paint(tone,true)};
+    cached={tex:paint(tint,false),skinTex:paint(tone,true,dots)};
     undergarmentCache.set(key,cached);
    }
    if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
