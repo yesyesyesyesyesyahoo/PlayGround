@@ -1533,14 +1533,8 @@ const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.posi
  const heldRock=new THREE.Group();
  const hrStone=new THREE.Mesh(new THREE.DodecahedronGeometry(.09,0),dark);hrStone.position.set(0,.12,.22);heldRock.add(hrStone);
  heldRock.visible=false;rifle.add(heldRock);
- const heldTomahawk=new THREE.Group();
- const htHaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.68,6),gear);htHaft.position.set(0,.12,.18);htHaft.rotation.x=.44;heldTomahawk.add(htHaft);
- const htHead=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.13),dark);htHead.position.set(0,.4,.32);heldTomahawk.add(htHead);
- const htEdge=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.1),metalMat);htEdge.position.set(.025,.4,.35);heldTomahawk.add(htEdge);
- const htLash=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.05,6),gear);htLash.position.set(0,.345,.29);htLash.rotation.x=.44;heldTomahawk.add(htLash);
- heldTomahawk.visible=false;rifle.add(heldTomahawk);
  rifle.userData.gunParts=[gunBody,gunBarrel,gunSight,gunMag,gunStock,gunGrip];
- rifle.userData.props={axe:heldAxe,sword:heldSword,polearm:heldPolearm,crossbow:heldCrossbow,bow:heldBow,club:heldClub,rock:heldRock,tomahawk:heldTomahawk};
+ rifle.userData.props={axe:heldAxe,sword:heldSword,polearm:heldPolearm,crossbow:heldCrossbow,bow:heldBow,club:heldClub,rock:heldRock};
  rifle.scale.setScalar(1.08);rifle.position.set(0,-10,0);
  g.add(rifle);
  const rifleHandGroup=rig.find(grp=>grp.parts.some(part=>part.proxy===spine.leftHand));
@@ -2727,7 +2721,7 @@ const TUNDRA_LOADOUT={
  Sapper:{weapon:'HAND AXE',drop:'handaxe',fire:{rate:.5,damage:12,burst:1,cooldown:1.6,accuracy:1,melee:true}},
  Infantry:{weapon:'CLUB',drop:'club',fire:{rate:.5,damage:8,burst:1,cooldown:1.3,accuracy:1,melee:true}},
  Sniper:{weapon:'SHORTBOW',drop:'shortbow',fire:{rate:.5,damage:12,burst:1,cooldown:2.4,accuracy:.66}},
- Medic:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
+ Medic:{weapon:'SABRETOOTH DAGGER',drop:'sabretoothdagger',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:1,melee:true}},
  Officer:{weapon:'WOODEN SWORD',drop:'woodensword',fire:{rate:.5,damage:8,burst:1,cooldown:1.2,accuracy:1,melee:true}}
 };
 const ISLAND_LOADOUT={};
@@ -2814,63 +2808,15 @@ const DESERT_LOADOUT={
 // Which held prop an archetype carries, keyed by its dropped weapon.
 const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',pike:'polearm',javelin:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow',
  // Tundra arms reuse the closest primitive prop.
- dart:'club',blowdart:'polearm',bat:'club',rock:'rock',handaxe:'axe',club:'club',shortbow:'bow',tomahawk:'tomahawk',woodensword:'sword'};
-const MODE_LOADOUTS={1:TUNDRA_LOADOUT,2:DUNGEON_LOADOUT,3:FIELDS_LOADOUT,4:DESERT_LOADOUT,5:TRENCHES_LOADOUT,6:ISLAND_LOADOUT,7:BUILDING_LOADOUT,8:SPACE_LOADOUT};
-function modeLoadoutTable(mode){return MODE_LOADOUTS[mode]||ISLAND_LOADOUT}
-// Every weapon a class may possibly hold, gathered across all era loadouts.
-// Built from the mode tables so adding a new era automatically extends the
-// pools of the classes it uses without giving any class unrelated weapons.
-const CLASS_WEAPON_POOLS={};
-for(const type of enemyTypes)CLASS_WEAPON_POOLS[type]=[];
-for(const key of Object.keys(MODE_LOADOUTS)){
- const mode=+key,table=MODE_LOADOUTS[key];
- for(const type of enemyTypes){
-  const entry=table[type];if(!entry)continue;
-  const list=Array.isArray(entry)?entry:[entry],pool=CLASS_WEAPON_POOLS[type];
-  for(const src of list){
-   if(!src||src.pool||!src.drop)continue;
-   const existing=pool.find(p=>p.drop===src.drop&&p.weapon===src.weapon);
-   if(existing){if(!existing.modes.includes(mode))existing.modes.push(mode)}
-   else pool.push({weapon:src.weapon,drop:src.drop,fire:{...(src.fire||{})},modes:[mode]});
-  }
- }
-}
-// A mode table cell can be one loadout, an array of loadout variants, or
-// `{pool:true}` to draw from that class's cross-era pool. Enemies resolve
-// their loadout individually, so two enemies of the same class can carry
-// different era variants whenever the table offers them.
-function loadoutChoices(type,entry){
- if(entry&&entry.pool)return CLASS_WEAPON_POOLS[type]||[];
- if(Array.isArray(entry))return entry.filter(v=>v&&!v.pool);
- return entry?[entry]:[];
-}
-function pickEnemyLoadout(type,mode,slot=0){
- const table=modeLoadoutTable(mode),entry=table&&table[type];
- let choices=loadoutChoices(type,entry);
- if(!choices.length)choices=CLASS_WEAPON_POOLS[type]||[];
- if(!choices.length)return null;
- const src=choices[Math.abs(slot|0)%choices.length];
- return {weapon:src.weapon,drop:src.drop,fire:{...(src.fire||{})}};
-}
-function setEnemyLoadout(e,loadout){
- if(!e||!loadout)return;
- const u=e.userData;
- u.loadout=loadout;u.heldKind=HELD_WEAPON_KINDS[loadout.drop]||null;
- applyHeldWeapon(e);
-}
+ dart:'club',blowdart:'polearm',bat:'club',rock:'rock',handaxe:'axe',club:'club',shortbow:'bow',sabretoothdagger:'sword',woodensword:'sword'};
 function applyWeaponSet(mode){
- const table=modeLoadoutTable(mode);
- // Keep the class default in sync for legacy callers.
- for(const t of enemyTypes){const a=archetypes[t],src=table&&table[t];if(!a||!src)continue;const base=pickEnemyLoadout(t,mode,0);if(!base)continue;a.weapon=base.weapon;a.drop=base.drop;a.fire={...base.fire}}
- // Each enemy gets its own loadout and held prop variant.
- const slots={};
- for(const e of enemies){
-  const type=e.userData.type,slot=slots[type]||0;slots[type]=slot+1;
-  setEnemyLoadout(e,pickEnemyLoadout(type,mode,slot));
- }
+ const table=mode===1?TUNDRA_LOADOUT:mode===2?DUNGEON_LOADOUT:mode===3?FIELDS_LOADOUT:mode===4?DESERT_LOADOUT:mode===5?TRENCHES_LOADOUT:mode===7?BUILDING_LOADOUT:mode===8?SPACE_LOADOUT:ISLAND_LOADOUT;
+ for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
+ // Melee- and bow-armed types show the matching prop in hand instead of the rifle.
+ for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
- 1:'The ice age. Start with a Stick, take the primitive arms dropped by the fallen - a dart, blowdart, bat, spear, rock, hand axe, club, shortbow, tomahawk and wooden sword - and survive the frozen tundra.',
+ 1:'The ice age. Start with a Stick, take the primitive arms dropped by the fallen - a dart, blowdart, bat, spear, rock, hand axe, club, shortbow, sabretooth dagger and wooden sword - and survive the frozen tundra.',
  2:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, javelin, pike, greatsword, battleaxe, sword, dagger, royal halberd, crossbow and longbow - and cut every hostile down.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  4:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
@@ -3215,13 +3161,6 @@ fpMedievalPart(fpRock,new THREE.DodecahedronGeometry(.16,0),primalStone,.1,-.18,
 const fpClub=fpMedieval();
 fpMedievalPart(fpClub,new THREE.CylinderGeometry(.026,.04,.82,6),primalWood,.1,-.1,-.36,Math.PI/2);
 fpMedievalPart(fpClub,new THREE.IcosahedronGeometry(.13,0),primalStone,.1,-.1,-.8);
-const fpTomahawk=fpMedieval();
-fpMedievalPart(fpTomahawk,new THREE.CylinderGeometry(.02,.026,.86,7),primalWood,.1,-.1,-.35,Math.PI/2-.1);
-for(let i=0;i<4;i++)fpMedievalPart(fpTomahawk,new THREE.CylinderGeometry(.024,.024,.04,7),primalBone,.1,-.09,.04-i*.07,Math.PI/2-.1);
-fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.13,.14,.06),primalStone,.06,.02,-.72);
-fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.045,.24,.045),primalStone,-.065,.02,-.72);
-fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.07,.075,.075),primalStone,.14,.02,-.72);
-fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.05,.19,.05),primalBone,.06,.02,-.72);
 
 // First-person models for weapons dropped by the fallen.
 const fpMetal=new THREE.MeshStandardMaterial({color:0x3a4245,metalness:.62,roughness:.36});
@@ -3699,7 +3638,7 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
@@ -3803,14 +3742,14 @@ const weaponSpecs={
  // Mode 1 (Tundra) loadout. Primitive arms of wood, stone and bone: the dart
  // and blowdart are semi-auto throwers, the shortbow a single-shot bolt arm,
  // and the rest swing at close range.
- dart:{name:'DART',mag:8,damage:26,interval:300,model:'dart',fireType:'semi',spread:.02,decal:'dart'},
- blowdart:{name:'BLOWDART',mag:5,damage:20,interval:560,model:'blowgun',fireType:'semi',spread:.012,decal:'blowdart'},
+ dart:{name:'DART',mag:8,damage:26,interval:300,model:'dart',fireType:'semi',spread:.02},
+ blowdart:{name:'BLOWDART',mag:5,damage:20,interval:560,model:'blowgun',fireType:'semi',spread:.012},
  bat:{name:'BAT',mag:0,damage:32,interval:560,model:'bat',fireType:'knife',reach:2.35},
  rock:{name:'ROCK',mag:0,damage:40,interval:780,model:'rock',fireType:'knife',reach:1.75},
  handaxe:{name:'HAND AXE',mag:0,damage:30,interval:520,model:'axe',fireType:'knife',reach:2.15},
  club:{name:'CLUB',mag:0,damage:28,interval:540,model:'club',fireType:'knife',reach:2.3},
  shortbow:{name:'SHORTBOW',mag:4,damage:52,interval:850,model:'longbow',fireType:'bolt',spread:.018,decal:'arrow',boltTime:300},
- tomahawk:{name:'TOMAHAWK',mag:4,damage:54,interval:680,model:'tomahawk',fireType:'semi',spread:.02,decal:'tomahawk'},
+ sabretoothdagger:{name:'SABRETOOTH DAGGER',mag:0,damage:26,interval:380,model:'dagger',fireType:'knife',reach:1.95},
  woodensword:{name:'WOODEN SWORD',mag:0,damage:24,interval:470,model:'sword',fireType:'knife',reach:2.25},
  // Mode 2 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
  // the crossbow and longbow are single-shot ranged arms.
@@ -6023,8 +5962,7 @@ const pickups=[];
 const pickupRingGeo=new THREE.TorusGeometry(.42,.025,6,24);
 const pickupRingMat=new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.8});
 function dropWeapon(e){
- const u=e&&e.userData;
- const type=(u&&u.loadout&&u.loadout.drop)||(u&&archetypes[u.type]&&archetypes[u.type].drop);
+ const type=archetypes[e.userData.type]&&archetypes[e.userData.type].drop;
  if(!type||!e.userData.rifle)return;
  const holder=new THREE.Group();
  // Place the drop once at a fixed spot beside the body. It is deliberately
@@ -6067,7 +6005,7 @@ function dropWeapon(e){
   const wrapMat=new THREE.MeshStandardMaterial({color:0x2b2420,roughness:.96});
   for(let i=0;i<3;i++){const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.06,6),wrapMat);wrap.rotation.z=Math.PI/2;wrap.position.x=.12+i*.12;model.add(wrap)}
   model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
- }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow'||weaponSpecs[type].model==='javelin'||weaponSpecs[type].model==='dart'||weaponSpecs[type].model==='blowgun'||weaponSpecs[type].model==='tomahawk')&&fpModels[weaponSpecs[type].model]){
+ }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow'||weaponSpecs[type].model==='javelin'||weaponSpecs[type].model==='dart'||weaponSpecs[type].model==='blowgun')&&fpModels[weaponSpecs[type].model]){
   // Any other arm with its own first-person model: reuse it, normalized so
   // every dropped weapon reads at a similar size in the ring.
   model=fpModels[weaponSpecs[type].model].clone(true);
@@ -6571,10 +6509,9 @@ function animate(now){
   const reacting=updateHitReact(e,dt);
   updateJiggle(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
- const spec=archetypes[e.userData.type],loadout=e.userData.loadout||{},dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
- const fireSpec=loadout.fire||spec.fire||{rate:2,damage:4,burst:1,cooldown:1.8};
+ const spec=archetypes[e.userData.type],dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
  // Melee-armed enemies close to arm's length instead of holding a firing line.
- const melee=!!fireSpec.melee,stopDist=melee?1.8:spec.engage;
+ const melee=!!(spec.fire&&spec.fire.melee),stopDist=melee?1.8:spec.engage;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
@@ -6604,6 +6541,7 @@ function animate(now){
   // Ranged enemies open fire as soon as they spot the player, even while
   // still closing; melee enemies only swing once in reach.
   if(!melee||d<=stopDist){
+   const fireSpec=spec.fire||{rate:2,damage:4,burst:1,cooldown:1.8};
    e.userData.fireCd-=dt;
    if(e.userData.burstLeft<=0&&e.userData.fireCd<=0)e.userData.burstLeft=fireSpec.burst;
    if(e.userData.burstLeft>0&&e.userData.fireCd<=0){
