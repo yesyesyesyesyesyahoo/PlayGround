@@ -3718,7 +3718,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){endCorpseCarry(false);applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){dropCorpse();applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -4496,35 +4496,6 @@ function updateDeath(e,dt){
  dt=Math.min(dt,.033);
  d.t+=dt;
  ragdollStep(d,dt);
- // A thrown corpse carries its momentum into whatever it hits: living
- // enemies stagger (no damage), other corpses get woken and shoved.
- if(d.thrownT>0){
-  d.thrownT-=dt;
-  for(const other of enemies){
-   if(other===e)continue;
-   if(other.userData.alive){
-    let struck=false;
-    for(const p of d.parts){
-     const dx=p.pos.x-other.position.x,dz=p.pos.z-other.position.z;
-     if(dx*dx+dz*dz<.4&&p.pos.y>.35&&p.pos.y<1.8){struck=true;break}
-    }
-    if(struck){beginHitReact(other,'torso',null,1.25);sfx('hit');d.thrownT=0;break}
-   }else{
-    const od=other.userData.death;
-    if(!od||od.fallback||!od.parts)continue;
-    for(const p of d.parts){
-     const sp=p.vel.length();if(sp<2.5)continue;
-     for(const op of od.parts){
-      const dx=p.pos.x-op.pos.x,dy=p.pos.y-op.pos.y,dz=p.pos.z-op.pos.z;
-      const rr=p.r+op.r+.3;
-      if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
-      impulseRagdollDeath(od,p.pos,_carryPush.copy(p.vel).normalize(),Math.min(2.4,.6+sp*.14));
-      break;
-     }
-    }
-   }
-  }
- }
  // Robust settle check: compare against an anchor every half second. Small
  // residual solver jitter stays inside the radius, while a body still falling
  // or sliding clearly drifts past it.
@@ -4554,14 +4525,13 @@ function updateDeath(e,dt){
  if(d.settled||d.t>5.5)d.done=true;
 }
 // ---------- Corpse carrying ----------
-// Picking a fallen enemy up reuses its ragdoll. While carried the solver keeps
-// running: the torso is sprung toward a hold point in front of the player, so
-// the body hangs under its own weight and the limbs dangle. Throwing hands it
-// the throw's momentum, so it tumbles, knocks other corpses awake and staggers
-// anyone it hits. The body also shields the player: incoming damage is scaled
-// down while it is held.
+// Picking a fallen enemy up reuses its ragdoll as a body shield. The torso is
+// gripped at two points, one above the other, and turned to stand vertically
+// with the body's front toward the player; the solver keeps running, so the
+// limbs hang under their own weight. The body also shields the player:
+// incoming damage is scaled down while it is held.
 const CARRY_UP=new THREE.Vector3(0,1,0);
-const _carryOff=new THREE.Vector3(),_carryPush=new THREE.Vector3(),_carryTarget=new THREE.Vector3();
+const _carryOff=new THREE.Vector3(),_carryTarget=new THREE.Vector3();
 const CARRY_SHIELD=.35;
 const touchUi=matchMedia('(pointer: coarse)').matches;
 let heldCorpse=null,heldCarry=null,carryHintText='';
@@ -4571,7 +4541,6 @@ function nearestCorpse(maxDist=2.6){
  for(const e of enemies){
   const d=e.userData&&e.userData.death;
   if(e.userData.alive||!d||d.fallback||!d.parts)continue;
-  if(d.reGrabAt&&performance.now()<d.reGrabAt)continue;
   for(const p of d.parts){
    const dx=p.pos.x-camera.position.x,dy=p.pos.y-camera.position.y,dz=p.pos.z-camera.position.z;
    const dist2=dx*dx+dy*dy+dz*dz;
@@ -4580,6 +4549,30 @@ function nearestCorpse(maxDist=2.6){
  }
  return best;
 }
+// Basis of the body at grab time: y runs up the spine, z is the direction the
+// chest faces. The grips are stored as world offsets from the body's centre,
+// and each frame a rotation maps that frame onto "vertical, facing the player".
+function corpseFrame(d){
+ const P=d.P;
+ const upper=d.mods&&d.mods.find(m=>m.kind==='spineFrame'&&m.frameKind==='upper');
+ const q=upper&&upper.bone?upper.bone.getWorldQuaternion(new THREE.Quaternion()):null;
+ const up=q?new THREE.Vector3(0,1,0).applyQuaternion(q):new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos);
+ if(up.lengthSq()<1e-8)up.copy(d.frameUp);
+ up.normalize();
+ const front=q?new THREE.Vector3(0,0,1).applyQuaternion(q):new THREE.Vector3().crossVectors(d.frameSide,up);
+ front.addScaledVector(up,-front.dot(up));
+ if(front.lengthSq()<1e-8)front.set(0,0,1).addScaledVector(up,-up.z);
+ front.normalize();
+ // The shoulder line may be the body's left on some rigs; record which side
+ // it is relative to the chest's right so the roll correction can aim it.
+ const side=new THREE.Vector3().subVectors(P.rightArm.pos,P.leftArm.pos);
+ side.addScaledVector(up,-side.dot(up));
+ const chestRight=new THREE.Vector3().crossVectors(front,up);
+ const sideSign=side.lengthSq()>1e-8&&side.dot(chestRight)<0?-1:1;
+ return {up,front,sideSign};
+}
+const _holdQ1=new THREE.Quaternion(),_holdQ2=new THREE.Quaternion(),_holdQ3=new THREE.Quaternion();
+const _holdV1=new THREE.Vector3(),_holdV2=new THREE.Vector3();
 function beginCorpseCarry(e){
  const d=e&&e.userData&&e.userData.death;
  if(!d||d.fallback||!d.parts||heldCorpse)return false;
@@ -4587,40 +4580,24 @@ function beginCorpseCarry(e){
  const anchor=new THREE.Vector3();
  for(const p of d.parts)anchor.add(p.pos);
  anchor.multiplyScalar(1/d.parts.length);
- const qInv=new THREE.Quaternion().setFromAxisAngle(CARRY_UP,-player.angle);
- // The torso chain is what the player grips; the limbs are left free to hang.
+ const frame=corpseFrame(d);
+ // Two grip points, one above the other once the body stands upright, plus a
+ // light guide at the head so it cannot fold out of the hold.
  const torso=[];
- for(const key of ['chest','pelvis','head','neck']){
+ for(const key of ['chest','pelvis','head']){
   const p=d.P&&d.P[key];if(!p)continue;
-  torso.push({p,off:p.pos.clone().sub(anchor).applyQuaternion(qInv)});
+  torso.push({p,off:p.pos.clone().sub(anchor),k:key==='head'?.3:.6});
  }
- heldCarry={d,torso,holdPos:new THREE.Vector3().copy(anchor)};
- firing=false;d.thrownT=0;d.done=false;d.settled=false;
+ heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign};
+ firing=false;d.done=false;d.settled=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
  return true;
 }
-function endCorpseCarry(throwIt){
+function dropCorpse(){
  if(!heldCorpse||!heldCarry)return;
  const d=heldCarry.d;
- if(throwIt){
-  const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y+=.14;dir.normalize();
-  const axis=new THREE.Vector3(dir.z,0,-dir.x);
-  if(axis.lengthSq()<1e-6)axis.set(1,0,0);else axis.normalize();
-  const speed=11.5,spin=(Math.random()<.5?-1:1)*(1.2+Math.random()*.9);
-  for(const p of d.parts){
-   _carryOff.subVectors(p.pos,heldCarry.holdPos);
-   p.vel.copy(dir).multiplyScalar(speed)
-    .addScaledVector(_carryPush.crossVectors(axis,_carryOff),spin)
-    .addScaledVector(CARRY_UP,1.4);
-  }
-  d.thrownT=1.15;
-  d.reGrabAt=performance.now()+450;
-  sfx('hit');
- }else{
-  for(const p of d.parts)p.vel.set(0,0,0);
-  d.reGrabAt=performance.now()+250;
- }
+ for(const p of d.parts)p.vel.set(0,0,0);
  d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=.5;
  heldCorpse=null;heldCarry=null;
 }
@@ -4629,38 +4606,67 @@ function updateCorpseCarry(now,dt){
  const d=heldCarry.d;
  const fwd=new THREE.Vector3(-Math.sin(player.angle),0,-Math.cos(player.angle));
  const right=new THREE.Vector3(Math.cos(player.angle),0,-Math.sin(player.angle));
+ const toward=fwd.clone().negate();
+ // The body faces back toward the player; slightly left of centre so the
+ // crosshair stays clear.
  const target=_carryTarget.copy(camera.position)
-  .addScaledVector(fwd,1.85)
-  .addScaledVector(right,.35)
-  .addScaledVector(CARRY_UP,-.62+Math.sin(now*.0021)*.025);
- heldCarry.holdPos.copy(target);
- const q=new THREE.Quaternion().setFromAxisAngle(CARRY_UP,player.angle+Math.sin(now*.0013)*.05);
- // Simulate first, then softly pin the gripped torso to the hold pose. The
- // pin is applied after the solver, so the limbs keep hanging from the links
- // while the torso cannot sag away under their weight.
+  .addScaledVector(fwd,1.8)
+  .addScaledVector(right,-.4)
+  .addScaledVector(CARRY_UP,-.35+Math.sin(now*.0021)*.025);
+ // Stand the body upright and turn its chest toward the player.
+ _holdQ1.setFromUnitVectors(heldCarry.up0,CARRY_UP);
+ _holdV1.copy(heldCarry.front0).applyQuaternion(_holdQ1);
+ _holdV2.crossVectors(_holdV1,toward);
+ const twist=Math.atan2(_holdV2.dot(CARRY_UP),_holdV1.dot(toward));
+ _holdQ2.setFromAxisAngle(CARRY_UP,twist);
+ _holdQ3.copy(_holdQ2).multiply(_holdQ1);
+ // Simulate first, then pin the grips. The pin is applied after the solver,
+ // so the limbs keep hanging from the links while the torso stays upright.
  d.t=.9;
  ragdollStep(d,dt);
- const pin=.6;
  for(const t of heldCarry.torso){
-  _carryOff.copy(t.off).applyQuaternion(q).add(target);
-  t.p.pos.lerp(_carryOff,pin);
+  _carryOff.copy(t.off).applyQuaternion(_holdQ3).add(target);
+  t.p.pos.lerp(_carryOff,t.k);
   t.p.vel.multiplyScalar(.35);
+ }
+ // The two centreline grips fix the body's axis but not its roll, so twist
+ // the held body gently around that axis until the chest faces the player.
+ const axis=_holdV1.subVectors(d.P.chest.pos,d.P.pelvis.pos);
+ if(axis.lengthSq()>1e-8){
+  axis.normalize();
+  const curSide=_holdV2.subVectors(d.P.rightArm.pos,d.P.leftArm.pos);
+  curSide.addScaledVector(axis,-curSide.dot(axis));
+  if(curSide.lengthSq()>1e-8){
+   curSide.normalize();
+   const wantSide=new THREE.Vector3().crossVectors(toward,CARRY_UP).multiplyScalar(heldCarry.sideSign).normalize();
+   const cross=new THREE.Vector3().crossVectors(curSide,wantSide);
+   const ang=Math.atan2(cross.dot(axis),curSide.dot(wantSide));
+   const twist=Math.max(-.14,Math.min(.14,ang*.28));
+   if(Math.abs(twist)>1e-4){
+    const pivot=new THREE.Vector3().addVectors(d.P.chest.pos,d.P.pelvis.pos).multiplyScalar(.5);
+    _holdQ1.setFromAxisAngle(axis,twist);
+    for(const p of d.parts){
+     p.pos.sub(pivot).applyQuaternion(_holdQ1).add(pivot);
+     p.vel.applyQuaternion(_holdQ1);
+    }
+   }
+  }
  }
  applyRagdollPose(heldCorpse,d,dt);
 }
 function updateCorpseHint(){
  let text='';
- if(heldCorpse)text=touchUi?'FIRE · THROW     TAP · DROP':'FIRE · THROW     E · DROP';
+ if(heldCorpse)text=touchUi?'TAP · DROP':'E · DROP';
  else if(playing&&nearestCorpse())text=touchUi?'TAP · PICK UP BODY':'E · PICK UP BODY';
  if(text===carryHintText)return;
  carryHintText=text;
  if(carryHintEl)carryHintEl.textContent=text;
 }
-// The prompt doubles as the touch grab button: tapping it near a body grabs
-// (or drops) it, so mobile needs no separate control.
+// The prompt doubles as the touch grab control: tapping it near a body grabs
+// (or drops) it, so mobile needs no separate button.
 if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
  e.preventDefault();if(!playing)return;
- if(heldCorpse)endCorpseCarry(false);
+ if(heldCorpse)dropCorpse();
  else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
 });
 function killEnemy(e,hit){
@@ -4683,7 +4689,7 @@ function killEnemy(e,hit){
 }
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
- if(heldCorpse===e)endCorpseCarry(false);
+ if(heldCorpse===e)dropCorpse();
  e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
  e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;refreshShotTargets();
@@ -5345,13 +5351,12 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;endCorpseCarry(false);extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
 function pressFire(){
  if(!playing)return;
- if(heldCorpse){endCorpseCarry(true);return}
  const spec=weaponSpecs[player.weapon];
  if(spec.fireType==='full')firing=true;
  else if(spec.fireType==='semi')shoot();
@@ -5387,7 +5392,7 @@ addEventListener('keydown',e=>{
  if(MOVE_CODES[e.code]){if(!playing)return;e.preventDefault();heldMove.add(e.code);refreshKeyMove();return}
  if(e.code==='KeyE'){
   if(!playing)return;e.preventDefault();if(e.repeat)return;
-  if(heldCorpse)endCorpseCarry(false);
+  if(heldCorpse)dropCorpse();
   else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
   return;
  }
@@ -5477,7 +5482,7 @@ function animate(now){
   if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));
   if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));
   collectPickups(now,dt);
-  if(weaponSpecial==='bayonet'&&!heldCorpse)tryBayonetStab(now);
+  if(weaponSpecial==='bayonet')tryBayonetStab(now);
   if(activeFp&&weaponSpec.fireType!=='knife'&&now>meleeSwingUntil){
    const by=activeFp.userData.baseY??-.43,br=activeFp.userData.baseRZ??.02;let lunge=0;
    if(bayonetLunge.gun===activeFp){const lt=(now-bayonetLunge.start)/(bayonetLunge.end-bayonetLunge.start);if(lt>=1){activeFp.position.z=bayonetLunge.baseZ;bayonetLunge.gun=null}else if(lt>0)lunge=Math.sin(Math.PI*lt)}
