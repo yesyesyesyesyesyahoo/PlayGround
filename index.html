@@ -3974,7 +3974,7 @@ function updateRadar(){
  const add=(entity,type)=>{
   const dx=entity.position.x-player.x,dz=entity.position.z-player.z,dist=Math.hypot(dx,dz);
   if(dist>range)return;
-  const forward=dx*sin+dz*cos,right=dx*cos-dz*sin,scale=radius/range;
+  const forward=-(dx*sin+dz*cos),right=dx*cos-dz*sin,scale=radius/range;
   const x=radarEl.clientWidth/2+right*scale,y=radarEl.clientHeight/2-forward*scale;
   const marker=document.createElement('b');marker.className=type;
   marker.style.left=Math.max(4,Math.min(radarEl.clientWidth-4,x))+'px';marker.style.top=Math.max(4,Math.min(radarEl.clientHeight-4,y))+'px';
