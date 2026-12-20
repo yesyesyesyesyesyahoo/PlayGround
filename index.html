@@ -4863,9 +4863,9 @@ function applyRagdollPose(e,d,dt,snap=false){
   // gross elongation that reads as a stretched neck.
   if(mod===d.headMod&&d.neckMod&&d.neckReach>0){
    d.neckMod.bone.getWorldPosition(_ragT4);
-   _ragP3.sub(_ragT4);
-   const reach=_ragP3.length(),maxReach=d.neckReach*1.02;
-   if(reach>maxReach)_ragP3.multiplyScalar(maxReach/reach).add(_ragT4);
+   _ragP2.subVectors(_ragP3,_ragT4);
+   const reach=_ragP2.length(),maxReach=d.neckReach*1.02;
+   if(reach>maxReach)_ragP3.copy(_ragT4).addScaledVector(_ragP2,maxReach/reach);
   }
   mod.bone.parent.worldToLocal(_ragP3);
   mod.bone.position.copy(_ragP3);
