@@ -3980,9 +3980,9 @@ const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
-const RAG_TORSO_TWIST=.34;
+const RAG_TORSO_TWIST=.46;
 // Minimum interior joint angles for the torso and neck. The neck's rest pose
-// already carries a slight curve, so these cap the total flex at roughly 29°
+// already carries a slight curve, so these cap the total flex at roughly 31°
 // at the chest and 36° at the neck instead of letting the head fold flat onto
 // the body.
 const RAG_TORSO_BEND=2.5;
@@ -3991,6 +3991,15 @@ const RAG_NECK_BEND=2.52;
 // swing across the body, with collision handling keeping it out of the torso.
 // The values are the minimum interior angle, so a smaller number is more free.
 const RAG_SHOULDER_MIN=.12;
+// The shoulder girdle is a rigid plate of chest/shoulder particles. The
+// shoulder line must stay roughly perpendicular to the spine axis: it may
+// pitch, roll and slump, but the ribcage must not fold flat into the hip line
+// or flip over. This is the maximum tilt away from perpendicular, so a body
+// lying on its back keeps its shoulders lateral to the spine and lets both
+// shoulders settle onto the floor. The old four tight shoulder-to-hip
+// diagonals locked the ribcage rigid instead, which propped the shoulders up
+// on their edge in most deaths.
+const RAG_SHOULDER_CONE=.55;
 // The hip is wider than a hinge but still a cone: the thigh should not fold
 // flat up against the ribcage. ~60° minimum interior angle caps flexion near
 // 120°, the natural end of a raised knee.
@@ -3999,13 +4008,34 @@ const RAG_HIP_MIN=1.05;
 // ~146° and knees fold backward up to ~139°, never hyperextending or twisting.
 const RAG_ELBOW_MAX_FLEX=2.55;
 const RAG_KNEE_MAX_FLEX=2.42;
+// When a hinge is nearly straight its fold plane is numerically undefined:
+// a microscopic sideways or backward offset carries almost no visual bend,
+// and enforcing the plane there just fights the floor and makes a resting
+// limb creep. Fade the directional hinge constraint in smoothly between
+// these bend angles instead of switching it on at a hard threshold; a hard
+// cutoff chattered every frame while a resting knee hovered at the boundary.
+const RAG_HINGE_STRAIGHT=.055;
+const RAG_HINGE_PLANE=.38;
+// Solver quality and damping. Four substeps keep fast impacts stable; twelve
+// Gauss-Seidel passes converge links, joint limits and contacts without the
+// old huge drag hacks that made corpses freeze mid-fall.
+const RAG_SUBSTEPS=4;
+const RAG_ITERATIONS=24;
+const RAG_AIR_DRAG=.22;
+const RAG_GROUND_FRICTION=9;
+const RAG_GROUND_STATIC=.055;
+const RAG_MAX_SPEED=24;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
-const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:1,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
+// Inverse masses. The head is weighted far heavier than the limbs so it is
+// the priority body part in every projection; doing that through mass (rather
+// than asymmetric collision weights) keeps the solver momentum-conserving, so
+// resting contact cannot ratchet the whole corpse across the floor.
+const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:.11,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
 const RAG_RADIUS={pelvis:.15,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
 // Proxy radii track joint centres, but the rendered skin extends a few
 // centimetres past them. Hold the collision floor slightly above the visual
@@ -4055,6 +4085,32 @@ function ragdollLimitTorsoTwist(d){
  ragdollRotatePart(P.rightLeg,P.pelvis.pos,_ragT1,half);
 }
 
+// Keep the rigid shoulder plate within a cone around the spine axis. The
+// correction rotates both shoulder joints together about the chest, which
+// preserves the chest/shoulder and shoulder/shoulder link lengths exactly;
+// the arm chains follow through their own links. Under-relaxation leaves the
+// floor and self-collision room to push back without chattering.
+function ragdollLimitShoulderCone(d){
+ const P=d.P,chest=P.chest.pos;
+ // Shoulder line: left to right.
+ const sx=P.rightArm.pos.x-P.leftArm.pos.x,sy=P.rightArm.pos.y-P.leftArm.pos.y,sz=P.rightArm.pos.z-P.leftArm.pos.z;
+ const sl=Math.hypot(sx,sy,sz);if(sl<1e-5)return;
+ // Spine axis: pelvis to chest.
+ const ux=chest.x-P.pelvis.pos.x,uy=chest.y-P.pelvis.pos.y,uz=chest.z-P.pelvis.pos.z;
+ const ul=Math.hypot(ux,uy,uz);if(ul<1e-5)return;
+ const dot=(sx*ux+sy*uy+sz*uz)/(sl*ul);
+ // Tilt away from perpendicular: zero when the shoulder line is exactly
+ // lateral to the spine.
+ const tilt=Math.asin(Math.min(1,Math.abs(dot)));
+ const over=tilt-RAG_SHOULDER_CONE;
+ if(over<=1e-5)return;
+ _ragT3.set(sy*uz-sz*uy,sz*ux-sx*uz,sx*uy-sy*ux);
+ const al=_ragT3.length();if(al<1e-6)return;
+ _ragT3.multiplyScalar((dot>0?-1:1)/al);
+ const k=Math.min(.55,over*.55);
+ ragdollRotatePart(P.leftArm,chest,_ragT3,k);
+ ragdollRotatePart(P.rightArm,chest,_ragT3,k);
+}
 function ragdollSwing(from,to,out){
  const d=from.dot(to);
  if(d>0.999999){out.identity();return out}
@@ -4223,20 +4279,10 @@ function beginRagdoll(e,hit){
  // folding the ribcage back onto the hips.
  addBend(P.pelvis,P.chest,P.neck,RAG_TORSO_BEND);
 
- // The ribcage and pelvis are separate rigid triangles joined only by the
- // spine link, so without a limit the shoulders can roll around the spine
- // relative to the hips. Bound the shoulder-to-hip diagonals tightly so the
- // torso can flex and twist a little but cannot wind up or flip over.
- const bands=[];
- const addBand=(a,b,minFrac,maxFrac)=>{
-  if(!a||!b)return;
-  const d=a.pos.distanceTo(b.pos);
-  if(d>.02)bands.push({a,b,min:d*minFrac,max:d*maxFrac});
- };
- addBand(P.leftArm,P.leftLeg,.975,1.025);
- addBand(P.rightArm,P.rightLeg,.975,1.025);
- addBand(P.leftArm,P.rightLeg,.975,1.025);
- addBand(P.rightArm,P.leftLeg,.975,1.025);
+ // The ribcage and pelvis are separate rigid plates joined only by the
+ // spine link. Their relative twist is capped by ragdollLimitTorsoTwist and
+ // their bend by ragdollLimitShoulderCone, which lets the shoulders settle
+ // onto the floor instead of propping the whole ribcage up.
  const collide=[];
  for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
   const a=parts[i],b=parts[j];
@@ -4248,13 +4294,13 @@ function beginRagdoll(e,hit){
   const r=(a.r+b.r)*(headPair?.9:.78);
   if(r>0){
    // A standing rifle grip legitimately holds an elbow near the chest and
-   // the arms near the head, inside the proxy sum. Begin those pairs at
-   // their authored separation and grow the radius back to full over the
-   // first moments; otherwise the overlap fires a large impulse on frame
-   // one and reverses the topple, while a hard jump later would snap.
+   // the arms near the head, inside the proxy sum. Start those pairs at
+   // their authored separation and keep that effective radius: it still
+   // blocks the limb entering the torso further, but never grows later and
+   // shoves an already-resting corpse.
    const initial=a.pos.distanceTo(b.pos);
-   const rStart=initial<r?initial*.98:r;
-   collide.push({a,b,r,rStart,headBias:a.key==='head'?1:(b.key==='head'?-1:0)});
+   const cr=Math.min(r,initial*.98);
+   if(cr>1e-4)collide.push({a,b,r:cr});
   }
  }
 
@@ -4394,7 +4440,7 @@ function beginRagdoll(e,hit){
  }
  const rootQ=e.getWorldQuaternion(new THREE.Quaternion());
  const twistRest=ragdollTorsoTwist(P);
- return {fallback:false,parts,P,links,bendLimits,hinges,bands,collide,mods,modByBone,rootQ,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,t:0,done:false,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
@@ -4406,22 +4452,89 @@ function ragdollSolveHinges(d,bendK){
  if(!(bendK>0))return;
  for(const hj of d.hinges){
   const a=hj.a.pos,b=hj.b.pos,c=hj.c.pos;
-  const l1=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);if(l1<1e-6)continue;
-  const ux=(b.x-a.x)/l1,uy=(b.y-a.y)/l1,uz=(b.z-a.z)/l1;
-  const hx=hj.axis.x,hy=hj.axis.y,hz=hj.axis.z;
+  const dx1=b.x-a.x,dy1=b.y-a.y,dz1=b.z-a.z;
+  const l1=Math.hypot(dx1,dy1,dz1);if(l1<1e-6)continue;
+  const ux=dx1/l1,uy=dy1/l1,uz=dz1/l1;
+  const dx2=c.x-b.x,dy2=c.y-b.y,dz2=c.z-b.z;
+  const l2=Math.hypot(dx2,dy2,dz2);if(l2<1e-6)continue;
+  const wx=dx2/l2,wy=dy2/l2,wz=dz2/l2;
+  // Carry the hinge axis with the upper segment from wherever this solver
+  // last left it. Doing this inside each solve (rather than once per
+  // substep) also accounts for the upper segment rotating during earlier
+  // constraint passes, without ever double-applying the rotation.
+  if(hj.prevU.x*ux+hj.prevU.y*uy+hj.prevU.z*uz<.999999){
+   _ragP1.set(ux,uy,uz);
+   ragdollSwing(hj.prevU,_ragP1,_ragQ1);
+   hj.axis.applyQuaternion(_ragQ1);
+  }
+  hj.prevU.set(ux,uy,uz);
+  // Re-orthogonalize against the upper segment so accumulated numeric drift
+  // cannot tilt the fold plane.
+  const hdot=hj.axis.x*ux+hj.axis.y*uy+hj.axis.z*uz;
+  let hx=hj.axis.x-ux*hdot,hy=hj.axis.y-uy*hdot,hz=hj.axis.z-uz*hdot;
+  const hl=Math.hypot(hx,hy,hz);
+  if(hl<1e-6){
+   hx=uy;hy=-ux;hz=0; // any perpendicular fallback
+   if(Math.abs(hx)+Math.abs(hy)<1e-6){hx=1;hy=0;hz=0}
+  }else{hx/=hl;hy/=hl;hz/=hl}
+  hj.axis.set(hx,hy,hz);
+  // Fade the directional constraint in as the joint actually bends. When a
+  // knee or elbow is nearly straight there is no meaningful fold plane, and
+  // enforcing one there fights floor contact and makes the limb buzz.
+  const bendAng=Math.acos(Math.max(-1,Math.min(1,ux*wx+uy*wy+uz*wz)));
+  let ramp=(bendAng-RAG_HINGE_STRAIGHT)/(RAG_HINGE_PLANE-RAG_HINGE_STRAIGHT);
+  if(ramp<=0)continue;
+  if(ramp>1)ramp=1;
+  ramp=ramp*ramp*(3-2*ramp);
   const fx=hy*uz-hz*uy,fy=hz*ux-hx*uz,fz=hx*uy-hy*ux;
-  const vx=c.x-b.x,vy=c.y-b.y,vz=c.z-b.z;
-  const vl=Math.hypot(vx,vy,vz);if(vl<1e-6)continue;
-  const nx=vx/vl,ny=vy/vl,nz=vz/vl;
-  const dotU=nx*ux+ny*uy+nz*uz,dotF=nx*fx+ny*fy+nz*fz;
+  const dotU=wx*ux+wy*uy+wz*uz,dotF=wx*fx+wy*fy+wz*fz;
   let phi=Math.atan2(dotF,dotU);
   if(phi<0)phi=0;else if(phi>hj.maxFlex)phi=hj.maxFlex;
   const cs=Math.cos(phi),sn=Math.sin(phi);
   const tx=ux*cs+fx*sn,ty=uy*cs+fy*sn,tz=uz*cs+fz*sn;
-  const k=.8*bendK;
-  c.x+=((b.x+tx*hj.l2)-c.x)*k;
-  c.y+=((b.y+ty*hj.l2)-c.y)*k;
-  c.z+=((b.z+tz*hj.l2)-c.z)*k;
+  // Error between the current lower direction and the allowed sector.
+  const ex=wx-tx,ey=wy-ty,ez=wz-tz;
+  const err2=ex*ex+ey*ey+ez*ez;if(err2<1e-10)continue;
+  // Under-relaxed correction split between the lower segment and the upper
+  // segment (rotating it around the joint) instead of moving only the
+  // hand/foot. The softness keeps alternating projections from pumping
+  // energy while still converging over the iterations.
+  const k=.5*bendK*ramp;
+  const wa=hj.a.inv,wc=hj.c.inv,alpha=wc/(wa+wc);
+  const moc=k*alpha;
+  // Move the lower endpoint toward the allowed sector at fixed segment
+  // length (w is error - current, so subtract the error share).
+  let nwx=wx-ex*moc,nwy=wy-ey*moc,nwz=wz-ez*moc;
+  const nwl=Math.hypot(nwx,nwy,nwz)||1;
+  c.x=b.x+nwx/nwl*l2;c.y=b.y+nwy/nwl*l2;c.z=b.z+nwz/nwl*l2;
+  // Rotate the upper frame (and the carried hinge axis) toward the current
+  // lower direction by the remaining share of the error.
+  const cxs=ty*wz-tz*wy,cys=tz*wx-tx*wz,czs=tx*wy-ty*wx;
+  const sinA=Math.hypot(cxs,cys,czs),cosA=Math.max(-1,Math.min(1,tx*wx+ty*wy+tz*wz));
+  if(sinA>1e-6){
+   const ang=Math.atan2(sinA,cosA)*k*(1-alpha);
+   if(ang>1e-6){
+    const nx=cxs/sinA,ny=cys/sinA,nz=czs/sinA;
+    const ca=Math.cos(ang),sa=Math.sin(ang),om=1-ca;
+    // Rotate u around n by ang (Rodrigues).
+    const du=ux*nx+uy*ny+uz*nz;
+    const cxu=ny*uz-nz*uy,cyu=nz*ux-nx*uz,czu=nx*uy-ny*ux;
+    const nux=ux*ca+cxu*sa+nx*du*om;
+    const nuy=uy*ca+cyu*sa+ny*du*om;
+    const nuz=uz*ca+czu*sa+nz*du*om;
+    // Keep the joint end b fixed and swing the upper end a accordingly.
+    a.x=b.x-nux*l1;a.y=b.y-nuy*l1;a.z=b.z-nuz*l1;
+    hj.prevU.set(nux,nuy,nuz);
+    // Carry the hinge axis through the same rotation.
+    const dh=hx*nx+hy*ny+hz*nz;
+    const cxh=ny*hz-nz*hy,cyh=nz*hx-nx*hz,czh=nx*hy-ny*hx;
+    let nhx=hx*ca+cxh*sa+nx*dh*om;
+    let nhy=hy*ca+cyh*sa+ny*dh*om;
+    let nhz=hz*ca+czh*sa+nz*dh*om;
+    const nhl=Math.hypot(nhx,nhy,nhz)||1;
+    hj.axis.set(nhx/nhl,nhy/nhl,nhz/nhl);
+   }
+  }
  }
 }
 // Resolve a ragdoll part against map geometry by pushing it out of the
@@ -4466,140 +4579,98 @@ function ragdollResolveWorld(p,rescue){
  p.pos.x=sx*(1-f);p.pos.z=sz*(1-f);
 }
 function ragdollStep(d,dt){
- const steps=3,h=dt/steps;
- // Progressive extra drag after the initial collapse keeps residual
- // constraint jitter from keeping a settled body twitching.
- const extraDrag=d.t>1.5?Math.min(16,(d.t-1.5)*8):0;
+ const steps=RAG_SUBSTEPS;
+ const h=dt/steps;
  const floorLift=RAG_FLOOR_LIFT*Math.min(1,d.t/.12);
  // The standing pose (rifle hold, bent elbows) can already sit past a joint
  // limit. Enforcing it at full stiffness on the first frame yanks the whole
  // skeleton into place, which reads as a snap. Ramp the limits in instead.
  const bendK=Math.min(1,Math.max(0,(d.t-.14)/.5));
+ // Ease gravity in over the first fraction of a second: the collapse starts
+ // as a topple/knee-buckle instead of a straight free-fall drop that hits
+ // the floor like a slam.
+ const gravRamp=Math.min(1,.44+.56*(d.t/.42));
+ // Bleed the initial impact energy early so the solver does not trade it
+ // between overlapping limbs forever.
+ const earlyDamp=d.t<.7?1.1*(1-d.t/.7):0;
+ const speedCap=Math.min(RAG_MAX_SPEED,4.8+5.2*Math.min(1,Math.max(0,(d.t-.35)/.9)));
  for(let s=0;s<steps;s++){
+  let keBefore=0;
   for(const p of d.parts){
    p.prev.copy(p.pos);
    p.hit=false;
-   // Ease gravity in over the first fraction of a second: the collapse starts
-   // as a topple/knee-buckle instead of a straight free-fall drop that hits
-   // the floor like a slam.
-   const gravRamp=Math.min(1,.44+.56*(d.t/.42));
    p.vel.y-=RAG_GRAVITY*gravRamp*h;
    p.pos.x+=p.vel.x*h;p.pos.y+=p.vel.y*h;p.pos.z+=p.vel.z*h;
+   keBefore+=.5*p.vel.lengthSq()/p.inv;
   }
-  // Carry each hinge axis along with the upper segment so the fold plane
-  // follows the arm or thigh as it swings.
-  for(const hj of d.hinges){
-   const dx=hj.b.pos.x-hj.a.pos.x,dy=hj.b.pos.y-hj.a.pos.y,dz=hj.b.pos.z-hj.a.pos.z;
-   const len=Math.hypot(dx,dy,dz);if(len<1e-6)continue;
-   _ragP1.set(dx/len,dy/len,dz/len);
-   ragdollSwing(hj.prevU,_ragP1,_ragQ1);
-   hj.axis.applyQuaternion(_ragQ1);
-   hj.axis.addScaledVector(_ragP1,-hj.axis.dot(_ragP1));
-   if(hj.axis.lengthSq()<1e-8){
-    _ragP2.set(1,0,0);if(Math.abs(_ragP1.x)>.8)_ragP2.set(0,0,1);
-    hj.axis.crossVectors(_ragP1,_ragP2);
-   }
-   hj.axis.normalize();
-   hj.prevU.copy(_ragP1);
-  }
-  for(let it=0;it<20;it++){
+  for(let it=0;it<RAG_ITERATIONS;it++){
    for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
     const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
-    // Under-relaxed projection: a full correction each iteration makes the
-    // joint limits fight the links and never converge, which shows up as a
-    // perpetual twitch. A fairly stiff partial step converges to the same
-    // limits quickly enough that impacts do not visibly over-bend a joint.
+    // Under-relaxed projection so joint limits and links converge together
+    // instead of oscillating against each other.
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
    }
    ragdollSolveHinges(d,bendK);
-   for(const c of d.bands){
-    const a=c.a.pos,b=c.b.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
-    // Soft, under-relaxed band correction: the ribcage may shift and shear a
-    // little under the limbs' weight instead of moving as one rigid block.
-    const soft=.32;
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*soft,c.a.inv,c.b.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*soft,c.a.inv,c.b.inv);
-   }
+   ragdollLimitShoulderCone(d);
    ragdollLimitTorsoTwist(d);
-   const collideRamp=Math.min(1,Math.max(0,(d.t-.35)/1.2));
    for(const c of d.collide){
     const a=c.a.pos,b=c.b.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const d2=dx*dx+dy*dy+dz*dz;
-    const cr=c.rStart+(c.r-c.rStart)*collideRamp;
+    const d2=dx*dx+dy*dy+dz*dz,cr=c.r;
     if(d2>=cr*cr||d2<1e-10)continue;
     const dist=Math.sqrt(d2),push=(cr-dist)/dist;
-    // The head is the priority body part: an arm or leg that ends up under
-    // it yields almost completely, so it can never wedge the head away from
-    // the shoulders and stretch the neck.
-    let wa=c.a.inv,wb=c.b.inv;
-    if(c.headBias===1){wa*=.15;wb*=1.4}
-    else if(c.headBias===-1){wb*=.15;wa*=1.4}
-    const wsum=wa+wb;
+    // Inverse-mass split: momentum-conserving. The head's small inverse mass
+    // makes arms and legs yield to it without shoving back on the torso.
+    const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
     const ka=push*(wa/wsum),kb=push*(wb/wsum);
     a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
    }
+   // Contacts are always the last constraint of the pass, so the solved
+   // pose never ends a frame with a limb pushed through the floor or a wall.
    for(const p of d.parts){
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
-    ragdollResolveWorld(p,it===19);
+    ragdollResolveWorld(p,it===RAG_ITERATIONS-1);
    }
-   // Final hinge pass: collision and floor clamps can push a lower limb out
-   // of its plane, so re-project it after them rather than leaving it skewed.
-   ragdollSolveHinges(d,bendK);
   }
   for(const p of d.parts){
    p.vel.x=(p.pos.x-p.prev.x)/h;
    p.vel.y=(p.pos.y-p.prev.y)/h;
    p.vel.z=(p.pos.z-p.prev.z)/h;
    p.contact=p.pos.y<=p.r+floorLift+.025;
-   p.groundT=p.contact?.3:Math.max(0,(p.groundT||0)-h);
-   // Extra drag applies to parts that touched down recently so residual
-   // floor jitter settles, while a limb held up in the air can still drop.
-   // Late in the death even airborne limbs are damped so a slowly rocking
-   // body comes to rest instead of drifting for seconds.
-   const airShare=.04+.14*Math.min(1,Math.max(0,(d.t-1.5)/1.5));
-   // Extra damping right after death bleeds off the impact energy instead of
-   // letting the solver convert it into a violent slam.
-   const earlyDamp=d.t<.7?1.1*(1-d.t/.7):0;
-   const drag=extraDrag*(p.groundT>0?1:airShare);
-   const damp=Math.exp(-(.42+earlyDamp+drag)*h);
-   p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    if(p.contact){
-    const fr=Math.exp(-16*h);
+    const fr=Math.exp(-RAG_GROUND_FRICTION*(p.fric??1)*h);
     p.vel.x*=fr;p.vel.z*=fr;
     // Static friction: once a grounded part is barely sliding, stop it
-    // completely instead of letting the body creep across the floor.
-    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<.06){p.vel.x=0;p.vel.z=0}
+    // instead of letting the body creep across the floor.
+    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<RAG_GROUND_STATIC*RAG_GROUND_STATIC){p.vel.x=0;p.vel.z=0}
    }
-   // Ground contact is fully inelastic: a floor correction must never turn
-   // into an upward launch. Upward constraint snap is also capped for airborne
-   // parts, since the initial death shove never lifts them faster than a
-   // normal stumble, and total speed is kept in a plausible range.
+   const damp=Math.exp(-(RAG_AIR_DRAG+earlyDamp)*h);
+   p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
+   // Ground contact is inelastic: a floor correction must never become an
+   // upward launch.
    if(p.contact||p.hit)p.vel.y=Math.min(p.vel.y,0);
    else if(p.vel.y>1)p.vel.y=1;
-   // Solver position corrections can briefly register as a downward velocity
-   // spike, which reads as the body being flung into the floor. Cap downward
-   // speed along a gentle ramp instead of allowing free-fall slams; sideways
-   // momentum from the shot is left intact.
    const downCap=1.25+2.35*Math.min(1,d.t/.85);
    if(p.vel.y<-downCap)p.vel.y=-downCap;
-   // Early in the death the solver can spike a limb to the speed cap. A
-   // lower cap for the first moments keeps that from reading as a slam while
-   // leaving ordinary falls untouched later.
-   const speedCap=d.t<1.2?4.8:9;
    const sp2=p.vel.lengthSq();
    if(sp2>speedCap*speedCap)p.vel.multiplyScalar(speedCap/Math.sqrt(sp2));
   }
-  // Final ground clamp after velocity integration: keeps hands and feet from
-  // resting below the floor without feeding extra bounce back into the solver.
-  for(const p of d.parts)if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;if(p.vel.y<0)p.vel.y=0;}
+  // Position projection must never create kinetic energy. When hard floor,
+  // link, hinge and self-collision constraints fight in a jammed limb the
+  // Gauss-Seidel passes can oscillate and turn tiny corrections into large
+  // velocities; cap the total at the pre-solve energy so contacts and limits
+  // can only redistribute or remove energy, never pump it in.
+  let keAfter=0;
+  for(const p of d.parts)keAfter+=.5*p.vel.lengthSq()/p.inv;
+  if(keAfter>keBefore*1.0001&&keAfter>1e-9){
+   const sc=Math.sqrt((keBefore*1.0001)/keAfter);
+   for(const p of d.parts)p.vel.multiplyScalar(sc);
+  }
  }
 }
 function applyRagdollPose(e,d,dt,snap=false){
@@ -4837,15 +4908,29 @@ function corpseShieldStats(archetype){
 const touchUi=matchMedia('(pointer: coarse)').matches;
 let heldCorpse=null,heldCarry=null,carryHintText='';
 const carryHintEl=document.getElementById('corpseHint');
-function nearestCorpse(maxDist=2.6){
- let best=null,bd=maxDist*maxDist;
+// A body can only be picked up when the crosshair is actually on it: walk
+// the ragdoll's collision spheres along the view ray instead of accepting
+// anything merely near the player. The spheres are slightly smaller than the
+// rendered skin, so a small radius boost keeps the edge of a shoulder or hip
+// clickable without offering a body that is off to the side.
+const _corpseAimDir=new THREE.Vector3();
+function corpseUnderCrosshair(maxDist=2.6){
+ camera.getWorldDirection(_corpseAimDir);
+ const ox=camera.position.x,oy=camera.position.y,oz=camera.position.z;
+ let best=null,bestT=maxDist;
  for(const e of enemies){
   const d=e.userData&&e.userData.death;
-  if(e.userData.alive||!d||d.fallback||!d.parts)continue;
+  if(e.userData.alive||!d||d.fallback||!d.parts||e===heldCorpse)continue;
   for(const p of d.parts){
-   const dx=p.pos.x-camera.position.x,dy=p.pos.y-camera.position.y,dz=p.pos.z-camera.position.z;
-   const dist2=dx*dx+dy*dy+dz*dz;
-   if(dist2<bd){bd=dist2;best=e}
+   const px=p.pos.x-ox,py=p.pos.y-oy,pz=p.pos.z-oz;
+   const t=px*_corpseAimDir.x+py*_corpseAimDir.y+pz*_corpseAimDir.z;
+   if(t<0||t>=bestT)continue;
+   const cx=px-_corpseAimDir.x*t,cy=py-_corpseAimDir.y*t,cz=pz-_corpseAimDir.z*t;
+   const r=p.r*1.35,r2=r*r,perp2=cx*cx+cy*cy+cz*cz;
+   if(perp2>r2)continue;
+   const hitT=t-Math.sqrt(r2-perp2);
+   if(hitT<0||hitT>=bestT)continue;
+   bestT=hitT;best=e;
   }
  }
  return best;
@@ -4982,7 +5067,7 @@ function updateCorpseCarry(now,dt){
 function updateCorpseHint(){
  let text='';
  if(heldCorpse)text=touchUi?'TAP · DROP':'E · DROP';
- else if(playing&&nearestCorpse())text=touchUi?'TAP · PICK UP BODY':'E · PICK UP BODY';
+ else if(playing&&corpseUnderCrosshair())text=touchUi?'TAP · PICK UP BODY':'E · PICK UP BODY';
  if(text===carryHintText)return;
  carryHintText=text;
  if(carryHintEl)carryHintEl.textContent=text;
@@ -4992,7 +5077,7 @@ function updateCorpseHint(){
 if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
  e.preventDefault();if(!playing)return;
  if(heldCorpse)dropCorpse();
- else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
+ else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
 });
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
@@ -5395,8 +5480,12 @@ function bulletHoleTexture(){
 const bulletHoleTex=bulletHoleTexture();
 const bulletHoleGeo=new THREE.PlaneGeometry(1,1);
 const bulletHoleMat=new THREE.MeshBasicMaterial({map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-// Equal pools for world geometry and enemy wounds (200 decals total).
-const MAX_BULLET_HOLES=100;
+// Pools for world geometry and enemy wounds. World decals use a single
+// instanced mesh (one draw call no matter how many are live), so the reserve
+// is raised high: sustained automatic fire can otherwise recycle old holes
+// within seconds. Enemy wounds are bone-parented quads with one draw call
+// each, so they keep a smaller pool.
+const MAX_BULLET_HOLES=16384;
 const bulletHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,bulletHoleMat,MAX_BULLET_HOLES);
 bulletHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 bulletHoleMesh.count=0;bulletHoleMesh.frustumCulled=false;bulletHoleMesh.renderOrder=880;
@@ -5513,7 +5602,7 @@ function spawnEnemyArrow(bone,localPos,localDir,kind='arrow'){
  g.visible=true;
 }
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
-const MAX_ENEMY_HOLES=100;
+const MAX_ENEMY_HOLES=512;
 const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
 const enemyHoles=[];let enemyHoleNext=0;
 function hitDominantBone(hit){
@@ -5718,7 +5807,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE'){
   if(!playing)return;e.preventDefault();if(e.repeat)return;
   if(heldCorpse)dropCorpse();
-  else{const near=nearestCorpse();if(near)beginCorpseCarry(near)}
+  else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
   return;
  }
  if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
