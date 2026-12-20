@@ -208,7 +208,7 @@ shrub(3,6,.85);rock(7,6,.6);
 // Mode 5 world snapshot: hidden while Mode 4 is active.
 const islandObjects=scene.children.slice(islandStartIndex);
 const islandObstacles=obstacles.slice();
-const islandCover=coverMeshes.slice();
+const islandCover=coverMeshes.slice();islandCover.push(sand,land);
 const islandSky=scene.background;
 const archetypes={
  Scout:{hp:75,detection:16,speed:3.6,weapon:'DESERT EAGLE',drop:'deserteagle',engage:8,suit:0x17707a,accent:0x3ef0d0,gear:0x102f34,skin:0xc78a5f,size:.96,style:'hood',fire:{rate:.5,damage:6,burst:1,cooldown:1.2,accuracy:.5}},
@@ -1426,6 +1426,7 @@ function buildWW1World(){
  // Ground reaches far past the fog so the horizon never shows a hard edge.
  const nearGround=new THREE.Mesh(new THREE.PlaneGeometry(400,352),mudMat);nearGround.rotation.x=-Math.PI/2;nearGround.position.set(0,-.02,126);nearGround.receiveShadow=true;add(nearGround);
  const farGround=new THREE.Mesh(new THREE.PlaneGeometry(400,242),mudMat);farGround.rotation.x=-Math.PI/2;farGround.position.set(0,-.02,-179);farGround.receiveShadow=true;add(farGround);
+ ww1Cover.push(nearGround,farGround);
  // Front-line trench cut along the north edge with revetments and duckboards.
  const trenchFloor=new THREE.Mesh(new THREE.BoxGeometry(150,.14,8),darkMat);trenchFloor.position.set(0,-.62,-54);add(trenchFloor);
  const nearWall=new THREE.Mesh(new THREE.BoxGeometry(150,.8,.18),woodMat);nearWall.position.set(0,-.24,-50.1);add(nearWall);
@@ -1532,6 +1533,7 @@ function buildFieldsWorld(){
  const fieldMat=new THREE.MeshStandardMaterial({map:fieldTex,roughness:1});
  // Ground reaches far past the fog so the horizon never shows a hard edge.
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),fieldMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ fieldsCover.push(ground);
  // Worn cart track leading from the deploy point into the field.
  const pathTex=trailTexture(24);
  const path=new THREE.Mesh(new THREE.PlaneGeometry(7,64),new THREE.MeshStandardMaterial({map:pathTex,transparent:true,opacity:.65,roughness:1,depthWrite:false}));path.rotation.x=-Math.PI/2;path.position.set(0,.02,-8);add(path);
@@ -1663,6 +1665,7 @@ function buildDungeonWorld(){
  const carpetMat=new THREE.MeshStandardMaterial({color:0x461616,roughness:1});
  const voidMat=new THREE.MeshBasicMaterial({color:0x060709});
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;add(ground);
+ dungeonCover.push(ground);
  // Faded carpet running the length of the hall toward the throne.
  const carpet=new THREE.Mesh(new THREE.PlaneGeometry(3.6,68),carpetMat);carpet.rotation.x=-Math.PI/2;carpet.position.set(0,.012,-5);add(carpet);
  // A dark ceiling closes the hall in. It is unlit and casts no shadow, so the
@@ -1775,6 +1778,7 @@ function buildDesertWorld(){
  const clothMat=new THREE.MeshStandardMaterial({color:0x8a6a40,roughness:1});
  const adobeMat=new THREE.MeshStandardMaterial({color:0xc09a66,roughness:1});
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),sandMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ desertCover.push(ground);
  // Rolling dunes ring the horizon.
  [[-80,-70,55,9,40],[70,-90,60,11,42],[-110,20,50,10,36],[100,30,55,9,38],[0,-160,90,13,55],[-60,90,48,9,34],[80,100,52,10,36],[-120,-30,46,8,32]].forEach(d=>{
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),duneMat);m.scale.set(d[2],d[3],d[4]);m.position.set(d[0],-d[3]*.55,d[1]);m.receiveShadow=true;add(m);
@@ -1889,6 +1893,7 @@ function buildSpaceWorld(){
  const panelMat=new THREE.MeshStandardMaterial({color:0x8f9aa3,metalness:.5,roughness:.45});
  const glowCyan=new THREE.MeshStandardMaterial({color:0x7ffcff,emissive:0x4ad8e0,emissiveIntensity:1.4,roughness:.2});
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;add(ground);
+ spaceCover.push(ground);
  // Real 3D starfield, ringed planet and moon: they parallax when you look
  // around instead of sitting fixed on the screen like a skybox.
  const starPos=new Float32Array(1500*3);
@@ -2016,6 +2021,7 @@ function buildBuildingWorld(){
  const concreteMat=new THREE.MeshStandardMaterial({color:0x7d7a72,roughness:.95});
  const sandbagMat=new THREE.MeshStandardMaterial({color:0x8a7f5e,roughness:1});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,46),carpetMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,1);floor.receiveShadow=true;add(floor);
+ buildingCover.push(floor);
  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(60,46),ceilMat);ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,3.4,1);add(ceiling);
  for(const lx of [-18,-6,6,18])for(const lz of [-16,-6,4,14]){
   const panel=new THREE.Mesh(new THREE.BoxGeometry(3.6,.05,.55),lightMat);panel.position.set(lx,3.36,lz);add(panel);
