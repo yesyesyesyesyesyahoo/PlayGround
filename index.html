@@ -3572,7 +3572,7 @@ function weaponSpecial(type){
 const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
 // Bullseye also braces the player: incoming damage is cut while it is held.
 // A bayonet special braces too, and keeps doing so after the blade breaks.
-const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?CARRY_SHIELD:1)};
+const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)};
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -3864,14 +3864,20 @@ function insideIsland(x,z){
  }
  return inside;
 }
+// Rectangular arena limits per mode, or null when the map follows the island
+// coast. Shared by the walkability test and the ragdoll's geometry resolver.
+function arenaBounds(){
+ if(gameMode===4)return [-32,32,-46,30];
+ if(gameMode===2)return [-38,38,-44,28];
+ if(gameMode===1)return [-33,33,-39,29];
+ if(gameMode===3)return [-36,36,-40,27];
+ if(gameMode===6)return [-29,29,-21,23];
+ if(gameMode===7)return [-38,38,-42,28];
+ return null;
+}
 function blocked(x,z){
- // Modes 2-5 use rectangular battlefields; Mode 1 follows the island coast.
- if(gameMode===4){if(x<-32||x>32||z<-46||z>30)return true}
- else if(gameMode===2){if(x<-38||x>38||z<-44||z>28)return true}
- else if(gameMode===1){if(x<-33||x>33||z<-39||z>29)return true}
- else if(gameMode===3){if(x<-36||x>36||z<-40||z>27)return true}
- else if(gameMode===6){if(x<-29||x>29||z<-21||z>23)return true}
- else if(gameMode===7){if(x<-38||x>38||z<-42||z>28)return true}
+ const bd=arenaBounds();
+ if(bd){if(x<bd[0]||x>bd[1]||z<bd[2]||z>bd[3])return true}
  else if(!insideIsland(x,z))return true;
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
@@ -3974,7 +3980,7 @@ const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
-const RAG_TORSO_TWIST=.24;
+const RAG_TORSO_TWIST=.34;
 // Minimum interior joint angles for the torso and neck. The neck's rest pose
 // already carries a slight curve, so these cap the total flex at roughly 29°
 // at the chest and 36° at the neck instead of letting the head fold flat onto
@@ -4418,6 +4424,47 @@ function ragdollSolveHinges(d,bendK){
   c.z+=((b.z+tz*hj.l2)-c.z)*k;
  }
 }
+// Resolve a ragdoll part against map geometry by pushing it out of the
+// nearest AABB face instead of reverting it to its previous position. The
+// revert left parts fused inside walls while the solver kept pushing, which
+// reads as violent snapping; resolving the penetration lets the body slide
+// along the surface. The map-boundary fallback walks toward the arena centre.
+function ragdollResolveWorld(p,rescue){
+ const r=Math.max(.04,p.r*.7);
+ const bd=arenaBounds();
+ if(bd){
+  if(p.pos.x<bd[0]+r)p.pos.x=bd[0]+r;
+  else if(p.pos.x>bd[1]-r)p.pos.x=bd[1]-r;
+  if(p.pos.z<bd[2]+r)p.pos.z=bd[2]+r;
+  else if(p.pos.z>bd[3]-r)p.pos.z=bd[3]-r;
+ }
+ for(let pass=0;pass<4;pass++){
+  let moved=false;
+  for(const v of obstacles){
+   if(p.pos.x<=v.x-r||p.pos.x>=v.z+r||p.pos.z<=v.y-r||p.pos.z>=v.w+r)continue;
+   const dl=p.pos.x-(v.x-r),dr=(v.z+r)-p.pos.x,dn=p.pos.z-(v.y-r),df=(v.w+r)-p.pos.z;
+   const m=Math.min(dl,dr,dn,df),corr=Math.min(m,.25);
+   if(m===dl)p.pos.x-=corr;
+   else if(m===dr)p.pos.x+=corr;
+   else if(m===dn)p.pos.z-=corr;
+   else p.pos.z+=corr;
+   moved=true;
+  }
+  if(!moved)break;
+ }
+ if(!rescue||!blocked(p.pos.x,p.pos.z))return;
+ // Island coast or a corner between overlapping obstacles: ease toward the
+ // arena centre, capped so a wedged part cannot teleport in one frame. This
+ // runs on the last solver iteration only.
+ const sx=p.pos.x,sz=p.pos.z,len=Math.hypot(sx,sz)||1;
+ let lo=0,hi=1;
+ for(let it=0;it<12;it++){
+  const mid=(lo+hi)/2;
+  if(blocked(sx*(1-mid),sz*(1-mid)))lo=mid;else hi=mid;
+ }
+ const f=Math.min(hi,.12/len);
+ p.pos.x=sx*(1-f);p.pos.z=sz*(1-f);
+}
 function ragdollStep(d,dt){
  const steps=3,h=dt/steps;
  // Progressive extra drag after the initial collapse keeps residual
@@ -4475,7 +4522,7 @@ function ragdollStep(d,dt){
     const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
     // Soft, under-relaxed band correction: the ribcage may shift and shear a
     // little under the limbs' weight instead of moving as one rigid block.
-    const soft=.45;
+    const soft=.32;
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*soft,c.a.inv,c.b.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*soft,c.a.inv,c.b.inv);
    }
@@ -4501,11 +4548,7 @@ function ragdollStep(d,dt){
    }
    for(const p of d.parts){
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
-    if(blocked(p.pos.x,p.pos.z)){
-     if(!blocked(p.prev.x,p.pos.z))p.pos.x=p.prev.x;
-     else if(!blocked(p.pos.x,p.prev.z))p.pos.z=p.prev.z;
-     else {p.pos.x=p.prev.x;p.pos.z=p.prev.z;}
-    }
+    ragdollResolveWorld(p,it===19);
    }
    // Final hinge pass: collision and floor clamps can push a lower limb out
    // of its plane, so re-project it after them rather than leaving it skewed.
@@ -4524,16 +4567,16 @@ function ragdollStep(d,dt){
    const airShare=.04+.14*Math.min(1,Math.max(0,(d.t-1.5)/1.5));
    // Extra damping right after death bleeds off the impact energy instead of
    // letting the solver convert it into a violent slam.
-   const earlyDamp=d.t<.7?1.5*(1-d.t/.7):0;
+   const earlyDamp=d.t<.7?1.1*(1-d.t/.7):0;
    const drag=extraDrag*(p.groundT>0?1:airShare);
-   const damp=Math.exp(-(.55+earlyDamp+drag)*h);
+   const damp=Math.exp(-(.42+earlyDamp+drag)*h);
    p.vel.x*=damp;p.vel.y*=damp;p.vel.z*=damp;
    if(p.contact){
-    const fr=Math.exp(-20*h);
+    const fr=Math.exp(-16*h);
     p.vel.x*=fr;p.vel.z*=fr;
     // Static friction: once a grounded part is barely sliding, stop it
     // completely instead of letting the body creep across the floor.
-    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<.08){p.vel.x=0;p.vel.z=0}
+    if(p.vel.x*p.vel.x+p.vel.z*p.vel.z<.06){p.vel.x=0;p.vel.z=0}
    }
    // Ground contact is fully inelastic: a floor correction must never turn
    // into an upward launch. Upward constraint snap is also capped for airborne
@@ -4780,7 +4823,17 @@ function updateDeath(e,dt){
 // incoming damage is scaled down while it is held.
 const CARRY_UP=new THREE.Vector3(0,1,0);
 const _carryOff=new THREE.Vector3(),_carryTarget=new THREE.Vector3();
+// A held corpse is a shield whose trade-off follows its class: light bodies
+// (Sniper, Scout) barely slow you but soak less, heavy ones (Heavy, Sapper)
+// soak a lot but weigh you down. Derived from HP with a nudge from build size.
 const CARRY_SHIELD=.35;
+// Relative heft of each class as a shield (0 lightest, 1 heaviest). Lighter
+// bodies are easier to carry but block less; heavier ones block more.
+const SHIELD_WEIGHT={Scout:.28,Ranger:.35,Sapper:.62,Assault:.38,Heavy:1,Breacher:.55,Infantry:.46,Sniper:.12,Medic:.4,Officer:.58};
+function corpseShieldStats(archetype){
+ const t=SHIELD_WEIGHT[archetype]??.5;
+ return {damage:.5-.25*t,speed:.8-.3*t};
+}
 const touchUi=matchMedia('(pointer: coarse)').matches;
 let heldCorpse=null,heldCarry=null,carryHintText='';
 const carryHintEl=document.getElementById('corpseHint');
@@ -4836,7 +4889,7 @@ function beginCorpseCarry(e){
   const p=d.P&&d.P[key];if(!p)continue;
   torso.push({p,off:p.pos.clone().sub(anchor),k:key==='head'?.5:1});
  }
- heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign};
+ heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign,stats:corpseShieldStats(e.userData.type)};
  firing=false;d.done=false;d.settled=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
@@ -5749,7 +5802,7 @@ function animate(now){
  updateCorpseHint();
  if(firing&&playing&&now-lastShot>fireInterval){lastShot=now;shoot()}
  if(playing){
-  const speed=4.5*dt*(heldCorpse?.65:1);const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));
+  const speed=4.5*dt*(heldCorpse?(heldCarry?heldCarry.stats.speed:.65):1);const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));
   let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;
   if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));
   if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));
