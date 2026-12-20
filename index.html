@@ -4108,26 +4108,17 @@ const RAG_GRAVITY=9.4;
 // Maximum shoulder-line rotation relative to the hip line around the spine
 // axis. Hips and shoulders can still tilt and flex, but the ribcage cannot
 // wind up like a corkscrew on impact.
-const RAG_TORSO_TWIST=.46;
+const RAG_TORSO_TWIST=.34;
 // Minimum interior joint angles for the torso and neck. The neck's rest pose
 // already carries a slight curve, so these cap the total flex at roughly 31°
 // at the chest and 36° at the neck instead of letting the head fold flat onto
 // the body.
-const RAG_TORSO_BEND=2.5;
+const RAG_TORSO_BEND=2.66;
 const RAG_NECK_BEND=2.52;
 // Ball joints (shoulders and hips) keep a broad cone: a limp arm or leg can
 // swing across the body, with collision handling keeping it out of the torso.
 // The values are the minimum interior angle, so a smaller number is more free.
 const RAG_SHOULDER_MIN=.12;
-// The shoulder girdle is a rigid plate of chest/shoulder particles. The
-// shoulder line must stay roughly perpendicular to the spine axis: it may
-// pitch, roll and slump, but the ribcage must not fold flat into the hip line
-// or flip over. This is the maximum tilt away from perpendicular, so a body
-// lying on its back keeps its shoulders lateral to the spine and lets both
-// shoulders settle onto the floor. The old four tight shoulder-to-hip
-// diagonals locked the ribcage rigid instead, which propped the shoulders up
-// on their edge in most deaths.
-const RAG_SHOULDER_CONE=.55;
 // The hip is wider than a hinge but still a cone: the thigh should not fold
 // flat up against the ribcage. ~60° minimum interior angle caps flexion near
 // 120°, the natural end of a raised knee.
@@ -4156,6 +4147,7 @@ const RAG_MAX_SPEED=24;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
+const _ragQHips=new THREE.Quaternion(),_ragQChest=new THREE.Quaternion(),_ragQDeltaH=new THREE.Quaternion(),_ragQDeltaC=new THREE.Quaternion(),_ragQDelta=new THREE.Quaternion();
 const _rollAxis=new THREE.Vector3(),_rollQ=new THREE.Quaternion(),_rollRel=new THREE.Quaternion(),_rollD=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
@@ -4164,8 +4156,8 @@ const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion())
 // the priority body part in every projection; doing that through mass (rather
 // than asymmetric collision weights) keeps the solver momentum-conserving, so
 // resting contact cannot ratchet the whole corpse across the floor.
-const RAG_MASS={pelvis:.55,chest:.5,neck:.9,head:.11,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
-const RAG_RADIUS={pelvis:.15,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
+const RAG_MASS={pelvis:.55,waist:.52,chest:.5,neck:.9,head:.11,leftArm:.9,rightArm:.9,leftElbow:1,rightElbow:1,leftHand:1.15,rightHand:1.15,leftLeg:.9,rightLeg:.9,leftKnee:1,rightKnee:1,leftFoot:1.1,rightFoot:1.1};
+const RAG_RADIUS={pelvis:.15,waist:.13,chest:.145,neck:.07,head:.13,leftArm:.072,rightArm:.072,leftElbow:.062,rightElbow:.062,leftHand:.06,rightHand:.06,leftLeg:.09,rightLeg:.09,leftKnee:.075,rightKnee:.075,leftFoot:.08,rightFoot:.08};
 // Proxy radii track joint centres, but the rendered skin extends a few
 // centimetres past them. Hold the collision floor slightly above the visual
 // ground so shoulders, hips and hair rest on the surface instead of clipping
@@ -4205,40 +4197,39 @@ function ragdollLimitTorsoTwist(d){
  const over=rel-Math.max(-limit,Math.min(limit,rel));
  if(Math.abs(over)<1e-5)return;
  const P=d.P,half=over*.5;
- // Rotating each rigid shoulder/hip point around the spine axis through its
- // parent keeps chest/shoulder and pelvis/hip links intact and only unwinds
- // the twist; the child limbs follow through their own links.
- ragdollRotatePart(P.leftArm,P.chest.pos,_ragT1,-half);
- ragdollRotatePart(P.rightArm,P.chest.pos,_ragT1,-half);
- ragdollRotatePart(P.leftLeg,P.pelvis.pos,_ragT1,half);
- ragdollRotatePart(P.rightLeg,P.pelvis.pos,_ragT1,half);
+ // Unwind the ribcage and pelvis as two coherent blocks. Rotating only the
+ // shoulder/hip joints would stretch the socket links to the neck/waist; a
+ // rigid block rotation preserves every internal link and moves the visual
+ // chest and hips frames with the particles.
+ for(const key of ['neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand']){
+  ragdollRotatePart(P[key],P.chest.pos,_ragT1,-half);
+ }
+ for(const key of ['waist','leftLeg','rightLeg','leftKnee','rightKnee','leftFoot','rightFoot']){
+  ragdollRotatePart(P[key],P.pelvis.pos,_ragT1,half);
+ }
 }
 
-// Keep the rigid shoulder plate within a cone around the spine axis. The
-// correction rotates both shoulder joints together about the chest, which
-// preserves the chest/shoulder and shoulder/shoulder link lengths exactly;
-// the arm chains follow through their own links. Under-relaxation leaves the
-// floor and self-collision room to push back without chattering.
-function ragdollLimitShoulderCone(d){
- const P=d.P,chest=P.chest.pos;
- // Shoulder line: left to right.
- const sx=P.rightArm.pos.x-P.leftArm.pos.x,sy=P.rightArm.pos.y-P.leftArm.pos.y,sz=P.rightArm.pos.z-P.leftArm.pos.z;
- const sl=Math.hypot(sx,sy,sz);if(sl<1e-5)return;
- // Spine axis: pelvis to chest.
- const ux=chest.x-P.pelvis.pos.x,uy=chest.y-P.pelvis.pos.y,uz=chest.z-P.pelvis.pos.z;
- const ul=Math.hypot(ux,uy,uz);if(ul<1e-5)return;
- const dot=(sx*ux+sy*uy+sz*uz)/(sl*ul);
- // Tilt away from perpendicular: zero when the shoulder line is exactly
- // lateral to the spine.
- const tilt=Math.asin(Math.min(1,Math.abs(dot)));
- const over=tilt-RAG_SHOULDER_CONE;
- if(over<=1e-5)return;
- _ragT3.set(sy*uz-sz*uy,sz*ux-sx*uz,sx*uy-sy*ux);
- const al=_ragT3.length();if(al<1e-6)return;
- _ragT3.multiplyScalar((dot>0?-1:1)/al);
- const k=Math.min(.55,over*.55);
- ragdollRotatePart(P.leftArm,chest,_ragT3,k);
- ragdollRotatePart(P.rightArm,chest,_ragT3,k);
+// Where a spine bone sits along the pelvis-waist-chest polyline in the rest
+// pose (0 at the pelvis, 1 at the chest). Used to blend its world rotation
+// between the hip and ribcage frames so torso twist/bend is spread along the
+// spine instead of concentrating at one joint.
+function ragdollSpineFraction(p,a,b,c){
+ const abx=b.x-a.x,aby=b.y-a.y,abz=b.z-a.z;
+ const bcx=c.x-b.x,bcy=c.y-b.y,bcz=c.z-b.z;
+ const l1=Math.hypot(abx,aby,abz),l2=Math.hypot(bcx,bcy,bcz);
+ const total=l1+l2;if(total<1e-6)return 0;
+ let best=Infinity,bestF=0;
+ const proj=(ax,ay,az,dx,dy,dz,len,base)=>{
+  const lsq=dx*dx+dy*dy+dz*dz;
+  let t=lsq>1e-12?((p.x-ax)*dx+(p.y-ay)*dy+(p.z-az)*dz)/lsq:0;
+  t=Math.max(0,Math.min(1,t));
+  const qx=ax+dx*t-p.x,qy=ay+dy*t-p.y,qz=az+dz*t-p.z;
+  const d2=qx*qx+qy*qy+qz*qz;
+  if(d2<best){best=d2;bestF=base+t*len/total}
+ };
+ proj(a.x,a.y,a.z,abx,aby,abz,l1,0);
+ proj(b.x,b.y,b.z,bcx,bcy,bcz,l2,l1/total);
+ return bestF;
 }
 function ragdollSwing(from,to,out){
  const d=from.dot(to);
@@ -4252,19 +4243,23 @@ function ragdollSwing(from,to,out){
  return out.set(_ragSW1.x,_ragSW1.y,_ragSW1.z,1+d).normalize();
 }
 function ragdollFrameQuat(up,side,out){
+ // Build an orthonormal basis with local Y exactly along the spine axis.
+ // The side reference must be projected off up first: leaving its component
+ // along up in the basis skewed the matrix, so the resulting quaternion did
+ // not actually point the torso up the solved spine (the chest and neck then
+ // sheared away from their particles, stretching the waist and neck skin).
  _ragFV1.copy(side);
+ _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
  if(_ragFV1.lengthSq()<1e-8){
   if(Math.abs(up.x)<.8)_ragFV1.set(1,0,0);else _ragFV1.set(0,0,1);
   _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
  }
- _ragFV1.normalize();
- _ragFV3.crossVectors(_ragFV1,up);
- if(_ragFV3.lengthSq()<1e-8){
-  _ragFV2.copy(Math.abs(up.x)<.8?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1));
-  _ragFV2.addScaledVector(up,-_ragFV2.dot(up)).normalize();
-  _ragFV3.crossVectors(_ragFV1,_ragFV2);
+ if(_ragFV1.lengthSq()<1e-8){
+  _ragFV1.copy(Math.abs(up.y)<.8?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0));
+  _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
  }
- _ragFV3.normalize();
+ _ragFV1.normalize();
+ _ragFV3.crossVectors(_ragFV1,up).normalize();
  _ragFV2.crossVectors(_ragFV3,_ragFV1).normalize();
  _ragFM.makeBasis(_ragFV1,_ragFV2,_ragFV3);
  return out.setFromRotationMatrix(_ragFM);
@@ -4325,16 +4320,27 @@ function beginRagdoll(e,hit){
   const p={key,pos:pos.clone(),prev:pos.clone(),vel:new THREE.Vector3(),r:RAG_RADIUS[key]||.07,inv:RAG_MASS[key]||1,contact:false};
   parts.push(p);P[key]=p;return p;
  };
- let pelvisPos=null;
- if(bonePos.leftLeg&&bonePos.rightLeg)pelvisPos=new THREE.Vector3().addVectors(bonePos.leftLeg,bonePos.rightLeg).multiplyScalar(.5);
- else if(hipsBone)pelvisPos=wp(hipsBone);
+ // Use the actual hip bone origin for the pelvis particle. The midpoint of
+ // the hip joints sits lower than the Hips bone; pinning the Hips bone to
+ // that midpoint shifted the pelvis mesh down against the legs and sheared
+ // the hip/waist skin.
+ let pelvisPos=hipsBone?wp(hipsBone):null;
+ if(!pelvisPos&&bonePos.leftLeg&&bonePos.rightLeg)pelvisPos=new THREE.Vector3().addVectors(bonePos.leftLeg,bonePos.rightLeg).multiplyScalar(.5);
  addPart('pelvis',pelvisPos);
+ // Mid-spine joint: gives the torso a waist to bend and twist at, and a
+ // second anchor point for the pelvis so the hip sockets stay fixed to the
+ // pelvis instead of sagging under the legs' weight.
+ let waistPos=bonePos.abdomen?bonePos.abdomen.clone():null;
+ if(!waistPos||(pelvisPos&&waistPos.distanceTo(pelvisPos)<.02)||(bonePos.chest&&waistPos.distanceTo(bonePos.chest)<.02)){
+  if(pelvisPos&&bonePos.chest)waistPos=new THREE.Vector3().addVectors(pelvisPos,bonePos.chest).multiplyScalar(.5);
+ }
+ addPart('waist',waistPos);
  addPart('chest',bonePos.chest);
  addPart('neck',bonePos.neck);
  if(bonePos.head)addPart('head',bonePos.head);
  else if(bonePos.neck)addPart('head',new THREE.Vector3(bonePos.neck.x,bonePos.neck.y+.2,bonePos.neck.z));
  for(const k of ['leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand','leftLeg','rightLeg','leftKnee','rightKnee','leftFoot','rightFoot'])addPart(k,bonePos[k]);
- const required=['pelvis','chest','neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand','leftLeg','rightLeg','leftKnee','rightKnee','leftFoot','rightFoot'];
+ const required=['pelvis','waist','chest','neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand','leftLeg','rightLeg','leftKnee','rightKnee','leftFoot','rightFoot'];
  if(required.some(k=>!P[k]))return beginFallbackDeath(e,hit);
 
  const links=[],linkPairs=new Set();
@@ -4345,9 +4351,16 @@ function beginRagdoll(e,hit){
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   linkPairs.add(key);
  };
- addLink(P.pelvis,P.chest);addLink(P.chest,P.neck);addLink(P.neck,P.head);
+ addLink(P.pelvis,P.waist);addLink(P.waist,P.chest);addLink(P.chest,P.neck);addLink(P.neck,P.head);
  addLink(P.pelvis,P.leftLeg);addLink(P.pelvis,P.rightLeg);addLink(P.leftLeg,P.rightLeg);
+ // Socket anchors: the hip joints stay fixed to the pelvis segment and the
+ // shoulder joints to the ribcage segment (only their natural axial twist
+ // around the spine remains free). Without the second anchor the arm/leg
+ // weight dragged the sockets around the torso, detaching the visual limb
+ // bone from its parent and smearing the shoulder/hip skin.
+ addLink(P.waist,P.leftLeg);addLink(P.waist,P.rightLeg);
  addLink(P.chest,P.leftArm);addLink(P.chest,P.rightArm);addLink(P.leftArm,P.rightArm);
+ addLink(P.neck,P.leftArm);addLink(P.neck,P.rightArm);
  addLink(P.leftArm,P.leftElbow);addLink(P.leftElbow,P.leftHand);
  addLink(P.rightArm,P.rightElbow);addLink(P.rightElbow,P.rightHand);
  addLink(P.leftLeg,P.leftKnee);addLink(P.leftKnee,P.leftFoot);
@@ -4401,12 +4414,13 @@ function beginRagdoll(e,hit){
  // Ball joints: broad cones, collision handles the torso contact.
  addBend(P.chest,P.leftArm,P.leftElbow,RAG_SHOULDER_MIN);
  addBend(P.chest,P.rightArm,P.rightElbow,RAG_SHOULDER_MIN);
- addBend(P.chest,P.leftLeg,P.leftKnee,RAG_HIP_MIN);
- addBend(P.chest,P.rightLeg,P.rightKnee,RAG_HIP_MIN);
+ addBend(P.waist,P.leftLeg,P.leftKnee,RAG_HIP_MIN);
+ addBend(P.waist,P.rightLeg,P.rightKnee,RAG_HIP_MIN);
  addBend(P.chest,P.neck,P.head,RAG_NECK_BEND);
- // Upper torso flex at the chest joint: keep the waist/spine segment from
- // folding the ribcage back onto the hips.
- addBend(P.pelvis,P.chest,P.neck,RAG_TORSO_BEND);
+ // Spine flex is split across the waist and ribcage joints so the torso
+ // curls over a couple of segments instead of folding at one hinge.
+ addBend(P.pelvis,P.waist,P.chest,RAG_TORSO_BEND);
+ addBend(P.waist,P.chest,P.neck,RAG_TORSO_BEND);
 
  // The ribcage and pelvis are separate rigid plates joined only by the
  // spine link. Their relative twist is capped by ragdollLimitTorsoTwist and
@@ -4433,6 +4447,13 @@ function beginRagdoll(e,hit){
   }
  }
 
+ const restHipsQ=ragdollFrameQuat(new THREE.Vector3().subVectors(P.waist.pos,P.pelvis.pos),new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos),new THREE.Quaternion());
+ const restChestQ=ragdollFrameQuat(new THREE.Vector3().subVectors(P.neck.pos,P.chest.pos),new THREE.Vector3().subVectors(P.rightArm.pos,P.leftArm.pos),new THREE.Quaternion());
+ const restHipsInv=restHipsQ.clone().invert(),restChestInv=restChestQ.clone().invert();
+ // Rest torso geometry, kept for corpse carrying: the held body is restored
+ // to this neutral spine/shoulder shape instead of staying folded or twisted
+ // in whatever pose it happened to die in.
+ const restParts={};for(const k in P)restParts[k]=P[k].pos.clone();
  const mods=[],modBoneSet=new Set(),modByBone=new Map();
  const addSwingMod=(bone,pa,pb,posKey,posMix,anchorParent)=>{
   if(!bone||!pa||!pb||modBoneSet.has(bone))return;
@@ -4452,40 +4473,19 @@ function beginRagdoll(e,hit){
   const mod={kind:'swing',bone,pa,pb,posKey,posMix,rollMax,limbLocal,anchorParent:!!anchorParent,parentMod:null,dir0,q0,curDir:dir0.clone(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
- // Spine and chest bones inherit their roll from the simulated shoulder/hip
- // frame instead of parallel-transporting freely while the body tumbles.
- // That ties visual torso twist and bend to the bounded particle limits.
+ // Spine and chest bones blend between the hip frame and the ribcage frame,
+ // so waist bend and torso twist are distributed across the spine bones
+ // instead of concentrating at the hips/stomach.
  const addSpineFrameMod=(bone,frameKind)=>{
   if(!bone||modBoneSet.has(bone))return;
-  _ragP1.subVectors(frameKind==='lower'?P.chest.pos:P.neck.pos,frameKind==='lower'?P.pelvis.pos:P.chest.pos);
-  if(_ragP1.lengthSq()<1e-8)return;
-  _ragP1.normalize();
-  _ragP2.subVectors(P.rightArm.pos,P.leftArm.pos);
-  ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
   const q0=wq(bone);
-  // Pin the spine bones to the solved torso: the upper chest follows the
-  // chest particle, and the lower spine bones are blended along the pelvis-
-  // to-chest segment so the visual torso cannot stretch or sink away from
-  // the collision skeleton.
-  let posKey=null,posMix=null;
-  if(frameKind==='upper')posKey='chest';
-  else {
-   _ragP2.subVectors(P.chest.pos,P.pelvis.pos);
-   const len2=_ragP2.lengthSq();
-   const bp=wp(bone);
-   const f=len2>1e-8?Math.max(0,Math.min(1,new THREE.Vector3().subVectors(bp,P.pelvis.pos).dot(_ragP2)/len2)):0;
-   posMix={a:'pelvis',b:'chest',f};
-  }
-  const mod={kind:'spineFrame',frameKind,bone,posKey,posMix,q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  const mod={kind:'spineFrame',frameKind,bone,q0,restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false,spineF:frameKind==='upper'?1:0};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  const addPelvisMod=bone=>{
   if(!bone||modBoneSet.has(bone))return;
-  _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
-  _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
-  ragdollFrameQuat(_ragP1,_ragP2,_ragQ3);
   const q0=wq(bone);
-  const mod={kind:'frame',bone,posKey:'pelvis',q0,qOldInv:_ragQ3.clone().invert(),restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
+  const mod={kind:'frame',bone,posKey:'pelvis',q0,restLocal:bone.quaternion.clone(),depth:0,targetQ:q0.clone(),prevTargetQ:q0.clone(),wq:q0.clone(),worldReady:false};
   mods.push(mod);modBoneSet.add(bone);modByBone.set(bone,mod);
  };
  addPelvisMod(hipsBone);
@@ -4541,6 +4541,9 @@ function beginRagdoll(e,hit){
  }
  const depthOf=bone=>{let d=0,n=bone;while(n&&n!==e){d++;n=n.parent}return d};
  for(const mod of mods){mod.depth=depthOf(mod.bone);mod.restPos=wp(mod.bone);}
+ for(const mod of mods){
+  if(mod.kind==='spineFrame')mod.spineF=ragdollSpineFraction(mod.restPos,P.pelvis.pos,P.waist.pos,P.chest.pos);
+ }
  mods.sort((a,b)=>a.depth-b.depth);
  u.ragdollRest=mods.map(mod=>({bone:mod.bone,q:mod.restLocal,p:mod.bone.position.clone()}));
 
@@ -4589,7 +4592,7 @@ function beginRagdoll(e,hit){
  const neckMod=mods.find(m=>m.posKey==='neck')||null;
  const headMod=mods.find(m=>m.posKey==='head')||null;
  const neckReach=neckMod&&headMod?neckMod.restPos.distanceTo(headMod.restPos):0;
- return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,neckMod,headMod,neckReach,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,restHipsInv,restChestInv,restParts,restFront:ragFront.clone(),neckMod,headMod,neckReach,t:0,done:false,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
@@ -4649,7 +4652,9 @@ function ragdollSolveHinges(d,bendK){
   // hand/foot. The softness keeps alternating projections from pumping
   // energy while still converging over the iterations.
   const k=.2*bendK*ramp;
-  const wa=hj.a.inv,wc=hj.c.inv,alpha=wc/(wa+wc);
+  const wa=hj.a.inv,wc=hj.c.inv;
+  if(wa+wc<=0)continue;
+  const alpha=wc/(wa+wc);
   const moc=k*alpha;
   // Move the lower endpoint toward the allowed sector at fixed segment
   // length (w is error - current, so subtract the error share).
@@ -4776,8 +4781,7 @@ function ragdollStep(d,dt){
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
    }
    ragdollSolveHinges(d,bendK);
-   ragdollLimitShoulderCone(d);
-   ragdollLimitTorsoTwist(d);
+   if(!d.carryHold)ragdollLimitTorsoTwist(d);
    for(const c of d.collide){
     const a=c.a.pos,b=c.b.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
@@ -4787,6 +4791,7 @@ function ragdollStep(d,dt){
     // Inverse-mass split: momentum-conserving. The head's small inverse mass
     // makes arms and legs yield to it without shoving back on the torso.
     const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
+    if(wsum<=0)continue;
     const ka=push*(wa/wsum),kb=push*(wb/wsum);
     a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
@@ -4825,13 +4830,13 @@ function ragdollStep(d,dt){
     if(d2>=cr*cr||d2<1e-10)continue;
     const dist=Math.sqrt(d2),push=(cr-dist)/dist;
     const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
+    if(wsum<=0)continue;
     const ka=push*(wa/wsum),kb=push*(wb/wsum);
     a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
     b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
    }
    for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
-   ragdollLimitShoulderCone(d);
-   ragdollLimitTorsoTwist(d);
+   if(!d.carryHold)ragdollLimitTorsoTwist(d);
   }
   // Final closure: joint angles then links, so the visible segment lengths
   // are exact at the end of the substep instead of inheriting whatever the
@@ -4918,41 +4923,39 @@ function ragdollStabilizeRoll(mod,maxRoll){
 }
 function applyRagdollPose(e,d,dt,snap=false){
  const P=d.P;
+ // Solve the two torso block frames: pelvis->waist for the hips, and
+ // chest->neck for the ribcage. Their shoulder/hip lines come from the rigid
+ // socket particles, so each frame's rotation maps the block's rest offset
+ // exactly onto the solved joint positions.
+ _ragP1.subVectors(P.waist.pos,P.pelvis.pos);
+ if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
+ _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
+ ragdollFrameQuat(_ragP1,_ragP2,_ragQHips);
+ _ragP2.subVectors(P.neck.pos,P.chest.pos);
+ if(_ragP2.lengthSq()<1e-8)_ragP2.copy(d.frameUp);else _ragP2.normalize();
+ _ragT1.subVectors(P.rightArm.pos,P.leftArm.pos);
+ ragdollFrameQuat(_ragP2,_ragT1,_ragQChest);
+ _ragQDeltaH.copy(_ragQHips).multiply(d.restHipsInv).normalize();
+ _ragQDeltaC.copy(_ragQChest).multiply(d.restChestInv).normalize();
+ // Keep the fallback torso frame and roll reference current.
+ _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
+ if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
+ d.frameUp.copy(_ragP1);
+ const fs=d.frameSide;
+ _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
+ fs.copy(_ragP2).addScaledVector(_ragP1,-_ragP2.dot(_ragP1));
+ if(fs.lengthSq()<1e-8)fs.set(1,0,0).addScaledVector(_ragP1,-_ragP1.x);
+ if(fs.lengthSq()<1e-8)fs.set(0,0,1).addScaledVector(_ragP1,-_ragP1.z);
+ fs.normalize();
  for(const mod of d.mods)mod.worldReady=false;
  for(const mod of d.mods){
   if(mod.kind==='frame'){
-   _ragP1.subVectors(P.chest.pos,P.pelvis.pos);
-   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
-   d.frameUp.copy(_ragP1);
-   // Carry the body's roll reference forward instead of deriving it from the
-   // leg line each frame: crossing legs would otherwise flip the frame 180°
-   // and snap-twist the whole skeleton. Follow the hips only while they agree.
-   const fs=d.frameSide;
-   fs.addScaledVector(_ragP1,-fs.dot(_ragP1));
-   if(fs.lengthSq()<1e-8){
-    _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
-    fs.copy(_ragP2).addScaledVector(_ragP1,-_ragP2.dot(_ragP1));
-    if(fs.lengthSq()<1e-8)fs.set(1,0,0).addScaledVector(_ragP1,-_ragP1.x);
-    if(fs.lengthSq()<1e-8)fs.set(0,0,1).addScaledVector(_ragP1,-_ragP1.z);
-   }
-   fs.normalize();
-   _ragP2.subVectors(P.rightLeg.pos,P.leftLeg.pos);
-   if(_ragP2.lengthSq()>1e-8){
-    _ragP2.normalize();
-    const align=_ragP2.dot(fs);
-    if(align>.15){
-     fs.addScaledVector(_ragP2,Math.min(.12,align)*.5).addScaledVector(_ragP1,-fs.dot(_ragP1)).normalize();
-    }
-   }
-   ragdollFrameQuat(_ragP1,fs,_ragQ1);
-   mod.targetQ.copy(_ragQ1).multiply(mod.qOldInv).multiply(mod.q0);
+   mod.targetQ.copy(_ragQDeltaH).multiply(mod.q0).normalize();
   }else if(mod.kind==='spineFrame'){
-   if(mod.frameKind==='lower')_ragP1.subVectors(P.chest.pos,P.pelvis.pos);
-   else _ragP1.subVectors(P.neck.pos,P.chest.pos);
-   if(_ragP1.lengthSq()<1e-8)_ragP1.copy(d.frameUp);else _ragP1.normalize();
-   _ragP2.subVectors(P.rightArm.pos,P.leftArm.pos);
-   ragdollFrameQuat(_ragP1,_ragP2,_ragQ1);
-   mod.targetQ.copy(_ragQ1).multiply(mod.qOldInv).multiply(mod.q0);
+   // Blend hips->chest rotation by the bone's rest height along the spine,
+   // distributing twist and bend smoothly over the waist and ribcage.
+   _ragQDelta.copy(_ragQDeltaH).slerp(_ragQDeltaC,mod.spineF).normalize();
+   mod.targetQ.copy(_ragQDelta).multiply(mod.q0).normalize();
   }else{
    _ragP1.subVectors(mod.pb.pos,mod.pa.pos);
    if(_ragP1.lengthSq()<1e-8)_ragP1.copy(mod.curDir);else _ragP1.normalize();
@@ -5020,7 +5023,18 @@ function applyRagdollPose(e,d,dt,snap=false){
  // each updated subtree is refreshed so children read a current parent matrix.
  for(const mod of d.mods){
   if(!mod.bone.parent)continue;
-  if(mod.posMix){
+  if(mod.spineF!=null){
+   const A=d.P.pelvis.pos,B=d.P.waist.pos,C=d.P.chest.pos;
+   const l1=A.distanceTo(B),l2=B.distanceTo(C),total=l1+l2||1;
+   const dist=Math.max(0,Math.min(1,mod.spineF))*total;
+   if(dist<=l1||l2<1e-6){
+    const f=l1>1e-6?Math.min(1,dist/l1):0;
+    _ragP3.set(A.x+(B.x-A.x)*f,A.y+(B.y-A.y)*f,A.z+(B.z-A.z)*f);
+   }else{
+    const f=Math.min(1,(dist-l1)/l2);
+    _ragP3.set(B.x+(C.x-B.x)*f,B.y+(C.y-B.y)*f,B.z+(C.z-B.z)*f);
+   }
+  }else if(mod.posMix){
    const A=d.P[mod.posMix.a].pos,B=d.P[mod.posMix.b].pos,f=mod.posMix.f;
    _ragP3.set(A.x+(B.x-A.x)*f,A.y+(B.y-A.y)*f,A.z+(B.z-A.z)*f);
   }else if(mod.posKey){
@@ -5123,8 +5137,10 @@ function updateDeath(e,dt){
 // incoming damage is scaled down while it is held.
 const CARRY_UP=new THREE.Vector3(0,1,0);
 const _carryOff=new THREE.Vector3(),_carryTarget=new THREE.Vector3();
-const _carryGoal=new THREE.Vector3(),_carryDelta=new THREE.Vector3(),_carryAxis=new THREE.Vector3();
-const _carryQA=new THREE.Quaternion(),_carryQB=new THREE.Quaternion();
+const _carryQ1=new THREE.Quaternion(),_carryQ2=new THREE.Quaternion(),_carryQ3=new THREE.Quaternion();
+const _carryQCur=new THREE.Quaternion(),_carryQGoal=new THREE.Quaternion(),_carryQRel=new THREE.Quaternion(),_carryQStep=new THREE.Quaternion(),_carryQInv=new THREE.Quaternion();
+const _carryV1=new THREE.Vector3(),_carryV2=new THREE.Vector3(),_carryV3=new THREE.Vector3(),_carryV4=new THREE.Vector3(),_carryV5=new THREE.Vector3(),_carryV6=new THREE.Vector3();
+const _carryUpperKeys=['chest','neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand'];
 // A held corpse is a shield whose trade-off follows its class: light bodies
 // (Sniper, Scout) barely slow you but soak less, heavy ones (Heavy, Sapper)
 // soak a lot but weigh you down. The curve below makes that trade exact.
@@ -5171,49 +5187,66 @@ function corpseUnderCrosshair(maxDist=2.6){
  }
  return best;
 }
-// Basis of the body at grab time: y runs up the spine, z is the direction the
-// chest faces. The grips are stored as world offsets from the body's centre,
-// and each frame a rotation maps that frame onto "vertical, facing the player".
-function corpseFrame(d){
- const P=d.P;
- const upper=d.mods&&d.mods.find(m=>m.kind==='spineFrame'&&m.frameKind==='upper');
- const q=upper&&upper.bone?upper.bone.getWorldQuaternion(new THREE.Quaternion()):null;
- const up=q?new THREE.Vector3(0,1,0).applyQuaternion(q):new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos);
- if(up.lengthSq()<1e-8)up.copy(d.frameUp);
- up.normalize();
- const front=q?new THREE.Vector3(0,0,1).applyQuaternion(q):new THREE.Vector3().crossVectors(d.frameSide,up);
- front.addScaledVector(up,-front.dot(up));
- if(front.lengthSq()<1e-8)front.set(0,0,1).addScaledVector(up,-up.z);
- front.normalize();
- // The shoulder line may be the body's left on some rigs; record which side
- // it is relative to the chest's right so the roll correction can aim it.
- const side=new THREE.Vector3().subVectors(P.rightArm.pos,P.leftArm.pos);
- side.addScaledVector(up,-side.dot(up));
- const chestRight=new THREE.Vector3().crossVectors(front,up);
- const sideSign=side.lengthSq()>1e-8&&side.dot(chestRight)<0?-1:1;
- return {up,front,sideSign};
+// Rotate a set of particles rigidly about a world-space origin by a step
+// quaternion, and carry their velocities through the same rotation. Because
+// every member of the set receives the same transform, all internal links
+// stay exact and the visual mesh cannot stretch during the pickup.
+function carryRotateParts(d,keys,pivot,qStep){
+ for(const key of keys){
+  const p=d.P[key];if(!p)continue;
+  p.pos.sub(pivot).applyQuaternion(qStep).add(pivot);
+  p.vel.applyQuaternion(qStep);
+ }
 }
-const _holdQ1=new THREE.Quaternion(),_holdQ2=new THREE.Quaternion(),_holdQ3=new THREE.Quaternion();
-const _holdV1=new THREE.Vector3(),_holdV2=new THREE.Vector3();
+// A short-arc rotation step that moves qDelta a fraction k of the way from
+// identity, returned in out. Used to ease the held body toward the carry
+// frame without snapping or overshooting.
+function carryStepQuat(qDelta,k,out){
+ let w=qDelta.w;
+ let x=qDelta.x,y=qDelta.y,z=qDelta.z;
+ if(w<0){w=-w;x=-x;y=-y;z=-z}
+ w=Math.max(-1,Math.min(1,w));
+ const ang=2*Math.acos(w);
+ if(ang<1e-6){return out.identity()}
+ const sh=Math.sqrt(Math.max(0,1-w*w));
+ const f=Math.sin(ang*k*.5)/(sh||1);
+ return out.set(x*f,y*f,z*f,Math.cos(ang*k*.5)).normalize();
+}
 function beginCorpseCarry(e){
  const d=e&&e.userData&&e.userData.death;
  if(!d||d.fallback||!d.parts||heldCorpse)return false;
  heldCorpse=e;
- const anchor=new THREE.Vector3();
- for(const p of d.parts)anchor.add(p.pos);
- anchor.multiplyScalar(1/d.parts.length);
- const frame=corpseFrame(d);
- // Two grip points: the upper centre of the torso (chest) and the lower
- // centre (pelvis). Holding just these two centres fixes the body's position
- // and axis without pinning the neck or limbs, so everything else still hangs
- // and swings naturally from the hold.
+ const rp=d.restParts||Object.fromEntries(Object.entries(d.P).map(([k,p])=>[k,p.pos.clone()]));
+ // Carry frame comes from the rest pose, not from the collapsed death pose:
+ // mapping rest-up to vertical and rest-front to the player puts the ribcage
+ // upright and untwisted with level shoulders when the body is lifted.
+ const up0=new THREE.Vector3().subVectors(rp.chest,rp.pelvis);
+ if(up0.lengthSq()<1e-8)up0.set(0,1,0);up0.normalize();
+ const front0=(d.restFront||new THREE.Vector3(0,0,1)).clone();
+ front0.addScaledVector(up0,-front0.dot(up0));
+ if(front0.lengthSq()<1e-8){
+  const side=new THREE.Vector3().subVectors(rp.rightArm,rp.leftArm);
+  front0.crossVectors(side,up0);
+  if(front0.lengthSq()<1e-8)front0.set(0,0,1);
+ }
+ front0.normalize();
+ // Anchor the hold at the midpoint between the two torso grips (chest and
+ // pelvis), so the carried body sits at the same height regardless of its
+ // death pose. The grips themselves are stored in this neutral carry frame.
+ const anchorRest=new THREE.Vector3().addVectors(rp.chest,rp.pelvis).multiplyScalar(.5);
  const torso=[];
  for(const key of ['chest','pelvis']){
   const p=d.P&&d.P[key];if(!p)continue;
-  torso.push({p,off:p.pos.clone().sub(anchor),k:1});
+  torso.push({p,off:rp[key].clone().sub(anchorRest),k:1});
  }
- heldCarry={d,torso,up0:frame.up,front0:frame.front,sideSign:frame.sideSign,stats:corpseShieldStats(e.userData.type)};
- firing=false;d.done=false;d.settled=false;
+ // Neutral rotation of the ribcage block relative to the hip block. The
+ // spine bones blend between these two frames, so restoring this relation
+ // removes death-pose twist and side-bend around the stomach.
+ const restHipsQ=ragdollFrameQuat(new THREE.Vector3().subVectors(rp.waist,rp.pelvis),new THREE.Vector3().subVectors(rp.rightLeg,rp.leftLeg),new THREE.Quaternion());
+ const restUpperQ=ragdollFrameQuat(new THREE.Vector3().subVectors(rp.neck,rp.chest),new THREE.Vector3().subVectors(rp.rightArm,rp.leftArm),new THREE.Quaternion());
+ const restRelQ=restHipsQ.clone().invert().multiply(restUpperQ).normalize();
+ heldCarry={d,torso,anchorRest,rp,up0,front0,restRelQ,stats:corpseShieldStats(e.userData.type)};
+ firing=false;d.done=false;d.settled=false;d.carryHold=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
  return true;
@@ -5222,22 +5255,26 @@ function dropCorpse(){
  if(!heldCorpse||!heldCarry)return;
  const d=heldCarry.d;
  for(const p of d.parts)p.vel.set(0,0,0);
- d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=.5;
+ d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=.5;d.carryHold=false;
  heldCorpse=null;heldCarry=null;
 }
 function updateCorpseCarry(now,dt){
  if(!heldCorpse||!heldCarry)return;
- const d=heldCarry.d;
+ const d=heldCarry.d,P=d.P,rp=heldCarry.rp;
  const fwd=new THREE.Vector3(-Math.sin(player.angle),0,-Math.cos(player.angle));
  const right=new THREE.Vector3(Math.cos(player.angle),0,-Math.sin(player.angle));
  const toward=fwd.clone().negate();
- // Stand the body upright and turn its chest toward the player.
- _holdQ1.setFromUnitVectors(heldCarry.up0,CARRY_UP);
- _holdV1.copy(heldCarry.front0).applyQuaternion(_holdQ1);
- _holdV2.crossVectors(_holdV1,toward);
- const twist=Math.atan2(_holdV2.dot(CARRY_UP),_holdV1.dot(toward));
- _holdQ2.setFromAxisAngle(CARRY_UP,twist);
- _holdQ3.copy(_holdQ2).multiply(_holdQ1);
+ // Stand the body upright and turn its chest toward the player using the
+ // neutral rest orientation, so the carried torso has no inherited twist.
+ _carryQ1.setFromUnitVectors(heldCarry.up0,CARRY_UP);
+ _carryV1.copy(heldCarry.front0).applyQuaternion(_carryQ1);
+ _carryV1.addScaledVector(CARRY_UP,-_carryV1.dot(CARRY_UP));
+ if(_carryV1.lengthSq()<1e-8)_carryV1.copy(toward);
+ _carryV1.normalize();
+ _carryV2.crossVectors(_carryV1,toward);
+ const twist=Math.atan2(_carryV2.dot(CARRY_UP),_carryV1.dot(toward));
+ _carryQ2.setFromAxisAngle(CARRY_UP,twist);
+ _carryQ3.copy(_carryQ2).multiply(_carryQ1).normalize();
  // Keep the hold out of walls: if the body would be pinned into geometry,
  // pull it closer to the player until the grips are clear. The body must
  // yield to the map rather than fuse with it.
@@ -5250,7 +5287,7 @@ function updateCorpseCarry(now,dt){
    .addScaledVector(CARRY_UP,bob);
   blockedGrips=0;
   for(const t of heldCarry.torso){
-   _carryOff.copy(t.off).applyQuaternion(_holdQ3).add(_carryTarget);
+   _carryOff.copy(t.off).applyQuaternion(_carryQ3).add(_carryTarget);
    if(blocked(_carryOff.x,_carryOff.z))blockedGrips++;
   }
   if((!blockedGrips&&!blocked(_carryTarget.x,_carryTarget.z))||holdDist<=.8)break;
@@ -5258,79 +5295,57 @@ function updateCorpseCarry(now,dt){
  }
  const target=_carryTarget;
  // Even at arm's length a tight corner can leave a grip in geometry; ease
- // the pin off instead of fighting the wall with it.
+ // the hold off instead of fighting the wall with it.
  const pinBase=blockedGrips?Math.max(.12,.6-blockedGrips*.18):.6;
- // Rigid hold: translate and turn the whole body toward the two-point grip
- // frame instead of dragging torso points independently. Dragging single
- // parts leaves every link between a pinned part and its neighbours
- // stretched - the body visibly lags and smears behind the hold, and the
- // neck can stretch to several times its length. A rigid transform moves the
- // body without changing any limb length; the two grip points are then
- // pinned while the solver lets the head and limbs hang and swing under
- // gravity.
- const P=d.P;
- _carryGoal.set(0,0,0);_holdV1.set(0,0,0);let wsum=0;
- for(const t of heldCarry.torso){
-  _holdV2.copy(t.off).applyQuaternion(_holdQ3).add(target);
-  _carryGoal.addScaledVector(_holdV2,t.k);
-  _holdV1.addScaledVector(t.p.pos,t.k);wsum+=t.k;
+ const kPos=pinBase,kRot=Math.min(.36,pinBase*.55);
+ // Rigidly move the whole body from its current hip frame toward the neutral
+ // upright carry frame. This preserves every link exactly, so limbs never
+ // smear behind the hold while it is picked up.
+ _carryV1.copy(rp.pelvis).sub(heldCarry.anchorRest).applyQuaternion(_carryQ3).add(target); // goal hip origin
+ _carryV2.copy(rp.waist).sub(rp.pelvis).applyQuaternion(_carryQ3); // goal hip up
+ _carryV3.copy(rp.rightLeg).sub(rp.leftLeg).applyQuaternion(_carryQ3); // goal hip side
+ _carryV4.copy(P.waist.pos).sub(P.pelvis.pos); // current hip up
+ _carryV5.copy(P.rightLeg.pos).sub(P.leftLeg.pos); // current hip side
+ ragdollFrameQuat(_carryV4,_carryV5,_carryQCur);
+ ragdollFrameQuat(_carryV2,_carryV3,_carryQGoal);
+ _carryQInv.copy(_carryQCur).invert();
+ _carryQRel.copy(_carryQGoal).multiply(_carryQInv).normalize();
+ carryStepQuat(_carryQRel,kRot,_carryQStep);
+ // Step translation is applied after the rotation about the current hip
+ // origin, exactly as a single rigid transform.
+ _carryV6.subVectors(_carryV1,P.pelvis.pos).multiplyScalar(kPos);
+ const pivotH=_carryV5.copy(P.pelvis.pos);
+ for(const p of d.parts){
+  p.pos.sub(pivotH).applyQuaternion(_carryQStep).add(pivotH).add(_carryV6);
+  p.vel.applyQuaternion(_carryQStep);
  }
- _carryGoal.multiplyScalar(1/wsum);_holdV1.multiplyScalar(1/wsum);
- _carryDelta.subVectors(_carryGoal,_holdV1).multiplyScalar(pinBase);
- _carryAxis.subVectors(P.chest.pos,P.pelvis.pos);
- if(_carryAxis.lengthSq()>1e-8){
-  _carryAxis.normalize();
-  _carryQA.setFromUnitVectors(_carryAxis,CARRY_UP);
-  _carryQB.identity();
-  _carryQA.slerp(_carryQB,1-Math.min(1,pinBase*.55));
-  for(const p of d.parts){
-   p.pos.sub(_holdV1).applyQuaternion(_carryQA).add(_holdV1).add(_carryDelta);
-   p.vel.applyQuaternion(_carryQA);
-  }
- }else{
-  for(const p of d.parts)p.pos.add(_carryDelta);
- }
- // The two centreline grips fix the body's axis but not its roll, so twist
- // the held body gently around that axis until the chest faces the player.
- // The step is accumulated into the pin orientation for the next frame,
- // which is what actually turns the whole body (head and limbs included).
- // Skip it while pressed into geometry so it cannot push the body back in.
- if(!blockedGrips){
-  const axis=_holdV1.subVectors(d.P.chest.pos,d.P.pelvis.pos);
-  if(axis.lengthSq()>1e-8){
-   axis.normalize();
-   const curSide=_holdV2.subVectors(d.P.rightArm.pos,d.P.leftArm.pos);
-   curSide.addScaledVector(axis,-curSide.dot(axis));
-   if(curSide.lengthSq()>1e-8){
-    curSide.normalize();
-    const wantSide=new THREE.Vector3().crossVectors(toward,CARRY_UP).multiplyScalar(heldCarry.sideSign).normalize();
-    const cross=new THREE.Vector3().crossVectors(curSide,wantSide);
-    const ang=Math.atan2(cross.dot(axis),curSide.dot(wantSide));
-    const twistStep=Math.max(-.14,Math.min(.14,ang*.28));
-    if(Math.abs(twistStep)>1e-4){
-     const pivot=new THREE.Vector3().addVectors(d.P.chest.pos,d.P.pelvis.pos).multiplyScalar(.5);
-     _holdQ1.setFromAxisAngle(axis,twistStep);
-     for(const p of d.parts){
-      p.pos.sub(pivot).applyQuaternion(_holdQ1).add(pivot);
-      p.vel.applyQuaternion(_holdQ1);
-     }
-    }
-   }
-  }
- }
- // Pin the held torso chain at the two grip points for the solver pass. The
- // neck and head follow the held chest rather than being gripped themselves,
- // so they cannot fold over and stretch the neck skin. With zero inverse
- // mass the links, joint limits and collisions move only the free limbs, so
- // gravity in the held body's frame makes them hang and swing instead of
- // floating in whatever pose the corpse was picked up in.
+ // Restore the neutral ribcage orientation relative to the hips by rotating
+ // the upper block (chest, neck, arms, head) about the waist joint. The
+ // waist-chest link length is preserved because the rotation pivot is the
+ // waist particle; torso twist/bend around the stomach unwinds smoothly.
+ _carryV4.copy(P.neck.pos).sub(P.chest.pos);
+ _carryV5.copy(P.rightArm.pos).sub(P.leftArm.pos);
+ ragdollFrameQuat(_carryV4,_carryV5,_carryQCur);
+ _carryV4.copy(P.waist.pos).sub(P.pelvis.pos);
+ _carryV5.copy(P.rightLeg.pos).sub(P.leftLeg.pos);
+ ragdollFrameQuat(_carryV4,_carryV5,_carryQGoal);
+ _carryQGoal.multiply(heldCarry.restRelQ).normalize(); // desired upper frame for current hips
+ _carryQInv.copy(_carryQCur).invert();
+ _carryQRel.copy(_carryQGoal).multiply(_carryQInv).normalize();
+ carryStepQuat(_carryQRel,Math.min(.5,kRot*1.25),_carryQStep);
+ carryRotateParts(d,_carryUpperKeys,P.waist.pos,_carryQStep);
+ // Pin the held torso chain at the two grip points (chest and pelvis) plus
+ // the waist/neck joints that keep the ribcage upright. The head and limbs
+ // are free, so they hang and swing naturally under gravity.
  const pinned=[];
- for(const key of ['pelvis','chest','neck','head']){
+ for(const key of ['pelvis','waist','chest','neck']){
   const p=P[key];if(!p)continue;
   pinned.push([p,p.inv]);p.inv=0;p.vel.set(0,0,0);
  }
  d.t=.9;
+ d.carryHold=true;
  ragdollStep(d,dt);
+ d.carryHold=false;
  for(const [p,inv] of pinned)p.inv=inv;
  applyRagdollPose(heldCorpse,d,dt);
  // A held body is still a body: its hair, skirt and chest springs keep
