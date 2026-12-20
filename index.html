@@ -703,6 +703,58 @@ function tintHairMaterial(mat,tintHex){
  }
  mat.map=tex;mat.color.setHex(0xffffff);
 }
+// Extra skin detail for skimpy levels: locate the navel and the underside of
+// the breasts from the body mesh so they land on the right texels for every
+// scale. Both are painted into the skin itself (never over cloth at level 2).
+const _detailV=new THREE.Vector3(),_detailHip=new THREE.Vector3(),_detailChest=new THREE.Vector3();
+function bodyDetailUVs(g,o,pos,uv){
+ let hasHip=false,hasChest=false;
+ g.traverse(b=>{
+  if(!b.isBone)return;
+  const nm=b.name||'';
+  if(!hasHip&&/hips|pelvis/i.test(nm)){b.getWorldPosition(_detailHip);hasHip=true}
+  if(!hasChest&&/chest/i.test(nm)&&!/breast/i.test(nm)){b.getWorldPosition(_detailChest);hasChest=true}
+ });
+ if(!hasHip)return null;
+ const span=Math.max(.05,(hasChest?_detailChest.y:_detailHip.y+.4)-_detailHip.y);
+ const [fx,fz]=bodyFrontVector(g);
+ const latX=fz,latZ=-fx;
+ const abdomen=[],breast={L:[],R:[]};
+ for(let i=0;i<pos.count;i++){
+  const bone=legwearDominantBone(o,i);if(!bone)continue;
+  const bn=bone.name||'';
+  _detailV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_detailV);o.localToWorld(_detailV);
+  const dx=_detailV.x-_detailHip.x,dz=_detailV.z-_detailHip.z;
+  const fw=dx*fx+dz*fz;if(fw<=0)continue;
+  const t=(_detailV.y-_detailHip.y)/span;
+  const u=uv.getX(i),v=uv.getY(i);
+  if(/breast/i.test(bn)){
+   const side=/left|_l(?:_|\d|$)/i.test(bn)?'L':/right|_r(?:_|\d|$)/i.test(bn)?'R':(u>=.5?'L':'R');
+   breast[side].push({u,v,fw,y:_detailV.y});
+  }else if(/spine|abdomen|hips|pelvis|waist/i.test(bn)&&!/chest/i.test(bn)){
+   if(Math.abs(dx*latX+dz*latZ)<.07&&t>.15&&t<.7)abdomen.push({u,v,fw,t});
+  }
+ }
+ let navel=null;
+ const band=abdomen.filter(p=>Math.abs(p.t-.5)<.13);
+ if(band.length){
+  band.sort((a,b)=>b.fw-a.fw);
+  const top=band.slice(0,8);let su=0,sv=0;
+  for(const p of top){su+=p.u;sv+=p.v}
+  navel={u:su/top.length,v:sv/top.length};
+ }
+ // Inframammary fold: average the lowest front-facing texels on each breast.
+ // Deriving it from geometry avoids any guess about which way v runs.
+ const underBreast=[];
+ for(const k of ['L','R']){
+  const arr=breast[k];if(arr.length<2)continue;
+  arr.sort((a,b)=>a.y-b.y);
+  const low=arr.slice(0,6);let su=0,sv=0,minU=1,maxU=0;
+  for(const p of low){su+=p.u;sv+=p.v;minU=Math.min(minU,p.u);maxU=Math.max(maxU,p.u)}
+  underBreast.push({u:su/low.length,v:sv/low.length,width:Math.max(.006,maxU-minU)});
+ }
+ return {navel,underBreast};
+}
 // VRoid underwear is painted into the body texture (often black or blue).
 // Repaint those texels in each class's signature colour so a corpse's
 // level-2 undergarment reads as its class, while leaving skin and shading
@@ -921,6 +973,97 @@ function decorateUndergarments(g,archetype){
     }
     const dots=chestDotUVs(g,o,pos,uv);
     const lowerLine=lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb);
+    const details=bodyDetailUVs(g,o,pos,uv);
+    // Snap the navel to the authored dimple in the original skin before the
+    // undergarment region is repainted, so level 3 does not lose it.
+    if(details&&details.navel){
+     const w=img.width,h=img.height;
+     const c=document.createElement('canvas');c.width=w;c.height=h;
+     const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+     const data=ctx.getImageData(0,0,w,h).data;
+     const cx=details.navel.u*w,cy=(flip?1-details.navel.v:details.navel.v)*h;
+     const wx=Math.max(5,w*.035),wy=Math.max(7,w*.055);
+     let bx=cx,by=cy,bl=Infinity,ring=0,ringN=0;
+     for(let y=Math.floor(cy-wy);y<=Math.ceil(cy+wy);y++){
+      if(y<0||y>=h)continue;
+      for(let x=Math.floor(cx-wx);x<=Math.ceil(cx+wx);x++){
+       if(x<0||x>=w)continue;
+       const i=y*w+x;
+       if(md[i*4+3]>=16)continue;
+       const lum=data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114;
+       const ex=(x-cx)/wx,ey=(y-cy)/wy,rr=ex*ex+ey*ey;
+       if(rr>.7&&rr<1.15){ring+=lum;ringN++;continue}
+       if(rr<=.7&&lum<bl){bl=lum;bx=x;by=y}
+      }
+     }
+     if(ringN&&Number.isFinite(bl)&&bl<ring/ringN*.9)details.navel={u:bx/w,v:flip?1-by/h:by/h};
+    }
+    if(details&&dots.length>=2)details.sternum={u:(dots[0].u+dots[1].u)/2,v:(dots[0].v+dots[1].v)/2};
+    // Small anatomical hints on bare skin: a navel dimple, a faint sternum
+    // midline, and an under-breast crease at skin level. All are shading-only,
+    // so they follow the surrounding skin tone instead of looking painted on.
+    const paintBodyDetails=(px,w,h,flip,exact)=>{
+     if(!details)return;
+     const cloth=i=>!exact&&md[i*4+3]>=16;
+     const blend=(i,f,tr,tg,tb,a)=>{
+      if(cloth(i))return;
+      px[i*4]=Math.max(0,Math.min(255,px[i*4]*f*(1-a)+tr*a));
+      px[i*4+1]=Math.max(0,Math.min(255,px[i*4+1]*f*(1-a)+tg*a));
+      px[i*4+2]=Math.max(0,Math.min(255,px[i*4+2]*f*(1-a)+tb*a));
+     };
+     if(details.navel){
+      const cx=details.navel.u*w,cy=(flip?1-details.navel.v:details.navel.v)*h;
+      const rx=Math.max(2.2,w*.006),ry=rx*1.3;
+      for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++){
+       if(y<0||y>=h)continue;
+       for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+        if(x<0||x>=w)continue;
+        const ex=(x-cx)/rx,ey=(y-cy)/ry,rr=ex*ex+ey*ey;
+        if(rr>1)continue;
+        const i=y*w+x,s=1-rr;
+        blend(i,1-.3*s*s,150,96,88,.09*s);
+        // Lower lip of the dimple catches a little light.
+        if(ey>.25&&ey<.95&&Math.abs(ex)<.6){
+         const ha=(1-Math.abs(ex)/.6)*(1-(ey-.25)/.7)*.09;
+         blend(i,1+ha*1.5,255,232,222,ha*.4);
+        }
+       }
+      }
+     }
+     // Inframammary fold: a soft crescent under each breast, painted from the
+     // underside texels themselves. Only once the top is gone (level 3); at
+     // level 2 the bra covers it anyway.
+     if(exact)for(const d of details.underBreast){
+      const cx=d.u*w,cy=(flip?1-d.v:d.v)*h;
+      const rx=Math.max(2,w*(d.width*.7+.006)),ry=Math.max(1.2,w*.0034);
+      for(let y=Math.floor(cy-ry*2);y<=Math.ceil(cy+ry*2);y++){
+       if(y<0||y>=h)continue;
+       for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+        if(x<0||x>=w)continue;
+        const ex=(x-cx)/rx,ey=(y-cy)/(ry*2),rr=ex*ex+ey*ey;
+        if(rr>1)continue;
+        const a=(1-rr)*.12;
+        blend(y*w+x,1-.22*a,150,96,88,a*.6);
+       }
+      }
+     }
+     // Soft sternum shadow between the chest dots: a short vertical midline
+     // hint that needs no v-direction guess because it is symmetric.
+     if(details.sternum){
+      const cx=details.sternum.u*w,cy=(flip?1-details.sternum.v:details.sternum.v)*h;
+      const rx=Math.max(1.2,w*.0035),ry=Math.max(3,w*.016);
+      for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++){
+       if(y<0||y>=h)continue;
+       for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+        if(x<0||x>=w)continue;
+        const ex=(x-cx)/rx,ey=(y-cy)/ry,rr=ex*ex+ey*ey;
+        if(rr>1)continue;
+        const a=(1-rr)*(1-Math.abs(ey))*.10;
+        blend(y*w+x,1-.18*a,150,98,92,a*.5);
+       }
+      }
+     }
+    };
     // Paint the masked undergarment texels with one colour, keeping shading.
     const paint=(tintColor,exact,dots)=>{
      const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
@@ -1142,6 +1285,7 @@ function decorateUndergarments(g,archetype){
        }
       }
      }
+     paintBodyDetails(px,w,h,flip,exact);
      sctx.putImageData(sd,0,0);
      const tex=new THREE.CanvasTexture(src);
      tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
