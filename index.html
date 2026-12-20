@@ -27,7 +27,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>JIGGLE</span><select id="jiggleSelect"><option value="1">1 · OFF</option><option value="2" selected>2 · ON</option><option value="3">3 · EXTRA</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · DUNGEON</option><option value="2">MODE 2 · FIELDS</option><option value="3">MODE 3 · DESERT</option><option value="4">MODE 4 · TRENCHES</option><option value="5" selected>MODE 5 · ISLAND</option><option value="6">MODE 6 · BUILDING</option><option value="7">MODE 7 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1683,7 +1683,9 @@ function applyEnemyArmPose(e,aim,swing=0){
 // bone's own origin, so a quick head turn whips the hair just like a step
 // does. Purely cosmetic: offsets are clamped to a few degrees and never feed
 // back into movement, collision or the death ragdoll.
-let jiggleLevel=2;
+// Jiggle is locked on at the standard intensity; it is no longer a menu
+// option. Level 2 is the normal amount (level 3 was the old EXTRA boost).
+const jiggleLevel=2;
 const JIGGLE_SPECS=[
  {re:/^J_Sec_Hair1/,k:820,zeta:.20,max:.26},
  {re:/^J_Sec_Hair2/,k:740,zeta:.20,max:.26},
@@ -2655,14 +2657,14 @@ const MODE2_LOADOUT={
 const MODE1_LOADOUT={
  Scout:{weapon:'FALCHION',drop:'falchion',fire:{rate:.5,damage:9,burst:1,cooldown:1.3,accuracy:1,melee:true}},
  Ranger:{weapon:'CROSSBOW',drop:'crossbow',fire:{rate:.5,damage:14,burst:1,cooldown:2.8,accuracy:.7}},
- Breacher:{weapon:'LONGSWORD',drop:'longsword',fire:{rate:.5,damage:14,burst:1,cooldown:1.7,accuracy:1,melee:true}},
+ Breacher:{weapon:'JAVELIN',drop:'javelin',fire:{rate:.5,damage:11,burst:1,cooldown:1.6,accuracy:.66}},
  Assault:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
- Heavy:{weapon:'HALBERD',drop:'halberd',fire:{rate:.5,damage:18,burst:1,cooldown:2,accuracy:1,melee:true}},
+ Heavy:{weapon:'GREATSWORD',drop:'longsword',fire:{rate:.5,damage:18,burst:1,cooldown:2,accuracy:1,melee:true}},
  Sapper:{weapon:'BATTLEAXE',drop:'battleaxe',fire:{rate:.5,damage:15,burst:1,cooldown:1.8,accuracy:1,melee:true}},
  Infantry:{weapon:'SWORD',drop:'sword',fire:{rate:.5,damage:11,burst:1,cooldown:1.5,accuracy:1,melee:true}},
  Sniper:{weapon:'LONGBOW',drop:'longbow',fire:{rate:.5,damage:12,burst:1,cooldown:2.2,accuracy:.62}},
  Medic:{weapon:'DAGGER',drop:'dagger',fire:{rate:.5,damage:7,burst:1,cooldown:1,accuracy:1,melee:true}},
- Officer:{weapon:'RAPIER',drop:'rapier',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:1,melee:true}}
+ Officer:{weapon:'ROYAL HALBERD',drop:'halberd',fire:{rate:.5,damage:12,burst:1,cooldown:1.4,accuracy:1,melee:true}}
 };
 // Mode 5: Wild West arms. Everyone carries a gun; the single-shot arms have a
 // one-round magazine (cycled like a bolt action internally).
@@ -2679,7 +2681,7 @@ const MODE3_LOADOUT={
  Officer:{weapon:'ADAMS MK III',drop:'adams',fire:{rate:.5,damage:10,burst:1,cooldown:1.3,accuracy:.64}}
 };
 // Which held prop an archetype carries, keyed by its dropped weapon.
-const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
+const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',javelin:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow'};
 function applyWeaponSet(mode){
  const table=mode===1?MODE1_LOADOUT:mode===2?MODE2_LOADOUT:mode===3?MODE3_LOADOUT:mode===4?MODE4_LOADOUT:mode===6?MODE6_LOADOUT:mode===7?MODE7_LOADOUT:MODE5_LOADOUT;
  for(const t of enemyTypes){const a=archetypes[t],src=table[t];if(!a||!src)continue;a.weapon=src.weapon;a.drop=src.drop;a.fire={...src.fire}}
@@ -2687,7 +2689,7 @@ function applyWeaponSet(mode){
  for(const e of enemies){const a=archetypes[e.userData.type];e.userData.heldKind=HELD_WEAPON_KINDS[a&&a.drop]||null;applyHeldWeapon(e)}
 }
 const MENU_TEXTS={
- 1:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, longsword, sword, rapier, dagger, spear, halberd, battleaxe, crossbow and longbow - and cut every hostile down.',
+ 1:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, javelin, spear, greatsword, battleaxe, sword, dagger, royal halberd, crossbow and longbow - and cut every hostile down.',
  2:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  3:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
  4:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
@@ -2828,8 +2830,6 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
 });
 const skimpySelect=document.getElementById('skimpySelect');
 if(skimpySelect)skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1});
-const jiggleSelect=document.getElementById('jiggleSelect');
-if(jiggleSelect)jiggleSelect.addEventListener('change',()=>{jiggleLevel=+jiggleSelect.value||2;if(jiggleLevel<1)for(const e of enemies)resetJiggle(e)});
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -2945,6 +2945,12 @@ fpMedievalPart(spear,new THREE.ConeGeometry(.036,.26,4),bladeMat,.1,-.1,-1.52,-M
 fpMedievalPart(spear,new THREE.ConeGeometry(.055,.2,4),bladeMat,.1,-.1,-1.46,-Math.PI/2);
 fpMedievalPart(spear,new THREE.CylinderGeometry(.024,.028,.09,6),medievalIron,.1,-.1,-1.36,Math.PI/2);
 fpMedievalPart(spear,new THREE.CylinderGeometry(.03,.034,.1,6),medievalIron,.1,-.1,.3,Math.PI/2);
+// A lighter, shorter throwing spear with a wrapped grip and a small iron butt.
+const javelin=fpMedieval();
+fpMedievalPart(javelin,new THREE.CylinderGeometry(.015,.019,1.28,6),medievalWood,.1,-.1,-.42,Math.PI/2);
+fpMedievalPart(javelin,new THREE.ConeGeometry(.03,.2,4),bladeMat,.1,-.1,-1.11,-Math.PI/2);
+for(let i=0;i<3;i++)fpMedievalPart(javelin,new THREE.CylinderGeometry(.022,.022,.045,6),knifeGripMat,.1,-.1,-.02-i*.06,Math.PI/2);
+fpMedievalPart(javelin,new THREE.CylinderGeometry(.023,.027,.08,6),medievalIron,.1,-.1,.24,Math.PI/2);
 const halberd=fpMedieval();
 fpMedievalPart(halberd,new THREE.CylinderGeometry(.026,.03,1.85,6),knifeGripMat,.1,-.1,-.55,Math.PI/2);
 // Broad axe blade faces the player (wide in x), with a spike past the shaft end.
@@ -3458,7 +3464,7 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,halberd,crossbow,longbow,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
@@ -3562,9 +3568,10 @@ const weaponSpecs={
  // Mode 1 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
  // the crossbow and longbow are single-shot ranged arms.
  falchion:{name:'FALCHION',mag:0,damage:38,interval:520,model:'falchion',fireType:'knife',reach:2.3},
- longsword:{name:'LONGSWORD',mag:0,damage:46,interval:640,model:'longsword',fireType:'knife',reach:2.45},
+ longsword:{name:'GREATSWORD',mag:0,damage:46,interval:640,model:'longsword',fireType:'knife',reach:2.45},
  spear:{name:'SPEAR',mag:0,damage:34,interval:480,model:'spear',fireType:'knife',reach:2.9},
- halberd:{name:'HALBERD',mag:0,damage:55,interval:760,model:'halberd',fireType:'knife',reach:3},
+ javelin:{name:'JAVELIN',mag:4,damage:56,interval:720,model:'javelin',fireType:'semi',spread:.012,decal:'arrow'},
+ halberd:{name:'ROYAL HALBERD',mag:0,damage:55,interval:760,model:'halberd',fireType:'knife',reach:3},
  sword:{name:'SWORD',mag:0,damage:36,interval:520,model:'sword',fireType:'knife',reach:2.35},
  dagger:{name:'DAGGER',mag:0,damage:24,interval:360,model:'dagger',fireType:'knife',reach:1.9},
  rapier:{name:'RAPIER',mag:0,damage:30,interval:420,model:'rapier',fireType:'knife',reach:2.5},
@@ -5809,7 +5816,7 @@ function dropWeapon(e){
   const wrapMat=new THREE.MeshStandardMaterial({color:0x2b2420,roughness:.96});
   for(let i=0;i<3;i++){const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.06,6),wrapMat);wrap.rotation.z=Math.PI/2;wrap.position.x=.12+i*.12;model.add(wrap)}
   model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
- }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow')&&fpModels[weaponSpecs[type].model]){
+ }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow'||weaponSpecs[type].model==='javelin')&&fpModels[weaponSpecs[type].model]){
   // Any other arm with its own first-person model: reuse it, normalized so
   // every dropped weapon reads at a similar size in the ring.
   model=fpModels[weaponSpecs[type].model].clone(true);
