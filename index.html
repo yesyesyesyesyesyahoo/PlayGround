@@ -4163,6 +4163,13 @@ const RAG_AIR_DRAG=.42;
 const RAG_GROUND_FRICTION=14;
 const RAG_GROUND_STATIC=.12;
 const RAG_MAX_SPEED=24;
+// Rest detection. A body that has been down for a moment, has at least one
+// part on the floor, and is barely moving is put to sleep instead of being
+// re-solved forever: the settled pose stays exact and idle corpses cost no
+// solver time. Another hit wakes it (see impulseRagdollDeath).
+const RAG_REST_DELAY=1.35;
+const RAG_REST_SPEED=.16;
+const RAG_REST_HOLD=.4;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
 const _ragSW1=new THREE.Vector3();
 const _ragQ1=new THREE.Quaternion(),_ragQ2=new THREE.Quaternion(),_ragQ3=new THREE.Quaternion();
@@ -4611,7 +4618,7 @@ function beginRagdoll(e,hit){
  const neckMod=mods.find(m=>m.posKey==='neck')||null;
  const headMod=mods.find(m=>m.posKey==='head')||null;
  const neckReach=neckMod&&headMod?neckMod.restPos.distanceTo(headMod.restPos):0;
- return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,restHipsInv,restChestInv,restParts,restFront:ragFront.clone(),neckMod,headMod,neckReach,t:0,done:false,zone,
+ return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,restHipsInv,restChestInv,restParts,restFront:ragFront.clone(),neckMod,headMod,neckReach,t:0,done:false,settled:false,restT:0,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
@@ -4910,6 +4917,21 @@ function ragdollStep(d,dt){
    if(sp2>speedCap*speedCap)p.vel.multiplyScalar(speedCap/Math.sqrt(sp2));
   }
  }
+ if(!d.carryHold&&!d.fallback&&!d.done){
+  let maxSp2=0,grounded=false;
+  for(const p of d.parts){
+   if(p.inv<=0)continue;
+   if(p.contact)grounded=true;
+   const sp2=p.vel.lengthSq();if(sp2>maxSp2)maxSp2=sp2;
+  }
+  if(d.t>=RAG_REST_DELAY&&grounded&&maxSp2<RAG_REST_SPEED*RAG_REST_SPEED){
+   d.restT=(d.restT||0)+dt;
+   if(d.restT>=RAG_REST_HOLD){
+    for(const p of d.parts)p.vel.set(0,0,0);
+    d.settled=true;d.done=true;d.restT=0;
+   }
+  }else d.restT=0;
+ }
 }
 // A driven bone's direction is fixed by its two particles, but the roll
 // around that direction is free. The swing formulas pick it implicitly, and
@@ -5102,7 +5124,7 @@ function ragdollRayHit(origin,dir,maxDist){
 }
 function impulseRagdollDeath(d,point,dir,force){
  if(!d||d.fallback||!d.parts||!dir)return;
- if(d.done){d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=Math.min(d.t,.8)}
+ if(d.done){d.done=false;d.settled=false;d.restT=0;d.anchor=null;d.anchorT=0;d.t=Math.min(d.t,.8)}
  const center=point||d.P.chest.pos;
  for(const p of d.parts){
   const dx=p.pos.x-center.x,dy=p.pos.y-center.y,dz=p.pos.z-center.z;
@@ -5263,7 +5285,7 @@ function beginCorpseCarry(e){
  const restUpperQ=ragdollFrameQuat(new THREE.Vector3().subVectors(rp.neck,rp.chest),new THREE.Vector3().subVectors(rp.rightArm,rp.leftArm),new THREE.Quaternion());
  const restRelQ=restHipsQ.clone().invert().multiply(restUpperQ).normalize();
  heldCarry={d,torso,anchorRest,rp,up0,front0,restRelQ,stats:corpseShieldStats(e.userData.type)};
- firing=false;d.done=false;d.settled=false;d.carryHold=false;
+ firing=false;d.done=false;d.settled=false;d.restT=0;d.carryHold=false;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
  return true;
@@ -5272,7 +5294,7 @@ function dropCorpse(){
  if(!heldCorpse||!heldCarry)return;
  const d=heldCarry.d;
  for(const p of d.parts)p.vel.set(0,0,0);
- d.done=false;d.settled=false;d.anchor=null;d.anchorT=0;d.t=.5;d.carryHold=false;
+ d.done=false;d.settled=false;d.restT=0;d.anchor=null;d.anchorT=0;d.t=.5;d.carryHold=false;
  heldCorpse=null;heldCarry=null;
 }
 function updateCorpseCarry(now,dt){
