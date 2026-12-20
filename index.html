@@ -1396,6 +1396,19 @@ let shotTargets=enemies.concat(coverMeshes);
 // and blood in midair). Corpses are handled separately through the ragdoll
 // collision spheres, so removing them here loses nothing.
 function refreshShotTargets(){shotTargets=enemies.filter(e=>e.userData&&e.userData.alive).concat(coverMeshes)}
+// Enemy weapons, axe/sword props and similar are rigid decoration parented to
+// the character root; they are not part of the skinned body. They sit in
+// front of the chest, so a centre-mass shot used to stop on the gun (dealing
+// damage but finding no hit bone, hence no wound decal). Let shots pass
+// through those props and land on the actual body behind them.
+function firstBodyHit(hits){
+ for(const h of hits){
+  let o=h.object;while(o&&o.userData.hp===undefined)o=o.parent;
+  if(o&&!h.object.isSkinnedMesh)continue;
+  return h;
+ }
+ return null;
+}
 // ---------- Game modes ----------
 // Mode 5 is the tropical island. Mode 4 is a WW1 trench line with its own
 // weapon set. Switching modes swaps world objects, collision, cover and the
@@ -4304,7 +4317,7 @@ function bladeRayHit(reach){
  camera.getWorldDirection(frameScratch.direction);
  sharedRaycaster.set(camera.position,frameScratch.direction);sharedRaycaster.near=0;sharedRaycaster.far=reach;
  const hits=sharedRaycaster.intersectObjects(shotTargets,true);
- const meshHit=hits.length?hits[0]:null;
+ const meshHit=firstBodyHit(hits);
  // A corpse lying on the floor cannot be reached through its bind-pose mesh,
  // so the ragdoll spheres are the melee target for dead bodies. Carry the
  // ray hit as the wound point so the blade shoves and marks the exact spot.
@@ -4342,7 +4355,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   frameScratch.playerDir.copy(point).sub(camera.position).normalize();
   sharedRaycaster.set(camera.position,frameScratch.playerDir);sharedRaycaster.near=0;sharedRaycaster.far=3;
   const res=sharedRaycaster.intersectObject(target,true);
-  surface=res.length?res[0]:null;
+  surface=firstBodyHit(res);
  }
  const rigGroup=surface?(surface.object.userData.rigGroup||hitRigGroup(surface)):null;
  const zone=(rigGroupToZone(rigGroup))||'torso';
@@ -4468,7 +4481,7 @@ function shoot(){
   if(muzzle)muzzle.getWorldPosition(tracerOrigin);else tracerOrigin.copy(camera.position);
   spawnTracer(tracerOrigin,direction,100,tracerColor,camera.position);
   const hits=sharedRaycaster.intersectObjects(shotTargets,true);
-  const meshHit=hits.length?hits[0]:null;
+  const meshHit=firstBodyHit(hits);
   // A corpse lying on the floor is hit through its ragdoll spheres, since the
   // skinned mesh only reports hits in its standing bind pose.
   const corpse=ragdollRayHit(camera.position,direction,meshHit?meshHit.distance:100);
@@ -4810,8 +4823,27 @@ function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
  mesh.renderOrder=881;
  if(embed)spawnEnemyArrow(bone,mesh.position,enemyHoleScratch.localDir,embed);
 }
+const nearestBoneScratch=new THREE.Vector3();
+function nearestEnemyBone(root,point){
+ let best=null,bd=Infinity;
+ root.traverse(o=>{
+  if(!o.isBone)return;
+  o.getWorldPosition(nearestBoneScratch);
+  const dd=nearestBoneScratch.distanceToSquared(point);
+  if(dd<bd){bd=dd;best=o}
+ });
+ return best;
+}
 function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
- if(!hit||!hit.point||!bone)return;
+ if(!hit||!hit.point)return;
+ // Fallback for any hit that lands on a rigid part (held weapon, prop...)
+ // rather than a skinned body mesh: anchor the wound to the nearest bone
+ // instead of silently dropping it.
+ if(!bone){
+  let root=hit.object;while(root&&root.userData.hp===undefined)root=root.parent;
+  if(root)bone=nearestEnemyBone(root,hit.point);
+ }
+ if(!bone)return;
  bone.updateWorldMatrix(true,false);
  bone.getWorldPosition(enemyHoleScratch.bonePos);
  enemyHoleScratch.dir.copy(hit.point).sub(enemyHoleScratch.bonePos);
