@@ -5481,11 +5481,10 @@ const bulletHoleTex=bulletHoleTexture();
 const bulletHoleGeo=new THREE.PlaneGeometry(1,1);
 const bulletHoleMat=new THREE.MeshBasicMaterial({map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 // Pools for world geometry and enemy wounds. World decals use a single
-// instanced mesh (one draw call no matter how many are live), so the reserve
-// is raised high: sustained automatic fire can otherwise recycle old holes
-// within seconds. Enemy wounds are bone-parented quads with one draw call
-// each, so they keep a smaller pool.
-const MAX_BULLET_HOLES=16384;
+// instanced mesh (one draw call no matter how many are live), and enemy
+// wounds are bone-parented quads with one draw call each; both use the same
+// 2048-decal budget.
+const MAX_BULLET_HOLES=2048;
 const bulletHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,bulletHoleMat,MAX_BULLET_HOLES);
 bulletHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 bulletHoleMesh.count=0;bulletHoleMesh.frustumCulled=false;bulletHoleMesh.renderOrder=880;
@@ -5602,7 +5601,7 @@ function spawnEnemyArrow(bone,localPos,localDir,kind='arrow'){
  g.visible=true;
 }
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
-const MAX_ENEMY_HOLES=512;
+const MAX_ENEMY_HOLES=2048;
 const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
 const enemyHoles=[];let enemyHoleNext=0;
 function hitDominantBone(hit){
