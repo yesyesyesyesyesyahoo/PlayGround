@@ -8764,8 +8764,8 @@ let recordSnapFrame=()=>{};
   const hb=bodies.find(b=>b.held)||null;
   const tear=hb&&hb.exc!=null?hb.exc:0,tearMesh=hb?hb.excMesh:null;
   // Two copies of one body overlapping would read as "split in two" as well,
-  // so flag any other recorded corpse whose pelvis is right on top of the
-  // held one.
+  // so flag any other corpse (or living enemy) whose pelvis/feet are right on
+  // top of the held one.
   let near=null;
   if(hb&&hb.pelvis){
    for(const b of bodies){
@@ -8773,6 +8773,12 @@ let recordSnapFrame=()=>{};
     const dx=b.pelvis[0]-hb.pelvis[0],dy=b.pelvis[1]-hb.pelvis[1],dz=b.pelvis[2]-hb.pelvis[2];
     const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
     if(dist<1&&(!near||dist<near[0]))near=[+dist.toFixed(2),b.type];
+   }
+   for(const e of enemies){
+    if(e===heldCorpse||!e.visible||!e.userData.alive)continue;
+    const dx=e.position.x-hb.pelvis[0],dz=e.position.z-hb.pelvis[2];
+    const dist=Math.sqrt(dx*dx+dz*dz);
+    if(dist<1.2&&(!near||dist<near[0]))near=[+dist.toFixed(2),'A:'+e.userData.type];
    }
   }
   const frame={t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
