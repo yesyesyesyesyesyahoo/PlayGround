@@ -8697,7 +8697,7 @@ let recordSnapFrame=()=>{};
  const REC_FRAMES=240;
  const recBtn=document.getElementById('recBtn'),recStrip=document.getElementById('snapStrip');
  const recCanvas=document.createElement('canvas');
- let recActive=false,recFrames=[],recPrevCents=null,recPrevHeld=null,recBestTear=0,recWorst=null;
+ let recActive=false,recFrames=[],recBestTear=0,recWorst=null;
  const recordBody=e=>{
   const u=e.userData||{};
   const out={type:u.type,held:e===heldCorpse,alive:!!u.alive,root:snapVec(e.position),rotY:snapNum(e.rotation.y),
@@ -8708,30 +8708,46 @@ let recordSnapFrame=()=>{};
    out.t=snapNum(d.t);out.carry=!!d.carryHold;
    out.parts=d.parts.map(p=>snapVec(p.pos));
    out.mods=(d.mods||[]).map(m=>snapQuat(m.targetQ));
+   out.pelvis=d.P&&d.P.pelvis?snapVec(d.P.pelvis.pos):null;
+   const ex=meshExcess(e);
+   if(ex){out.exc=ex.exc;out.excMesh=ex.mesh}
   }
   return out;
  };
- // Per-frame tear metric: sample a centroid for every skinned mesh of the
- // held body and compare its frame-to-frame motion against the median motion
- // of all its meshes. A mesh that suddenly moves relative to the rest of the
- // body is exactly what "clothing separated from the body" looks like, and
- // it is measurable even when the pose has already snapped back.
- const _tearV=new THREE.Vector3();
- const sampleMeshCents=e=>{
-  const cents=[];
+ // Per-frame tear metric: for every skinned mesh sample vertices in world
+ // space and measure how far each one sits from the nearest ragdoll particle
+ // (minus the particle radius). The collision skeleton is the truth of where
+ // the body is, so a piece of cloth - or half of a mesh - that detaches shows
+ // up as a large positive excess no matter how it splits: a whole mesh moving
+ // away, two halves going opposite ways (which a centroid cannot see), or a
+ // few bones of the skeleton getting duplicated. Normal poses keep every
+ // vertex within a few tenths of a metre of some joint.
+ const _excV=new THREE.Vector3();
+ const meshExcess=e=>{
+  const d=e.userData&&e.userData.death;
+  const parts=d&&!d.fallback&&d.parts;
+  if(!parts||!parts.length)return null;
+  let worst=0,worstMesh=null,mi=0;
   e.traverse(o=>{
-   if(!o.isSkinnedMesh){return}
+   if(!o.isSkinnedMesh)return;
+   const idx=mi++;
    const pos=o.geometry&&o.geometry.attributes.position;
-   if(!pos||!pos.count){cents.push(null);return}
-   const n=pos.count,stride=Math.max(1,Math.ceil(n/40));
-   let x=0,y=0,z=0,c=0;
-   for(let i=0;i<n;i+=stride){
-    _tearV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_tearV);_tearV.applyMatrix4(o.matrixWorld);
-    x+=_tearV.x;y+=_tearV.y;z+=_tearV.z;c++;
+   if(!pos||!pos.count)return;
+   const stride=Math.max(1,Math.ceil(pos.count/100));
+   let local=0;
+   for(let i=0;i<pos.count;i+=stride){
+    _excV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_excV);_excV.applyMatrix4(o.matrixWorld);
+    let best=Infinity;
+    for(const p of parts){
+     const dx=_excV.x-p.pos.x,dy=_excV.y-p.pos.y,dz=_excV.z-p.pos.z;
+     const dist=Math.sqrt(dx*dx+dy*dy+dz*dz)-p.r;
+     if(dist<best)best=dist;
+    }
+    if(best>local)local=best;
    }
-   cents.push(c?[x/c,y/c,z/c]:null);
+   if(local>worst){worst=local;worstMesh=idx}
   });
-  return cents;
+  return {exc:+worst.toFixed(2),mesh:worstMesh};
  };
  recordSnapFrame=now=>{
   if(!recActive||snapPaused)return;
@@ -8745,36 +8761,31 @@ let recordSnapFrame=()=>{};
    if(e.userData.alive&&e!==heldCorpse)continue;
    bodies.push(recordBody(e));
   }
-  let tear=0,tearMesh=null;
-  if(heldCorpse){
-   const cents=sampleMeshCents(heldCorpse);
-   if(recPrevCents&&recPrevHeld===heldCorpse&&recPrevCents.length===cents.length){
-    const deltas=cents.map((c,i)=>{
-     const p=recPrevCents[i];
-     if(!c||!p)return 0;
-     const dx=c[0]-p[0],dy=c[1]-p[1],dz=c[2]-p[2];
-     return Math.sqrt(dx*dx+dy*dy+dz*dz);
-    });
-    const sorted=deltas.slice().sort((a,b)=>a-b);
-    const med=sorted[sorted.length>>1]||0;
-    for(let i=0;i<deltas.length;i++){
-     const dev=Math.abs(deltas[i]-med);
-     if(dev>tear){tear=dev;tearMesh=i}
-    }
-    tear=+tear.toFixed(3);
+  const hb=bodies.find(b=>b.held)||null;
+  const tear=hb&&hb.exc!=null?hb.exc:0,tearMesh=hb?hb.excMesh:null;
+  // Two copies of one body overlapping would read as "split in two" as well,
+  // so flag any other recorded corpse whose pelvis is right on top of the
+  // held one.
+  let near=null;
+  if(hb&&hb.pelvis){
+   for(const b of bodies){
+    if(b===hb||!b.pelvis)continue;
+    const dx=b.pelvis[0]-hb.pelvis[0],dy=b.pelvis[1]-hb.pelvis[1],dz=b.pelvis[2]-hb.pelvis[2];
+    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(dist<1&&(!near||dist<near[0]))near=[+dist.toFixed(2),b.type];
    }
-   recPrevCents=cents;recPrevHeld=heldCorpse;
   }
   const frame={t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
+  if(near)frame.near=near;
   recFrames.push(frame);
-  if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,bodies:frame.bodies}}
+  if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,near:near||null,bodies:frame.bodies}}
   if(recFrames.length>REC_FRAMES)recFrames.shift();
  };
  recBtn.addEventListener('pointerdown',ev=>{
   ev.preventDefault();ev.stopPropagation();
   recActive=!recActive;
   recFrames=[];
-  if(recActive){recWorst=null;recBestTear=0;recPrevCents=null;recPrevHeld=null}
+  if(recActive){recWorst=null;recBestTear=0}
   recBtn.classList.toggle('on',recActive);
   recBtn.setAttribute('aria-pressed',recActive?'true':'false');
  });
@@ -8861,14 +8872,13 @@ let recordSnapFrame=()=>{};
    settings:{selectedMode,gameMode,skimpyLevel,bloodMode,randomizedSpawns,selectedDifficulty},
    player:{x:snapNum(player.x),z:snapNum(player.z),angle:snapNum(player.angle),hp:snapNum(player.hp)},
    heldCorpse:held?held.userData.type:null,meshNames,
-   worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,body:worstBody}:null,
+   worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,near:recWorst.near||null,body:worstBody}:null,
    now:nowRec,
-   frames:recFrames.map(f=>[f.t,f.angle,f.tear,f.mesh])};
+   frames:recFrames.map(f=>f.near?[f.t,f.angle,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.tear,f.mesh])};
  };
  async function copyCompact(){
   if(!lastSnap)return;
   const compact=JSON.stringify(buildCompact());
-  lastSnap.compact=compact;
   snapText.value=compact;
   await copyText(compact,'Compact report');
  }
