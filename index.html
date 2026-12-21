@@ -21,6 +21,8 @@
  #optionsModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}.options-panel h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}.options-panel h2 span{color:#baff65}.options-grid{display:flex;flex-direction:column;gap:12px}.options-panel .field{flex:none}.options-footer{display:flex;justify-content:flex-end;margin-top:18px}.options-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 .corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s;pointer-events:none;padding:8px 12px}.corpse-hint:not(:empty){opacity:1;pointer-events:auto;cursor:pointer}
+/* TEMPORARY: debug snapshot capture button, remove with the snap block in the script. */
+.snap-btn{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:12;pointer-events:auto;border:1px solid #baff65aa;background:#0d1a18cc;color:#baff65;font:900 10px Arial;letter-spacing:2px;padding:12px 8px;cursor:pointer}.snap-btn.hidden{display:none}.snap-btn.busy{opacity:.5}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
@@ -29,6 +31,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
+<button id="snapBtn" class="snap-btn hidden" type="button" aria-label="Capture debug snapshot">SNAP</button>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -5622,7 +5625,7 @@ function start(){
  // radar must not see the pre-game roster (every enemy still flagged alive).
  equipFallback();
  if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
- menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud();
+ menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');snapBtn.classList.remove('hidden');updateHud();
 }
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
@@ -5781,7 +5784,7 @@ const _ragQHips=new THREE.Quaternion(),_ragQChest=new THREE.Quaternion(),_ragQDe
 const _rollAxis=new THREE.Vector3(),_rollQ=new THREE.Quaternion(),_rollRel=new THREE.Quaternion(),_rollD=new THREE.Quaternion();
 const _ragP1=new THREE.Vector3(),_ragP2=new THREE.Vector3(),_ragP3=new THREE.Vector3();
 const _ragT1=new THREE.Vector3(),_ragT2=new THREE.Vector3(),_ragT3=new THREE.Vector3(),_ragT4=new THREE.Vector3(),_ragT5=new THREE.Vector3(),_ragUp=new THREE.Vector3(0,1,0);
-const _ragCarryT=new THREE.Vector3();
+const _ragCarryT=new THREE.Vector3(),_ragUpN=new THREE.Vector3();
 const _ragDepthQ=[];for(let i=0;i<32;i++)_ragDepthQ.push(new THREE.Quaternion());
 // Inverse masses. The head is weighted far heavier than the limbs so it is
 // the priority body part in every projection; doing that through mass (rather
@@ -5875,22 +5878,26 @@ function ragdollSwing(from,to,out){
 }
 function ragdollFrameQuat(up,side,out){
  // Build an orthonormal basis with local Y exactly along the spine axis.
- // The side reference must be projected off up first: leaving its component
- // along up in the basis skewed the matrix, so the resulting quaternion did
- // not actually point the torso up the solved spine (the chest and neck then
- // sheared away from their particles, stretching the waist and neck skin).
+ // Both the axis and the side reference must be normalized/projected first:
+ // callers pass raw segment vectors whose lengths vary with the skeleton.
+ // Leaving up unnormalized skewed the projection and basis whenever the
+ // side axis was not already square to up, which left the ribcage and the
+ // carried body a few degrees off their solved frames.
+ if(!(up.lengthSq()>1e-12))return out;
+ _ragUpN.copy(up).normalize();
  _ragFV1.copy(side);
- _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
+ _ragFV1.addScaledVector(_ragUpN,-_ragFV1.dot(_ragUpN));
  if(_ragFV1.lengthSq()<1e-8){
-  if(Math.abs(up.x)<.8)_ragFV1.set(1,0,0);else _ragFV1.set(0,0,1);
-  _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
+  if(Math.abs(_ragUpN.x)<.8)_ragFV1.set(1,0,0);else _ragFV1.set(0,0,1);
+  _ragFV1.addScaledVector(_ragUpN,-_ragFV1.dot(_ragUpN));
  }
  if(_ragFV1.lengthSq()<1e-8){
-  _ragFV1.copy(Math.abs(up.y)<.8?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0));
-  _ragFV1.addScaledVector(up,-_ragFV1.dot(up));
+  if(Math.abs(_ragUpN.y)<.8)_ragFV1.set(0,1,0);else _ragFV1.set(1,0,0);
+  _ragFV1.addScaledVector(_ragUpN,-_ragFV1.dot(_ragUpN));
  }
+ if(_ragFV1.lengthSq()<1e-8)return out;
  _ragFV1.normalize();
- _ragFV3.crossVectors(_ragFV1,up).normalize();
+ _ragFV3.crossVectors(_ragFV1,_ragUpN).normalize();
  _ragFV2.crossVectors(_ragFV3,_ragFV1).normalize();
  _ragFM.makeBasis(_ragFV1,_ragFV2,_ragFV3);
  return out.setFromRotationMatrix(_ragFM);
@@ -5948,7 +5955,7 @@ function beginRagdoll(e,hit){
  const parts=[],P={};
  const addPart=(key,pos)=>{
   if(!pos)return null;
-  const p={key,pos:pos.clone(),prev:pos.clone(),vel:new THREE.Vector3(),r:RAG_RADIUS[key]||.07,inv:RAG_MASS[key]||1,contact:false};
+  const p={key,pos:pos.clone(),prev:pos.clone(),vel:new THREE.Vector3(),r:RAG_RADIUS[key]||.07,inv:RAG_MASS[key]||1,contact:false,safeX:pos.x,safeY:pos.y,safeZ:pos.z};
   parts.push(p);P[key]=p;return p;
  };
  // Use the actual hip bone origin for the pelvis particle. The midpoint of
@@ -6269,7 +6276,9 @@ function ragdollSolveHinges(d,bendK){
   const hl=Math.hypot(hx,hy,hz);
   if(hl<1e-6){
    hx=uy;hy=-ux;hz=0; // any perpendicular fallback
-   if(Math.abs(hx)+Math.abs(hy)<1e-6){hx=1;hy=0;hz=0}
+   let fl=Math.hypot(hx,hy,hz);
+   if(fl<1e-6){hx=1;hy=0;hz=0;fl=1}
+   hx/=fl;hy/=fl;hz/=fl;
   }else{hx/=hl;hy/=hl;hz/=hl}
   hj.axis.set(hx,hy,hz);
   // Fade the directional constraint in as the joint actually bends. When a
@@ -6381,6 +6390,32 @@ function ragdollResolveWorld(p,rescue){
  // individual correction is small enough for the next link pass to absorb.
  const dx=p.pos.x-startX,dz=p.pos.z-startZ,dl=Math.hypot(dx,dz);
  if(dl>.012){const k=.012/dl;p.pos.x=startX+dx*k;p.pos.z=startZ+dz*k}
+}
+// A single non-finite particle poisons every bone position and makes the
+// corpse vanish for the rest of the round; constraints and carry rotations
+// must never turn one bad frame into a permanent disappearance. Keep the
+// last finite pose per body and fall back to it (with zero motion) if a
+// solve ever produces NaN or Infinity.
+function ragdollSanitize(d){
+ if(!d||!d.parts)return false;
+ let bad=false;
+ for(const p of d.parts){
+  const v=p.pos,vel=p.vel;
+  if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||!Number.isFinite(v.z)||
+     !Number.isFinite(vel.x)||!Number.isFinite(vel.y)||!Number.isFinite(vel.z)){bad=true;break}
+ }
+ if(!bad){
+  for(const p of d.parts){p.safeX=p.pos.x;p.safeY=p.pos.y;p.safeZ=p.pos.z}
+  return false;
+ }
+ for(const p of d.parts){
+  const x=Number.isFinite(p.safeX)?p.safeX:(Number.isFinite(p.prev.x)?p.prev.x:0);
+  const y=Number.isFinite(p.safeY)?p.safeY:(Number.isFinite(p.prev.y)?p.prev.y:0);
+  const z=Number.isFinite(p.safeZ)?p.safeZ:(Number.isFinite(p.prev.z)?p.prev.z:0);
+  p.pos.set(x,y,z);p.prev.set(x,y,z);p.vel.set(0,0,0);
+ }
+ d.restT=0;
+ return true;
 }
 function ragdollStep(d,dt){
  const steps=RAG_SUBSTEPS;
@@ -6796,6 +6831,7 @@ function updateDeath(e,dt){
  dt=Math.min(dt,.033);
  d.t+=dt;
  ragdollStep(d,dt);
+ ragdollSanitize(d);
  applyRagdollPose(e,d,dt);
 }
 // ---------- Corpse carrying ----------
@@ -6818,7 +6854,7 @@ const CARRY_SHIELD=.65/1.6;
 // bodies are easier to carry but block less; heavier ones block more.
 const SHIELD_WEIGHT={Scout:.28,Ranger:.35,Sapper:.62,Assault:.38,Heavy:1,Breacher:.55,Infantry:.46,Sniper:.12,Medic:.4,Officer:.58};
 function corpseShieldStats(archetype){
- const t=SHIELD_WEIGHT[archetype]??.5;
+ const t=Math.max(0,Math.min(1,SHIELD_WEIGHT[archetype]??.5));
  // One trade-off curve for every body: a heavy corpse blocks more but slows
  // you down by exactly the same proportion. Damage taken is speed/1.6, so
  // effective HP times move speed is 1.6 for every class. No shield is
@@ -6883,8 +6919,8 @@ function carryStepQuat(qDelta,k,out){
 }
 function beginCorpseCarry(e){
  const d=e&&e.userData&&e.userData.death;
- if(!d||d.fallback||!d.parts||heldCorpse)return false;
- heldCorpse=e;
+ if(!d||d.fallback||!d.parts||!d.P||heldCorpse)return false;
+ if(!d.P.pelvis||!d.P.chest||!d.P.waist||!d.P.neck)return false;
  const rp=d.restParts||Object.fromEntries(Object.entries(d.P).map(([k,p])=>[k,p.pos.clone()]));
  // Carry frame comes from the rest pose, not from the collapsed death pose:
  // mapping rest-up to vertical and rest-front to the player puts the ribcage
@@ -6920,22 +6956,33 @@ function beginCorpseCarry(e){
   armDrive[side]={upperDir:new THREE.Vector3(0,-1,0),foreDir:new THREE.Vector3(0,-1,0),
    l1:arm&&elbow?arm.distanceTo(elbow):0,l2:elbow&&hand?elbow.distanceTo(hand):0};
  }
+ // Commit the hold only once every anchor and steering frame is ready:
+ // assigning heldCorpse before this point left a partial hold if anything
+ // above threw or returned early, which kept the shield damage reduction
+ // active with no reachable drop path.
  heldCarry={d,torso,anchorRest,rp,up0,front0,headLen,armDrive,stats:corpseShieldStats(e.userData.type)};
- firing=false;d.done=false;d.settled=false;d.restT=0;d.carryHold=false;
+ heldCorpse=e;
+ firing=false;d.done=false;d.settled=false;d.restT=0;d.carryHold=false;d.carryDrive=null;
  for(const p of d.parts)p.vel.set(0,0,0);
  sfx('pickup');
  return true;
 }
 function dropCorpse(){
- if(!heldCorpse||!heldCarry)return;
- const d=heldCarry.d;
- for(const p of d.parts)p.vel.set(0,0,0);
- d.done=false;d.settled=false;d.restT=0;d.anchor=null;d.anchorT=0;d.t=.5;d.carryHold=false;
+ if(!heldCorpse&&!heldCarry)return;
+ const d=(heldCarry&&heldCarry.d)||(heldCorpse&&heldCorpse.userData&&heldCorpse.userData.death);
+ if(d&&d.parts){
+  for(const p of d.parts)p.vel.set(0,0,0);
+  d.done=false;d.settled=false;d.restT=0;d.anchor=null;d.anchorT=0;d.t=.5;
+  d.carryHold=false;d.carryDrive=null;
+ }
  heldCorpse=null;heldCarry=null;
 }
 function updateCorpseCarry(now,dt){
  if(!heldCorpse||!heldCarry)return;
  const d=heldCarry.d,P=d.P,rp=heldCarry.rp;
+ if(!d||heldCorpse.userData.death!==d||heldCorpse.userData.alive||!P||!P.pelvis||!P.chest||!P.waist||!P.neck){
+  dropCorpse();return;
+ }
  const fwd=new THREE.Vector3(-Math.sin(player.angle),0,-Math.cos(player.angle));
  const right=new THREE.Vector3(Math.cos(player.angle),0,-Math.sin(player.angle));
  const toward=fwd.clone().negate();
@@ -6975,12 +7022,13 @@ function updateCorpseCarry(now,dt){
    .addScaledVector(fwd,holdDist)
    .addScaledVector(right,-.4)
    .addScaledVector(CARRY_UP,bob);
+  const clear=(x,z)=>!blocked(x,z)&&!blocked(x+.13,z)&&!blocked(x-.13,z)&&!blocked(x,z+.13)&&!blocked(x,z-.13);
   blockedGrips=0;
   for(const t of heldCarry.torso){
    _carryOff.copy(t.off).applyQuaternion(_carryQ3).add(_carryTarget);
-   if(blocked(_carryOff.x,_carryOff.z))blockedGrips++;
+   if(!clear(_carryOff.x,_carryOff.z))blockedGrips++;
   }
-  if((!blockedGrips&&!blocked(_carryTarget.x,_carryTarget.z))||holdDist<=.8)break;
+  if((!blockedGrips&&clear(_carryTarget.x,_carryTarget.z))||holdDist<=.8)break;
   holdDist=Math.max(.8,holdDist-.15);
  }
  const target=_carryTarget;
@@ -7038,10 +7086,13 @@ function updateCorpseCarry(now,dt){
  d.t=.9;
  d.carryDrive=heldCarry.armDrive;
  d.carryHold=true;
- ragdollStep(d,dt);
- d.carryHold=false;
- d.carryDrive=null;
- for(const [p,inv] of pinned)p.inv=inv;
+ try{ragdollStep(d,dt);}
+ finally{
+  d.carryHold=false;
+  d.carryDrive=null;
+  for(const [p,inv] of pinned)p.inv=inv;
+ }
+ ragdollSanitize(d);
  applyRagdollPose(heldCorpse,d,dt);
  // A held body is still a body: its hair, skirt and chest springs keep
  // answering the ragdoll motion while it is pinned and turned.
@@ -8257,7 +8308,7 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');snapBtn.classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
@@ -8512,6 +8563,99 @@ equip('knife',0);
 camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
+// TEMPORARY debug snapshot (remove together with the SNAP button markup and
+// .snap-btn styles once the corpse/clothing investigation is closed): one
+// press downloads a JSON file holding a JPEG of the current frame plus the
+// full skeleton, skinning, ragdoll and carry state of every corpse, so a
+// visual bug can be measured offline instead of described from memory.
+const snapBtn=document.getElementById('snapBtn');
+{
+ const SNAP_VERTEX_BUDGET=1200;
+ const snapNum=v=>Number.isFinite(v)?+v.toFixed(5):null;
+ const snapVec=v=>v?[snapNum(v.x),snapNum(v.y),snapNum(v.z)]:null;
+ const snapQuat=q=>q?[snapNum(q.x),snapNum(q.y),snapNum(q.z),snapNum(q.w)]:null;
+ const snapMat=m=>m?Array.from(m.elements,v=>snapNum(v)):null;
+ const snapMesh=o=>{
+  const mats=(Array.isArray(o.material)?o.material:[o.material]).filter(Boolean);
+  const rec={name:o.name,skinned:!!o.isSkinnedMesh,visible:o.visible,matrixWorld:snapMat(o.matrixWorld),
+   materials:mats.map(m=>({name:m.name,visible:m.visible,opacity:snapNum(m.opacity),transparent:!!m.transparent,hasMap:!!m.map}))};
+  if(o.isSkinnedMesh&&o.skeleton){
+   o.skeleton.update();
+   rec.bindMatrix=snapMat(o.bindMatrix);
+   rec.bindMatrixInverse=snapMat(o.bindMatrixInverse);
+   rec.bones=o.skeleton.bones.map(b=>b.name);
+   rec.boneInverses=o.skeleton.boneInverses.map(m=>snapMat(m));
+   const pos=o.geometry.attributes.position,n=pos.count;
+   const stride=Math.max(1,Math.ceil(n/SNAP_VERTEX_BUDGET));
+   const v=new THREE.Vector3(),verts=[];
+   for(let i=0;i<n;i+=stride){
+    v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);v.applyMatrix4(o.matrixWorld);
+    verts.push([i,snapNum(v.x),snapNum(v.y),snapNum(v.z)]);
+   }
+   rec.vertexCount=n;rec.vertexStride=stride;rec.vertices=verts;
+  }
+  return rec;
+ };
+ const snapEnemy=(e,full)=>{
+  const u=e.userData||{};
+  const rec={type:u.type,alive:!!u.alive,visible:!!e.visible,held:e===heldCorpse,
+   position:snapVec(e.position),rotation:[snapNum(e.rotation.x),snapNum(e.rotation.y),snapNum(e.rotation.z)],scale:snapNum(e.scale.x),
+   hp:snapNum(u.hp)};
+  if(!full)return rec;
+  e.updateMatrixWorld(true);
+  rec.bones={};
+  e.traverse(o=>{
+   if(!o.isBone||rec.bones[o.name])return;
+   rec.bones[o.name]={parent:o.parent&&o.parent.name||null,position:snapVec(o.position),quaternion:snapQuat(o.quaternion),scale:snapVec(o.scale),matrixWorld:snapMat(o.matrixWorld)};
+  });
+  rec.meshes=[];e.traverse(o=>{if(o.isMesh)rec.meshes.push(snapMesh(o))});
+  rec.jiggle=(u.jiggle||[]).map(s=>({bone:s.bone.name,off:snapVec(s.off),vel:snapVec(s.vel),total:snapVec(s.total),max:snapNum(s.max)}));
+  if(u.deathPivot)rec.deathPivot={position:snapVec(u.deathPivot.position),quaternion:snapQuat(u.deathPivot.quaternion)};
+  const d=u.death;
+  if(d&&d.fallback)rec.death={fallback:true,t:snapNum(d.t)};
+  else if(d){
+   rec.death={t:snapNum(d.t),done:!!d.done,settled:!!d.settled,carryHold:!!d.carryHold,
+    parts:(d.parts||[]).map(p=>({key:p.key,pos:snapVec(p.pos),vel:snapVec(p.vel),r:snapNum(p.r),inv:snapNum(p.inv)})),
+    links:(d.links||[]).map(c=>[c.a.key,c.b.key,snapNum(c.len)]),
+    bendLimits:(d.bendLimits||[]).map(c=>[c.a.key,c.c.key,snapNum(c.min),snapNum(c.max)]),
+    mods:(d.mods||[]).map(m=>({bone:m.bone&&m.bone.name,kind:m.kind,posKey:m.posKey??null,posMix:m.posMix?{a:m.posMix.a,b:m.posMix.b,f:m.posMix.f}:null,spineF:m.spineF??null,curDir:snapVec(m.curDir),targetQ:snapQuat(m.targetQ),prevTargetQ:snapQuat(m.prevTargetQ),q0:snapQuat(m.q0),restPos:snapVec(m.restPos)}))};
+  }
+  rec.carry=null;
+  if(e===heldCorpse&&heldCarry)rec.carry={stats:heldCarry.stats,up0:snapVec(heldCarry.up0),front0:snapVec(heldCarry.front0),anchorRest:snapVec(heldCarry.anchorRest),headLen:snapNum(heldCarry.headLen),
+   torso:heldCarry.torso.map(t=>({off:snapVec(t.off),k:t.k})),
+   armDrive:Object.fromEntries(Object.entries(heldCarry.armDrive).map(([k,v])=>[k,{upperDir:snapVec(v.upperDir),foreDir:snapVec(v.foreDir),l1:snapNum(v.l1),l2:snapNum(v.l2)}]))};
+  return rec;
+ };
+ function captureSnapshot(){
+  // Read the drawing buffer in the same task as a fresh render, otherwise the
+  // canvas has already been cleared by the compositor and the JPEG is blank.
+  renderer.render(scene,camera);
+  const image=renderer.domElement.toDataURL('image/jpeg',.92);
+  const data={kind:'lastStand.snapshot',version:1,at:new Date().toISOString(),
+   viewport:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio,pixelRatio:renderer.getPixelRatio(),canvasW:renderer.domElement.width,canvasH:renderer.domElement.height},
+   settings:{selectedMode,gameMode,skimpyLevel,bloodMode,randomizedSpawns,selectedDifficulty},
+   player:{x:snapNum(player.x),z:snapNum(player.z),angle:snapNum(player.angle),hp:snapNum(player.hp),weapon:player.weapon},
+   camera:{position:snapVec(camera.position),rotation:[snapNum(camera.rotation.x),snapNum(camera.rotation.y),snapNum(camera.rotation.z)],fov:camera.fov},
+   heldCorpse:heldCorpse?heldCorpse.userData.type:null,
+   enemies:enemies.filter(e=>e.visible||e===heldCorpse||(e.userData.death&&!e.userData.alive))
+    .map(e=>snapEnemy(e,e===heldCorpse||(!e.userData.alive&&!!e.userData.death))),
+   image};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='laststand-snap-'+Date.now()+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }
+ snapBtn.addEventListener('pointerdown',ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  if(snapBtn.classList.contains('busy'))return;
+  snapBtn.classList.add('busy');
+  try{captureSnapshot();snapBtn.textContent='SAVED';}
+  catch(err){console.error('snapshot failed',err);snapBtn.textContent='ERR';}
+  setTimeout(()=>{snapBtn.textContent='SNAP';snapBtn.classList.remove('busy')},1400);
+ });
+}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
 </script></body></html>
