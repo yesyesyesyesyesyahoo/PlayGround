@@ -17,6 +17,8 @@
 .field select[data-level="4"]{border-color:#d92626;color:#ff6b6b}
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
+ .menu-actions{display:flex;gap:10px;align-items:center}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}
+ #optionsModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}.options-panel h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}.options-panel h2 span{color:#baff65}.options-grid{display:flex;flex-direction:column;gap:12px}.options-panel .field{flex:none}.options-footer{display:flex;justify-content:flex-end;margin-top:18px}.options-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 .corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s;pointer-events:none;padding:8px 12px}.corpse-hint:not(:empty){opacity:1;pointer-events:auto;cursor:pointer}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
@@ -27,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1576,7 +1578,8 @@ const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.posi
 // Skimpy level for fallen enemies: 1 keeps the full outfit (default),
 // 2 strips it down to the body, 3 additionally paints the undergarments
 // in the skin tone.
-let skimpyLevel=1;
+let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
+let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
  // While alive, force every source node and material visible (some assets ship
@@ -4039,7 +4042,14 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
  difficultySelect.dataset.level=difficultySelect.value;
 });
 const skimpySelect=document.getElementById('skimpySelect');
-if(skimpySelect)skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1});
+const bloodSelect=document.getElementById('bloodSelect');
+const optionsModal=document.getElementById('optionsModal');
+if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}})}
+if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
+document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
+document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
+optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&optionsModal.style.display==='flex')optionsModal.style.display='none'});
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -7224,7 +7234,7 @@ function writeBulletHole(index,hole){
  bulletHoleMesh.setColorAt(index,bulletHoleScratch.color.setHex(hole.color));
 }
 function spawnBulletHole(point,normal,color=0x141414,size=.075,stretch=1){
- if(!point)return;
+ if(bloodMode==='none'||!point)return;
  const n=bulletHoleScratch.normal.copy(normal||bulletHoleScratch.z);
  if(n.lengthSq()<1e-8)n.set(0,0,1);else n.normalize();
  const quat=bulletHoleScratch.quat.setFromUnitVectors(bulletHoleScratch.z,n);
@@ -7344,6 +7354,7 @@ function spawnEnemyArrow(bone,localPos,localDir,kind='arrow'){
 const MAX_ENEMY_HOLES=2048;
 const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
 const enemyHoles=[];let enemyHoleNext=0;
+setBloodMode(bloodMode);
 function hitDominantBone(hit){
  const mesh=hit&&hit.object,face=hit&&hit.face;
  if(!mesh||!mesh.isSkinnedMesh||!face)return null;
@@ -7359,7 +7370,7 @@ function hitDominantBone(hit){
 }
 const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
 function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
- if(!bone||!point)return;
+ if(bloodMode==='none'||!bone||!point)return;
  let mesh=enemyHoles[enemyHoleNext];
  if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMat);enemyHoles[enemyHoleNext]=mesh}
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
@@ -7425,6 +7436,22 @@ function clearBulletHoles(){
  for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
  enemyHoleNext=0;
 }
+function clearEnemyBloodHoles(){
+ for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
+ enemyHoleNext=0;
+}
+function setBloodMode(mode){
+ bloodMode=['regular','dark','none'].includes(mode)?mode:'regular';
+ const dark=bloodMode==='dark';
+ bloodMaterial.color.setHex(dark?0x800811:0xb91824);
+ bloodMaterial.emissive.setHex(dark?0x160002:0x260004);
+ enemyHoleMat.color.setHex(dark?0x65070d:0xc2202a);
+ enemyHoleMat.visible=bloodMode!=='none';
+ bulletHoleMat.visible=bloodMode!=='none';
+ clearBloodEffects();
+ clearEnemyBloodHoles();
+ clearBulletHoles();
+}
 const holeNormalMatrix=new THREE.Matrix3();
 function hitWorldNormal(hit){
  if(!hit.face)return null;
@@ -7466,6 +7493,7 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58,rayOrigin=o
 }
 function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.14);if(line.userData.life<=0){line.visible=false;tracers.splice(i,1);if(tracerPool.length<64)tracerPool.push(line); else {scene.remove(line);line.geometry.dispose();line.material.dispose();}}}}
 function spawnBlood(point,direction,amount=.75){
+ if(bloodMode==='none')return;
  const count=amount<.5?10:16;
  let dx=direction.x,dy=direction.y,dz=direction.z;
  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
