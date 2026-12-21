@@ -29,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -2131,29 +2131,11 @@ function tundraSky(){
 const tundraSkyTex=tundraSky();
 let tundraObjects=null;
 const tundraCover=[],tundraObstacles=[];
-// Kept well outside the largest detection radius (19) from the deploy point
-// at (0,24) so nobody spots the player on the first frame.
+// Default spawn layout: kept well outside the largest detection radius (19)
+// from the deploy point at (0,24) so nobody spots the player on the first
+// frame. Random positions are opt-in through the Randomized Enemy Spawns
+// setting, which generates fresh validated spots at deploy for every mode.
 const tundraSpots=[[-26,-30],[26,-28],[-8,-22],[8,-20],[-26,-10],[26,-8],[-12,2],[12,4],[-20,14],[20,14]];
-let randomizedTundraSpots=tundraSpots;
-function randomizeTundraSpots(count){
- const spotsOut=[],countOut=Math.max(1,count||tundraSpots.length),spawnX=0,spawnZ=24;
- for(let i=0;i<countOut*30&&spotsOut.length<countOut;i++){
-  const x=-30+Math.random()*60,z=-38+Math.random()*66;
-  if(Math.hypot(x-spawnX,z-spawnZ)<15||blocked(x,z))continue;
-  let separated=true;
-  for(const s of spotsOut)if(Math.hypot(x-s[0],z-s[1])<5){separated=false;break}
-  if(separated)spotsOut.push([x,z]);
- }
- for(let i=0;i<tundraSpots.length&&spotsOut.length<countOut;i++){
-  const s=tundraSpots[(i+spotsOut.length)%tundraSpots.length];
-  if(Math.hypot(s[0]-spawnX,s[1]-spawnZ)>=15&&!blocked(s[0],s[1])){
-   let separated=true;for(const q of spotsOut)if(Math.hypot(s[0]-q[0],s[1]-q[1])<5){separated=false;break}
-   if(separated)spotsOut.push([s[0],s[1]]);
-  }
- }
- randomizedTundraSpots=spotsOut;
- return spotsOut;
-}
 function buildTundraWorld(){
  if(tundraObjects)return tundraObjects;
  const objects=[];tundraObjects=objects;
@@ -4025,8 +4007,11 @@ function syncMissionGateObstacles(){
 function activateMissionStage(stage){
  applyMissionStageLoadouts(stage);
  applyMissionStageEnvironment(stage);
+ const stageSpots=missionRandomSpots&&missionRandomSpots[stage];
  for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
-  const e=enemies[i];e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
+  const e=enemies[i];
+  if(stageSpots){const p=stageSpots[i-stage*10];if(p)e.position.set(p[0],0,p[1])}
+  e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.revived=false;e.userData.dying=undefined;e.userData.death=null;
   setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
@@ -4067,7 +4052,7 @@ function applyMode(mode){
   for(const o of tundraObjects)o.visible=true;
   obstacles.length=0;for(const o of tundraObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of tundraCover)coverMeshes.push(o);
-  activeSpots=randomizeTundraSpots(enemyTypes.length);activeStart={x:0,z:24,angle:0};
+  activeSpots=tundraSpots;activeStart={x:0,z:24,angle:0};
   scene.background=tundraSkyTex;scene.fog.color.setHex(0xdfe9f2);scene.fog.near=55;scene.fog.far=185;
  }else if(mode===5){
   buildWW1World();
@@ -4194,8 +4179,11 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
 const skimpySelect=document.getElementById('skimpySelect');
 const bloodSelect=document.getElementById('bloodSelect');
 const optionsModal=document.getElementById('optionsModal');
+let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpawns')==='on'}catch{return false}})();
+const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
+if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
@@ -5509,10 +5497,86 @@ function blocked(x,z){
  for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
 }
+// Randomized spawns are validated against the active map's walkability test
+// (bounds or island coast plus every obstacle rectangle) with a body-sized
+// clearance so characters never spawn inside walls, rocks or furniture.
+const RANDOM_SPAWN_MIN_PLAYER_DIST=19;
+const RANDOM_SPAWN_MIN_SEPARATION=5;
+const RANDOM_SPAWN_CLEARANCE=.85;
+const ISLAND_SAMPLE_BOUNDS=(()=>{let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const p of islandPts){const x=p.x,z=-p.y;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}return [x0,x1,z0,z1]})();
+function spawnPositionClear(x,z){
+ if(blocked(x,z))return false;
+ const r=RANDOM_SPAWN_CLEARANCE;
+ return !blocked(x+r,z)&&!blocked(x-r,z)&&!blocked(x,z+r)&&!blocked(x,z-r)&&
+  !blocked(x+r,z+r)&&!blocked(x-r,z-r)&&!blocked(x+r,z-r)&&!blocked(x-r,z+r);
+}
+function generateRandomSpots(count,start,fallback,bounds){
+ const countOut=Math.max(1,count||10);
+ const b=bounds||arenaBounds()||ISLAND_SAMPLE_BOUNDS;
+ const pad=1.4;
+ const x0=b[0]+pad,x1=b[1]-pad,z0=b[2]+pad,z1=b[3]-pad;
+ const startX=start&&Number.isFinite(start.x)?start.x:0;
+ const startZ=start&&Number.isFinite(start.z)?start.z:0;
+ const out=[];
+ const fits=(x,z,minDist)=>{
+  if(Math.hypot(x-startX,z-startZ)<minDist)return false;
+  if(!spawnPositionClear(x,z))return false;
+  for(const s of out)if(Math.hypot(x-s[0],z-s[1])<RANDOM_SPAWN_MIN_SEPARATION)return false;
+  return true;
+ };
+ let tries=0;const maxTries=countOut*900;
+ while(out.length<countOut&&tries<maxTries){
+  tries++;
+  const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);
+  if(fits(x,z,RANDOM_SPAWN_MIN_PLAYER_DIST))out.push([x,z]);
+ }
+ if(fallback&&out.length<countOut){
+  for(const p of fallback){
+   if(out.length>=countOut)break;
+   if(fits(p[0],p[1],RANDOM_SPAWN_MIN_PLAYER_DIST))out.push([p[0],p[1]]);
+  }
+ }
+ if(out.length<countOut){
+  // Tight maps: relax spacing and player distance a little, still never in geometry.
+  const tightDist=Math.max(8,Math.min(RANDOM_SPAWN_MIN_PLAYER_DIST,Math.min(x1-x0,z1-z0)*.3));
+  tries=0;
+  while(out.length<countOut&&tries<countOut*1200){
+   tries++;
+   const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);
+   if(Math.hypot(x-startX,z-startZ)<tightDist)continue;
+   if(!spawnPositionClear(x,z))continue;
+   let separated=true;
+   for(const s of out)if(Math.hypot(x-s[0],z-s[1])<3){separated=false;break}
+   if(separated)out.push([x,z]);
+  }
+ }
+ if(fallback&&out.length<countOut){
+  for(const p of fallback){
+   if(out.length>=countOut)break;
+   if(!out.some(q=>q[0]===p[0]&&q[1]===p[1]))out.push([p[0],p[1]]);
+  }
+ }
+ return out;
+}
+let missionRandomSpots=null;
+function generateMissionRandomSpots(){
+ missionRandomSpots=[];
+ for(let stage=0;stage<MISSION_ZONES.length;stage++){
+  const zone=MISSION_ZONES[stage];
+  let entry=MISSION_SPAWN;
+  if(stage>0){
+   const link=MISSION_LINKS[stage-1];
+   entry={x:(link.x0+link.x1)/2,z:(link.z0+link.z1)/2};
+  }
+  const fallback=MISSION_STAGE_SPOTS.slice(stage*10,stage*10+10);
+  missionRandomSpots.push(generateRandomSpots(10,entry,fallback,[zone.x0,zone.x1,zone.z0,zone.z1]));
+ }
+}
 // Weapon slots are replaced by dropped-weapon pickups.
 function start(){
  dropCorpse();applyMode(selectedMode);
- if(selectedMode===1)randomizeTundraSpots(enemyTypes.length);
+ missionRandomSpots=null;
+ if(randomizedSpawns&&selectedMode!==9)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
  activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
  playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;
  firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
@@ -5527,6 +5591,7 @@ function start(){
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
  if(selectedMode===9){for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}}
  syncMissionGateObstacles();
+ if(selectedMode===9&&randomizedSpawns)generateMissionRandomSpots();
  positionExtraction();
  enemies.forEach((e,i)=>{
   e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
@@ -5537,7 +5602,14 @@ function start(){
   if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
  });
  if(selectedMode===9){
-  MISSION_STAGE_SPOTS.forEach((p,i)=>{enemies[i].position.set(p[0],0,p[1])});activateMissionStage(0);
+  if(missionRandomSpots){
+   for(let st=0;st<missionRandomSpots.length;st++)for(let i=0;i<missionRandomSpots[st].length;i++){
+    const p=missionRandomSpots[st][i];enemies[st*10+i].position.set(p[0],0,p[1]);
+   }
+  }else{
+   MISSION_STAGE_SPOTS.forEach((p,i)=>{enemies[i].position.set(p[0],0,p[1])});
+  }
+  activateMissionStage(0);
  }else{
   for(let i=0;i<10;i++){
    const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
@@ -8133,16 +8205,23 @@ function spawnBlood(point,direction,amount=.75){
  const count=Math.min(38,Math.round(15+amount*26));
  let dx=direction?direction.x:0,dy=direction?direction.y:-.15,dz=direction?direction.z:0;
  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+ // Horizontal perpendicular to the shot line: the sheet of blood fans out
+ // sideways across the trajectory rather than mostly along it (adding the
+ // same scalar to x and z used to push diagonal shots straight forward).
+ const hl=Math.hypot(dx,dz);
+ const px=hl>1e-4?-dz/hl:1,pz=hl>1e-4?dx/hl:0;
  for(let i=0;i<count;i++){
   if(bloodDrops.length>=MAX_BLOOD)bloodDrops.shift();
-  const back=.5+Math.random()*2.1,spread=(.55+amount*.8)*(Math.random()-.5)*2.2,k=.7+Math.random()*.9;
+  const back=.18+Math.random()*.75;
+  const lateral=(Math.random()-.5)*2*(1.55+amount*1.15)*(.55+Math.random()*.8);
+  const k=.7+Math.random()*.9;
   bloodDrops.push({
    x:point.x+(Math.random()-.5)*.05,
    y:point.y+(Math.random()-.5)*.05,
    z:point.z+(Math.random()-.5)*.05,
-   vx:(-dx*back+spread)*k,
+   vx:(-dx*back+px*lateral)*k,
    vy:(-dy*back*.55+Math.random()*(.75+amount*.85))*k,
-   vz:(-dz*back+spread)*k,
+   vz:(-dz*back+pz*lateral)*k,
    life:.5+Math.random()*.6,
    size:(.006+Math.random()*.02)*(.75+amount*.45),
    splat:Math.random()<.44,
