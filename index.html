@@ -1895,6 +1895,26 @@ const tundraCover=[],tundraObstacles=[];
 // Kept well outside the largest detection radius (19) from the deploy point
 // at (0,24) so nobody spots the player on the first frame.
 const tundraSpots=[[-26,-30],[26,-28],[-8,-22],[8,-20],[-26,-10],[26,-8],[-12,2],[12,4],[-20,14],[20,14]];
+let randomizedTundraSpots=tundraSpots;
+function randomizeTundraSpots(count){
+ const spotsOut=[],countOut=Math.max(1,count||tundraSpots.length),spawnX=0,spawnZ=24;
+ for(let i=0;i<countOut*30&&spotsOut.length<countOut;i++){
+  const x=-30+Math.random()*60,z=-38+Math.random()*66;
+  if(Math.hypot(x-spawnX,z-spawnZ)<15||blocked(x,z))continue;
+  let separated=true;
+  for(const s of spotsOut)if(Math.hypot(x-s[0],z-s[1])<5){separated=false;break}
+  if(separated)spotsOut.push([x,z]);
+ }
+ for(let i=0;i<tundraSpots.length&&spotsOut.length<countOut;i++){
+  const s=tundraSpots[(i+spotsOut.length)%tundraSpots.length];
+  if(Math.hypot(s[0]-spawnX,s[1]-spawnZ)>=15&&!blocked(s[0],s[1])){
+   let separated=true;for(const q of spotsOut)if(Math.hypot(s[0]-q[0],s[1]-q[1])<5){separated=false;break}
+   if(separated)spotsOut.push([s[0],s[1]]);
+  }
+ }
+ randomizedTundraSpots=spotsOut;
+ return spotsOut;
+}
 function buildTundraWorld(){
  if(tundraObjects)return tundraObjects;
  const objects=[];tundraObjects=objects;
@@ -2719,7 +2739,7 @@ function buildBuildingWorld(){
 function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else equip('knife',0)}
 // Mode 1 (Tundra): ice-age arms. Melee-armed types (melee:true) close in.
 const TUNDRA_LOADOUT={
- Scout:{weapon:'DART',drop:'dart',fire:{rate:.5,damage:5,burst:1,cooldown:1.1,accuracy:.55}},
+ Scout:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
  Ranger:{weapon:'BLOWDART',drop:'blowdart',fire:{rate:.5,damage:4,burst:1,cooldown:1.6,accuracy:.65}},
  Breacher:{weapon:'BAT',drop:'bat',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
  Assault:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:9,burst:1,cooldown:1.5,accuracy:1,melee:true}},
@@ -2727,7 +2747,7 @@ const TUNDRA_LOADOUT={
  Sapper:{weapon:'HAND AXE',drop:'handaxe',fire:{rate:.5,damage:12,burst:1,cooldown:1.6,accuracy:1,melee:true}},
  Infantry:{weapon:'CLUB',drop:'club',fire:{rate:.5,damage:8,burst:1,cooldown:1.3,accuracy:1,melee:true}},
  Sniper:{weapon:'SHORTBOW',drop:'shortbow',fire:{rate:.5,damage:12,burst:1,cooldown:2.4,accuracy:.66}},
- Medic:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
+ Medic:{weapon:'DART',drop:'dart',fire:{rate:.5,damage:5,burst:1,cooldown:1.1,accuracy:.55}},
  Officer:{weapon:'WOODEN SWORD',drop:'woodensword',fire:{rate:.5,damage:8,burst:1,cooldown:1.2,accuracy:1,melee:true}}
 };
 const ISLAND_LOADOUT={};
@@ -2908,7 +2928,7 @@ function applyMode(mode){
   for(const o of tundraObjects)o.visible=true;
   obstacles.length=0;for(const o of tundraObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of tundraCover)coverMeshes.push(o);
-  activeSpots=tundraSpots;activeStart={x:0,z:24,angle:0};
+  activeSpots=randomizeTundraSpots(enemyTypes.length);activeStart={x:0,z:24,angle:0};
   scene.background=tundraSkyTex;scene.fog.color.setHex(0xdfe9f2);scene.fog.near=55;scene.fog.far=185;
  }else if(mode===5){
   buildWW1World();
@@ -4287,7 +4307,7 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){dropCorpse();applyMode(selectedMode);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){dropCorpse();applyMode(selectedMode);if(selectedMode===1)randomizeTundraSpots(enemyTypes.length);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -4898,7 +4918,7 @@ function beginRagdoll(e,hit){
  const neckMod=mods.find(m=>m.posKey==='neck')||null;
  const headMod=mods.find(m=>m.posKey==='head')||null;
  const neckReach=neckMod&&headMod?neckMod.restPos.distanceTo(headMod.restPos):0;
- return {fallback:false,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,restHipsInv,restChestInv,restParts,restFront:ragFront.clone(),neckMod,headMod,neckReach,t:0,done:false,settled:false,restT:0,zone,
+ return {fallback:false,enemy:e,parts,P,links,bendLimits,hinges,collide,mods,modByBone,rootQ,restHipsInv,restChestInv,restParts,restFront:ragFront.clone(),neckMod,headMod,neckReach,t:0,done:false,settled:false,restT:0,zone,
   twistRest:Number.isFinite(twistRest)?twistRest:0,maxTwist:RAG_TORSO_TWIST,
   frameUp:new THREE.Vector3().subVectors(P.chest.pos,P.pelvis.pos).normalize(),
   frameSide:bodyRight.clone()};
@@ -6331,12 +6351,10 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
 function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
  if(!d||d.fallback||!point)return;
  let best=null,bd=Infinity;
- for(const mod of d.mods){
-  if(!mod.bone)continue;
-  mod.bone.getWorldPosition(enemyHoleScratch.bonePos);
-  const dd=enemyHoleScratch.bonePos.distanceToSquared(point);
-  if(dd<bd){bd=dd;best=mod.bone}
- }
+ const consider=bone=>{if(!bone)return;bone.updateWorldMatrix(true,false);bone.getWorldPosition(enemyHoleScratch.bonePos);const dd=enemyHoleScratch.bonePos.distanceToSquared(point);if(dd<bd){bd=dd;best=bone}};
+ for(const mod of d.mods||[])consider(mod&&mod.bone);
+ const jiggle=d.enemy&&d.enemy.userData&&d.enemy.userData.jiggle;
+ if(jiggle)for(const s of jiggle)consider(s&&s.bone);
  if(!best)return;
  const n=shotDir?shotDir.clone().negate():new THREE.Vector3(0,0,1);
  placeEnemyHole(best,point,n,sx,sy,embed);
