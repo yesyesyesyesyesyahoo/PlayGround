@@ -30,6 +30,7 @@
 .snap-strip:empty{display:none}
 .snap-strip img{height:46px;flex:0 0 auto;cursor:pointer;opacity:.7}
 .snap-strip img:hover{opacity:1;outline:1px solid #baff65}
+.snap-strip img.sel{opacity:1;outline:2px solid #baff65}
 .snap-view{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:#07100fcc;pointer-events:auto}
 .snap-view.hidden{display:none}
 .snap-panel{width:min(560px,94vw);max-height:94vh;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #baff6577;background:#0d1a18f5;color:#d3ddda;box-shadow:0 20px 60px #000b}
@@ -8689,7 +8690,7 @@ let recordSnapFrame=()=>{};
  // The snapshot is kept in the page as well as offered as a download: in
  // sandboxed previews and some mobile browsers the download never lands, so
  // the panel always shows the JSON with copy / open-in-tab alternatives.
- let lastSnap=null,snapPaused=false;
+ let lastSnap=null,snapPaused=false,snapPicked=null,snapPickedIdx=null;
  // Continuous ring buffer: while REC is on, EVERY rendered frame stores a
  // compact pose state plus a small JPEG. A glitch that lasts a single frame
  // and has already snapped back by the time the button is pressed is still
@@ -8805,11 +8806,17 @@ let recordSnapFrame=()=>{};
   snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none')+(data.frames?' · rec: '+data.frames.length+' frames':'')+(recWorst?' · worst tear: '+recWorst.tear:(data.frames?' · worst tear: 0':''));
   snapStatusMsg('');
   recStrip.textContent='';
+  snapPicked=null;snapPickedIdx=null;
   if(data.frames)for(let i=0;i<data.frames.length;i++){
    const f=data.frames[i],img=document.createElement('img');
    img.src=f.img;img.alt='frame '+i;
    img.title='frame '+i+' · t '+f.t+'ms · angle '+f.angle+' · held '+(f.held||'none');
-   img.addEventListener('click',()=>{snapImg.src=f.img});
+   img.addEventListener('click',()=>{
+    snapImg.src=f.img;
+    snapPicked=f;snapPickedIdx=i;
+    for(const other of recStrip.children)other.classList.toggle('sel',other===img);
+    snapStatusMsg('Frame '+i+' selected - its full state is included in COPY COMPACT.');
+   });
    recStrip.appendChild(img);
   }
   snapView.classList.remove('hidden');
@@ -8879,6 +8886,7 @@ let recordSnapFrame=()=>{};
    player:{x:snapNum(player.x),z:snapNum(player.z),angle:snapNum(player.angle),hp:snapNum(player.hp)},
    heldCorpse:held?held.userData.type:null,meshNames,
    worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,near:recWorst.near||null,body:worstBody}:null,
+   picked:snapPicked?{index:snapPickedIdx,t:snapPicked.t,angle:snapPicked.angle,tear:snapPicked.tear,mesh:snapPicked.mesh,near:snapPicked.near||null,bodies:snapPicked.bodies}:null,
    now:nowRec,
    frames:recFrames.map(f=>f.near?[f.t,f.angle,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.tear,f.mesh])};
  };
