@@ -8695,7 +8695,7 @@ let recordSnapFrame=()=>{};
  // compact pose state plus a small JPEG. A glitch that lasts a single frame
  // and has already snapped back by the time the button is pressed is still
  // in the exported file, and the strip lets you eyeball which frame it was.
- const REC_FRAMES=240,REC_AUTO_TEAR=.6;
+ const REC_FRAMES=240,REC_AUTO_TEAR=.3;
  const recBtn=document.getElementById('recBtn'),recStrip=document.getElementById('snapStrip');
  const recCanvas=document.createElement('canvas');
  let recActive=false,recFrames=[],recBestTear=0,recWorst=null,snapAutoDone=false;
@@ -8724,7 +8724,7 @@ let recordSnapFrame=()=>{};
    });
    if(hidden.length)out.hidden=hidden;
    const ex=meshExcess(e);
-   if(ex){out.exc=ex.exc;out.excMesh=ex.mesh}
+   if(ex){out.exc=ex.exc;out.excMesh=ex.mesh;out.cents=ex.cents}
   }
   return out;
  };
@@ -8742,15 +8742,20 @@ let recordSnapFrame=()=>{};
   const parts=d&&!d.fallback&&d.parts;
   if(!parts||!parts.length)return null;
   let worst=0,worstMesh=null,mi=0;
+  const cents=[];
   e.traverse(o=>{
    if(!o.isSkinnedMesh)return;
    const idx=mi++;
    const pos=o.geometry&&o.geometry.attributes.position;
-   if(!pos||!pos.count)return;
-   const stride=Math.max(1,Math.ceil(pos.count/100));
-   let local=0;
+   if(!pos||!pos.count){cents.push(null);return}
+   // 200 samples per mesh: the per-mesh centroid catches a whole piece (an
+   // entire face, a hair shell) going elsewhere, while the max distance to the
+   // nearest particle catches any single sampled vertex that is torn away.
+   const stride=Math.max(1,Math.ceil(pos.count/200));
+   let local=0,cx=0,cy=0,cz=0,cn=0;
    for(let i=0;i<pos.count;i+=stride){
     _excV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_excV);_excV.applyMatrix4(o.matrixWorld);
+    cx+=_excV.x;cy+=_excV.y;cz+=_excV.z;cn++;
     let best=Infinity;
     for(const p of parts){
      const dx=_excV.x-p.pos.x,dy=_excV.y-p.pos.y,dz=_excV.z-p.pos.z;
@@ -8759,9 +8764,10 @@ let recordSnapFrame=()=>{};
     }
     if(best>local)local=best;
    }
+   cents.push(cn?[+(cx/cn).toFixed(2),+(cy/cn).toFixed(2),+(cz/cn).toFixed(2)]:null);
    if(local>worst){worst=local;worstMesh=idx}
   });
-  return {exc:+worst.toFixed(2),mesh:worstMesh};
+  return {exc:+worst.toFixed(2),mesh:worstMesh,cents};
  };
  recordSnapFrame=now=>{
   if(!recActive||snapPaused)return;
