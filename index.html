@@ -63,7 +63,9 @@
   <textarea id="snapText" readonly spellcheck="false" aria-label="Snapshot JSON"></textarea>
   <div class="snap-status" id="snapStatus"></div>
   <div class="snap-actions">
-   <button id="snapCopy" type="button">COPY JSON</button>
+   <button id="snapCompact" type="button">COPY COMPACT</button>
+   <button id="snapCopy" type="button" class="secondary">COPY JSON</button>
+   <button id="snapShare" type="button" class="secondary">SHARE</button>
    <button id="snapSave" type="button" class="secondary">SAVE FILE</button>
    <button id="snapOpen" type="button" class="secondary">OPEN IN TAB</button>
    <button id="snapClose" type="button" class="secondary">CLOSE</button>
@@ -8695,7 +8697,7 @@ let recordSnapFrame=()=>{};
  const REC_FRAMES=240;
  const recBtn=document.getElementById('recBtn'),recStrip=document.getElementById('snapStrip');
  const recCanvas=document.createElement('canvas');
- let recActive=false,recFrames=[];
+ let recActive=false,recFrames=[],recPrevCents=null,recPrevHeld=null,recBestTear=0,recWorst=null;
  const recordBody=e=>{
   const u=e.userData||{};
   const out={type:u.type,held:e===heldCorpse,alive:!!u.alive,root:snapVec(e.position),rotY:snapNum(e.rotation.y),
@@ -8709,6 +8711,28 @@ let recordSnapFrame=()=>{};
   }
   return out;
  };
+ // Per-frame tear metric: sample a centroid for every skinned mesh of the
+ // held body and compare its frame-to-frame motion against the median motion
+ // of all its meshes. A mesh that suddenly moves relative to the rest of the
+ // body is exactly what "clothing separated from the body" looks like, and
+ // it is measurable even when the pose has already snapped back.
+ const _tearV=new THREE.Vector3();
+ const sampleMeshCents=e=>{
+  const cents=[];
+  e.traverse(o=>{
+   if(!o.isSkinnedMesh){return}
+   const pos=o.geometry&&o.geometry.attributes.position;
+   if(!pos||!pos.count){cents.push(null);return}
+   const n=pos.count,stride=Math.max(1,Math.ceil(n/40));
+   let x=0,y=0,z=0,c=0;
+   for(let i=0;i<n;i+=stride){
+    _tearV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_tearV);_tearV.applyMatrix4(o.matrixWorld);
+    x+=_tearV.x;y+=_tearV.y;z+=_tearV.z;c++;
+   }
+   cents.push(c?[x/c,y/c,z/c]:null);
+  });
+  return cents;
+ };
  recordSnapFrame=now=>{
   if(!recActive||snapPaused)return;
   const cw=160,ch=Math.max(1,Math.round(cw*renderer.domElement.height/renderer.domElement.width));
@@ -8721,13 +8745,36 @@ let recordSnapFrame=()=>{};
    if(e.userData.alive&&e!==heldCorpse)continue;
    bodies.push(recordBody(e));
   }
-  recFrames.push({t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,img:recCanvas.toDataURL('image/jpeg',.42)});
+  let tear=0,tearMesh=null;
+  if(heldCorpse){
+   const cents=sampleMeshCents(heldCorpse);
+   if(recPrevCents&&recPrevHeld===heldCorpse&&recPrevCents.length===cents.length){
+    const deltas=cents.map((c,i)=>{
+     const p=recPrevCents[i];
+     if(!c||!p)return 0;
+     const dx=c[0]-p[0],dy=c[1]-p[1],dz=c[2]-p[2];
+     return Math.sqrt(dx*dx+dy*dy+dz*dz);
+    });
+    const sorted=deltas.slice().sort((a,b)=>a-b);
+    const med=sorted[sorted.length>>1]||0;
+    for(let i=0;i<deltas.length;i++){
+     const dev=Math.abs(deltas[i]-med);
+     if(dev>tear){tear=dev;tearMesh=i}
+    }
+    tear=+tear.toFixed(3);
+   }
+   recPrevCents=cents;recPrevHeld=heldCorpse;
+  }
+  const frame={t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
+  recFrames.push(frame);
+  if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,bodies:frame.bodies}}
   if(recFrames.length>REC_FRAMES)recFrames.shift();
  };
  recBtn.addEventListener('pointerdown',ev=>{
   ev.preventDefault();ev.stopPropagation();
   recActive=!recActive;
-  if(!recActive)recFrames=[];
+  recFrames=[];
+  if(recActive){recWorst=null;recBestTear=0;recPrevCents=null;recPrevHeld=null}
   recBtn.classList.toggle('on',recActive);
   recBtn.setAttribute('aria-pressed',recActive?'true':'false');
  });
@@ -8738,7 +8785,7 @@ let recordSnapFrame=()=>{};
   lastSnap={json,name:'laststand-snap-'+Date.now()+'.json'};
   snapImg.src=data.image;
   snapText.value=json;
-  snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none')+(data.frames?' · rec: '+data.frames.length+' frames':'');
+  snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none')+(data.frames?' · rec: '+data.frames.length+' frames':'')+(recWorst?' · worst tear: '+recWorst.tear:(data.frames?' · worst tear: 0':''));
   snapStatusMsg('');
   recStrip.textContent='';
   if(data.frames)for(let i=0;i<data.frames.length;i++){
@@ -8782,17 +8829,60 @@ let recordSnapFrame=()=>{};
   if(!w)snapStatusMsg('Popup blocked - allow popups or use COPY JSON.');
   else setTimeout(()=>URL.revokeObjectURL(url),60000);
  }
- async function copySnapshot(){
-  if(!lastSnap)return;
+ const copyText=async(text,what)=>{
   let ok=false;
-  try{await navigator.clipboard.writeText(lastSnap.json);ok=true}catch{}
+  try{await navigator.clipboard.writeText(text);ok=true}catch{}
   if(!ok){
    snapText.focus();snapText.select();
    try{ok=document.execCommand('copy')}catch{}
   }
-  snapStatusMsg(ok?'Copied - paste it to the assistant.':'Copy failed - use OPEN IN TAB and save from there.');
+  snapStatusMsg(ok?what+' copied - paste it to the assistant.':'Copy failed - select the text area and copy manually.');
+ };
+ async function copySnapshot(){
+  if(!lastSnap)return;
+  snapText.value=lastSnap.json;
+  await copyText(lastSnap.json,'Snapshot');
  }
+ // A small text-only report: the full snapshot is mostly embedded images,
+ // which are useless when they cannot leave the device. This keeps the
+ // numbers - per-frame tear metric, the worst frame's full pose state and
+ // the current held body - so it fits in a single chat message.
+ const buildCompact=()=>{
+  const held=heldCorpse,meshNames=[];
+  if(held)held.traverse(o=>{
+   if(!o.isSkinnedMesh)return;
+   const m=Array.isArray(o.material)?o.material[0]:o.material;
+   meshNames.push((m&&m.name)||('mesh'+meshNames.length));
+  });
+  const nowRec=held?recordBody(held):null;
+  if(nowRec&&heldCarry)nowRec.carry={stats:heldCarry.stats,up0:snapVec(heldCarry.up0),front0:snapVec(heldCarry.front0),anchorRest:snapVec(heldCarry.anchorRest)};
+  const worstBody=recWorst&&recWorst.bodies.find(b=>b.held);
+  return {kind:'lastStand.compact',version:1,at:new Date().toISOString(),
+   settings:{selectedMode,gameMode,skimpyLevel,bloodMode,randomizedSpawns,selectedDifficulty},
+   player:{x:snapNum(player.x),z:snapNum(player.z),angle:snapNum(player.angle),hp:snapNum(player.hp)},
+   heldCorpse:held?held.userData.type:null,meshNames,
+   worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,body:worstBody}:null,
+   now:nowRec,
+   frames:recFrames.map(f=>[f.t,f.angle,f.tear,f.mesh])};
+ };
+ async function copyCompact(){
+  if(!lastSnap)return;
+  const compact=JSON.stringify(buildCompact());
+  snapText.value=compact;
+  await copyText(compact,'Compact report');
+ }
+ async function shareSnapshot(){
+  if(!lastSnap)return;
+  const file=new File([lastSnap.json],lastSnap.name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:'Last Stand snapshot'});snapStatusMsg('Shared.');return}
+   catch(err){if(err&&err.name==='AbortError')return}
+  }
+  snapStatusMsg('File sharing is not available here - use COPY COMPACT.');
+ }
+ document.getElementById('snapCompact').addEventListener('click',copyCompact);
  document.getElementById('snapCopy').addEventListener('click',copySnapshot);
+ document.getElementById('snapShare').addEventListener('click',shareSnapshot);
  document.getElementById('snapSave').addEventListener('click',saveSnapshot);
  document.getElementById('snapOpen').addEventListener('click',openSnapshot);
  document.getElementById('snapClose').addEventListener('click',closeSnapshot);
