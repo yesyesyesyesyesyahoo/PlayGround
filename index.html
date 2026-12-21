@@ -27,7 +27,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1" selected>1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div><button id="start" disabled>LOADING…</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1849,7 +1849,7 @@ function setEnemyFace(e,dead){
 const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-52],[-3,-50],[22,-13],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
-const enemies=enemySpots.map((p,i)=>{const type=enemyTypes[i],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);scene.add(e);return e});document.getElementById('total').textContent=enemies.length;
+const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;scene.add(e);return e});document.getElementById('total').textContent=10;
 let shotTargets=enemies.concat(coverMeshes);
 // Only living enemies are ray targets. A dead enemy's skinned mesh keeps
 // reporting hits in its standing bind pose after the ragdoll has fallen, which
@@ -1877,6 +1877,20 @@ function firstBodyHit(hits){
 // cover and the weapons carried by every archetype.
 let gameMode=6,selectedMode=6;
 let activeSpots=spots,activeStart={x:-8,z:-4,angle:-.2};
+// ---------- Mode 9: continuous mission ----------
+const MISSION_NAMES=['TUNDRA','DUNGEON','FIELDS','DESERT','WWI TRENCHES','ISLAND','BUILDING','SPACE'];
+let missionStage=0,missionStageKills=0,playerMaxHp=100;
+let missionGateMeshes=[],missionMedkits=[],missionObjects=[];
+const MISSION_ROUTE_Z=[24,0,-24,-48,-72,-96,-120,-144];
+const MISSION_GATE_Z=[12,-12,-36,-60,-84,-108,-132,-156];
+const MISSION_STAGE_SPOTS=Array.from({length:80},(_,i)=>{
+ const stage=Math.floor(i/10),j=i%10,row=stage%2===0?-1:1;
+ return [ -20+(j%5)*10, MISSION_ROUTE_Z[stage]+row*(5+Math.floor(j/5)*6) ];
+});
+const missionMedkitPositions=[[12,-16],[4,-64],[-16,-88],[14,-116],[-8,-148]];
+function missionStageComplete(){return missionStageKills>=10}
+function missionUnlocked(){return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=enemies.length}
+function missionGateOpen(stage){return stage<missionStage}
 // ---------- Mode 1: Ice-age tundra ----------
 function tundraSky(){
  const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');
@@ -2897,26 +2911,67 @@ const MENU_TEXTS={
  5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
  6:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.',
  7:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
- 8:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.'
+ 8:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
+ 9:'One continuous campaign. Fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship.'
 };
-const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD'};
+const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD',9:'COMBAT KNIFE'};
 // The starting melee arm per mode. The Stick, Sabre, Pitchfork and Energy
 // Sword have their own reach and feel; only the modes in STEALTH_KNIFE_MODES
 // get the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
-const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:30};
-const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'machete',7:'knife',8:'energysword'};
+const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:30,9:15};
+const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'machete',7:'knife',8:'energysword',9:'knife'};
 // Modes whose starting melee arm (the Machete, Trench Knife and Combat Knife)
 // instantly kills an enemy that has not detected the player yet.
 const STEALTH_KNIFE_MODES=new Set([5,6,7]);
 const menuTextEl=document.getElementById('menuText');
+let missionObstacles=[],missionCover=[];
+let missionBuilt=false;
+function buildMissionWorld(){
+ if(missionBuilt)return;
+ missionBuilt=true;
+ const objects=[],gates=[],group=new THREE.Group();scene.add(group);objects.push(group);missionObjects=objects;
+ const colors=[0x8eb2ca,0x3b2f24,0x8aa66b,0xd3a85d,0x77766a,0x2d7b68,0x4a5159,0x17132d];
+ for(let stage=0;stage<8;stage++){
+  const z=MISSION_ROUTE_Z[stage],theme=new THREE.MeshStandardMaterial({color:colors[stage],roughness:.9,metalness:stage===7?.35:0});
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(64,.18,24),theme);floor.position.set(0,-.09,z);floor.receiveShadow=true;floor.castShadow=true;group.add(floor);objects.push(floor);
+  const left=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,24),theme),right=left.clone();left.position.set(-31.5,1.1,z);right.position.set(31.5,1.1,z);left.castShadow=right.castShadow=true;group.add(left,right);objects.push(left,right);
+  missionObstacles.push(new THREE.Vector4(-32,-32,-32,32));
+  const gateZ=MISSION_GATE_Z[stage];
+  if(stage<7){
+   const gateMat=new THREE.MeshStandardMaterial({color:0x6ef2c4,emissive:0x1d6f55,emissiveIntensity:.8,transparent:true,opacity:.72,roughness:.25});
+   const gate=new THREE.Mesh(new THREE.BoxGeometry(62,3.2,.45),gateMat);gate.position.set(0,1.6,gateZ);gate.userData.stage=stage;gate.userData.gate=true;gate.castShadow=true;group.add(gate);gates.push(gate);objects.push(gate);
+  }
+ }
+ for(let i=0;i<30;i++){
+  const stage=i%8,z=MISSION_ROUTE_Z[stage]+(i%5-2)*3,x=(i%2?-1:1)*(8+(i*7)%18);
+  const mat=new THREE.MeshStandardMaterial({color:stage===7?0x34305a:0x4a4a44,roughness:.75});
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3)*2,1.4,.8),mat);wall.position.set(x,.7,z);wall.rotation.y=(i%4)*Math.PI/2*.35;wall.castShadow=wall.receiveShadow=true;group.add(wall);objects.push(wall);missionCover.push(wall);
+ }
+ missionGateMeshes=gates;
+}
 function applyMode(mode){
  gameMode=mode;
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
  weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
  weaponSpecs.knife.model=KNIFE_MODELS[mode]||KNIFE_MODELS[1];
  if(player.weapon==='knife'){weaponLabelEl.textContent=weaponSpecs.knife.name;equip('knife',0)}
- if(mode===1){
+ if(mode===9){
+   buildMissionWorld();
+   for(const o of tundraObjects||[])o.visible=false;
+   for(const o of islandObjects||[])o.visible=false;
+   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+   if(desertObjects)for(const o of desertObjects)o.visible=false;
+   if(buildingObjects)for(const o of buildingObjects)o.visible=false;
+   if(spaceObjects)for(const o of spaceObjects)o.visible=false;
+   for(const o of missionObjects)o.visible=true;
+   obstacles.length=0;for(const o of missionObstacles)obstacles.push(o);
+   coverMeshes.length=0;for(const o of missionCover)coverMeshes.push(o);
+   activeSpots=MISSION_STAGE_SPOTS.slice(0,10);activeStart={x:0,z:24,angle:0};
+   scene.background=tundraSkyTex;scene.fog.color.setHex(0xcbdde5);scene.fog.near=60;scene.fog.far=220;
+  }else if(mode===1){
   buildTundraWorld();
   for(const o of islandObjects)o.visible=false;
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
@@ -4211,7 +4266,7 @@ function positionExtraction(){
  styleExtraction(false,0);
 }
 function updateExtraction(now,dt){
- const unlocked=kills>=enemies.length;
+ const unlocked=missionUnlocked();
  if(unlocked){
   const dx=player.x-activeStart.x,dz=player.z-activeStart.z;
   if(dx*dx+dz*dz<=EXTRACT_RADIUS*EXTRACT_RADIUS){
@@ -4290,7 +4345,8 @@ function insideIsland(x,z){
 // Rectangular arena limits per mode, or null when the map follows the island
 // coast. Shared by the walkability test and the ragdoll's geometry resolver.
 function arenaBounds(){
- if(gameMode===5)return [-32,32,-46,30];
+ if(gameMode===9)return [-32,32,-160,36];
+  if(gameMode===5)return [-32,32,-46,30];
  if(gameMode===3)return [-38,38,-44,28];
  if(gameMode===2)return [-33,33,-39,29];
  if(gameMode===4)return [-36,36,-40,27];
