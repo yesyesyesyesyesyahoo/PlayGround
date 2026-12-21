@@ -1850,13 +1850,17 @@ const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-5
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
 const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;scene.add(e);return e});document.getElementById('total').textContent=10;
+// Keep the living set separately so hot loops avoid revisiting the 70 inactive
+// enemies on every frame and on repeated radar/raycast work.
+let livingEnemies=[];
 let shotTargets=enemies.concat(coverMeshes);
 // Only living enemies are ray targets. A dead enemy's skinned mesh keeps
 // reporting hits in its standing bind pose after the ragdoll has fallen, which
 // left an invisible, shootable ghost at the old position (with wound decals
 // and blood in midair). Corpses are handled separately through the ragdoll
 // collision spheres, so removing them here loses nothing.
-function refreshShotTargets(){shotTargets=enemies.filter(e=>e.userData&&e.userData.alive).concat(coverMeshes)}
+function refreshLivingEnemies(){livingEnemies=[];for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.userData&&e.userData.alive)livingEnemies.push(e)}}
+function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.concat(coverMeshes)}
 // Enemy weapons, axe/sword props and similar are rigid decoration parented to
 // the character root; they are not part of the skinned body. They sit in
 // front of the chest, so a centre-mass shot used to stop on the gun (dealing
@@ -5246,7 +5250,7 @@ function updateRadar(){
   marker.style.left=Math.max(4,Math.min(radarEl.clientWidth-4,x))+'px';marker.style.top=Math.max(4,Math.min(radarEl.clientHeight-4,y))+'px';
   radarEl.appendChild(marker);
  };
- for(const enemy of enemies)if(enemy.userData&&enemy.userData.alive)add(enemy,'enemy');
+ for(const enemy of livingEnemies)add(enemy,'enemy');
  for(const pickup of pickups)add(pickup,'pickup');
 }
 const moving=()=>{const mx=keys.x+keyMove.x,my=keys.y+keyMove.y;return mx*mx+my*my>.0324};
@@ -6908,8 +6912,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
 const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50,BAYONET_MAX_HITS=8,BAYONET_INTERVAL=650;
 let bayonetHits=BAYONET_MAX_HITS,bayonetBroken=false,lastBayonetAt=0;
 function bayonetInStabRange(){
- for(const e of enemies){
-  if(!e.userData.alive)continue;
+ for(const e of livingEnemies){
   const dx=e.position.x-player.x,dz=e.position.z-player.z;
   if(dx*dx+dz*dz<=BAYONET_RANGE*BAYONET_RANGE)return true;
  }
@@ -7440,8 +7443,7 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58,rayOrigin=o
  tracerRaycaster.set(rayOrigin,direction);tracerRaycaster.near=0;tracerRaycaster.far=maxDistance;
  const obstacles=tracerRaycaster.intersectObjects(coverMeshes,false);
  if(obstacles.length)best=obstacles[0].distance;
- for(let i=0;i<enemies.length;i++){
-  const e=enemies[i];if(!e.userData.alive)continue;
+ for(const e of livingEnemies){
   const r=.52*Math.max(e.scale.x,e.scale.z);
   const cx=e.position.x-rayOrigin.x,cy=e.position.y+.95*e.scale.y-rayOrigin.y,cz=e.position.z-rayOrigin.z;
   const t=cx*direction.x+cy*direction.y+cz*direction.z;
@@ -7640,7 +7642,8 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
- for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive){if(heldCorpse===e)continue;if(e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}continue}
+ for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}
+ for(let ei=0;ei<livingEnemies.length;ei++){const e=livingEnemies[ei];if(!playing)break;
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
   if(eyes&&eyes.length){
