@@ -1769,8 +1769,16 @@ const JIGGLE_SPECS=[
 ];
 const JIGGLE_ACCEL_REF=30;
 const JIGGLE_ACCEL_MAX=140;
+// A chain of springs adds every bone's bend, so ten hair bones at their
+// individual caps would curl the strand a full radian off the skull. The
+// accumulated bend along a chain is soft-saturated at this angle instead.
+const JIGGLE_CHAIN_CAP=.2;
+// Corpses have no muscle tone: a carried or falling body's hair should settle
+// quickly instead of whipping a full cap's width off the skull.
+const JIGGLE_CHAIN_CAP_DEAD=.1;
 const _jgTmpP=new THREE.Vector3(),_jgTmpV=new THREE.Vector3(),_jgTmpA=new THREE.Vector3();
 const _jgBx=new THREE.Vector3(),_jgBy=new THREE.Vector3(),_jgBz=new THREE.Vector3();
+const _jgInherit=new THREE.Vector3(),_jgChain=new THREE.Vector3();
 const _jgQ=new THREE.Quaternion(),_jgQ2=new THREE.Quaternion(),_jgAxis=new THREE.Vector3();
 function setupJiggle(e){
  const u=e&&e.userData;if(!u)return;
@@ -1786,7 +1794,8 @@ function setupJiggle(e){
    const dm=/^J_Sec_Hair\d+_(\d+)/.exec(o.name);
    const max=dm?spec.max/(1+(+dm[1])*.16):spec.max;
    list.push({bone:o,restQ:o.quaternion.clone(),k,c:2*spec.zeta*Math.sqrt(k),max,gain:k*max/JIGGLE_ACCEL_REF,
-    off:new THREE.Vector3(),vel:new THREE.Vector3(),prevP:new THREE.Vector3(),prevV:new THREE.Vector3(),init:false});
+    off:new THREE.Vector3(),vel:new THREE.Vector3(),prevP:new THREE.Vector3(),prevV:new THREE.Vector3(),init:false,
+    total:new THREE.Vector3(),parentSpring:null,relRestInv:null});
    soft.add(o);
    break;
   }
@@ -1806,11 +1815,26 @@ function setupJiggle(e){
   s.relQInv=dwq.clone().invert().multiply(bwq).invert();
   s.rLocal=drv.worldToLocal(bwp.clone());
  }
+ // Chain bookkeeping: link each spring to its nearest spring ancestor and
+ // store the rest orientation between the two, so a child's accumulated bend
+ // can be measured in its own frame.
+ const byBone=new Map(list.map(s=>[s.bone,s]));
+ for(const s of list){
+  let pp=s.bone.parent;
+  while(pp&&!soft.has(pp))pp=pp.parent;
+  const ps=pp?byBone.get(pp):null;
+  s.parentSpring=ps||null;
+  if(ps){
+   const pwq=ps.bone.getWorldQuaternion(new THREE.Quaternion());
+   const cwq=s.bone.getWorldQuaternion(new THREE.Quaternion());
+   s.relRestInv=cwq.clone().invert().multiply(pwq);
+  }
+ }
  u.jiggle=list;
 }
 function resetJiggle(e){
  const list=e&&e.userData&&e.userData.jiggle;if(!list)return;
- for(const s of list){s.off.set(0,0,0);s.vel.set(0,0,0);s.init=false;s.bone.quaternion.copy(s.restQ)}
+ for(const s of list){s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);s.init=false;s.bone.quaternion.copy(s.restQ)}
 }
 function updateJiggle(e,dt){
  const list=e&&e.userData&&e.userData.jiggle;
@@ -1843,9 +1867,24 @@ function updateJiggle(e,dt){
    if(radial>0)s.vel.addScaledVector(s.off,-radial/s.max);
   }
   if(s.off.lengthSq()<1e-10&&s.vel.lengthSq()<1e-8){s.off.set(0,0,0);s.vel.set(0,0,0)}
-  const ang=s.off.length();
+  // Accumulate this chain's bend in the bone's own frame and saturate the
+  // total before applying it. Without the bound each bone adds its swing to
+  // its parent's, so a fast corpse-carry turn folds the whole hair cap off
+  // the skull and tears the front of the hair from the back.
+  if(s.parentSpring)_jgInherit.copy(s.parentSpring.total).applyQuaternion(s.relRestInv);
+  else _jgInherit.set(0,0,0);
+  _jgChain.copy(_jgInherit).add(s.off);
+  const chainLen=_jgChain.length();
+  const chainCap=(e.userData&&e.userData.alive)?JIGGLE_CHAIN_CAP:JIGGLE_CHAIN_CAP_DEAD;
+  if(chainLen>1e-6){
+   const limited=chainCap*Math.tanh(chainLen/chainCap);
+   if(limited<chainLen)_jgChain.multiplyScalar(limited/chainLen);
+  }
+  s.total.copy(_jgChain);
+  _jgChain.sub(_jgInherit);
+  const ang=_jgChain.length();
   if(ang>1e-6){
-   _jgAxis.copy(s.off).multiplyScalar(1/ang);
+   _jgAxis.copy(_jgChain).multiplyScalar(1/ang);
    _jgQ2.setFromAxisAngle(_jgAxis,ang);
    s.bone.quaternion.copy(s.restQ).multiply(_jgQ2);
   }else s.bone.quaternion.copy(s.restQ);
