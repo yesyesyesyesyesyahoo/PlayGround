@@ -2932,23 +2932,57 @@ function buildMissionWorld(){
  missionBuilt=true;
  const objects=[],gates=[],group=new THREE.Group();scene.add(group);objects.push(group);missionObjects=objects;
  const colors=[0x8eb2ca,0x3b2f24,0x8aa66b,0xd3a85d,0x77766a,0x2d7b68,0x4a5159,0x17132d];
+ const floorMats=colors.map(color=>new THREE.MeshStandardMaterial({color,roughness:.9,metalness:.15}));
+ const wallMats=[0x9caeae,0x49382c,0x718051,0xb38a4b,0x69675d,0x174c3e,0x383e45,0x292543].map(color=>new THREE.MeshStandardMaterial({color,roughness:.82}));
  for(let stage=0;stage<8;stage++){
-  const z=MISSION_ROUTE_Z[stage],theme=new THREE.MeshStandardMaterial({color:colors[stage],roughness:.9,metalness:stage===7?.35:0});
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(64,.18,24),theme);floor.position.set(0,-.09,z);floor.receiveShadow=true;floor.castShadow=true;group.add(floor);objects.push(floor);
-  const left=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,24),theme),right=left.clone();left.position.set(-31.5,1.1,z);right.position.set(31.5,1.1,z);left.castShadow=right.castShadow=true;group.add(left,right);objects.push(left,right);
-  missionObstacles.push(new THREE.Vector4(-32,-32,-32,32));
+  const z=MISSION_ROUTE_Z[stage],floor=new THREE.Mesh(new THREE.BoxGeometry(64,.18,24),floorMats[stage]);floor.position.set(0,-.09,z);floor.receiveShadow=true;group.add(floor);objects.push(floor);
+  const left=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,24),wallMats[stage]),right=left.clone();left.position.set(-31.5,1.1,z);right.position.set(31.5,1.1,z);left.castShadow=right.castShadow=true;group.add(left,right);objects.push(left,right);
+  missionObstacles.push(new THREE.Vector4(-32,z-12,-30.9,z+12),new THREE.Vector4(30.9,z-12,32,z+12));
   const gateZ=MISSION_GATE_Z[stage];
   if(stage<7){
    const gateMat=new THREE.MeshStandardMaterial({color:0x6ef2c4,emissive:0x1d6f55,emissiveIntensity:.8,transparent:true,opacity:.72,roughness:.25});
    const gate=new THREE.Mesh(new THREE.BoxGeometry(62,3.2,.45),gateMat);gate.position.set(0,1.6,gateZ);gate.userData.stage=stage;gate.userData.gate=true;gate.castShadow=true;group.add(gate);gates.push(gate);objects.push(gate);
   }
+  // Region silhouettes make the continuous route read as eight distinct locations.
+  const landmarkMat=wallMats[stage];
+  if(stage===1||stage===6){
+   for(const x of [-25,-18,18,25]){const tower=new THREE.Mesh(new THREE.BoxGeometry(3,stage===6?9:5,3),landmarkMat);tower.position.set(x,stage===6?4.5:2.5,z);group.add(tower);objects.push(tower)}
+  }else if(stage===2||stage===5){
+   for(const x of [-22,22]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,5,7),landmarkMat);pole.position.set(x,2.5,z);group.add(pole);objects.push(pole);const canopy=new THREE.Mesh(new THREE.ConeGeometry(3,1.8,4),wallMats[stage]);canopy.position.set(x,5,z);canopy.rotation.y=Math.PI/4;group.add(canopy);objects.push(canopy)}
+  }else if(stage===4){
+   for(const x of [-26,-20,20,26]){const berm=new THREE.Mesh(new THREE.BoxGeometry(6,1.1,2),landmarkMat);berm.position.set(x,.55,z);group.add(berm);objects.push(berm)}
+  }else if(stage===7){
+   const hull=new THREE.Mesh(new THREE.BoxGeometry(13,3,7),wallMats[stage]);hull.position.set(0,1.5,z-5);group.add(hull);objects.push(hull);
+   const wingMat=new THREE.MeshStandardMaterial({color:0x7777a2,metalness:.6,roughness:.35});const wing=new THREE.Mesh(new THREE.BoxGeometry(24,.35,3),wingMat);wing.position.set(0,1.4,z-5);group.add(wing);objects.push(wing);
+  }
  }
  for(let i=0;i<30;i++){
   const stage=i%8,z=MISSION_ROUTE_Z[stage]+(i%5-2)*3,x=(i%2?-1:1)*(8+(i*7)%18);
-  const mat=new THREE.MeshStandardMaterial({color:stage===7?0x34305a:0x4a4a44,roughness:.75});
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3)*2,1.4,.8),mat);wall.position.set(x,.7,z);wall.rotation.y=(i%4)*Math.PI/2*.35;wall.castShadow=wall.receiveShadow=true;group.add(wall);objects.push(wall);missionCover.push(wall);
+  const mat=wallMats[stage],wall=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3)*2,1.4,.8),mat);wall.position.set(x,.7,z);wall.rotation.y=(i%4)*Math.PI/2*.35;wall.castShadow=wall.receiveShadow=true;group.add(wall);objects.push(wall);missionCover.push(wall);
  }
+ missionMedkits=missionMedkitPositions.map(([x,z])=>{
+  const kit=new THREE.Group();kit.position.set(x,.45,z);kit.visible=false;kit.userData.collected=false;
+  const box=new THREE.Mesh(new THREE.BoxGeometry(.8,.55,.55),new THREE.MeshStandardMaterial({color:0xe9eee7,roughness:.55}));box.castShadow=true;kit.add(box);
+  const crossMat=new THREE.MeshStandardMaterial({color:0xc52c34,emissive:0x401014});const bar1=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,.58),crossMat),bar2=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.58),crossMat);bar1.position.z=.3;bar2.position.z=.3;kit.add(bar1,bar2);group.add(kit);objects.push(kit);return kit;
+ });
  missionGateMeshes=gates;
+}
+function syncMissionGateObstacles(){
+ missionObstacles=missionObstacles.filter(v=>!v.userDataGate);
+ for(const gate of missionGateMeshes){
+  const open=gate.userData.stage<missionStage;gate.visible=!open;
+  if(!open){const z=gate.position.z;const blocker=new THREE.Vector4(-31,z-.35,31,z+.35);blocker.userDataGate=true;missionObstacles.push(blocker)}
+ }
+ if(gameMode===9){obstacles.length=0;for(const obstacle of missionObstacles)obstacles.push(obstacle)}
+}
+function activateMissionStage(stage){
+ for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
+  const e=enemies[i];e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
+  e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.revived=false;e.userData.dying=undefined;e.userData.death=null;
+  setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
+  restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
+ }
+ refreshShotTargets();
 }
 function applyMode(mode){
  gameMode=mode;
@@ -4260,7 +4294,8 @@ function styleExtraction(unlocked,now){
  }
 }
 function positionExtraction(){
- extractGroup.position.set(activeStart.x,0,activeStart.z);
+ const missionPoint=gameMode===9?MISSION_ROUTE_Z[7]:activeStart.z;
+ extractGroup.position.set(gameMode===9?0:activeStart.x,0,gameMode===9?missionPoint:activeStart.z);
  extractGroup.visible=true;
  extractT=0;
  styleExtraction(false,0);
@@ -4268,7 +4303,8 @@ function positionExtraction(){
 function updateExtraction(now,dt){
  const unlocked=missionUnlocked();
  if(unlocked){
-  const dx=player.x-activeStart.x,dz=player.z-activeStart.z;
+  const targetX=gameMode===9?0:activeStart.x,targetZ=gameMode===9?MISSION_ROUTE_Z[7]:activeStart.z;
+  const dx=player.x-targetX,dz=player.z-targetZ;
   if(dx*dx+dz*dz<=EXTRACT_RADIUS*EXTRACT_RADIUS){
    extractT=Math.min(EXTRACT_HOLD,extractT+dt);
    if(extractT>=EXTRACT_HOLD){updateHud();end(true);return}
@@ -4279,8 +4315,8 @@ function updateExtraction(now,dt){
 }
 function updateHud(){
  if(hudCache.kills!==kills){hudCache.kills=kills;killsEl.textContent=kills}
- const allDown=kills>=enemies.length;
- const label=allDown?'EXTRACTION':'ELIMINATION';
+ const allDown=missionUnlocked();
+ const label=gameMode===9?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
  if(hudCache.objectiveLabel!==label){
   hudCache.objectiveLabel=label;objectiveLabelEl.textContent=label;objectiveEl.classList.toggle('extract',allDown);
   objectiveKillsEl.style.display=allDown?'none':'';extractValueEl.style.display=allDown?'':'none';
@@ -4294,7 +4330,7 @@ function updateHud(){
  if(hudCache.ammo!==ammo){hudCache.ammo=ammo;ammoEl.textContent=ammo}
  const hp=Math.ceil(player.hp);
  if(hudCache.hp!==hp){hudCache.hp=hp;hpTextEl.textContent=hp}
- const hpWidth=Math.max(0,player.hp);
+ const hpWidth=Math.max(0,player.hp/playerMaxHp*100);
  if(hudCache.hpWidth!==hpWidth){hudCache.hpWidth=hpWidth;hpBarEl.style.width=hpWidth+'%'}
  updateRadar();
 }
@@ -4363,7 +4399,43 @@ function blocked(x,z){
  return false;
 }
 // Weapon slots are replaced by dropped-weapon pickups.
-function start(){dropCorpse();applyMode(selectedMode);if(selectedMode===1)randomizeTundraSpots(enemyTypes.length);activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;clearTimedEffects();clearBloodEffects();clearBulletHoles();for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);pickups.forEach(p=>scene.remove(p));pickups.length=0;equipFallback();kills=0;positionExtraction();enemies.forEach((e,i)=>{e.userData.hp=archetypes[enemyTypes[i]].hp*activeDifficulty.enemyHp;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0)});refreshShotTargets();menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud()}
+function start(){
+ dropCorpse();applyMode(selectedMode);
+ if(selectedMode===1)randomizeTundraSpots(enemyTypes.length);
+ activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
+ playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;
+ firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
+ bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;
+ clearTimedEffects();clearBloodEffects();clearBulletHoles();
+ for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];scene.remove(line);line.geometry.dispose();line.material.dispose()}tracers.length=0;
+ knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');
+ clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);
+ pickups.forEach(p=>scene.remove(p));pickups.length=0;
+ equipFallback();kills=0;playerMaxHp=100;
+ missionStage=0;missionStageKills=0;
+ if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
+ for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
+ if(selectedMode===9){for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}}
+ syncMissionGateObstacles();
+ positionExtraction();
+ enemies.forEach((e,i)=>{
+  e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
+  e.userData.alive=false;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;
+  e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
+  e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;
+  e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
+  if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
+ });
+ if(selectedMode===9){
+  MISSION_STAGE_SPOTS.forEach((p,i)=>{enemies[i].position.set(p[0],0,p[1])});activateMissionStage(0);
+ }else{
+  for(let i=0;i<10;i++){
+   const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
+  }
+ }
+ refreshShotTargets();
+ menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud();
+}
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
 const deathScratch={box:new THREE.Box3(),meshBox:new THREE.Box3(),v:new THREE.Vector3(),qFall:new THREE.Quaternion(),qYaw:new THREE.Quaternion(),qJoint:new THREE.Quaternion()};
@@ -5816,9 +5888,23 @@ function killEnemy(e,hit){
  e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
  spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
  dropWeapon(e);sfx('death');
- const healed=Math.min(Math.max(0,100-player.hp),KILL_HEAL*activeDifficulty.killHeal);
+ const healed=Math.min(Math.max(0,playerMaxHp-player.hp),KILL_HEAL*activeDifficulty.killHeal);
  if(healed>0){player.hp+=healed;flashHeal()}
- kills++;updateHud()
+ kills++;
+ if(gameMode===9&&e.userData.missionStage===missionStage){
+  missionStageKills++;
+  if(missionStageKills>=10&&missionStage<7){
+   missionStage++;
+   missionStageKills=0;
+   syncMissionGateObstacles();
+   activateMissionStage(missionStage);
+  }else if(missionStage===7&&missionStageKills>=10){
+   missionStage=8;
+   syncMissionGateObstacles();
+   positionExtraction();
+  }
+ }
+ updateHud()
 }
 function reviveEnemy(e,medic){
  if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
@@ -6169,6 +6255,12 @@ function collectPickups(now,dt){
   if(pdx*pdx+pdz*pdz<1.3225){
    const type=p.userData.type;if(p.userData.owner&&p.userData.owner.userData.dropPickup===p)p.userData.owner.userData.dropPickup=null;scene.remove(p);pickups.splice(i,1);equip(type,weaponSpecs[type].mag);sfx('pickup');
   }
+ }
+ if(gameMode===9)for(let i=missionMedkits.length-1;i>=0;i--){
+  const kit=missionMedkits[i];if(!kit.visible||kit.userData.collected)continue;
+  kit.rotation.y+=dt*1.3;kit.position.y=.45+Math.sin(now*.003+i)*.06;
+  const dx=player.x-kit.position.x,dz=player.z-kit.position.z;
+  if(dx*dx+dz*dz<1.3225){kit.userData.collected=true;kit.visible=false;playerMaxHp+=20;player.hp=playerMaxHp;flashHeal();sfx('pickup');updateHud()}
  }
 }
 const MAX_BLOOD=120;
