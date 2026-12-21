@@ -1617,6 +1617,10 @@ function makeEnemy(archetype='Scout'){
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
+// The roster is built after the enemy models load. The Options panel can be
+// opened while that await is still running, so skimpy changes only touch live
+// enemies once the roster actually exists.
+let enemyRosterReady=false;
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
  // While alive, force every source node and material visible (some assets ship
@@ -1637,6 +1641,19 @@ function setEnemyWearVisible(e,visible){
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||skimpyLevel<2;
  if(u.rifle){u.rifle.visible=!!visible;if(visible){u._heldKey='';applyHeldWeapon(e)}}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
+}
+// Apply a live Skimpy change to every body already on the map, including
+// corpses, then let the wound system move any garment-bound decals onto the
+// newly exposed skin in the same frame.
+function refreshEnemySkimpy(){
+ if(!enemyRosterReady)return;
+ for(const e of enemies){
+  if(!e||!e.userData)continue;
+  const dead=!e.userData.alive;
+  setEnemyFace(e,dead);
+  if(dead)setEnemyWearVisible(e,false);
+ }
+ updateEnemyHoles();
 }
 
 const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion(),_syncAcc=new THREE.Quaternion();
@@ -1926,7 +1943,7 @@ function setEnemyFace(e,dead){
 const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-52],[-3,-50],[22,-13],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
-const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;scene.add(e);return e});document.getElementById('total').textContent=10;
+const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;scene.add(e);return e});document.getElementById('total').textContent=10;enemyRosterReady=true;
 // Keep the living set separately so hot loops avoid revisiting the 70 inactive
 // enemies on every frame and on repeated radar/raycast work.
 let livingEnemies=[];
@@ -4119,7 +4136,7 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
 const skimpySelect=document.getElementById('skimpySelect');
 const bloodSelect=document.getElementById('bloodSelect');
 const optionsModal=document.getElementById('optionsModal');
-if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}})}
+if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
@@ -7608,8 +7625,10 @@ function spawnEnemyArrow(bone,localPos,localDir,kind='arrow'){
  g.scale.setScalar(.85);
  g.visible=true;
 }
-// Enemy holes live under the dominant hit bone so they follow the skeleton.
-// Each variant bakes its own torn rim, dark core and blood spray into the decal.
+// Enemy wound decals are bound to the actual deformed skin triangle they
+// strike rather than a single nearby bone. The triangle is re-skinned every
+// frame, so the decal stays locked to exposed or clothed skin through
+// animation, jiggle springs, hit reactions, ragdolls and carrying.
 const MAX_ENEMY_HOLES=2048;
 const woundTiles=makeAtlasTiles(woundAtlasCanvas(),2,2);
 const enemyHoleMats=woundTiles.map(map=>new THREE.MeshBasicMaterial({color:0xffffff,map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide}));
@@ -7628,13 +7647,246 @@ function hitDominantBone(hit){
  }
  return best;
 }
+const enemySkinMeshCache=new WeakMap();
+function isEnemySkinMesh(o){
+ if(!o||!o.isSkinnedMesh)return false;
+ const ms=Array.isArray(o.material)?o.material:[o.material];
+ for(const m of ms)if(m&&/skin/i.test(m.name||''))return true;
+ return false;
+}
+function enemySkinMeshes(enemy){
+ let list=enemySkinMeshCache.get(enemy);
+ if(list)return list;
+ list=[];
+ enemy.traverse(o=>{if(isEnemySkinMesh(o))list.push(o)});
+ enemySkinMeshCache.set(enemy,list);
+ return list;
+}
+function enemyRootOf(o){
+ while(o&&(!o.userData||o.userData.hp===undefined))o=o.parent;
+ return o;
+}
+// Whether a struck surface is still rendered. A wound that landed on a
+// garment has to sit on the garment while it is worn, then drop onto the skin
+// when Skimpy strips it or when the piece is hidden with the corpse.
+function enemyMaterialVisible(m){
+ if(!m||m.visible===false)return false;
+ return !(m.transparent&&m.opacity<=.01);
+}
+function enemySurfaceVisible(obj,enemy){
+ if(!obj)return false;
+ let o=obj;
+ while(o){
+  if(o.visible===false)return false;
+  if(o===enemy)break;
+  o=o.parent;
+ }
+ const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+ let any=false;
+ for(const m of mats){
+  if(!m)continue;
+  any=true;
+  if(enemyMaterialVisible(m))return true;
+ }
+ return !any;
+}
+function enemyClothingVisible(e){
+ const u=e&&e.userData;if(!u)return true;
+ return u.alive||skimpyLevel<2;
+}
+// Cached vertex -> triangle adjacency for the nearest-surface fallback.
+const enemySkinAdjacency=new WeakMap();
+function enemyVertexTriangles(geo){
+ let adj=enemySkinAdjacency.get(geo);if(adj)return adj;
+ const pos=geo&&geo.attributes.position;if(!pos)return [];
+ const index=geo.index,tris=(index?index.count:pos.count)/3;
+ adj=Array.from({length:pos.count},()=>[]);
+ for(let t=0;t<tris;t++){
+  const a=index?index.getX(t*3):t*3,b=index?index.getX(t*3+1):t*3+1,c=index?index.getX(t*3+2):t*3+2;
+  adj[a].push(t);adj[b].push(t);adj[c].push(t);
+ }
+ enemySkinAdjacency.set(geo,adj);
+ return adj;
+}
 const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
-function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
- if(bloodMode==='none'||!bone||!point)return;
+const _ehV0=new THREE.Vector3(),_ehV1=new THREE.Vector3();
+const _ehA=new THREE.Vector3(),_ehB=new THREE.Vector3(),_ehC=new THREE.Vector3();
+const _ehN=new THREE.Vector3(),_ehX=new THREE.Vector3(),_ehY=new THREE.Vector3(),_ehP=new THREE.Vector3(),_ehD=new THREE.Vector3();
+const _ehBasis=new THREE.Matrix4(),_ehQuat=new THREE.Quaternion(),_ehRollQ=new THREE.Quaternion(),_ehInvQ=new THREE.Quaternion();
+const _ehZ=new THREE.Vector3(0,0,1),_ehRayDir=new THREE.Vector3();
+const _ehClosest=new THREE.Vector3(),_ehTri=new THREE.Triangle(),_ehWeights={wa:1/3,wb:1/3,wc:1/3};
+const _ehRaycaster=new THREE.Raycaster();
+const enemyHoleActive=[],enemyHoleOwners=[];let enemyHoleSyncMark=0;
+function enemySkinVertex(mesh,index,out){
+ mesh.getVertexPosition(index,out);
+ return out.applyMatrix4(mesh.matrixWorld);
+}
+function barycentricWeights(p,a,b,c,out){
+ const v0x=b.x-a.x,v0y=b.y-a.y,v0z=b.z-a.z;
+ const v1x=c.x-a.x,v1y=c.y-a.y,v1z=c.z-a.z;
+ const v2x=p.x-a.x,v2y=p.y-a.y,v2z=p.z-a.z;
+ const d00=v0x*v0x+v0y*v0y+v0z*v0z;
+ const d01=v0x*v1x+v0y*v1y+v0z*v1z;
+ const d11=v1x*v1x+v1y*v1y+v1z*v1z;
+ const d20=v2x*v0x+v2y*v0y+v2z*v0z;
+ const d21=v2x*v1x+v2y*v1y+v2z*v1z;
+ const den=d00*d11-d01*d01;
+ if(!(den>1e-14)){out.wa=out.wb=out.wc=1/3;return out}
+ out.wb=(d11*d20-d01*d21)/den;
+ out.wc=(d00*d21-d01*d20)/den;
+ out.wa=1-out.wb-out.wc;
+ return out;
+}
+function setEnemySkinNormal(mesh,face){
+ enemySkinVertex(mesh,face.a,_ehA);
+ enemySkinVertex(mesh,face.b,_ehB);
+ enemySkinVertex(mesh,face.c,_ehC);
+ _ehX.subVectors(_ehB,_ehA);_ehY.subVectors(_ehC,_ehA);
+ _ehN.crossVectors(_ehX,_ehY);
+ const len=_ehN.length();
+ if(len>1e-9)_ehN.multiplyScalar(1/len);else _ehN.set(0,0,1);
+ return len;
+}
+function closestEnemySkinSurface(enemy,worldPoint){
+ enemy.updateMatrixWorld(true);
+ const meshes=enemySkinMeshes(enemy).filter(o=>enemySurfaceVisible(o,enemy));if(!meshes.length)return null;
+ let bestMesh=null,bestVertex=-1,bestD=Infinity;
+ for(const mesh of meshes){
+  const pos=mesh.geometry&&mesh.geometry.attributes.position;if(!pos)continue;
+  for(let i=0;i<pos.count;i++){
+   enemySkinVertex(mesh,i,_ehV0);
+   const dx=_ehV0.x-worldPoint.x,dy=_ehV0.y-worldPoint.y,dz=_ehV0.z-worldPoint.z;
+   const d=dx*dx+dy*dy+dz*dz;
+   if(d<bestD){bestD=d;bestMesh=mesh;bestVertex=i}
+  }
+ }
+ if(!bestMesh)return null;
+ const geo=bestMesh.geometry,index=geo.index,adj=enemyVertexTriangles(geo)[bestVertex]||[];
+ let bestFace=null,bestPoint=null,bestDist=Infinity;
+ const testTri=t=>{
+  const a=index?index.getX(t*3):t*3,b=index?index.getX(t*3+1):t*3+1,c=index?index.getX(t*3+2):t*3+2;
+  enemySkinVertex(bestMesh,a,_ehA);enemySkinVertex(bestMesh,b,_ehB);enemySkinVertex(bestMesh,c,_ehC);
+  _ehTri.set(_ehA,_ehB,_ehC);_ehTri.closestPointToPoint(worldPoint,_ehClosest);
+  const d=_ehClosest.distanceToSquared(worldPoint);
+  if(d<bestDist){bestDist=d;bestFace={a,b,c};if(!bestPoint)bestPoint=new THREE.Vector3();bestPoint.copy(_ehClosest)}
+ };
+ for(const t of adj)testTri(t);
+ if(!bestFace){
+  const count=index?index.count:geo.attributes.position.count;
+  for(let t=0;t<count/3;t++)testTri(t);
+ }
+ return bestFace?{mesh:bestMesh,face:bestFace,point:bestPoint}:null;
+}
+function raycastEnemySkinSurface(enemy,origin,dir,far){
+ const meshes=enemySkinMeshes(enemy).filter(o=>enemySurfaceVisible(o,enemy));
+ if(!meshes.length)return null;
+ _ehRaycaster.set(origin,dir);_ehRaycaster.near=0;_ehRaycaster.far=Math.max(.01,far);
+ const hits=_ehRaycaster.intersectObjects(meshes,false);
+ return hits.length?hits[0]:null;
+}
+function targetFromSkinHit(hit,enemy){
+ if(!hit||!hit.face||!isEnemySkinMesh(hit.object))return null;
+ if(enemy&&enemyRootOf(hit.object)!==enemy)return null;
+ return {mesh:hit.object,face:{a:hit.face.a,b:hit.face.b,c:hit.face.c},point:hit.point};
+}
+function syncEnemyHoleMesh(mesh){
+ const b=mesh&&mesh.userData.holeBind;if(!b)return;
+ const sk=b.mesh;
+ if(!sk||!sk.geometry||sk.visible===false){mesh.visible=false;return}
+ enemySkinVertex(sk,b.a,_ehA);enemySkinVertex(sk,b.b,_ehB);enemySkinVertex(sk,b.c,_ehC);
+ _ehX.subVectors(_ehB,_ehA);_ehY.subVectors(_ehC,_ehA);
+ _ehN.crossVectors(_ehX,_ehY);
+ const nlen=_ehN.length();
+ if(!(nlen>1e-9)){mesh.visible=false;return}
+ _ehN.multiplyScalar(1/nlen);
+ _ehP.copy(_ehA).multiplyScalar(b.wa).addScaledVector(_ehB,b.wb).addScaledVector(_ehC,b.wc);
+ const xlen=_ehX.length();if(!(xlen>1e-9)){mesh.visible=false;return}
+ _ehX.multiplyScalar(1/xlen);
+ _ehX.addScaledVector(_ehN,-_ehX.dot(_ehN));
+ const xl=_ehX.length();if(!(xl>1e-9)){mesh.visible=false;return}
+ _ehX.multiplyScalar(1/xl);
+ _ehY.crossVectors(_ehN,_ehX).normalize();
+ let lift=b.baseLift;
+ if(b.outerLift>0){
+  // The outer surface is the garment, hair or accessory the bullet actually
+  // touched. Keep the decal on it while it renders; once it is stripped or
+  // hidden, the same skin triangle pulls the wound back onto the body.
+  const outerShown=b.outerObject
+   ?enemySurfaceVisible(b.outerObject,b.enemy)
+   :(b.clothLift?enemyClothingVisible(b.enemy):true);
+  if(outerShown)lift+=b.outerLift;
+ }
+ _ehP.addScaledVector(_ehN,lift);
+ mesh.position.copy(_ehP);
+ _ehBasis.makeBasis(_ehX,_ehY,_ehN);
+ _ehQuat.setFromRotationMatrix(_ehBasis);
+ _ehQuat.multiply(_ehRollQ.setFromAxisAngle(_ehZ,b.roll));
+ mesh.quaternion.copy(_ehQuat);
+ mesh.scale.set(b.sx,b.sy,1);
+ mesh.visible=b.enemy.visible!==false;
+}
+const enemyHoleSkinMeshes=[];
+function updateEnemyHoles(){
+ enemyHoleActive.length=0;enemyHoleOwners.length=0;enemyHoleSkinMeshes.length=0;
+ const mark=++enemyHoleSyncMark;
+ for(let i=0;i<enemyHoles.length;i++){
+  const mesh=enemyHoles[i];if(!mesh||!mesh.parent)continue;
+  const b=mesh.userData.holeBind;if(!b)continue;
+  enemyHoleActive.push(mesh);
+  if(b.enemy.userData._holeSyncMark!==mark){b.enemy.userData._holeSyncMark=mark;enemyHoleOwners.push(b.enemy)}
+  if(b.mesh&&b.mesh.userData._holeMeshMark!==mark){b.mesh.userData._holeMeshMark=mark;enemyHoleSkinMeshes.push(b.mesh)}
+ }
+ for(const enemy of enemyHoleOwners)enemy.updateMatrixWorld(true);
+ // getVertexPosition() reads the skeleton's bone matrices, which the renderer
+ // normally refreshes later in the frame. Refresh them now so a wound on a
+ // jiggling breast, swinging hair-adjacent neck or ragdoll limb uses this
+ // frame's deformation instead of trailing it by one frame.
+ for(const sk of enemyHoleSkinMeshes)if(sk.skeleton)sk.skeleton.update();
+ for(const mesh of enemyHoleActive)syncEnemyHoleMesh(mesh);
+}
+function acquireEnemyHoleMesh(){
  let mesh=enemyHoles[enemyHoleNext];
- if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMats[0]);enemyHoles[enemyHoleNext]=mesh}
+ if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMats[0]);mesh.frustumCulled=false;enemyHoles[enemyHoleNext]=mesh}
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
  if(mesh.parent)mesh.parent.remove(mesh);
+ mesh.userData.holeBind=null;
+ return mesh;
+}
+function spawnEnemyEmbedArrow(enemy,bone,worldPos,worldNormal,kind){
+ if(!kind)return;
+ const arrowBone=bone||nearestEnemyBone(enemy,worldPos);
+ if(!arrowBone)return;
+ arrowBone.updateWorldMatrix(true,false);
+ arrowBone.getWorldQuaternion(_ehInvQ).invert();
+ const lp=arrowBone.worldToLocal(_ehP.copy(worldPos));
+ const ld=_ehV0.copy(worldNormal).applyQuaternion(_ehInvQ);
+ spawnEnemyArrow(arrowBone,lp,ld,kind);
+}
+function placeEnemyHole(enemy,target,sx=.085,sy=.085,outerLift=0,outerObject=null,embed=null,arrowBone=null,clothLift=false){
+ if(bloodMode==='none'||!enemy||!target)return;
+ const f=target.face;
+ const mesh=acquireEnemyHoleMesh();
+ mesh.material=enemyHoleMats[(Math.random()*enemyHoleMats.length)|0];
+ enemySkinVertex(target.mesh,f.a,_ehA);enemySkinVertex(target.mesh,f.b,_ehB);enemySkinVertex(target.mesh,f.c,_ehC);
+ barycentricWeights(target.point,_ehA,_ehB,_ehC,_ehWeights);
+ mesh.userData.holeBind={
+  enemy,mesh:target.mesh,a:f.a,b:f.b,c:f.c,wa:_ehWeights.wa,wb:_ehWeights.wb,wc:_ehWeights.wc,
+  baseLift:.0035,outerLift:Math.max(0,Math.min(.18,outerLift||0)),outerObject:outerObject||null,clothLift:!!clothLift,
+  sx:sx*(.84+Math.random()*.32),sy:sy*(.84+Math.random()*.32),roll:Math.random()*6.283
+ };
+ mesh.renderOrder=881;mesh.visible=true;
+ scene.add(mesh);
+ syncEnemyHoleMesh(mesh);
+ if(embed){
+  const nlen=setEnemySkinNormal(target.mesh,f);
+  if(nlen>1e-9)spawnEnemyEmbedArrow(enemy,arrowBone,mesh.position,_ehN,embed);
+ }
+}
+// Legacy bone-parented placement only for hits that do not land on a skinned
+// skin mesh (procedural fallback models or rigid decorations).
+function placeEnemyHoleOnBone(bone,point,normal,sx=.085,sy=.085,embed=null){
+ if(bloodMode==='none'||!bone||!point)return;
+ const mesh=acquireEnemyHoleMesh();
  mesh.material=enemyHoleMats[(Math.random()*enemyHoleMats.length)|0];
  bone.add(mesh);
  bone.updateWorldMatrix(true,false);
@@ -7660,26 +7912,54 @@ function nearestEnemyBone(root,point){
  });
  return best;
 }
-function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null){
- if(!hit||!hit.point)return;
- // Fallback for any hit that lands on a rigid part (held weapon, prop...)
- // rather than a skinned body mesh: anchor the wound to the nearest bone
- // instead of silently dropping it.
- if(!bone){
-  let root=hit.object;while(root&&root.userData.hp===undefined)root=root.parent;
-  if(root)bone=nearestEnemyBone(root,hit.point);
+function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null,skinHit=null){
+ if(!hit||!hit.point||bloodMode==='none')return;
+ const enemy=enemyRootOf(hit.object);if(!enemy)return;
+ enemy.updateMatrixWorld(true);
+ let target=targetFromSkinHit(skinHit,enemy)||targetFromSkinHit(hit,enemy);
+ if(!target&&!isEnemySkinMesh(hit.object)){
+  const dir=_ehRayDir.subVectors(hit.point,camera.position);
+  const dist=dir.length();
+  if(dist>1e-5){
+   dir.multiplyScalar(1/dist);
+   const sh=raycastEnemySkinSurface(enemy,camera.position,dir,dist+.65);
+   if(sh)target=targetFromSkinHit(sh,enemy);
+  }
  }
- if(!bone)return;
- bone.updateWorldMatrix(true,false);
- bone.getWorldPosition(enemyHoleScratch.bonePos);
- enemyHoleScratch.dir.copy(hit.point).sub(enemyHoleScratch.bonePos);
- if(enemyHoleScratch.dir.lengthSq()<1e-8)enemyHoleScratch.dir.set(0,0,1);else enemyHoleScratch.dir.normalize();
- placeEnemyHole(bone,hit.point,enemyHoleScratch.dir.clone(),sx,sy,embed);
+ if(!target)target=closestEnemySkinSurface(enemy,hit.point);
+ if(!target){
+  let root=hit.object;while(root&&root.userData.hp===undefined)root=root.parent;
+  const fallback=bone||(root&&nearestEnemyBone(root,hit.point));
+  if(!fallback)return;
+  fallback.updateWorldMatrix(true,false);fallback.getWorldPosition(enemyHoleScratch.bonePos);
+  enemyHoleScratch.dir.copy(hit.point).sub(enemyHoleScratch.bonePos);
+  if(enemyHoleScratch.dir.lengthSq()<1e-8)enemyHoleScratch.dir.set(0,0,1);else enemyHoleScratch.dir.normalize();
+  placeEnemyHoleOnBone(fallback,hit.point,enemyHoleScratch.dir.clone(),sx,sy,embed);
+  return;
+ }
+ let outerLift=0,outerObject=null;
+ if(!isEnemySkinMesh(hit.object)){
+  const nlen=setEnemySkinNormal(target.mesh,target.face);
+  if(nlen>1e-9){
+   outerLift=_ehD.subVectors(hit.point,target.point).dot(_ehN);
+   outerObject=hit.object;
+  }
+ }
+ placeEnemyHole(enemy,target,sx,sy,outerLift,outerObject,embed,bone);
 }
-// A corpse has no raycast face, so the wound decal is attached to the driven
-// bone nearest the impact and oriented against the shot direction.
+// Corpse hits arrive as ragdoll collision points. Find the closest deformed
+// skin triangle and anchor the wound there so it rides the ragdoll exactly.
 function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
- if(!d||d.fallback||!point)return;
+ if(!d||d.fallback||!point||bloodMode==='none')return;
+ const enemy=d.enemy;
+ const target=enemy?closestEnemySkinSurface(enemy,point):null;
+ if(target){
+  let outerLift=0;
+  const nlen=setEnemySkinNormal(target.mesh,target.face);
+  if(nlen>1e-9)outerLift=_ehD.subVectors(point,target.point).dot(_ehN);
+  placeEnemyHole(enemy,target,sx,sy,outerLift,null,embed,null,true);
+  return;
+ }
  let best=null,bd=Infinity;
  const consider=bone=>{if(!bone)return;bone.updateWorldMatrix(true,false);bone.getWorldPosition(enemyHoleScratch.bonePos);const dd=enemyHoleScratch.bonePos.distanceToSquared(point);if(dd<bd){bd=dd;best=bone}};
  for(const mod of d.mods||[])consider(mod&&mod.bone);
@@ -7687,7 +7967,7 @@ function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
  if(jiggle)for(const s of jiggle)consider(s&&s.bone);
  if(!best)return;
  const n=shotDir?shotDir.clone().negate():new THREE.Vector3(0,0,1);
- placeEnemyHole(best,point,n,sx,sy,embed);
+ placeEnemyHoleOnBone(best,point,n,sx,sy,embed);
 }
 function clearBulletHoles(){
  clearEnvironmentHoles();
@@ -7695,11 +7975,15 @@ function clearBulletHoles(){
  arrowPropNext=0;
  for(const g of enemyArrows)if(g.parent)g.parent.remove(g);
  enemyArrowNext=0;
- for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
- enemyHoleNext=0;
+ clearEnemyBloodHoles();
 }
 function clearEnemyBloodHoles(){
- for(const mesh of enemyHoles)if(mesh&&mesh.parent)mesh.parent.remove(mesh);
+ for(const mesh of enemyHoles){
+  if(!mesh)continue;
+  if(mesh.parent)mesh.parent.remove(mesh);
+  mesh.userData.holeBind=null;
+  mesh.visible=true;
+ }
  enemyHoleNext=0;
 }
 function setBloodMode(mode){
@@ -8044,7 +8328,7 @@ function animate(now){
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}renderer.render(scene,camera)}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderer.render(scene,camera)}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
