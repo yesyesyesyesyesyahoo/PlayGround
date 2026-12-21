@@ -1842,6 +1842,17 @@ function updateJiggle(e,dt){
  const mul=jiggleLevel>=3?1.5:1,invDt=1/dt;
  for(const s of list){
   if(!s.driver)continue;
+  // A corpse has no living secondary motion: lock its hair strands to the
+  // skull so violent ragdoll or body-shield rotations cannot peel the hair
+  // shell away from the head. The cached frame is kept current so a revival
+  // starts from a clean state instead of a one-frame acceleration spike.
+  if(!(e.userData&&e.userData.alive)&&/hair/i.test(s.bone.name)){
+   _jgTmpP.copy(s.rLocal).applyMatrix4(s.driver.matrixWorld);
+   s.prevP.copy(_jgTmpP);s.prevV.set(0,0,0);
+   s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);
+   s.bone.quaternion.copy(s.restQ);
+   continue;
+  }
   const pm=s.driver.matrixWorld;
   // Rigid-frame origin of this bone: the driver transform applied to the
   // bone's rest offset. Independent of the chain's own spring motion.
