@@ -1840,6 +1840,12 @@ function updateJiggle(e,dt){
  const list=e&&e.userData&&e.userData.jiggle;
  if(!list||!list.length||jiggleLevel<1||!(dt>0))return;
  const mul=jiggleLevel>=3?1.5:1,invDt=1/dt;
+ // Integrate the springs with a fixed substep instead of the raw frame time.
+ // Explicit Euler is only conditionally stable and its effective stiffness
+ // and damping change with dt, so the same hair whipped harder on a 30 fps
+ // phone than on a 60 fps desktop. A fixed h makes the motion identical at
+ // any framerate (h stays 1/120 s for dt up to the .033 clamp).
+ const sub=Math.max(1,Math.min(4,Math.ceil(dt*120))),h=dt/sub;
  for(const s of list){
   if(!s.driver)continue;
   // A corpse has no living secondary motion: lock its hair strands to the
@@ -1867,10 +1873,12 @@ function updateJiggle(e,dt){
   _jgBy.setFromMatrixColumn(pm,1).normalize();
   _jgBz.setFromMatrixColumn(pm,2).normalize();
   _jgTmpA.set(_jgTmpA.dot(_jgBx),_jgTmpA.dot(_jgBy),_jgTmpA.dot(_jgBz)).applyQuaternion(s.relQInv);
-  s.vel.x+=(-s.k*s.off.x-s.c*s.vel.x-s.gain*_jgTmpA.x*mul)*dt;
-  s.vel.y+=(-s.k*s.off.y-s.c*s.vel.y-s.gain*_jgTmpA.y*mul)*dt;
-  s.vel.z+=(-s.k*s.off.z-s.c*s.vel.z-s.gain*_jgTmpA.z*mul)*dt;
-  s.off.addScaledVector(s.vel,dt);
+  for(let k=0;k<sub;k++){
+   s.vel.x+=(-s.k*s.off.x-s.c*s.vel.x-s.gain*_jgTmpA.x*mul)*h;
+   s.vel.y+=(-s.k*s.off.y-s.c*s.vel.y-s.gain*_jgTmpA.y*mul)*h;
+   s.vel.z+=(-s.k*s.off.z-s.c*s.vel.z-s.gain*_jgTmpA.z*mul)*h;
+   s.off.addScaledVector(s.vel,h);
+  }
   const m=s.off.length();
   if(m>s.max){
    s.off.multiplyScalar(s.max/m);
