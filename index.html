@@ -8695,10 +8695,10 @@ let recordSnapFrame=()=>{};
  // compact pose state plus a small JPEG. A glitch that lasts a single frame
  // and has already snapped back by the time the button is pressed is still
  // in the exported file, and the strip lets you eyeball which frame it was.
- const REC_FRAMES=240;
+ const REC_FRAMES=240,REC_AUTO_TEAR=.6;
  const recBtn=document.getElementById('recBtn'),recStrip=document.getElementById('snapStrip');
  const recCanvas=document.createElement('canvas');
- let recActive=false,recFrames=[],recBestTear=0,recWorst=null;
+ let recActive=false,recFrames=[],recBestTear=0,recWorst=null,snapAutoDone=false;
  const recordBody=e=>{
   const u=e.userData||{};
   const out={type:u.type,held:e===heldCorpse,alive:!!u.alive,root:snapVec(e.position),rotY:snapNum(e.rotation.y),
@@ -8800,12 +8800,24 @@ let recordSnapFrame=()=>{};
   recFrames.push(frame);
   if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,near:near||null,bodies:frame.bodies}}
   if(recFrames.length>REC_FRAMES)recFrames.shift();
+  // Auto-capture: a real split is metres, not centimetres. When the metric
+  // spikes, freeze immediately and open the panel on that frame, so the
+  // glitch is preserved even if the model snaps back before anyone reacts.
+  if(tear>=REC_AUTO_TEAR&&!snapAutoDone){
+   snapAutoDone=true;
+   recActive=false;
+   recBtn.classList.remove('on');recBtn.setAttribute('aria-pressed','false');
+   try{
+    showSnapshot(captureSnapshot());
+    snapStatusMsg('AUTO-CAPTURED at tear '+tear+' - the glitch frame is the worst frame.');
+   }catch(err){console.error('auto snapshot failed',err)}
+  }
  };
  recBtn.addEventListener('pointerdown',ev=>{
   ev.preventDefault();ev.stopPropagation();
   recActive=!recActive;
   recFrames=[];
-  if(recActive){recWorst=null;recBestTear=0}
+  if(recActive){recWorst=null;recBestTear=0;snapAutoDone=false}
   recBtn.classList.toggle('on',recActive);
   recBtn.setAttribute('aria-pressed',recActive?'true':'false');
  });
