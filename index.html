@@ -8670,11 +8670,46 @@ let recordSnapFrame=()=>{};
    armDrive:Object.fromEntries(Object.entries(heldCarry.armDrive).map(([k,v])=>[k,{upperDir:snapVec(v.upperDir),foreDir:snapVec(v.foreDir),l1:snapNum(v.l1),l2:snapNum(v.l2)}]))};
   return rec;
  };
+ // Dump every visible enemy near the player, alive or dead: per skinned mesh
+ // its world centroid, and for rigid/cosmetic meshes their world position.
+ // A detached piece that does not belong to a recorded corpse (a floating
+ // face, a stray accessory) still shows up here with its owner and offset.
+ const sceneNearDump=()=>{
+  const out=[];
+  for(const e of enemies){
+   if(!e.visible)continue;
+   const dist=Math.hypot(e.position.x-player.x,e.position.z-player.z);
+   if(dist>10)continue;
+   const u=e.userData||{};
+   const rec={type:u.type,alive:!!u.alive,held:e===heldCorpse,dist:+dist.toFixed(1),root:snapVec(e.position),cents:[],statics:[]};
+   e.traverse(o=>{
+    if(!o.isMesh)return;
+    if(o.isSkinnedMesh){
+     const pos=o.geometry&&o.geometry.attributes.position;
+     if(!pos||!pos.count){rec.cents.push(null);return}
+     const stride=Math.max(1,Math.ceil(pos.count/120));
+     let x=0,y=0,z=0,c=0;
+     for(let i=0;i<pos.count;i+=stride){
+      _excV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_excV);_excV.applyMatrix4(o.matrixWorld);
+      x+=_excV.x;y+=_excV.y;z+=_excV.z;c++;
+     }
+     rec.cents.push(c?[+(x/c).toFixed(2),+(y/c).toFixed(2),+(z/c).toFixed(2)]:null);
+    }else if(rec.statics.length<40){
+     const p=new THREE.Vector3();o.getWorldPosition(p);
+     const mats=Array.isArray(o.material)?o.material:[o.material];
+     rec.statics.push([(mats[0]&&mats[0].name)||o.name||'',snapVec(p),o.visible?1:0]);
+    }
+   });
+   out.push(rec);
+  }
+  return out;
+ };
  function captureSnapshot(){
   // Read the drawing buffer in the same task as a fresh render, otherwise the
   // canvas has already been cleared by the compositor and the JPEG is blank.
   renderer.render(scene,camera);
   const image=renderer.domElement.toDataURL('image/jpeg',.92);
+  const sceneDump=sceneNearDump();
   const data={kind:'lastStand.snapshot',version:1,at:new Date().toISOString(),
    viewport:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio,pixelRatio:renderer.getPixelRatio(),canvasW:renderer.domElement.width,canvasH:renderer.domElement.height},
    settings:{selectedMode,gameMode,skimpyLevel,bloodMode,randomizedSpawns,selectedDifficulty},
@@ -8683,6 +8718,7 @@ let recordSnapFrame=()=>{};
    heldCorpse:heldCorpse?heldCorpse.userData.type:null,
    enemies:enemies.filter(e=>e.visible||e===heldCorpse||(e.userData.death&&!e.userData.alive))
     .map(e=>snapEnemy(e,e===heldCorpse||(!e.userData.alive&&!!e.userData.death))),
+   scene:sceneDump,
    frames:recFrames.length?recFrames:undefined,
    image};
   return data;
@@ -8843,7 +8879,7 @@ let recordSnapFrame=()=>{};
  const snapStatusMsg=msg=>{snapStatus.textContent=msg};
  function showSnapshot(data){
   const json=JSON.stringify(data);
-  lastSnap={json,name:'laststand-snap-'+Date.now()+'.json'};
+  lastSnap={json,name:'laststand-snap-'+Date.now()+'.json',scene:data.scene};
   snapImg.src=data.image;
   snapText.value=json;
   snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none')+(data.frames?' · rec: '+data.frames.length+' frames':'')+(recWorst?' · worst tear: '+recWorst.tear:(data.frames?' · worst tear: 0':''));
@@ -8934,6 +8970,7 @@ let recordSnapFrame=()=>{};
    worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,near:recWorst.near||null,body:worstBody}:null,
    picked:snapPicked?{index:snapPickedIdx,t:snapPicked.t,angle:snapPicked.angle,tear:snapPicked.tear,mesh:snapPicked.mesh,near:snapPicked.near||null,bodies:snapPicked.bodies}:null,
    now:nowRec,
+   scene:lastSnap&&lastSnap.scene?lastSnap.scene:null,
    frames:recFrames.map(f=>f.near?[f.t,f.angle,f.pitch,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.pitch,f.tear,f.mesh]),
    living:recFrames.filter(f=>f.living).map(f=>[f.t,f.living[0][0],f.living[0][1]])};
  };
