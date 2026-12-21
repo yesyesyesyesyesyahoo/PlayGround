@@ -1328,6 +1328,102 @@ function decorateUndergarments(g,archetype){
   }
  });
 }
+// Shared weapon materials and templates. Enemy guns and dropped pickups all
+// clone one cached, per-material merged template, so each family is built once
+// and drawn with a couple of meshes instead of a fresh pile of parts.
+const enemyDarkMat=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
+const enemyGearMats=new Map();
+function enemyGearMat(hex){let m=enemyGearMats.get(hex);if(!m){m=new THREE.MeshStandardMaterial({color:hex,roughness:.76,metalness:.10});enemyGearMats.set(hex,m)}return m}
+const enemyFlashGeo=new THREE.SphereGeometry(.05,8,6);
+const enemyFlashMat=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+let weaponTemplateFactory=null;
+function collectMergedTemplate(source,filter){
+ source.updateMatrixWorld(true);
+ const inv=new THREE.Matrix4().copy(source.matrixWorld).invert();
+ const meshes=new Map(),lines=new Map();
+ source.traverse(o=>{
+  if(o===source)return;
+  if(!o.isMesh&&!o.isLine)return;
+  if(filter&&!filter(o))return;
+  const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+  if(o.isMesh){
+   let bucket=meshes.get(o.material);if(!bucket){bucket=[];meshes.set(o.material,bucket)}
+   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+   g.applyMatrix4(m);
+   for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')g.deleteAttribute(k);
+   if(!g.attributes.normal)g.computeVertexNormals();
+   if(!g.attributes.uv){const count=g.attributes.position.count;g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(count*2),2))}
+   bucket.push(g);
+  }else{
+   let bucket=lines.get(o.material);if(!bucket){bucket=[];lines.set(o.material,bucket)}
+   const g=o.geometry.clone();g.applyMatrix4(m);bucket.push(g);
+  }
+ });
+ const out=new THREE.Group();
+ for(const [mat,bucket] of meshes){
+  const g=bucket.length===1?bucket[0]:mergeGeometries(bucket,false);
+  if(!g){for(const x of bucket)x.dispose();continue}
+  if(g!==bucket[0])for(const x of bucket)x.dispose();
+  const mesh=new THREE.Mesh(g,mat);mesh.castShadow=!mat.transparent;out.add(mesh);
+ }
+ for(const [mat,bucket] of lines){
+  const g=bucket.length===1?bucket[0]:mergeGeometries(bucket,false);
+  if(!g){for(const x of bucket)x.dispose();continue}
+  if(g!==bucket[0])for(const x of bucket)x.dispose();
+  out.add(new THREE.Line(g,mat));
+ }
+ return out;
+}
+const heldPropTemplates=new Map();
+function heldPropTemplate(kind,gearHex){
+ const key=kind+':'+gearHex;
+ if(heldPropTemplates.has(key))return heldPropTemplates.get(key);
+ const root=new THREE.Group(),gear=enemyGearMat(gearHex),dark=enemyDarkMat;
+ if(kind==='axe'){
+  const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.62,6),gear);axeHandle.position.set(0,.1,.14);axeHandle.rotation.x=.32;root.add(axeHandle);
+  const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);root.add(axeBlade);
+  const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);root.add(axeEdge);
+  const axePoll=new THREE.Mesh(new THREE.BoxGeometry(.06,.1,.08),dark);axePoll.position.set(0,.4,.16);root.add(axePoll);
+  const axeWrap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.1,6),dark);axeWrap.position.set(0,-.02,.09);axeWrap.rotation.x=.32;root.add(axeWrap);
+ }else if(kind==='sword'){
+  const hsBlade=new THREE.Mesh(new THREE.BoxGeometry(.03,.34,.06),metalMat);hsBlade.position.set(0,.06,.34);hsBlade.rotation.x=Math.PI/2;root.add(hsBlade);
+  const hsTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,4),metalMat);hsTip.position.set(0,.06,.56);hsTip.rotation.x=Math.PI/2;root.add(hsTip);
+  const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.12,.022,.04),gear);hsGuard.position.set(0,.05,.14);root.add(hsGuard);
+  const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.08,.03),gear);hsGrip.position.set(0,.03,.08);root.add(hsGrip);
+  const hsFuller=new THREE.Mesh(new THREE.BoxGeometry(.012,.004,.3),dark);hsFuller.position.set(0,.092,.34);root.add(hsFuller);
+  const hsPommel=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),metalMat);hsPommel.position.set(0,.03,.03);root.add(hsPommel);
+ }else if(kind==='polearm'){
+  const poleTilt=new THREE.Group();poleTilt.position.set(.12,.06,.16);poleTilt.rotation.set(-.3,0,-.55);root.add(poleTilt);
+  const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.013,.017,.95,5),gear);hpShaft.position.set(0,.48,0);poleTilt.add(hpShaft);
+  const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.16,.14),metalMat);hpHead.position.set(0,1.0,0);poleTilt.add(hpHead);
+  const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.022,.15,4),metalMat);hpSpike.position.set(0,1.12,0);poleTilt.add(hpSpike);
+  const hpGuard=new THREE.Mesh(new THREE.BoxGeometry(.16,.02,.03),metalMat);hpGuard.position.set(0,.9,0);poleTilt.add(hpGuard);
+  const hpLanget=new THREE.Mesh(new THREE.BoxGeometry(.03,.12,.04),metalMat);hpLanget.position.set(0,.78,0);poleTilt.add(hpLanget);
+ }else if(kind==='crossbow'){
+  const hcBody=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.32),gear);hcBody.position.set(0,.1,.12);root.add(hcBody);
+  const hcLimbs=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.03),metalMat);hcLimbs.position.set(0,.11,.24);root.add(hcLimbs);
+  root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.15,.11,.24),new THREE.Vector3(0,.11,.16),new THREE.Vector3(.15,.11,.24)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+  const hcBolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.3,5),dark);hcBolt.rotation.x=Math.PI/2;hcBolt.position.set(0,.13,.2);root.add(hcBolt);
+  const hcTip=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,4),metalMat);hcTip.rotation.x=-Math.PI/2;hcTip.position.set(0,.13,.36);root.add(hcTip);
+ }else if(kind==='bow'){
+  const hbArc=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,4,12,Math.PI),gear);hbArc.position.set(0,.15,.18);hbArc.rotation.set(0,Math.PI/2,Math.PI/2);root.add(hbArc);
+  root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.15,.18),new THREE.Vector3(0,.45,.18)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
+  const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.position.set(0,.15,.18);root.add(hbGrip);
+ }else if(kind==='club'){
+  const hcClub=new THREE.Mesh(new THREE.CylinderGeometry(.02,.032,.55,6),gear);hcClub.position.set(0,.16,.2);hcClub.rotation.x=.45;root.add(hcClub);
+  const hcClubHead=new THREE.Mesh(new THREE.IcosahedronGeometry(.085,0),dark);hcClubHead.position.set(0,.4,.36);root.add(hcClubHead);
+ }else if(kind==='rock'){
+  const hrStone=new THREE.Mesh(new THREE.DodecahedronGeometry(.09,0),dark);hrStone.position.set(0,.12,.22);root.add(hrStone);
+ }else if(kind==='tomahawk'){
+  const htHaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.68,6),gear);htHaft.position.set(0,.12,.18);htHaft.rotation.x=.44;root.add(htHaft);
+  const htHead=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.13),dark);htHead.position.set(0,.4,.32);root.add(htHead);
+  const htEdge=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.1),metalMat);htEdge.position.set(.025,.4,.35);root.add(htEdge);
+  const htLash=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.05,6),gear);htLash.position.set(0,.345,.29);htLash.rotation.x=.44;root.add(htLash);
+ }
+ const tpl=collectMergedTemplate(root);
+ heldPropTemplates.set(key,tpl);
+ return tpl;
+}
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
@@ -1346,9 +1442,7 @@ function makeEnemy(archetype='Scout'){
   g.userData.hp=spec.hp;g.userData.alive=true;g.userData.phase=0;
   return g;
  }
- const gear=new THREE.MeshStandardMaterial({color:new THREE.Color(spec.gear).lerp(new THREE.Color(0x6f756c),.12).getHex(),roughness:.76,metalness:.10});
- const trim=new THREE.MeshStandardMaterial({color:spec.accent,roughness:.35,metalness:.30,emissive:spec.accent,emissiveIntensity:.12});
- const dark=new THREE.MeshStandardMaterial({color:0x171a1a,roughness:.62,metalness:.18});
+ const gearHex=new THREE.Color(spec.gear).lerp(new THREE.Color(0x6f756c),.12).getHex();
  const p=model.pivots;
 
  const leftLeg=new THREE.Group(),rightLeg=new THREE.Group(),leftKnee=new THREE.Group(),rightKnee=new THREE.Group();
@@ -1479,70 +1573,13 @@ function makeEnemy(archetype='Scout'){
  // Compact held weapon (visual only). The group origin is the trigger grip;
  // the enemy root places it on the right-hand bone every frame.
  const rifle=new THREE.Group();
- const gunBody=new THREE.Mesh(rounded(.058,.072,.34,.012,3),dark);gunBody.position.set(0,.07,.01);gunBody.castShadow=true;rifle.add(gunBody);
- const gunBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.30,10),metalMat);gunBarrel.rotation.x=Math.PI/2;gunBarrel.position.set(0,.08,.26);gunBarrel.castShadow=true;rifle.add(gunBarrel);
- const gunSight=new THREE.Mesh(rounded(.018,.03,.12,.006,2),metalMat);gunSight.position.set(0,.114,.04);gunSight.castShadow=true;rifle.add(gunSight);
- const gunMag=new THREE.Mesh(rounded(.04,.12,.07,.01,2),dark);gunMag.position.set(0,-.04,.03);gunMag.rotation.x=.18;gunMag.castShadow=true;rifle.add(gunMag);
- const gunStock=new THREE.Mesh(rounded(.05,.075,.15,.012,2),dark);gunStock.position.set(0,.06,-.12);gunStock.castShadow=true;rifle.add(gunStock);
- const gunGrip=new THREE.Mesh(rounded(.036,.09,.045,.01,2),gear);gunGrip.position.set(0,0,0);gunGrip.rotation.x=-.18;gunGrip.castShadow=true;rifle.add(gunGrip);
- const flash=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+ // Only the active weapon is attached to each enemy. Gun families share
+ // merged templates; melee/bow props are cloned from the per-gear cache.
+ const gunMount=new THREE.Group(),propMount=new THREE.Group();
+ propMount.visible=false;rifle.add(gunMount,propMount);
+ const flash=new THREE.Mesh(enemyFlashGeo,enemyFlashMat);
  flash.position.set(0,.08,.44);flash.scale.set(1,.7,1.6);flash.visible=false;rifle.add(flash);
- // Melee- and bow-armed archetypes carry a matching prop instead of the rifle.
- const heldAxe=new THREE.Group();
- const axeHandle=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.62,6),gear);axeHandle.position.set(0,.1,.14);axeHandle.rotation.x=.32;heldAxe.add(axeHandle);
- const axeBlade=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.15),metalMat);axeBlade.position.set(0,.4,.25);heldAxe.add(axeBlade);
- const axeEdge=new THREE.Mesh(new THREE.BoxGeometry(.02,.24,.17),metalMat);axeEdge.position.set(.03,.4,.25);heldAxe.add(axeEdge);
-const axePoll=new THREE.Mesh(new THREE.BoxGeometry(.06,.1,.08),dark);axePoll.position.set(0,.4,.16);heldAxe.add(axePoll);
-const axeWrap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.1,6),dark);axeWrap.position.set(0,-.02,.09);axeWrap.rotation.x=.32;heldAxe.add(axeWrap);
- heldAxe.visible=false;rifle.add(heldAxe);
- // Melee props point forward from the grip rather than straight up, so the
- // blade never crosses the enemy's face in the aiming pose.
- const heldSword=new THREE.Group();
- const hsBlade=new THREE.Mesh(new THREE.BoxGeometry(.03,.34,.06),metalMat);hsBlade.position.set(0,.06,.34);hsBlade.rotation.x=Math.PI/2;heldSword.add(hsBlade);
- const hsTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.1,4),metalMat);hsTip.position.set(0,.06,.56);hsTip.rotation.x=Math.PI/2;heldSword.add(hsTip);
- const hsGuard=new THREE.Mesh(new THREE.BoxGeometry(.12,.022,.04),gear);hsGuard.position.set(0,.05,.14);heldSword.add(hsGuard);
- const hsGrip=new THREE.Mesh(new THREE.BoxGeometry(.03,.08,.03),gear);hsGrip.position.set(0,.03,.08);heldSword.add(hsGrip);
-const hsFuller=new THREE.Mesh(new THREE.BoxGeometry(.012,.004,.3),dark);hsFuller.position.set(0,.092,.34);heldSword.add(hsFuller);
-const hsPommel=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),metalMat);hsPommel.position.set(0,.03,.03);heldSword.add(hsPommel);
- heldSword.visible=false;rifle.add(heldSword);
- const heldPolearm=new THREE.Group();
- // A tilted sub-group pivots the whole haft from the grip, so the head stays
- // aligned with the shaft and both lean clear of the face.
- const poleTilt=new THREE.Group();poleTilt.position.set(.12,.06,.16);poleTilt.rotation.set(-.3,0,-.55);heldPolearm.add(poleTilt);
- const hpShaft=new THREE.Mesh(new THREE.CylinderGeometry(.013,.017,.95,5),gear);hpShaft.position.set(0,.48,0);poleTilt.add(hpShaft);
- const hpHead=new THREE.Mesh(new THREE.BoxGeometry(.03,.16,.14),metalMat);hpHead.position.set(0,1.0,0);poleTilt.add(hpHead);
- const hpSpike=new THREE.Mesh(new THREE.ConeGeometry(.022,.15,4),metalMat);hpSpike.position.set(0,1.12,0);poleTilt.add(hpSpike);
-const hpGuard=new THREE.Mesh(new THREE.BoxGeometry(.16,.02,.03),metalMat);hpGuard.position.set(0,.9,0);poleTilt.add(hpGuard);
-const hpLanget=new THREE.Mesh(new THREE.BoxGeometry(.03,.12,.04),metalMat);hpLanget.position.set(0,.78,0);poleTilt.add(hpLanget);
- heldPolearm.visible=false;rifle.add(heldPolearm);
- const heldCrossbow=new THREE.Group();
- const hcBody=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.32),gear);hcBody.position.set(0,.1,.12);heldCrossbow.add(hcBody);
- const hcLimbs=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.03),metalMat);hcLimbs.position.set(0,.11,.24);heldCrossbow.add(hcLimbs);
-heldCrossbow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.15,.11,.24),new THREE.Vector3(0,.11,.16),new THREE.Vector3(.15,.11,.24)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
-const hcBolt=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.3,5),dark);hcBolt.rotation.x=Math.PI/2;hcBolt.position.set(0,.13,.2);heldCrossbow.add(hcBolt);
-const hcTip=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,4),metalMat);hcTip.rotation.x=-Math.PI/2;hcTip.position.set(0,.13,.36);heldCrossbow.add(hcTip);
- heldCrossbow.visible=false;rifle.add(heldCrossbow);
- const heldBow=new THREE.Group();
- const hbArc=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,4,12,Math.PI),gear);hbArc.position.set(0,.15,.18);hbArc.rotation.set(0,Math.PI/2,Math.PI/2);heldBow.add(hbArc);
-heldBow.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.15,.18),new THREE.Vector3(0,.45,.18)]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
-const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.position.set(0,.15,.18);heldBow.add(hbGrip);
- heldBow.visible=false;rifle.add(heldBow);
- // Primitive club and stone props for the ice-age roster.
- const heldClub=new THREE.Group();
- const hcClub=new THREE.Mesh(new THREE.CylinderGeometry(.02,.032,.55,6),gear);hcClub.position.set(0,.16,.2);hcClub.rotation.x=.45;heldClub.add(hcClub);
- const hcClubHead=new THREE.Mesh(new THREE.IcosahedronGeometry(.085,0),dark);hcClubHead.position.set(0,.4,.36);heldClub.add(hcClubHead);
- heldClub.visible=false;rifle.add(heldClub);
- const heldRock=new THREE.Group();
- const hrStone=new THREE.Mesh(new THREE.DodecahedronGeometry(.09,0),dark);hrStone.position.set(0,.12,.22);heldRock.add(hrStone);
- heldRock.visible=false;rifle.add(heldRock);
- const heldTomahawk=new THREE.Group();
- const htHaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.68,6),gear);htHaft.position.set(0,.12,.18);htHaft.rotation.x=.44;heldTomahawk.add(htHaft);
- const htHead=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.13),dark);htHead.position.set(0,.4,.32);heldTomahawk.add(htHead);
- const htEdge=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.1),metalMat);htEdge.position.set(.025,.4,.35);heldTomahawk.add(htEdge);
- const htLash=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.05,6),gear);htLash.position.set(0,.345,.29);htLash.rotation.x=.44;heldTomahawk.add(htLash);
- heldTomahawk.visible=false;rifle.add(heldTomahawk);
- rifle.userData.gunParts=[gunBody,gunBarrel,gunSight,gunMag,gunStock,gunGrip];
- rifle.userData.props={axe:heldAxe,sword:heldSword,polearm:heldPolearm,crossbow:heldCrossbow,bow:heldBow,club:heldClub,rock:heldRock,tomahawk:heldTomahawk};
+ rifle.userData.gunMount=gunMount;rifle.userData.propMount=propMount;
  rifle.scale.setScalar(1.08);rifle.position.set(0,-10,0);
  g.add(rifle);
  const rifleHandGroup=rig.find(grp=>grp.parts.some(part=>part.proxy===spine.leftHand));
@@ -1560,7 +1597,7 @@ const hbGrip=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.03),dark);hbGrip.posi
  }
  const modelMeshes=new Set();skm.traverse(o=>{if(o.isMesh)modelMeshes.add(o)});
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
- g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;
+ g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
  g.scale.setScalar(.98*(spec.size||1));
  g.updateMatrixWorld(true);
  // Whiten the undergarment first: the death-only legwear repaint is built on
@@ -1598,8 +1635,7 @@ function setEnemyWearVisible(e,visible){
  // (setEnemyFace) instead of hiding them, so the skin body remains visible.
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||skimpyLevel<2;
- if(u.rifle)u.rifle.visible=!!visible;
- if(u.rifle&&u.rifle.userData.props){const want=visible?u.heldKind||null:null;for(const p of u.rifle.userData.gunParts)p.visible=!want;for(const kind in u.rifle.userData.props)u.rifle.userData.props[kind].visible=kind===want}
+ if(u.rifle){u.rifle.visible=!!visible;if(visible){u._heldKey='';applyHeldWeapon(e)}}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
 }
 
@@ -1799,11 +1835,49 @@ function updateJiggle(e,dt){
  }
 }
 const _rifleWorld=new THREE.Vector3();
+// Desired visual length (in rifle-local metres) for each gun family.
+const ENEMY_GUN_TARGET={glock:.36,revolver:.4,uzi:.55,mp5:.6,sks:.78,m4:.8,m1014:.78,aa12:.8,m249:.9,awm:1,lightpistol:.4,technosniper:1,pulsemachine:.74,electrozapper:.64,plasmacannon:.88,steelgun:.78,laserrifle:.84,railgun:.98,syringegun:.66,goldenrevolver:.4,derringer:.3};
 function applyHeldWeapon(e){
- const u=e&&e.userData,rifle=u&&u.rifle;if(!rifle||!rifle.userData.props)return;
- const want=u.heldKind||null;
- for(const p of rifle.userData.gunParts)p.visible=!want;
- for(const kind in rifle.userData.props)rifle.userData.props[kind].visible=kind===want;
+ const u=e&&e.userData,rifle=u&&u.rifle;if(!rifle||!rifle.userData.gunMount)return;
+ const kind=u.heldKind||null,family=kind?null:(u.gunFamily||'');
+ const key=kind?('p:'+kind+'|'+(u.gearColor||0)):('g:'+(family||''));
+ if(u._heldKey===key)return;
+ const gunMount=rifle.userData.gunMount,propMount=rifle.userData.propMount;
+ if(kind){
+  gunMount.visible=false;
+  if(propMount){
+   const pkey=kind+':'+(u.gearColor||0);
+   if(propMount.userData.key!==pkey){
+    propMount.clear();
+    propMount.add(heldPropTemplate(kind,u.gearColor||0x2b2420).clone(true));
+    propMount.userData.key=pkey;
+   }
+   propMount.visible=true;
+  }
+  u._heldKey=key;
+  return;
+ }
+ if(propMount)propMount.visible=false;
+ if(!family){gunMount.visible=false;u._heldKey=key;return}
+ if(!weaponTemplateFactory)return;
+ if(gunMount.userData.family!==family){
+  gunMount.clear();
+  const tpl=weaponTemplateFactory(family);
+  if(!tpl){gunMount.visible=false;return}
+  const model=tpl.clone(true);model.visible=true;
+  const scale=(ENEMY_GUN_TARGET[family]||.72)/(tpl.userData.length||1);
+  model.scale.setScalar(scale);model.rotation.y=Math.PI;
+  gunMount.add(model);
+  gunMount.userData.family=family;
+  if(u.flash){
+   const meta=tpl.userData;
+   u.flash.position.set(0,meta.centerY*scale,meta.muzzleZ*scale+.02);
+   const fs=Math.max(.55,Math.min(1.1,scale*1.5));
+   u.flash.scale.set(fs,fs*.7,fs*1.6);
+  }
+ }
+ gunMount.visible=true;
+ u._heldKey=key;
 }
 function updateEnemyRifle(e,aim){
  const u=e&&e.userData;if(!u||!u.rifle||!u.rifleHand||!u.alive)return;
@@ -2964,8 +3038,9 @@ function pickEnemyLoadout(type,mode,slot=0){
 }
 function setEnemyLoadout(e,loadout){
  if(!e||!loadout)return;
- const u=e.userData;
+ const u=e.userData,spec=weaponSpecs[loadout.drop];
  u.loadout=loadout;u.heldKind=HELD_WEAPON_KINDS[loadout.drop]||null;
+ u.gunFamily=spec?spec.model:null;u._heldKey='';
  applyHeldWeapon(e);
 }
 function applyMissionStageLoadouts(stage){
@@ -4716,6 +4791,31 @@ const fpDerringer=new THREE.Group();
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
 const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+// Build a compact third-person/dropped template from a first-person model:
+// hands, muzzle flashes and hidden add-on groups are stripped, and all parts
+// are baked per material into merged geometry shared by every clone.
+const gunTemplates=new Map();
+function buildGunTemplate(modelKey){
+ const src=fpModels[modelKey];if(!src)return null;
+ const tpl=collectMergedTemplate(src,o=>{
+  for(let p=o;p&&p!==src;p=p.parent)if(p.visible===false)return false;
+  if(o.isMesh&&o.material===fpGlove)return false;
+  return true;
+ });
+ const box=new THREE.Box3().setFromObject(tpl),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ tpl.userData.length=Math.max(size.x,size.y,size.z)||1;
+ tpl.userData.centerX=center.x;tpl.userData.centerY=center.y;tpl.userData.centerZ=center.z;
+ tpl.userData.muzzleZ=-box.min.z;
+ tpl.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+ return tpl;
+}
+weaponTemplateFactory=modelKey=>{
+ if(!modelKey||!fpModels[modelKey])return null;
+ if(gunTemplates.has(modelKey))return gunTemplates.get(modelKey);
+ const tpl=buildGunTemplate(modelKey);
+ gunTemplates.set(modelKey,tpl);
+ return tpl;
+};
 let activeFp=knife;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
@@ -7127,39 +7227,18 @@ function dropWeapon(e){
  }
  holder.position.set(dropX,.55,dropZ);
  let model;
- if(weaponSpecs[type].model==='sabre'){
-  // A dropped sabre reads better than a cloned rifle.
-  model=new THREE.Group();
-  const blade=new THREE.Mesh(new THREE.BoxGeometry(1.05,.022,.06),bladeMat);blade.position.x=-.28;model.add(blade);
-  const sabreFuller=new THREE.Mesh(new THREE.BoxGeometry(.95,.004,.022),new THREE.MeshStandardMaterial({color:0x8d989b,metalness:.7,roughness:.4}));sabreFuller.position.set(-.28,.014,0);model.add(sabreFuller);
-  const sabreTip=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,4),bladeMat);sabreTip.position.x=-.85;sabreTip.rotation.z=Math.PI/2;model.add(sabreTip);
-  const guard=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),knifeGripMat);guard.scale.set(.35,1,1);model.add(guard);
-  const knuckle=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,5,12,Math.PI),knifeGripMat);knuckle.rotation.set(0,Math.PI/2,0);knuckle.position.x=.08;model.add(knuckle);
-  const grip=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.18,4,8),knifeGripMat);grip.position.x=.2;grip.rotation.z=Math.PI/2;model.add(grip);
-  const sabrePommel=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),bladeMat);sabrePommel.position.x=.33;model.add(sabrePommel);
-  model.rotation.set(0,0,.25);model.position.y=.05;model.scale.setScalar(1.15);
- }else if(weaponSpecs[type].model==='axe'){
-  // A dropped axe: haft across the ring with a broad head.
-  model=new THREE.Group();
-  const haft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.05,6),knifeGripMat);haft.rotation.z=Math.PI/2;model.add(haft);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.34,.06),bladeMat);head.position.x=-.52;model.add(head);
-  const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.04),bladeMat);edge.position.set(-.66,0,.02);model.add(edge);
-  const poll=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.07),bladeMat);poll.position.x=-.36;model.add(poll);
-  const wrapMat=new THREE.MeshStandardMaterial({color:0x2b2420,roughness:.96});
-  for(let i=0;i<3;i++){const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.06,6),wrapMat);wrap.rotation.z=Math.PI/2;wrap.position.x=.12+i*.12;model.add(wrap)}
-  model.rotation.set(0,0,.2);model.position.y=.05;model.scale.setScalar(1.05);
- }else if((weaponSpecs[type].fireType==='knife'||weaponSpecs[type].model==='crossbow'||weaponSpecs[type].model==='longbow'||weaponSpecs[type].model==='javelin'||weaponSpecs[type].model==='dart'||weaponSpecs[type].model==='blowgun'||weaponSpecs[type].model==='tomahawk')&&fpModels[weaponSpecs[type].model]){
-  // Any other arm with its own first-person model: reuse it, normalized so
-  // every dropped weapon reads at a similar size in the ring.
-  model=fpModels[weaponSpecs[type].model].clone(true);
-  model.visible=true;
-  model.position.set(0,0,0);model.rotation.set(0,.55,.2);model.scale.setScalar(1);
-  const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const k=1.1/(Math.max(size.x,size.y,size.z)||1);
-  model.scale.setScalar(k);
-  model.position.copy(center).multiplyScalar(-k);
+ const spec=weaponSpecs[type],tpl=spec&&weaponTemplateFactory&&weaponTemplateFactory(spec.model);
+ if(tpl){
+  // One cached, merged template per weapon model, normalized to the ring.
+  const pivot=new THREE.Group(),mesh=tpl.clone(true);
+  mesh.visible=true;
+  const k=1.1/(tpl.userData.length||1);
+  mesh.scale.setScalar(k);
+  mesh.position.set(-tpl.userData.centerX*k,-tpl.userData.centerY*k,-tpl.userData.centerZ*k);
+  pivot.add(mesh);pivot.rotation.set(0,.55,.2);
+  model=pivot;
  }else{
-  model=e.userData.rifle.clone(true);model.visible=true;model.scale.setScalar(1.65);model.rotation.set(0,0,0);model.position.set(0,0,0);
+  model=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.7),enemyDarkMat);
  }
  holder.add(model);
  e.userData.rifle.visible=false;
@@ -7761,6 +7840,12 @@ function animate(now){
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
  }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}renderer.render(scene,camera)}
+// Weapon templates are defined after the roster is created: resolve the
+// default loadout silhouettes now and place the held models for the preview.
+for(const e of enemies){
+ const u=e.userData;if(!u.gunFamily){const spec=weaponSpecs[(u.loadout&&u.loadout.drop)||archetypes[u.type].drop];u.gunFamily=spec?spec.model:null}
+ u._heldKey='';e.updateMatrixWorld(true);updateEnemyRifle(e,0);
+}
 equip('knife',0);
 camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
