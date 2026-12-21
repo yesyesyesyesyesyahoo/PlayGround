@@ -23,6 +23,18 @@
 .corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s;pointer-events:none;padding:8px 12px}.corpse-hint:not(:empty){opacity:1;pointer-events:auto;cursor:pointer}
 /* TEMPORARY: debug snapshot capture button, remove with the snap block in the script. */
 .snap-btn{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:12;pointer-events:auto;border:1px solid #baff65aa;background:#0d1a18cc;color:#baff65;font:900 10px Arial;letter-spacing:2px;padding:12px 8px;cursor:pointer}.snap-btn.hidden{display:none}.snap-btn.busy{opacity:.5}
+.snap-view{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:#07100fcc;pointer-events:auto}
+.snap-view.hidden{display:none}
+.snap-panel{width:min(560px,94vw);max-height:94vh;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #baff6577;background:#0d1a18f5;color:#d3ddda;box-shadow:0 20px 60px #000b}
+.snap-panel h2{margin:0;font-size:22px;letter-spacing:2px;color:#fff}
+.snap-panel h2 span{color:#baff65}
+.snap-meta{font:800 9px Arial;letter-spacing:1px;color:#baff65;word-break:break-all}
+#snapImg{width:100%;max-height:28vh;object-fit:contain;background:#000;border:1px solid #ffffff22}
+#snapText{width:100%;flex:1 1 auto;min-height:80px;resize:vertical;background:#07100f;color:#9fb8b3;border:1px solid #ffffff22;font:10px/1.4 monospace}
+.snap-status{font:800 9px Arial;letter-spacing:1px;color:#ffd27a;min-height:13px}
+.snap-actions{display:flex;gap:8px;flex-wrap:wrap}
+.snap-actions button{flex:1 1 auto;border:0;background:#baff65;color:#101717;font:900 11px Arial;letter-spacing:1px;padding:12px 10px;cursor:pointer}
+.snap-actions button.secondary{background:#1a2927;color:#d3ddda;border:1px solid #baff6588}
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
@@ -32,6 +44,21 @@
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
 <button id="snapBtn" class="snap-btn hidden" type="button" aria-label="Capture debug snapshot">SNAP</button>
+<div id="snapView" class="snap-view hidden" role="dialog" aria-modal="true" aria-labelledby="snapTitle">
+ <div class="snap-panel">
+  <h2 id="snapTitle">DEBUG <span>SNAPSHOT</span></h2>
+  <div class="snap-meta" id="snapMeta"></div>
+  <img id="snapImg" alt="Captured game frame">
+  <textarea id="snapText" readonly spellcheck="false" aria-label="Snapshot JSON"></textarea>
+  <div class="snap-status" id="snapStatus"></div>
+  <div class="snap-actions">
+   <button id="snapCopy" type="button">COPY JSON</button>
+   <button id="snapSave" type="button" class="secondary">SAVE FILE</button>
+   <button id="snapOpen" type="button" class="secondary">OPEN IN TAB</button>
+   <button id="snapClose" type="button" class="secondary">CLOSE</button>
+  </div>
+ </div>
+</div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -8640,20 +8667,76 @@ const snapBtn=document.getElementById('snapBtn');
    enemies:enemies.filter(e=>e.visible||e===heldCorpse||(e.userData.death&&!e.userData.alive))
     .map(e=>snapEnemy(e,e===heldCorpse||(!e.userData.alive&&!!e.userData.death))),
    image};
-  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='laststand-snap-'+Date.now()+'.json';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  return data;
  }
+ // The snapshot is kept in the page as well as offered as a download: in
+ // sandboxed previews and some mobile browsers the download never lands, so
+ // the panel always shows the JSON with copy / open-in-tab alternatives.
+ let lastSnap=null,snapPaused=false;
+ const snapView=document.getElementById('snapView'),snapImg=document.getElementById('snapImg'),snapText=document.getElementById('snapText'),snapMeta=document.getElementById('snapMeta'),snapStatus=document.getElementById('snapStatus');
+ const snapStatusMsg=msg=>{snapStatus.textContent=msg};
+ function showSnapshot(data){
+  const json=JSON.stringify(data);
+  lastSnap={json,name:'laststand-snap-'+Date.now()+'.json'};
+  snapImg.src=data.image;
+  snapText.value=json;
+  snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none');
+  snapStatusMsg('');
+  snapView.classList.remove('hidden');
+  if(playing){playing=false;snapPaused=true}
+ }
+ function closeSnapshot(){
+  snapView.classList.add('hidden');
+  if(snapPaused){snapPaused=false;playing=true}
+ }
+ async function saveSnapshot(){
+  if(!lastSnap)return;
+  const {json,name}=lastSnap;
+  if(window.showSaveFilePicker){
+   try{
+    const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'JSON snapshot',accept:{'application/json':['.json']}}]});
+    const writable=await handle.createWritable();
+    await writable.write(json);await writable.close();
+    snapStatusMsg('Saved to the location you chose.');
+    return;
+   }catch(err){
+    if(err&&err.name==='AbortError')return;
+    snapStatusMsg('Save picker unavailable - using a normal download.');
+   }
+  }
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  snapStatusMsg('Download started: '+name+' - check your browser Downloads, not the project folder.');
+ }
+ function openSnapshot(){
+  if(!lastSnap)return;
+  const url=URL.createObjectURL(new Blob([lastSnap.json],{type:'text/plain'}));
+  const w=window.open(url,'_blank');
+  if(!w)snapStatusMsg('Popup blocked - allow popups or use COPY JSON.');
+  else setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
+ async function copySnapshot(){
+  if(!lastSnap)return;
+  let ok=false;
+  try{await navigator.clipboard.writeText(lastSnap.json);ok=true}catch{}
+  if(!ok){
+   snapText.focus();snapText.select();
+   try{ok=document.execCommand('copy')}catch{}
+  }
+  snapStatusMsg(ok?'Copied - paste it to the assistant.':'Copy failed - use OPEN IN TAB and save from there.');
+ }
+ document.getElementById('snapCopy').addEventListener('click',copySnapshot);
+ document.getElementById('snapSave').addEventListener('click',saveSnapshot);
+ document.getElementById('snapOpen').addEventListener('click',openSnapshot);
+ document.getElementById('snapClose').addEventListener('click',closeSnapshot);
  snapBtn.addEventListener('pointerdown',ev=>{
   ev.preventDefault();ev.stopPropagation();
   if(snapBtn.classList.contains('busy'))return;
   snapBtn.classList.add('busy');
-  try{captureSnapshot();snapBtn.textContent='SAVED';}
-  catch(err){console.error('snapshot failed',err);snapBtn.textContent='ERR';}
-  setTimeout(()=>{snapBtn.textContent='SNAP';snapBtn.classList.remove('busy')},1400);
+  try{showSnapshot(captureSnapshot());}
+  catch(err){console.error('snapshot failed',err);snapBtn.textContent='ERR';setTimeout(()=>{snapBtn.textContent='SNAP'},1400)}
+  snapBtn.classList.remove('busy');
  });
 }
 requestAnimationFrame(animate);
