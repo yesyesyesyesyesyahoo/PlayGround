@@ -22,7 +22,14 @@
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 .corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s;pointer-events:none;padding:8px 12px}.corpse-hint:not(:empty){opacity:1;pointer-events:auto;cursor:pointer}
 /* TEMPORARY: debug snapshot capture button, remove with the snap block in the script. */
-.snap-btn{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:12;pointer-events:auto;border:1px solid #baff65aa;background:#0d1a18cc;color:#baff65;font:900 10px Arial;letter-spacing:2px;padding:12px 8px;cursor:pointer}.snap-btn.hidden{display:none}.snap-btn.busy{opacity:.5}
+.snap-tools{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:6px}
+.snap-tools.hidden{display:none}
+.snap-btn{pointer-events:auto;min-width:54px;border:1px solid #baff65aa;background:#0d1a18cc;color:#baff65;font:900 10px Arial;letter-spacing:2px;padding:12px 8px;cursor:pointer}
+.snap-btn.rec.on{background:#df4b55ee;border-color:#ff8a80;color:#fff}
+.snap-strip{display:flex;gap:2px;overflow-x:auto;max-height:52px;border:1px solid #ffffff22;padding:2px;background:#07100f}
+.snap-strip:empty{display:none}
+.snap-strip img{height:46px;flex:0 0 auto;cursor:pointer;opacity:.7}
+.snap-strip img:hover{opacity:1;outline:1px solid #baff65}
 .snap-view{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:#07100fcc;pointer-events:auto}
 .snap-view.hidden{display:none}
 .snap-panel{width:min(560px,94vw);max-height:94vh;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #baff6577;background:#0d1a18f5;color:#d3ddda;box-shadow:0 20px 60px #000b}
@@ -43,12 +50,16 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<button id="snapBtn" class="snap-btn hidden" type="button" aria-label="Capture debug snapshot">SNAP</button>
+<div id="snapTools" class="snap-tools hidden">
+ <button id="recBtn" class="snap-btn rec" type="button" aria-pressed="false" aria-label="Record frames for the debug snapshot">REC</button>
+ <button id="snapBtn" class="snap-btn" type="button" aria-label="Capture debug snapshot">SNAP</button>
+</div>
 <div id="snapView" class="snap-view hidden" role="dialog" aria-modal="true" aria-labelledby="snapTitle">
  <div class="snap-panel">
   <h2 id="snapTitle">DEBUG <span>SNAPSHOT</span></h2>
   <div class="snap-meta" id="snapMeta"></div>
   <img id="snapImg" alt="Captured game frame">
+  <div id="snapStrip" class="snap-strip" aria-label="Recorded frames"></div>
   <textarea id="snapText" readonly spellcheck="false" aria-label="Snapshot JSON"></textarea>
   <div class="snap-status" id="snapStatus"></div>
   <div class="snap-actions">
@@ -5652,7 +5663,7 @@ function start(){
  // radar must not see the pre-game roster (every enemy still flagged alive).
  equipFallback();
  if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
- menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');snapBtn.classList.remove('hidden');updateHud();
+ menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');snapTools.classList.remove('hidden');updateHud();
 }
 document.getElementById('start').onclick=start;
 document.getElementById('start').addEventListener('pointerdown',initAudio,{once:true});
@@ -8335,7 +8346,7 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');snapBtn.classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');snapTools.classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
@@ -8579,7 +8590,7 @@ function animate(now){
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderer.render(scene,camera)}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderer.render(scene,camera);recordSnapFrame(now)}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
@@ -8595,7 +8606,10 @@ deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 // press downloads a JSON file holding a JPEG of the current frame plus the
 // full skeleton, skinning, ragdoll and carry state of every corpse, so a
 // visual bug can be measured offline instead of described from memory.
+const snapTools=document.getElementById('snapTools');
 const snapBtn=document.getElementById('snapBtn');
+// Assigned by the recorder below; the render loop calls it after every frame.
+let recordSnapFrame=()=>{};
 {
  const SNAP_VERTEX_BUDGET=1200;
  const snapNum=v=>Number.isFinite(v)?+v.toFixed(5):null;
@@ -8666,6 +8680,7 @@ const snapBtn=document.getElementById('snapBtn');
    heldCorpse:heldCorpse?heldCorpse.userData.type:null,
    enemies:enemies.filter(e=>e.visible||e===heldCorpse||(e.userData.death&&!e.userData.alive))
     .map(e=>snapEnemy(e,e===heldCorpse||(!e.userData.alive&&!!e.userData.death))),
+   frames:recFrames.length?recFrames:undefined,
    image};
   return data;
  }
@@ -8673,6 +8688,49 @@ const snapBtn=document.getElementById('snapBtn');
  // sandboxed previews and some mobile browsers the download never lands, so
  // the panel always shows the JSON with copy / open-in-tab alternatives.
  let lastSnap=null,snapPaused=false;
+ // Continuous ring buffer: while REC is on, EVERY rendered frame stores a
+ // compact pose state plus a small JPEG. A glitch that lasts a single frame
+ // and has already snapped back by the time the button is pressed is still
+ // in the exported file, and the strip lets you eyeball which frame it was.
+ const REC_FRAMES=240;
+ const recBtn=document.getElementById('recBtn'),recStrip=document.getElementById('snapStrip');
+ const recCanvas=document.createElement('canvas');
+ let recActive=false,recFrames=[];
+ const recordBody=e=>{
+  const u=e.userData||{};
+  const out={type:u.type,held:e===heldCorpse,alive:!!u.alive,root:snapVec(e.position),rotY:snapNum(e.rotation.y),
+   pivot:u.deathPivot?snapQuat(u.deathPivot.quaternion):null,
+   jiggle:(u.jiggle||[]).map(s=>[s.bone.name,snapNum(s.off.x),snapNum(s.off.y),snapNum(s.off.z),snapNum(s.total.x),snapNum(s.total.y),snapNum(s.total.z)])};
+  const d=u.death;
+  if(d&&!d.fallback&&d.parts){
+   out.t=snapNum(d.t);out.carry=!!d.carryHold;
+   out.parts=d.parts.map(p=>snapVec(p.pos));
+   out.mods=(d.mods||[]).map(m=>snapQuat(m.targetQ));
+  }
+  return out;
+ };
+ recordSnapFrame=now=>{
+  if(!recActive||snapPaused)return;
+  const cw=160,ch=Math.max(1,Math.round(cw*renderer.domElement.height/renderer.domElement.width));
+  recCanvas.width=cw;recCanvas.height=ch;
+  const ctx=recCanvas.getContext('2d');
+  ctx.drawImage(renderer.domElement,0,0,cw,ch);
+  const bodies=[];
+  for(const e of enemies){
+   if(!e.visible&&e!==heldCorpse)continue;
+   if(e.userData.alive&&e!==heldCorpse)continue;
+   bodies.push(recordBody(e));
+  }
+  recFrames.push({t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,img:recCanvas.toDataURL('image/jpeg',.42)});
+  if(recFrames.length>REC_FRAMES)recFrames.shift();
+ };
+ recBtn.addEventListener('pointerdown',ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  recActive=!recActive;
+  if(!recActive)recFrames=[];
+  recBtn.classList.toggle('on',recActive);
+  recBtn.setAttribute('aria-pressed',recActive?'true':'false');
+ });
  const snapView=document.getElementById('snapView'),snapImg=document.getElementById('snapImg'),snapText=document.getElementById('snapText'),snapMeta=document.getElementById('snapMeta'),snapStatus=document.getElementById('snapStatus');
  const snapStatusMsg=msg=>{snapStatus.textContent=msg};
  function showSnapshot(data){
@@ -8680,8 +8738,16 @@ const snapBtn=document.getElementById('snapBtn');
   lastSnap={json,name:'laststand-snap-'+Date.now()+'.json'};
   snapImg.src=data.image;
   snapText.value=json;
-  snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none');
+  snapMeta.textContent=lastSnap.name+' · '+((json.length/1024)|0)+' KB · held: '+(data.heldCorpse||'none')+(data.frames?' · rec: '+data.frames.length+' frames':'');
   snapStatusMsg('');
+  recStrip.textContent='';
+  if(data.frames)for(let i=0;i<data.frames.length;i++){
+   const f=data.frames[i],img=document.createElement('img');
+   img.src=f.img;img.alt='frame '+i;
+   img.title='frame '+i+' · t '+f.t+'ms · angle '+f.angle+' · held '+(f.held||'none');
+   img.addEventListener('click',()=>{snapImg.src=f.img});
+   recStrip.appendChild(img);
+  }
   snapView.classList.remove('hidden');
   if(playing){playing=false;snapPaused=true}
  }
