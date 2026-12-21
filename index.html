@@ -4893,18 +4893,20 @@ axe.userData.baseY=-.33;axe.userData.baseZ=-.78;axe.userData.baseRZ=-.14;
 let boltNeedsCycling=false,boltCycleT=0;
 // Break-action reload state: while reloadUntil is in the future the weapon
 // cannot fire and the first-person model dips out of view.
-let reloadUntil=0,reloadDuration=0;
+let reloadUntil=0,reloadDuration=0,reloadToken=0;
 const reloading=()=>performance.now()<reloadUntil;
 function startReload(){
  const spec=weaponSpecs[player.weapon];
  if(!spec||!spec.autoReload||reloading())return;
- const w=player.weapon;
+ const w=player.weapon,token=++reloadToken;
  reloadDuration=spec.reloadTime||1200;
  reloadUntil=performance.now()+reloadDuration;
  weaponSpecialEl.textContent='RELOADING';
  sfx('bolt');
  setTimeout(()=>{
-  if(player.weapon!==w)return;
+  // A reload that outlives its weapon (switch, death, restart) must not
+  // refill the magazine of whatever is equipped when it finally fires.
+  if(token!==reloadToken||player.weapon!==w)return;
   reloadUntil=0;
   player.ammo=spec.mag;
   updateHud();
@@ -4914,6 +4916,7 @@ function startReload(){
 }
 function equip(type,ammo){
  const spec=weaponSpecs[type];if(!spec)return;
+ reloadToken++;
  boltNeedsCycling=false;boltCycleT=0;reloadUntil=0;reloadDuration=0;
  player.weapon=type;player.ammo=ammo;
  if(typeof firing!=='undefined')firing=false;
@@ -5414,21 +5417,36 @@ function updateHud(){
  if(hudCache.hpWidth!==hpWidth){hudCache.hpWidth=hpWidth;hpBarEl.style.width=hpWidth+'%'}
  updateRadar();
 }
+// Radar markers are pooled instead of rebuilt every frame: updateHud runs
+// each frame while playing, and creating/removing up to twenty DOM nodes per
+// frame churned the DOM (and forced a layout read) for no visual gain.
+let radarW=0,radarH=0;
+const radarMarkers={};
+function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
 function updateRadar(){
  if(!radarEl||!playing)return;
- const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,radius=radarEl.clientWidth*.44;
- radarEl.querySelectorAll('b').forEach(m=>m.remove());
+ if(!radarW)sizeRadar();
+ const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,scale=radarW*.44/range;
+ for(const type in radarMarkers)for(const m of radarMarkers[type])m.used=false;
  const add=(entity,type)=>{
   const dx=entity.position.x-player.x,dz=entity.position.z-player.z,dist=Math.hypot(dx,dz);
   if(dist>range)return;
-  const forward=-(dx*sin+dz*cos),right=dx*cos-dz*sin,scale=radius/range;
-  const x=radarEl.clientWidth/2+right*scale,y=radarEl.clientHeight/2-forward*scale;
-  const marker=document.createElement('b');marker.className=type;
-  marker.style.left=Math.max(4,Math.min(radarEl.clientWidth-4,x))+'px';marker.style.top=Math.max(4,Math.min(radarEl.clientHeight-4,y))+'px';
-  radarEl.appendChild(marker);
+  const forward=-(dx*sin+dz*cos),right=dx*cos-dz*sin;
+  let pool=radarMarkers[type];
+  if(!pool)pool=radarMarkers[type]=[];
+  let marker=pool.find(m=>!m.used);
+  if(!marker){
+   const el=document.createElement('b');el.className=type;radarEl.appendChild(el);
+   marker={el,used:false};pool.push(marker);
+  }
+  marker.used=true;
+  const x=radarW/2+right*scale,y=radarH/2+forward*scale;
+  marker.el.style.left=Math.max(4,Math.min(radarW-4,x))+'px';
+  marker.el.style.top=Math.max(4,Math.min(radarH-4,y))+'px';
  };
  for(const enemy of livingEnemies)add(enemy,'enemy');
  for(const pickup of pickups)add(pickup,'pickup');
+ for(const type in radarMarkers)for(const m of radarMarkers[type])m.el.style.display=m.used?'':'none';
 }
 const moving=()=>{const mx=keys.x+keyMove.x,my=keys.y+keyMove.y;return mx*mx+my*my>.0324};
 const islandPts=islandShapeAt(1).getPoints(64);
@@ -5496,9 +5514,8 @@ function start(){
  knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');
  clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);
  pickups.forEach(p=>scene.remove(p));pickups.length=0;
- equipFallback();kills=0;playerMaxHp=100;
+ kills=0;playerMaxHp=100;
  missionStage=0;missionStageKills=0;
- if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
  if(selectedMode===9){for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}}
  syncMissionGateObstacles();
@@ -5519,6 +5536,10 @@ function start(){
   }
  }
  refreshShotTargets();
+ // Equip after the living set is rebuilt: equipping updates the HUD, and the
+ // radar must not see the pre-game roster (every enemy still flagged alive).
+ equipFallback();
+ if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
  menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud();
 }
 document.getElementById('start').onclick=start;
@@ -8200,8 +8221,15 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{heldMove.clear();refreshKeyMove();releaseFire()});
 const desktopCanvas=renderer.domElement;
+desktopCanvas.addEventListener('contextmenu',e=>e.preventDefault());
 let mouseLook=false,mouseX=0,mouseY=0;
 function rotateLook(dx,dy){
+ // Clamp one event's delta: when pointer lock engages, some browsers report
+ // the jump from the last unlocked cursor position as a single huge
+ // movement, which read as the player spinning a full turn in one frame.
+ const max=180;
+ dx=Math.max(-max,Math.min(max,Number.isFinite(dx)?dx:0));
+ dy=Math.max(-max,Math.min(max,Number.isFinite(dy)?dy:0));
  player.angle-=dx*2.4/Math.max(480,innerWidth);
  camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-dy*1.5/Math.max(360,innerHeight)));
 }
@@ -8225,7 +8253,13 @@ addEventListener('pointermove',e=>{
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==desktopCanvas)mouseLook=false});
 // mobile look: drag anywhere on right side, or drag the held fire button; movement uses the left stick
 let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.28&&!look){look={id:t.identifier,x:t.clientX,y:t.clientY};break}}},{passive:true});
-function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){player.angle-=((t.clientX-look.x)/innerWidth)*2.5;camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-((t.clientY-look.y)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}}
+function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){
+ // Clamp one event's drag so a coalesced or bogus touch delta cannot whip
+ // the view around; the touch origin is dropped for spikes, not re-used.
+ const max=90;let dx=t.clientX-look.x,dy=t.clientY-look.y;
+ dx=Math.max(-max,Math.min(max,Number.isFinite(dx)?dx:0));
+ dy=Math.max(-max,Math.min(max,Number.isFinite(dy)?dy:0));
+ player.angle-=((dx)/innerWidth)*2.5;camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-((dy)/innerHeight)*1.4));look.x=t.clientX;look.y=t.clientY}}
 renderer.domElement.addEventListener('touchmove',moveLookTouch,{passive:true});
 fireButton.addEventListener('touchmove',moveLookTouch,{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null},{passive:true});
@@ -8390,5 +8424,5 @@ camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
 </script></body></html>
