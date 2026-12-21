@@ -8690,7 +8690,7 @@ let recordSnapFrame=()=>{};
  // The snapshot is kept in the page as well as offered as a download: in
  // sandboxed previews and some mobile browsers the download never lands, so
  // the panel always shows the JSON with copy / open-in-tab alternatives.
- let lastSnap=null,snapPaused=false,snapPicked=null,snapPickedIdx=null;
+ let lastSnap=null,snapPaused=false,snapPicked=null,snapPickedIdx=null,snapMeshNames=[];
  // Continuous ring buffer: while REC is on, EVERY rendered frame stores a
  // compact pose state plus a small JPEG. A glitch that lasts a single frame
  // and has already snapped back by the time the button is pressed is still
@@ -8710,6 +8710,19 @@ let recordSnapFrame=()=>{};
    out.parts=d.parts.map(p=>snapVec(p.pos));
    out.mods=(d.mods||[]).map(m=>snapQuat(m.targetQ));
    out.pelvis=d.P&&d.P.pelvis?snapVec(d.P.pelvis.pos):null;
+   // Faded or hidden materials (death stripping, skimpiness, blinking) are a
+   // different way for a model to look "half gone", so record the ones that
+   // are not fully visible/opaque.
+   const hidden=[];let hmi=0;
+   e.traverse(o=>{
+    if(!o.isSkinnedMesh)return;
+    const mi=hmi++;
+    for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+     if(!m)continue;
+     if(!m.visible||m.opacity<.99)hidden.push([mi,+m.opacity.toFixed(2),m.visible?1:0]);
+    }
+   });
+   if(hidden.length)out.hidden=hidden;
    const ex=meshExcess(e);
    if(ex){out.exc=ex.exc;out.excMesh=ex.mesh}
   }
@@ -8782,7 +8795,7 @@ let recordSnapFrame=()=>{};
     if(dist<1.2&&(!near||dist<near[0]))near=[+dist.toFixed(2),'A:'+e.userData.type];
    }
   }
-  const frame={t:snapNum(now),angle:snapNum(player.angle),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
+  const frame={t:snapNum(now),angle:snapNum(player.angle),pitch:snapNum(camera.rotation.x),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
   if(near)frame.near=near;
   recFrames.push(frame);
   if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,near:near||null,bodies:frame.bodies}}
@@ -8807,6 +8820,8 @@ let recordSnapFrame=()=>{};
   snapStatusMsg('');
   recStrip.textContent='';
   snapPicked=null;snapPickedIdx=null;
+  const heldRec=data.enemies&&data.enemies.find(e=>e.held);
+  snapMeshNames=heldRec&&heldRec.meshes?heldRec.meshes.filter(m=>m.skinned).map(m=>(m.materials[0]&&m.materials[0].name)||'mesh'):[];
   if(data.frames)for(let i=0;i<data.frames.length;i++){
    const f=data.frames[i],img=document.createElement('img');
    img.src=f.img;img.alt='frame '+i;
@@ -8815,7 +8830,8 @@ let recordSnapFrame=()=>{};
     snapImg.src=f.img;
     snapPicked=f;snapPickedIdx=i;
     for(const other of recStrip.children)other.classList.toggle('sel',other===img);
-    snapStatusMsg('Frame '+i+' selected - its full state is included in COPY COMPACT.');
+    const nm=f.mesh!=null?snapMeshNames[f.mesh]:null;
+    snapStatusMsg('Frame '+i+' · '+f.t+' ms · tear '+f.tear+(nm?' · '+nm:'')+' - full state included in COPY COMPACT.');
    });
    recStrip.appendChild(img);
   }
@@ -8888,7 +8904,7 @@ let recordSnapFrame=()=>{};
    worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,near:recWorst.near||null,body:worstBody}:null,
    picked:snapPicked?{index:snapPickedIdx,t:snapPicked.t,angle:snapPicked.angle,tear:snapPicked.tear,mesh:snapPicked.mesh,near:snapPicked.near||null,bodies:snapPicked.bodies}:null,
    now:nowRec,
-   frames:recFrames.map(f=>f.near?[f.t,f.angle,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.tear,f.mesh])};
+   frames:recFrames.map(f=>f.near?[f.t,f.angle,f.pitch,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.pitch,f.tear,f.mesh])};
  };
  async function copyCompact(){
   if(!lastSnap)return;
