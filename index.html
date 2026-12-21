@@ -1889,7 +1889,7 @@ const MISSION_STAGE_SPOTS=Array.from({length:80},(_,i)=>{
 });
 const missionMedkitPositions=[[12,-16],[4,-64],[-16,-88],[14,-116],[-8,-148]];
 function missionStageComplete(){return missionStageKills>=10}
-function missionUnlocked(){return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=enemies.length}
+function missionUnlocked(){return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=Math.min(10,enemies.length)}
 function missionGateOpen(stage){return stage<missionStage}
 // ---------- Mode 1: Ice-age tundra ----------
 function tundraSky(){
@@ -2892,7 +2892,16 @@ function setEnemyLoadout(e,loadout){
  u.loadout=loadout;u.heldKind=HELD_WEAPON_KINDS[loadout.drop]||null;
  applyHeldWeapon(e);
 }
+function applyMissionStageLoadouts(stage){
+ const mode=stage+1,slots={};
+ for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
+  const e=enemies[i],type=e.userData.type,slot=slots[type]||0;slots[type]=slot+1;
+  setEnemyLoadout(e,pickEnemyLoadout(type,mode,slot));
+ }
+}
 function applyWeaponSet(mode){
+ // Each Mission stage draws from the loadout of its corresponding region.
+ if(mode===9){for(let stage=0;stage<8;stage++)applyMissionStageLoadouts(stage);return}
  const table=modeLoadoutTable(mode);
  // Keep the class default in sync for legacy callers.
  for(const t of enemyTypes){const a=archetypes[t],src=table&&table[t];if(!a||!src)continue;const base=pickEnemyLoadout(t,mode,0);if(!base)continue;a.weapon=base.weapon;a.drop=base.drop;a.fire={...base.fire}}
@@ -2976,6 +2985,7 @@ function syncMissionGateObstacles(){
  if(gameMode===9){obstacles.length=0;for(const obstacle of missionObstacles)obstacles.push(obstacle)}
 }
 function activateMissionStage(stage){
+ applyMissionStageLoadouts(stage);
  for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
   const e=enemies[i];e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.revived=false;e.userData.dying=undefined;e.userData.death=null;
@@ -2986,6 +2996,7 @@ function activateMissionStage(stage){
 }
 function applyMode(mode){
  gameMode=mode;
+ if(mode!==9)for(const o of missionObjects)o.visible=false;
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
  weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
  weaponSpecs.knife.model=KNIFE_MODELS[mode]||KNIFE_MODELS[1];
@@ -4314,7 +4325,8 @@ function updateExtraction(now,dt){
  updateHud();
 }
 function updateHud(){
- if(hudCache.kills!==kills){hudCache.kills=kills;killsEl.textContent=kills}
+ const shownKills=gameMode===9?(missionStage>=8?10:missionStageKills):kills;
+ if(hudCache.kills!==shownKills){hudCache.kills=shownKills;killsEl.textContent=shownKills}
  const allDown=missionUnlocked();
  const label=gameMode===9?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
  if(hudCache.objectiveLabel!==label){
@@ -5919,7 +5931,9 @@ function reviveEnemy(e,medic){
  if(e.userData.flash)e.userData.flash.visible=false;
  if(e.userData.rifle)e.userData.rifle.visible=true;
  if(e.userData.dropPickup){const pi=pickups.indexOf(e.userData.dropPickup);if(pi>=0){scene.remove(e.userData.dropPickup);pickups.splice(pi,1)}e.userData.dropPickup=null}
- sfx('revive');kills=Math.max(0,kills-1);updateHud();
+ sfx('revive');kills=Math.max(0,kills-1);
+ if(gameMode===9&&missionStage<8&&e.userData.missionStage===missionStage)missionStageKills=Math.max(0,missionStageKills-1);
+ updateHud();
  return true;
 }
 function shotDirection(spread=0){
@@ -6593,7 +6607,7 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent='MISSION REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';m.querySelector('p').textContent=win?`All ${enemies.length} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
@@ -6721,8 +6735,9 @@ function animate(now){
  if(playing){
   const speed=4.5*dt*(heldCorpse?(heldCarry?heldCarry.stats.speed:.65):1);const forward=-Math.max(-1,Math.min(1,keys.y+keyMove.y)),side=Math.max(-1,Math.min(1,keys.x+keyMove.x));
   let nx=player.x+(Math.sin(player.angle)*forward+Math.cos(player.angle)*side)*speed,nz=player.z+(Math.cos(player.angle)*forward-Math.sin(player.angle)*side)*speed;
-  if(!blocked(nx,player.z))player.x=Math.max(-44,Math.min(45,nx));
-  if(!blocked(player.x,nz))player.z=Math.max(-64,Math.min(39,nz));
+  const bd=arenaBounds();
+  if(!blocked(nx,player.z))player.x=bd?Math.max(bd[0],Math.min(bd[1],nx)):Math.max(-44,Math.min(45,nx));
+  if(!blocked(player.x,nz))player.z=bd?Math.max(bd[2],Math.min(bd[3],nz)):Math.max(-64,Math.min(39,nz));
   collectPickups(now,dt);
   if(weaponSpecial==='bayonet')tryBayonetStab(now);
   if(activeFp&&weaponSpec.fireType!=='knife'&&now>meleeSwingUntil){
