@@ -7138,7 +7138,7 @@ function shoot(){
    // Static geometry: the usual pooled bullet hole, plus an embedded arrow
    // for crossbow/longbow hits.
    const n=hitWorldNormal(hit);
-   if(n){spawnBulletHole(hit.point,n);if(embedKind)spawnArrowProp(hit.point,n,embedKind)}
+   if(n){spawnBulletHole(hit.point,n,holeColorForObject(hit.object));if(embedKind)spawnArrowProp(hit.point,n,embedKind)}
    continue;
   }
   if(!target.userData.alive){
@@ -7261,7 +7261,7 @@ function collectPickups(now,dt){
   if(dx*dx+dz*dz<1.3225){kit.userData.collected=true;kit.visible=false;playerMaxHp+=20;player.hp=playerMaxHp;flashHeal();sfx('pickup');updateHud()}
  }
 }
-const MAX_BLOOD=120;
+const MAX_BLOOD=240;
 const bloodDrops=[];
 const bloodGeometry=new THREE.SphereGeometry(1,8,6);
 const bloodMaterial=new THREE.MeshPhysicalMaterial({color:0xb91824,emissive:0x260004,emissiveIntensity:.12,roughness:.2,metalness:.01,clearcoat:.9,clearcoatRoughness:.16,transparent:true,opacity:.96,depthWrite:false});
@@ -7270,66 +7270,245 @@ bloodMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 bloodMesh.count=0;bloodMesh.visible=false;bloodMesh.frustumCulled=false;bloodMesh.renderOrder=900;
 scene.add(bloodMesh);
 const bloodMatrix=new THREE.Matrix4();
-function clearBloodEffects(){bloodDrops.length=0;bloodMesh.count=0;bloodMesh.visible=false}
+// Flat splatter decals left behind on nearby surfaces by the blood droplets.
+const MAX_BLOOD_SPLATS=420;
+const bloodSplatGeo=new THREE.PlaneGeometry(1,1);
+const bloodSplatTex=bloodSplatterTexture();
+const bloodSplatMat=new THREE.MeshBasicMaterial({map:bloodSplatTex,color:0x9c121a,transparent:true,opacity:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide});
+const bloodSplatMesh=new THREE.InstancedMesh(bloodSplatGeo,bloodSplatMat,MAX_BLOOD_SPLATS);
+bloodSplatMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+bloodSplatMesh.count=0;bloodSplatMesh.visible=false;bloodSplatMesh.frustumCulled=false;bloodSplatMesh.renderOrder=878;
+scene.add(bloodSplatMesh);
+const bloodSplatScratch={normal:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1),scale:new THREE.Vector3(),matrix:new THREE.Matrix4(),color:new THREE.Color(),pos:new THREE.Vector3()};
+const bloodUp=new THREE.Vector3(0,1,0),bloodGroundPoint=new THREE.Vector3();
+let bloodSplatCount=0,bloodSplatNext=0;
+function placeBloodSplat(point,normal,size=.12,stretch=1){
+ if(bloodMode==='none'||!point)return;
+ const n=bloodSplatScratch.normal.copy(normal||bloodSplatScratch.z);
+ if(n.lengthSq()<1e-8)n.copy(bloodSplatScratch.z);else n.normalize();
+ const q=bloodSplatScratch.quat.setFromUnitVectors(bloodSplatScratch.z,n);
+ q.multiply(bloodSplatScratch.roll.setFromAxisAngle(bloodSplatScratch.z,Math.random()*6.283));
+ const s=size*(.75+Math.random()*.5);
+ const sx=s/Math.sqrt(stretch),sy=s*Math.sqrt(stretch);
+ bloodSplatScratch.pos.copy(point).addScaledVector(n,.012);
+ bloodSplatScratch.matrix.compose(bloodSplatScratch.pos,q,bloodSplatScratch.scale.set(sx,sy,1));
+ const slot=bloodSplatCount<MAX_BLOOD_SPLATS?bloodSplatCount++:bloodSplatNext;
+ bloodSplatNext=(slot+1)%MAX_BLOOD_SPLATS;
+ bloodSplatMesh.setMatrixAt(slot,bloodSplatScratch.matrix);
+ bloodSplatMesh.setColorAt(slot,bloodSplatScratch.color.setScalar(.72+Math.random()*.38));
+ bloodSplatMesh.count=bloodSplatCount;
+ bloodSplatMesh.instanceMatrix.needsUpdate=true;
+ if(bloodSplatMesh.instanceColor)bloodSplatMesh.instanceColor.needsUpdate=true;
+ bloodSplatMesh.visible=true;
+}
+function clearBloodEffects(){
+ bloodDrops.length=0;bloodMesh.count=0;bloodMesh.visible=false;
+ bloodSplatCount=0;bloodSplatNext=0;bloodSplatMesh.count=0;bloodSplatMesh.visible=false;
+}
 // ---------- bullet holes ----------
-// Pooled decal quads: one instanced mesh for static surfaces and a few
-// bone-parented quads for enemies so holes follow the animated limbs.
-function bulletHoleTexture(){
- const c=document.createElement('canvas');c.width=c.height=64;
- const x=c.getContext('2d');
- const g=x.createRadialGradient(32,32,1,32,32,30);
- g.addColorStop(0,'rgba(255,255,255,1)');
- g.addColorStop(.35,'rgba(255,255,255,.85)');
- g.addColorStop(.7,'rgba(255,255,255,.25)');
- g.addColorStop(1,'rgba(255,255,255,0)');
- x.fillStyle=g;x.beginPath();x.arc(32,32,30,0,6.283);x.fill();
- // Irregular soot speckles around the hole edge.
- for(let i=0;i<14;i++){
-  const a=Math.random()*6.283,r=12+Math.random()*16;
-  x.fillStyle=`rgba(255,255,255,${.15+Math.random()*.35})`;
-  x.beginPath();x.arc(32+Math.cos(a)*r,32+Math.sin(a)*r,1+Math.random()*2.6,0,6.283);x.fill();
+// Procedural impact decals are generated once into a 2x2 atlas each. White
+// masks are tinted per surface for environment holes; pre-coloured red masks
+// give skin wounds a torn rim, dark core and surrounding spray.
+function makeAtlasTiles(canvas,cols,rows){
+ const base=new THREE.CanvasTexture(canvas);
+ base.colorSpace=THREE.SRGBColorSpace;base.generateMipmaps=false;
+ base.minFilter=THREE.LinearFilter;base.magFilter=THREE.LinearFilter;
+ const tiles=[];
+ for(let i=0;i<cols*rows;i++){
+  const t=base.clone();
+  t.repeat.set(1/cols,1/rows);
+  t.offset.set((i%cols)/cols,(rows-1-Math.floor(i/cols))/rows);
+  t.needsUpdate=true;
+  tiles.push(t);
+ }
+ return tiles;
+}
+function jaggedBlob(x,cx,cy,r,jag,n,fill,alpha=1,elongX=1,elongY=1){
+ x.save();x.globalAlpha=alpha;x.fillStyle=fill;x.beginPath();
+ const off=Math.random()*6.283;
+ for(let i=0;i<n;i++){
+  const a=off+i/n*6.283,rr=r*(1-jag+Math.random()*jag*2);
+  const px=cx+Math.cos(a)*rr*elongX,py=cy+Math.sin(a)*rr*elongY;
+  if(i)x.lineTo(px,py);else x.moveTo(px,py);
+ }
+ x.closePath();x.fill();x.restore();
+}
+function impactCracks(x,cx,cy,inner,outer,count,lw,color,alpha,biasX=0,biasY=0){
+ x.save();x.lineCap='round';x.lineJoin='round';
+ for(let i=0;i<count;i++){
+  const a=Math.random()*6.283;
+  const dirX=Math.cos(a)+biasX,dirY=Math.sin(a)+biasY,dl=Math.hypot(dirX,dirY)||1;
+  let ang=Math.atan2(dirY/dl,dirX/dl);
+  let px=cx+Math.cos(ang)*inner,py=cy+Math.sin(ang)*inner;
+  x.strokeStyle=color;x.globalAlpha=alpha*(.45+Math.random()*.55);x.lineWidth=lw*(.55+Math.random()*.9);
+  x.beginPath();x.moveTo(px,py);
+  const segs=2+Math.floor(Math.random()*3);
+  for(let s=0;s<segs;s++){
+   ang+=(Math.random()-.5)*.7;
+   const len=(outer-inner)*(.3+Math.random()*.4);
+   px+=Math.cos(ang)*len;py+=Math.sin(ang)*len;
+   if(px<cx-112||px>cx+112||py<cy-112||py>cy+112)break;
+   x.lineTo(px,py);
+  }
+  x.stroke();
+ }
+ x.restore();
+}
+function bulletHoleAtlasCanvas(){
+ const size=512,tile=256,x=document.createElement('canvas').getContext('2d');
+ x.canvas.width=x.canvas.height=size;
+ for(let i=0;i<4;i++){
+  const ox=(i%2)*tile,oy=Math.floor(i/2)*tile,cx=ox+128,cy=oy+128;
+  // Soft soot/dust bloom around the impact.
+  const bloom=x.createRadialGradient(cx,cy,14,cx,cy,112);
+  const bloomA=i===3?.42:i===1?.34:.5;
+  bloom.addColorStop(0,`rgba(255,255,255,${bloomA})`);
+  bloom.addColorStop(.4,`rgba(255,255,255,${bloomA*.62})`);
+  bloom.addColorStop(.72,`rgba(255,255,255,${bloomA*.2})`);
+  bloom.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=bloom;x.fillRect(ox+8,oy+8,tile-16,tile-16);
+  // Chipped/powdered rim, then cracks and the punched-out core.
+  if(i===0){
+   // Concrete: broad spall ring with radiating fractures.
+   for(let k=0;k<3;k++)jaggedBlob(x,cx,cy,48+Math.random()*8,.3,15,'#fff',.58);
+   impactCracks(x,cx,cy,38,90,6,2,'#fff',.66);
+   jaggedBlob(x,cx,cy,30,.26,13,'#fff',1);
+   jaggedBlob(x,cx,cy,20,.22,11,'#fff',1,.85,1.1);
+  }else if(i===1){
+   // Metal: tight punched core with petalled lip and long stress lines.
+   for(let k=0;k<8;k++){
+    const a=k/8*6.283+(Math.random()-.5)*.35,r=38+Math.random()*8;
+    x.save();x.translate(cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55);x.rotate(a);
+    x.globalAlpha=.78;x.fillStyle='#fff';x.beginPath();x.ellipse(0,0,18+Math.random()*9,5+Math.random()*3,0,0,6.283);x.fill();x.restore();
+   }
+   impactCracks(x,cx,cy,34,94,5,1.7,'#fff',.62);
+   jaggedBlob(x,cx,cy,28,.22,9,'#fff',1);
+  }else if(i===2){
+   // Wood: elongated splintered channel with grain-following cracks.
+   for(let k=0;k<3;k++)jaggedBlob(x,cx,cy,36+Math.random()*6,.34,13,'#fff',.52,1.5,.62);
+   impactCracks(x,cx,cy,32,95,6,1.5,'#fff',.58,1.7,0);
+   jaggedBlob(x,cx,cy,27,.24,11,'#fff',1,1.38,.7);
+   jaggedBlob(x,cx,cy,17,.23,9,'#fff',1,1.3,.72);
+  }else{
+   // Plaster: powdery crater, lighter chips and fine cracks.
+   for(let k=0;k<4;k++)jaggedBlob(x,cx,cy,42+Math.random()*10,.38,15,'#fff',.4);
+   impactCracks(x,cx,cy,32,92,5,1.4,'#fff',.52);
+   jaggedBlob(x,cx,cy,26,.32,12,'#fff',1);
+   jaggedBlob(x,cx,cy,17,.24,9,'#fff',1,1.1,.9);
+  }
+  // Scattered chips and dust specks.
+  for(let k=0;k<22;k++){
+   const a=Math.random()*6.283,rr=34+Math.random()*72;
+   const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;
+   if(px<ox+9||px>ox+tile-9||py<oy+9||py>oy+tile-9)continue;
+   x.save();x.globalAlpha=.25+Math.random()*.55;x.fillStyle='#fff';
+   x.beginPath();x.ellipse(px,py,1+Math.random()*3.2,1+Math.random()*2,Math.random()*3.14,0,6.283);x.fill();x.restore();
+  }
+ }
+ return x.canvas;
+}
+function woundAtlasCanvas(){
+ const size=512,tile=256,x=document.createElement('canvas').getContext('2d');
+ x.canvas.width=x.canvas.height=size;
+ const reds=['#8c0d14','#a5121a','#70090f','#b91c24'];
+ for(let i=0;i<4;i++){
+  const ox=(i%2)*tile,oy=Math.floor(i/2)*tile,cx=ox+128,cy=oy+128;
+  // Wet soak halo under the wound.
+  const halo=x.createRadialGradient(cx,cy,6,cx,cy,110);
+  halo.addColorStop(0,'rgba(126,10,16,.62)');
+  halo.addColorStop(.42,'rgba(104,8,14,.4)');
+  halo.addColorStop(.75,'rgba(82,6,11,.16)');
+  halo.addColorStop(1,'rgba(70,4,9,0)');
+  x.fillStyle=halo;x.fillRect(ox+8,oy+8,tile-16,tile-16);
+  // Radial spray streaks and satellite droplets around the wound.
+  for(let k=0;k<34;k++){
+   const a=Math.random()*6.283,rr=24+Math.pow(Math.random(),.7)*78;
+   const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;
+   if(px<ox+10||px>ox+tile-10||py<oy+10||py>oy+tile-10)continue;
+   x.save();x.translate(px,py);x.rotate(a+(Math.random()-.5)*.35);
+   x.globalAlpha=.3+Math.random()*.55;x.fillStyle=reds[(Math.random()*reds.length)|0];
+   x.beginPath();x.ellipse(0,0,1.5+Math.random()*7*(1-rr/130),.8+Math.random()*3.2,0,0,6.283);x.fill();x.restore();
+  }
+  // Ragged torn rim and an almost black punched core.
+  const elongX=i===1?1.25:1,elongY=i===2?.72:1;
+  for(let k=0;k<3;k++)jaggedBlob(x,cx,cy,35+Math.random()*7,.34,15,reds[k%3],.92,elongX,elongY);
+  jaggedBlob(x,cx,cy,23,.3,13,'#4a0509',1,elongX,elongY);
+  jaggedBlob(x,cx,cy,15,.26,11,'#1b0305',1,elongX,elongY);
+  // A couple of lighter wet highlights along the torn lip.
+  for(let k=0;k<3;k++){
+   const a=Math.random()*6.283,r=26+Math.random()*8;
+   x.save();x.globalAlpha=.35+Math.random()*.3;x.strokeStyle='#d25359';x.lineWidth=1.2+Math.random()*1.2;x.lineCap='round';
+   x.beginPath();x.arc(cx,cy,r*elongX,a,a+.25+Math.random()*.35);x.stroke();x.restore();
+  }
+ }
+ return x.canvas;
+}
+function bloodSplatterTexture(){
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const x=c.getContext('2d'),cx=128,cy=128;
+ x.fillStyle='#fff';
+ // Irregular main pool built from overlapping lobes.
+ for(let k=0;k<4;k++)jaggedBlob(x,cx,cy,k===0?46:k===1?31:20,k===0?.3:.38,k===0?18:14,'#fff',k===0?.92:1);
+ // Directional streaks and flying droplets.
+ for(let k=0;k<70;k++){
+  const a=Math.random()*6.283,rr=18+Math.pow(Math.random(),.68)*104;
+  const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr,len=2+Math.random()*12*(1-rr/150),wid=1+Math.random()*4.6;
+  if(px<10||px>246||py<10||py>246)continue;
+  x.save();x.globalAlpha=.24+Math.random()*.62;x.translate(px,py);x.rotate(a+(Math.random()-.5)*.45);
+  x.beginPath();x.ellipse(0,0,len,wid,0,0,6.283);x.fill();x.restore();
+ }
+ for(let k=0;k<38;k++){
+  const a=Math.random()*6.283,rr=44+Math.random()*80;
+  const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;
+  if(px<10||px>246||py<10||py>246)continue;
+  x.save();x.globalAlpha=.2+Math.random()*.55;x.beginPath();x.arc(px,py,.8+Math.random()*2.2,0,6.283);x.fill();x.restore();
  }
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
  return t;
 }
-const bulletHoleTex=bulletHoleTexture();
+const HOLE_VARIANTS=4,MAX_HOLES_PER_VARIANT=512;
+const bulletHoleTiles=makeAtlasTiles(bulletHoleAtlasCanvas(),2,2);
+const holeMats=bulletHoleTiles.map(map=>new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
 const bulletHoleGeo=new THREE.PlaneGeometry(1,1);
-const bulletHoleMat=new THREE.MeshBasicMaterial({map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-// Pools for world geometry and enemy wounds. World decals use a single
-// instanced mesh (one draw call no matter how many are live), and enemy
-// wounds are bone-parented quads with one draw call each; both use the same
-// 2048-decal budget.
-const MAX_BULLET_HOLES=2048;
-const bulletHoleMesh=new THREE.InstancedMesh(bulletHoleGeo,bulletHoleMat,MAX_BULLET_HOLES);
-bulletHoleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-bulletHoleMesh.count=0;bulletHoleMesh.frustumCulled=false;bulletHoleMesh.renderOrder=880;
-scene.add(bulletHoleMesh);
-const bulletHoles=[];
-let bulletHoleCount=0,bulletHoleNext=0;
-const bulletHoleScratch={pos:new THREE.Vector3(),quat:new THREE.Quaternion(),scale:new THREE.Vector3(),normal:new THREE.Vector3(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1),matrix:new THREE.Matrix4(),color:new THREE.Color()};
-function writeBulletHole(index,hole){
- bulletHoleScratch.matrix.compose(hole.pos,hole.quat,bulletHoleScratch.scale.set(hole.sx,hole.sy,1));
- bulletHoleMesh.setMatrixAt(index,bulletHoleScratch.matrix);
- bulletHoleMesh.setColorAt(index,bulletHoleScratch.color.setHex(hole.color));
+const holeMeshes=[],holeCounts=new Int32Array(HOLE_VARIANTS),holeNext=new Int32Array(HOLE_VARIANTS);
+for(let i=0;i<HOLE_VARIANTS;i++){
+ const mesh=new THREE.InstancedMesh(bulletHoleGeo,holeMats[i],MAX_HOLES_PER_VARIANT);
+ mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=880;
+ scene.add(mesh);holeMeshes.push(mesh);
 }
-function spawnBulletHole(point,normal,color=0x141414,size=.075,stretch=1){
+const bulletHoleScratch={pos:new THREE.Vector3(),normal:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),scale:new THREE.Vector3(),matrix:new THREE.Matrix4(),color:new THREE.Color(),z:new THREE.Vector3(0,0,1)};
+const holeColorScratch=new THREE.Color(0.02,0.02,0.02);
+function holeColorForObject(obj){
+ const mat=obj&&obj.material,base=mat&&!Array.isArray(mat)?mat.color:null,j=.86+Math.random()*.28;
+ if(!base)return holeColorScratch.setRGB(.014*j,.014*j,.014*j).getHex();
+ // Dark, slightly surface-tinted impact color so holes sit in walls and crates.
+ return holeColorScratch.setRGB((base.r*.014+.005)*j,(base.g*.014+.005)*j,(base.b*.014+.005)*j).getHex();
+}
+function spawnBulletHole(point,normal,color=0x161616,size=.085,stretch=1){
  if(bloodMode==='none'||!point)return;
- const n=bulletHoleScratch.normal.copy(normal||bulletHoleScratch.z);
- if(n.lengthSq()<1e-8)n.set(0,0,1);else n.normalize();
- const quat=bulletHoleScratch.quat.setFromUnitVectors(bulletHoleScratch.z,n);
+ const s=bulletHoleScratch;
+ const n=s.normal.copy(normal||s.z);
+ if(n.lengthSq()<1e-8)n.copy(s.z);else n.normalize();
+ const quat=s.quat.setFromUnitVectors(s.z,n);
  // Random roll around the surface normal keeps repeated holes distinct.
- quat.multiply(bulletHoleScratch.roll.setFromAxisAngle(bulletHoleScratch.z,Math.random()*6.283));
- const s=size*(.8+Math.random()*.4);
- const record={pos:point.clone().addScaledVector(n,.006),quat:quat.clone(),sx:s/Math.sqrt(stretch),sy:s*Math.sqrt(stretch),color};
- const slot=bulletHoleCount<MAX_BULLET_HOLES?bulletHoleCount++:bulletHoleNext;
- bulletHoleNext=(slot+1)%MAX_BULLET_HOLES;
- bulletHoles[slot]=record;
- // Only the new/recycled slot changes, so update one instance instead of
- // re-composing every pooled decal (matters for multi-pellet shotguns).
- writeBulletHole(slot,record);
- bulletHoleMesh.count=bulletHoleCount;
- bulletHoleMesh.instanceMatrix.needsUpdate=true;
- if(bulletHoleMesh.instanceColor)bulletHoleMesh.instanceColor.needsUpdate=true;
+ quat.multiply(s.roll.setFromAxisAngle(s.z,Math.random()*6.283));
+ const sc=size*(.8+Math.random()*.4),variant=(Math.random()*HOLE_VARIANTS)|0;
+ const mesh=holeMeshes[variant];
+ const count=holeCounts[variant];
+ const slot=count<MAX_HOLES_PER_VARIANT?count:holeNext[variant];
+ holeNext[variant]=(slot+1)%MAX_HOLES_PER_VARIANT;
+ if(count<MAX_HOLES_PER_VARIANT)holeCounts[variant]=count+1;
+ s.pos.copy(point).addScaledVector(n,.006);
+ s.matrix.compose(s.pos,quat,s.scale.set(sc/Math.sqrt(stretch),sc*Math.sqrt(stretch),1));
+ mesh.setMatrixAt(slot,s.matrix);
+ mesh.setColorAt(slot,s.color.setHex(color));
+ mesh.count=holeCounts[variant];
+ mesh.instanceMatrix.needsUpdate=true;
+ if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+}
+function clearEnvironmentHoles(){
+ for(let i=0;i<HOLE_VARIANTS;i++){holeCounts[i]=0;holeNext[i]=0;holeMeshes[i].count=0}
 }
 // Arrows and bolts leave the standard hole decal plus a real 3D arrow.
 // Pooled 3D arrows embedded in walls/props.
@@ -7430,8 +7609,10 @@ function spawnEnemyArrow(bone,localPos,localDir,kind='arrow'){
  g.visible=true;
 }
 // Enemy holes live under the dominant hit bone so they follow the skeleton.
+// Each variant bakes its own torn rim, dark core and blood spray into the decal.
 const MAX_ENEMY_HOLES=2048;
-const enemyHoleMat=new THREE.MeshBasicMaterial({color:0xc2202a,map:bulletHoleTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+const woundTiles=makeAtlasTiles(woundAtlasCanvas(),2,2);
+const enemyHoleMats=woundTiles.map(map=>new THREE.MeshBasicMaterial({color:0xffffff,map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide}));
 const enemyHoles=[];let enemyHoleNext=0;
 setBloodMode(bloodMode);
 function hitDominantBone(hit){
@@ -7447,13 +7628,14 @@ function hitDominantBone(hit){
  }
  return best;
 }
-const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
+const enemyHoleScratch={pos:new THREE.Vector3(),bonePos:new THREE.Vector3(),dir:new THREE.Vector3(),boneQuat:new THREE.Quaternion(),localDir:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1)};
 function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
  if(bloodMode==='none'||!bone||!point)return;
  let mesh=enemyHoles[enemyHoleNext];
- if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMat);enemyHoles[enemyHoleNext]=mesh}
+ if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMats[0]);enemyHoles[enemyHoleNext]=mesh}
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
  if(mesh.parent)mesh.parent.remove(mesh);
+ mesh.material=enemyHoleMats[(Math.random()*enemyHoleMats.length)|0];
  bone.add(mesh);
  bone.updateWorldMatrix(true,false);
  enemyHoleScratch.dir.copy(normal||enemyHoleScratch.z);
@@ -7462,7 +7644,8 @@ function placeEnemyHole(bone,point,normal,sx=.085,sy=.085,embed=null){
  enemyHoleScratch.localDir.copy(enemyHoleScratch.dir).applyQuaternion(enemyHoleScratch.boneQuat.invert());
  mesh.position.copy(bone.worldToLocal(point.clone())).addScaledVector(enemyHoleScratch.localDir,.004);
  mesh.quaternion.copy(enemyHoleScratch.quat.setFromUnitVectors(enemyHoleScratch.z,enemyHoleScratch.localDir));
- mesh.scale.set(sx*(.8+Math.random()*.4),sy*(.8+Math.random()*.4),1);
+ mesh.quaternion.multiply(enemyHoleScratch.roll.setFromAxisAngle(enemyHoleScratch.z,Math.random()*6.283));
+ mesh.scale.set(sx*(.84+Math.random()*.32),sy*(.84+Math.random()*.32),1);
  mesh.renderOrder=881;
  if(embed)spawnEnemyArrow(bone,mesh.position,enemyHoleScratch.localDir,embed);
 }
@@ -7507,7 +7690,7 @@ function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
  placeEnemyHole(best,point,n,sx,sy,embed);
 }
 function clearBulletHoles(){
- bulletHoles.length=0;bulletHoleCount=0;bulletHoleNext=0;bulletHoleMesh.count=0;
+ clearEnvironmentHoles();
  for(const g of arrowProps)g.visible=false;
  arrowPropNext=0;
  for(const g of enemyArrows)if(g.parent)g.parent.remove(g);
@@ -7521,12 +7704,12 @@ function clearEnemyBloodHoles(){
 }
 function setBloodMode(mode){
  bloodMode=['regular','dark','none'].includes(mode)?mode:'regular';
- const dark=bloodMode==='dark';
+ const dark=bloodMode==='dark',on=bloodMode!=='none';
  bloodMaterial.color.setHex(dark?0x800811:0xb91824);
  bloodMaterial.emissive.setHex(dark?0x160002:0x260004);
- enemyHoleMat.color.setHex(dark?0x65070d:0xc2202a);
- enemyHoleMat.visible=bloodMode!=='none';
- bulletHoleMat.visible=bloodMode!=='none';
+ bloodSplatMat.color.setHex(dark?0x56060c:0x9c121a);
+ for(const mat of enemyHoleMats){mat.color.setHex(dark?0x8a7c7c:0xffffff);mat.visible=on}
+ for(const mat of holeMats)mat.visible=on;
  clearBloodEffects();
  clearEnemyBloodHoles();
  clearBulletHoles();
@@ -7536,6 +7719,17 @@ function hitWorldNormal(hit){
  if(!hit.face)return null;
  holeNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
  return hit.face.normal.clone().applyMatrix3(holeNormalMatrix).normalize();
+}
+// Extra splatter behind a hit: cast the shot direction past the target and
+// splash the nearest wall or floor with a larger blood decal.
+const splatRaycaster=new THREE.Raycaster();
+function sprayWallSplatter(point,direction){
+ if(bloodMode==='none'||!point||!direction)return;
+ splatRaycaster.set(point,direction);splatRaycaster.near=.12;splatRaycaster.far=4.2;
+ const hits=splatRaycaster.intersectObjects(coverMeshes,false);
+ if(!hits.length)return;
+ const n=hitWorldNormal(hits[0]);
+ if(n)placeBloodSplat(hits[0].point,n,.19+Math.random()*.15,1+Math.random()*.8);
 }
 const tracers=[];
 const tracerPool=[];
@@ -7572,32 +7766,43 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58,rayOrigin=o
 }
 function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.14);if(line.userData.life<=0){line.visible=false;tracers.splice(i,1);if(tracerPool.length<64)tracerPool.push(line); else {scene.remove(line);line.geometry.dispose();line.material.dispose();}}}}
 function spawnBlood(point,direction,amount=.75){
- if(bloodMode==='none')return;
- const count=amount<.5?10:16;
- let dx=direction.x,dy=direction.y,dz=direction.z;
+ if(bloodMode==='none'||!point)return;
+ const count=Math.min(38,Math.round(15+amount*26));
+ let dx=direction?direction.x:0,dy=direction?direction.y:-.15,dz=direction?direction.z:0;
  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
  for(let i=0;i<count;i++){
   if(bloodDrops.length>=MAX_BLOOD)bloodDrops.shift();
-  const k=.9+Math.random()*.7;
+  const back=.5+Math.random()*2.1,spread=(.55+amount*.8)*(Math.random()-.5)*2.2,k=.7+Math.random()*.9;
   bloodDrops.push({
-   x:point.x,y:point.y,z:point.z,
-   vx:(-1.05*dx+(Math.random()-.5)*1.7)*k,
-   vy:(-1.05*dy+(Math.random()-.12)*1.15)*k,
-   vz:(-1.05*dz+(Math.random()-.5)*1.7)*k,
-   life:.4+Math.random()*.5,
-   size:.008+Math.random()*.014
+   x:point.x+(Math.random()-.5)*.05,
+   y:point.y+(Math.random()-.5)*.05,
+   z:point.z+(Math.random()-.5)*.05,
+   vx:(-dx*back+spread)*k,
+   vy:(-dy*back*.55+Math.random()*(.75+amount*.85))*k,
+   vz:(-dz*back+spread)*k,
+   life:.5+Math.random()*.6,
+   size:(.006+Math.random()*.02)*(.75+amount*.45),
+   splat:Math.random()<.44,
+   splatSize:.035+Math.random()*.09*(.55+amount*.6),
+   splatStretch:.7+Math.random()*1.6
   });
  }
+ // Kills and heavy hits leave a larger splash on a nearby wall or floor.
+ if(amount>=.45||Math.random()<.4)sprayWallSplatter(point,direction);
 }
 function updateBlood(dt){
  const n=bloodDrops.length;if(!n)return;
- const shrink=1-Math.min(.5,dt*.72);
+ const shrink=1-Math.min(.5,dt*.72),drag=1-Math.min(.65,dt*1.15);
  let alive=0;
  for(let i=0;i<n;i++){
   const d=bloodDrops[i];
   d.life-=dt;if(d.life<=0)continue;
-  d.vy-=dt*4.8;
+  d.vy-=dt*5.2;d.vx*=drag;d.vz*=drag;
   d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
+  if(d.y<=.02&&d.vy<0){
+   if(d.splat)placeBloodSplat(bloodGroundPoint.set(d.x,.012,d.z),bloodUp,.045+d.splatSize*.9,d.splatStretch);
+   continue;
+  }
   d.size*=shrink;
   bloodDrops[alive]=d;
   bloodMatrix.makeScale(d.size,d.size,d.size);bloodMatrix.setPosition(d.x,d.y,d.z);
