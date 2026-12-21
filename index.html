@@ -1988,7 +1988,7 @@ function setEnemyFace(e,dead){
   if(dead&&skimpyLevel>=2){
    // Level 3 swaps undergarments to their skin-toned copy; legwear (already
    // repainted to skin) and anything without a skin copy keep deadTex.
-   const bare=skimpyLevel>=3||gameMode===4;
+   const bare=skimpyLevel>=3;
    sw.mat.map=bare&&sw.skinTex?sw.skinTex:sw.deadTex;sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
@@ -5436,7 +5436,9 @@ function updateRadar(){
    marker={el,used:false};pool.push(marker);
   }
   marker.used=true;
-  const x=radarW/2+right*scale,y=radarH/2+forward*scale;
+  // CSS top grows downward: negate forward so contacts ahead of the
+  // player sit above the radar centre (the player arrow points up).
+  const x=radarW/2+right*scale,y=radarH/2-forward*scale;
   marker.el.style.left=Math.max(4,Math.min(radarW-4,x))+'px';
   marker.el.style.top=Math.max(4,Math.min(radarH-4,y))+'px';
  };
