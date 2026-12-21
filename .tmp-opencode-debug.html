@@ -8777,6 +8777,17 @@ let recordSnapFrame=()=>{};
   }
   const hb=bodies.find(b=>b.held)||null;
   const tear=hb&&hb.exc!=null?hb.exc:0,tearMesh=hb?hb.excMesh:null;
+  // Living enemies near the player are recorded too: a dressed model standing
+  // next to the carried corpse is the other way the picture can read as one
+  // character split in half.
+  const living=[];
+  for(const e of enemies){
+   if(e===heldCorpse||!e.visible||!e.userData.alive)continue;
+   const dx=e.position.x-player.x,dz=e.position.z-player.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist<=4)living.push([e.userData.type,+dist.toFixed(1),snapNum(e.userData.hp)]);
+  }
+  living.sort((a,b)=>a[1]-b[1]);
   // Two copies of one body overlapping would read as "split in two" as well,
   // so flag any other corpse (or living enemy) whose pelvis/feet are right on
   // top of the held one.
@@ -8797,6 +8808,7 @@ let recordSnapFrame=()=>{};
   }
   const frame={t:snapNum(now),angle:snapNum(player.angle),pitch:snapNum(camera.rotation.x),held:heldCorpse?heldCorpse.userData.type:null,bodies,tear,mesh:tearMesh,img:recCanvas.toDataURL('image/jpeg',.42)};
   if(near)frame.near=near;
+  if(living.length)frame.living=living.slice(0,3);
   recFrames.push(frame);
   if(tear>recBestTear){recBestTear=tear;recWorst={t:frame.t,angle:frame.angle,tear,mesh:tearMesh,near:near||null,bodies:frame.bodies}}
   if(recFrames.length>REC_FRAMES)recFrames.shift();
@@ -8916,7 +8928,8 @@ let recordSnapFrame=()=>{};
    worst:recWorst?{t:recWorst.t,angle:recWorst.angle,tear:recWorst.tear,mesh:recWorst.mesh,meshName:meshNames[recWorst.mesh]||null,near:recWorst.near||null,body:worstBody}:null,
    picked:snapPicked?{index:snapPickedIdx,t:snapPicked.t,angle:snapPicked.angle,tear:snapPicked.tear,mesh:snapPicked.mesh,near:snapPicked.near||null,bodies:snapPicked.bodies}:null,
    now:nowRec,
-   frames:recFrames.map(f=>f.near?[f.t,f.angle,f.pitch,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.pitch,f.tear,f.mesh])};
+   frames:recFrames.map(f=>f.near?[f.t,f.angle,f.pitch,f.tear,f.mesh,f.near[0],f.near[1]]:[f.t,f.angle,f.pitch,f.tear,f.mesh]),
+   living:recFrames.filter(f=>f.living).map(f=>[f.t,f.living[0][0],f.living[0][1]])};
  };
  async function copyCompact(){
   if(!lastSnap)return;
