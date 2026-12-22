@@ -9488,6 +9488,21 @@ function updateGrenadeProjectiles(dt){
   if(!blocked(g.x,nz))g.z=nz;else g.vz=-g.vz*.42;
   g.y+=g.vy*dt;
   if(g.y<.13){g.y=.13;if(g.vy<0){g.vy=-g.vy*.34;g.vx*=.72;g.vz*=.72;if(Math.abs(g.vy)<.45)g.vy=0}}
+  let enemyHit=false;
+  if(g.y<2.2){
+   for(const e of livingEnemies){
+    if(!e.userData.alive)continue;
+    const hitRadius=.72*(e.scale.x||1);
+    const dx=g.x-e.position.x,dz=g.z-e.position.z;
+    if(dx*dx+dz*dz<=hitRadius*hitRadius){enemyHit=true;break}
+   }
+  }
+  if(enemyHit){
+   g.mesh.visible=false;
+   grenadeProjectiles.splice(i,1);
+   detonateGrenade(g.kind,g.x,g.z,g.y);
+   continue;
+  }
   const drag=Math.exp(-dt*.18);g.vx*=drag;g.vz*=drag;
   g.mesh.position.set(g.x,g.y,g.z);
   g.mesh.rotation.x+=g.spin*dt;g.mesh.rotation.z+=g.spin*.6*dt;
@@ -9541,7 +9556,10 @@ function fleeEnemyFromGas(e,u,dt,speed){
  const len=Math.hypot(dx,dz);
  if(len<1e-3){const a=(u.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
  else{dx/=len;dz/=len}
- const step=Math.max(.02,speed*1.18*dt);
+ const maxHp=archetypes[u.type]?.hp*activeDifficulty.enemyHp||1;
+ const hpRatio=Math.max(0,Math.min(1,(u.hp||0)/maxHp));
+ const gasFleeScale=.35+.65*hpRatio;
+ const step=Math.max(.02,speed*1.18*gasFleeScale*dt);
  for(const ang of [0,.55,-.55,1.1,-1.1,1.75,-1.75,2.6,-2.6]){
   const cs=Math.cos(ang),sn=Math.sin(ang);
   const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
