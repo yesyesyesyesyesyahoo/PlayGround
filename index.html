@@ -8172,26 +8172,22 @@ function updateEnemyRevive(e,now,dt,seesPlayer,gasFleeing){
 }
 function applyRevivePose(e,now,dt){
  const u=e.userData,pulse=Math.sin(now*.008+(u.phase||0));
- // TEMP-POSE-TUNE: live values while dialing in the revive silhouette.
- const T=window.__reviveTune||{};
  // Hands forward at chest height, then a forward torso fold brings them down
  // over the fallen ally. A small root drop keeps the bent knees on the floor.
- applyEnemyArmPose(e,T.aim??.72,0);
- if(u.leftArm){u.leftArm.rotation.x+=(T.armX??-.1);u.leftArm.rotation.z+=(T.armZ??-.08)}
- if(u.rightArm){u.rightArm.rotation.x+=(T.armX??-.1);u.rightArm.rotation.z-=(T.armZ??-.08)}
- if(u.leftElbow)u.leftElbow.rotation.x+=(T.elbow??.18)+pulse*.05;
- if(u.rightElbow)u.rightElbow.rotation.x+=(T.elbow??.18)-pulse*.05;
- if(u.leftLeg)u.leftLeg.rotation.x+=(T.legL??.18);
- if(u.rightLeg)u.rightLeg.rotation.x+=(T.legR??.14);
- if(u.leftKnee)u.leftKnee.rotation.x+=(T.kneeL??.42);
- if(u.rightKnee)u.rightKnee.rotation.x+=(T.kneeR??.36);
- if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.x+=(T.abdomen??.5);
- if(u.spine&&u.spine.chest)u.spine.chest.rotation.x+=(T.chest??.2)+pulse*.03;
- if(u.neck)u.neck.rotation.x+=(T.neck??.12);
+ applyEnemyArmPose(e,.72,0);
+ if(u.leftElbow)u.leftElbow.rotation.x+=pulse*.04;
+ if(u.rightElbow)u.rightElbow.rotation.x-=pulse*.04;
+ if(u.leftLeg)u.leftLeg.rotation.x+=.05;
+ if(u.rightLeg)u.rightLeg.rotation.x+=.03;
+ if(u.leftKnee)u.leftKnee.rotation.x+=.3;
+ if(u.rightKnee)u.rightKnee.rotation.x+=.3;
+ if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.x-=.5;
+ if(u.spine&&u.spine.chest)u.spine.chest.rotation.x-=.2+pulse*.03;
+ if(u.neck)u.neck.rotation.x-=.12;
  const mr=u.modelRoot;
  if(mr){
   if(mr.userData.reviveBaseY===undefined)mr.userData.reviveBaseY=mr.position.y;
-  mr.position.y=mr.userData.reviveBaseY-(T.drop??.14);
+  mr.position.y=mr.userData.reviveBaseY-.1;
  }
 }
 function shotDirection(spread=0){
@@ -10584,20 +10580,6 @@ camera.position.set(player.x,1.7,player.z);
 patchToonTree(scene);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
-// TEMP-WOUND-TEST
-window.__woundTest={
- living:()=>livingEnemies,
- wound:(i=0,fall)=>{const e=livingEnemies[i];if(!e)return null;e.userData.woundFall=fall||'front';beginWounded(e,{zone:'torso'});return {type:e.userData.type,wounded:e.userData.wounded,hp:e.userData.hp}},
- revive:(i=0,ratio=.25)=>{const e=livingEnemies[i];if(!e)return null;reviveWounded(e,null,ratio);return {wounded:e.userData.wounded,hp:e.userData.hp}},
- state:()=>livingEnemies.slice(0,12).map(e=>({type:e.userData.type,wounded:!!e.userData.wounded,hp:Math.round(e.userData.hp),alive:e.userData.alive,reviveTarget:!!e.userData.reviveTarget,locked:!!e.userData.reviveLocked,recover:+(e.userData.woundRecover||0).toFixed(2),pivotY:e.userData.deathPivot?+e.userData.deathPivot.position.y.toFixed(2):null,pivotX:e.userData.deathPivot?+e.userData.deathPivot.rotation.x.toFixed(2):null,rifle:e.userData.rifle?e.userData.rifle.visible:null,skim:enemyAppearanceSkimpy(e)})),
- skimpy:(n)=>{skimpyLevel=n;refreshEnemySkimpy();return skimpyLevel},
- position:(i=0)=>{const e=livingEnemies[i];if(!e)return null;e.position.set(player.x+Math.sin(player.angle+Math.PI)*2.2,0,player.z+Math.cos(player.angle+Math.PI)*2.2);return [e.position.x,e.position.z]},
- place:(i,x,z,yaw)=>{const e=livingEnemies[i];if(!e)return null;e.position.set(x,0,z);if(yaw!==undefined)e.rotation.y=yaw;return [e.position.x,e.position.z]},
- hurry:(i=0,t=.08)=>{const e=livingEnemies[i];if(e&&e.userData.reviveLocked)e.userData.reviveT=t;return t},
- kill:(i=0)=>{const e=livingEnemies[i];if(!e)return null;killEnemy(e,{zone:'torso',dir:new THREE.Vector3(0,0,1)});return true},
- setPlayer:(x,z,a)=>{player.x=x;player.z=z;if(a!==undefined)player.angle=a;return [player.x,player.z,player.angle]},
- get:(i=0)=>{const e=livingEnemies[i];return e?{pos:[+e.position.x.toFixed(2),+e.position.z.toFixed(2)],yaw:+e.rotation.y.toFixed(2),hp:+e.userData.hp.toFixed(1),wounded:!!e.userData.wounded,locked:!!e.userData.reviveLocked,target:e.userData.reviveTarget?e.userData.reviveTarget.userData.type:null,claim:e.userData.reviveClaim?e.userData.reviveClaim.userData.type:null,recover:+(e.userData.woundRecover||0).toFixed(2),t:+(e.userData.reviveT||0).toFixed(2)}:null}
-};
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeOutlinePass();crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
 </script></body></html>
