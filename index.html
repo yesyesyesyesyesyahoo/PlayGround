@@ -1641,6 +1641,8 @@ function makeEnemy(archetype='Scout'){
  }
  const modelMeshes=new Set();skm.traverse(o=>{if(o.isMesh)modelMeshes.add(o)});
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
+ const skinnedMeshes=[];skm.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o)});
+ g.userData.skinnedMeshes=skinnedMeshes;
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
  g.scale.setScalar(.98*(spec.size||1));
  g.updateMatrixWorld(true);
@@ -8089,6 +8091,25 @@ function updateEnemyHoles(){
  for(const sk of enemyHoleSkinMeshes)if(sk.skeleton)sk.skeleton.update();
  for(const mesh of enemyHoleActive)syncEnemyHoleMesh(mesh);
 }
+// Three.js tracks skeleton refreshes in a per-frame update map, but the shadow
+// pass runs after the render frame counter is bumped. A shadow update from one
+// frame therefore marks the skeleton as current for the next frame, so when the
+// half-rate shadow map is skipped that frame's main pass draws the previous
+// pose. Bullet-hole decals refresh their own mesh's skeleton separately, which
+// mixed current and previous poses in one body (clothes/face lagging the skin)
+// when the carried corpse moved quickly. Refresh every visible enemy skeleton
+// once world matrices are current and before the renderer's main pass.
+function syncEnemySkeletons(){
+ for(const e of enemies){
+  if(!e.visible)continue;
+  const meshes=e.userData&&e.userData.skinnedMeshes;
+  if(!meshes)continue;
+  for(const mesh of meshes){
+   if(mesh.skeleton)mesh.skeleton.update();
+  }
+ }
+}
+scene.onBeforeRender=syncEnemySkeletons;
 function acquireEnemyHoleMesh(){
  let mesh=enemyHoles[enemyHoleNext];
  if(!mesh){mesh=new THREE.Mesh(bulletHoleGeo,enemyHoleMats[0]);mesh.frustumCulled=false;enemyHoles[enemyHoleNext]=mesh}
@@ -8658,7 +8679,7 @@ let recordSnapFrame=()=>{};
   const d=u.death;
   if(d&&d.fallback)rec.death={fallback:true,t:snapNum(d.t)};
   else if(d){
-   rec.death={t:snapNum(d.t),done:!!d.done,settled:!!d.settled,carryHold:!!d.carryHold,
+   rec.death={t:snapNum(d.t),done:!!d.done,settled:!!d.settled,carryHold:!!(e===heldCorpse&&heldCarry),carrySolverActive:!!d.carryHold,
     parts:(d.parts||[]).map(p=>({key:p.key,pos:snapVec(p.pos),vel:snapVec(p.vel),r:snapNum(p.r),inv:snapNum(p.inv)})),
     links:(d.links||[]).map(c=>[c.a.key,c.b.key,snapNum(c.len)]),
     bendLimits:(d.bendLimits||[]).map(c=>[c.a.key,c.c.key,snapNum(c.min),snapNum(c.max)]),
@@ -8742,7 +8763,7 @@ let recordSnapFrame=()=>{};
    jiggle:(u.jiggle||[]).map(s=>[s.bone.name,snapNum(s.off.x),snapNum(s.off.y),snapNum(s.off.z),snapNum(s.total.x),snapNum(s.total.y),snapNum(s.total.z)])};
   const d=u.death;
   if(d&&!d.fallback&&d.parts){
-   out.t=snapNum(d.t);out.carry=!!d.carryHold;
+   out.t=snapNum(d.t);out.carry=!!(e===heldCorpse&&heldCarry);out.carrySolver=!!d.carryHold;
    out.parts=d.parts.map(p=>snapVec(p.pos));
    out.mods=(d.mods||[]).map(m=>snapQuat(m.targetQ));
    out.pelvis=d.P&&d.P.pelvis?snapVec(d.P.pelvis.pos):null;
