@@ -9265,7 +9265,7 @@ function applyBlastDamage(center,radius,maxDamage,launch){
   e.userData.hp-=dmg;touched.add(e);runStats.damageDealt+=dmg;
   const force=launch*(.35+.65*f);
   if(e.userData.hp>0){
-   markEnemyAlerted(e);beginHitReact(e,'torso','root',1.1);
+   markEnemyAlerted(e);beginHitReact(e,'torso','root',1.1);sfx('enemyHurt');
    spawnBlood(point,dir,.22);
   }
   if(e.userData.hp<=0)killEnemy(e,{zone:'torso',point,dir,force:Math.min(4,.9+launch*(.35+.65*f)*.55)});
