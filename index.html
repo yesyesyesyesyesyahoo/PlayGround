@@ -5330,6 +5330,7 @@ function equip(type,ammo){
  player.weapon=type;player.ammo=ammo;
  if(typeof firing!=='undefined')firing=false;
  if(typeof lastShot!=='undefined')lastShot=0;
+ recoil=0;recoilAt=performance.now();
  if((type==='knife'||type==='fists')&&typeof lastKnifeAttack!=='undefined')lastKnifeAttack=-Infinity;
  if(typeof bayonetLunge!=='undefined')bayonetLunge.gun=null;
  if(typeof lastBayonetAt!=='undefined')lastBayonetAt=0;
@@ -5472,32 +5473,32 @@ const WEAPON_SPECIALS={
  m1014:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
- m249:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
- aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
- m4:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ m249:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
+ aa12:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
+ m4:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate; recoil recovers instantly'},
  awm:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  uzi:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  revolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  // Island class upgrades.
  deserteagle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
- m60:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
- ak47:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ m60:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
+ ak47:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate; recoil recovers instantly'},
  steyrscout:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  python:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  // Building class swaps.
- famas:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ famas:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate; recoil recovers instantly'},
  dragunov:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  p90:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
- ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ ump45:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
  mac10:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  sw500:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  // Space specials.
- lightpistol:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ lightpistol:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
  technosniper:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  pulsemachine:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  electrozapper:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
- plasmacannon:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
- steelgun:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate'},
+ plasmacannon:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
+ steelgun:{id:'burst',name:'BURST FIRE',desc:'First shot of each burst is perfectly accurate; recoil recovers instantly'},
  laserrifle:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  railgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  syringegun:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
@@ -5506,9 +5507,9 @@ const WEAPON_SPECIALS={
  // the Springfield infantry rifle instead carries a bayonet.
  m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
- mg34:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
+ mg34:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
  trenchgun:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
@@ -5529,10 +5530,10 @@ const WEAPON_SPECIALS={
  derringer:{id:'reload',name:'BREAK ACTION',desc:'Auto-reloads after both barrels'},
  coltcarbine:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  winchester:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
- dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ dbwild:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
  steyr1912:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
- madsen:{id:'bipod',name:'BIPOD',desc:'Half spread while standing still'},
- tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire and shakier enemy aim at low HP'},
+ madsen:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
+ tabatiere:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
  martini:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  sharps:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  c96:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
@@ -5558,6 +5559,9 @@ const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bu
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'fists',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
+// Accumulated shot bloom in spread units, decaying back to zero between
+// shots. Declared with the rest of the player state so equip() can clear it.
+let recoil=0,recoilAt=0;
 // Reusable frame hot-path objects. Avoid allocating vectors/raycasters for every enemy and shot.
 const frameScratch={
  forward:new THREE.Vector3(),right:new THREE.Vector3(),up:new THREE.Vector3(),
@@ -7827,6 +7831,44 @@ function tryBayonetStab(now){
 }
  // Reused per-shot scratch maps; shoot() never runs re-entrantly.
 const shotDamageByEnemy=new Map(),shotEnemyHoleCount=new Map();
+// ---------- Gun recoil ----------
+// Every shot adds bloom that decays over time. Held full-auto stacks it fast;
+// slow semi-auto and bolt arms shed most of it between shots, so their climb
+// is subtler. Burst Fire recovers instantly, a braced Bipod cuts it hard and
+// Adrenaline steadies it as HP falls.
+const RECOIL_RECOVERY=2.6;
+function updateRecoil(now=performance.now()){
+ if(recoil>0){
+  recoil*=Math.exp(-Math.max(0,now-recoilAt)/1000*RECOIL_RECOVERY);
+  if(recoil<1e-4)recoil=0;
+ }
+ recoilAt=now;
+ return recoil;
+}
+function recoilAccuracyScale(){
+ let k=1;
+ const special=specialId(player.weapon);
+ if(special==='adrenaline')k*=.4+.6*Math.max(0,Math.min(1,player.hp/100));
+ if(special==='bipod'&&!moving())k*=.3;
+ return k;
+}
+function recoilSpread(){return updateRecoil()*recoilAccuracyScale()}
+function addRecoil(spec,special){
+ updateRecoil();
+ if(special==='burst'){recoil=0;recoilAt=performance.now();return}
+ const kick=((spec.spread||.008)*.45+.0015)*(spec.pellets?1.25:1);
+ const cap=(spec.spread||.008)*1.8+.01;
+ recoil=Math.min(cap,recoil+kick);
+ recoilAt=performance.now();
+}
+// The shot cone shared by the actual pellets and the crosshair: base spread,
+// the Bipod's half-spread while still, plus accumulated recoil.
+function currentSpread(spec,special,firstShot,movingNow){
+ if(special==='burst'&&firstShot)return 0;
+ let spread=spec.spread||0;
+ if(special==='bipod'&&!movingNow)spread*=.5;
+ return spread+recoilSpread();
+}
 function shoot(){
  if(!playing)return;
  // The animate loop updates the camera after movement, so a shot fired
@@ -7880,9 +7922,10 @@ function shoot(){
  damageByEnemy.clear();enemyHoleCount.clear();
  const embedKind=spec.decal||null;
  sharedRaycaster.near=0;sharedRaycaster.far=100;
+ // Spread is constant for every pellet of one trigger pull; recoil is added
+ // after the shot, so the first round always leaves the barrel clean.
+ const effectiveSpread=currentSpread(spec,special,m4FirstShot,moving());
  for(let i=0;i<pelletCount;i++){
-  const playerMoving=moving();
-  const effectiveSpread=special==='burst'&&m4FirstShot?0:special==='bipod'&&!playerMoving?(spec.spread||0)*.5:(spec.spread||0);
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
   const tracerColor=gameMode===8?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
   // Start the tracer at the muzzle, not the eye: a line that begins at the
@@ -7928,6 +7971,7 @@ function shoot(){
   record.pellets++;record.damage+=pelletDamage*playerDamageMultiplier(rigGroup);
  }
  if(special==='burst')m4FirstShot=false;
+ addRecoil(spec,special);
  let anyHit=false,bloodSpawned=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
@@ -9029,9 +9073,7 @@ function animate(now){
  // Crosshair reflects the current weapon's accuracy using the same spread
  // rules as the shot itself, so a shotgun blooms wide and a sniper stays tight.
  {
-  let spread=weaponSpec.spread||0;
-  if(weaponSpecial==='burst'&&m4FirstShot)spread=0;
-  else if(weaponSpecial==='bipod'&&!moving())spread*=.5;
+  const spread=currentSpread(weaponSpec,weaponSpecial,m4FirstShot,moving());
   if(spread!==lastCrosshairSpread){
    lastCrosshairSpread=spread;
    // Clamped to a small minimum so precision weapons keep a visible reticle;
