@@ -8943,7 +8943,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null,skinHit=null){
 // Corpse hits arrive as ragdoll collision points. Find the closest deformed
 // skin triangle and anchor the wound there so it rides the ragdoll exactly.
 function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
- if(!d||d.fallback||!point||bloodMode==='none')return;
+ if(!d||d.fallback||!point)return;
  const enemy=d.enemy;
  const target=enemy?closestEnemySkinSurface(enemy,point):null;
  if(target){
@@ -9308,11 +9308,12 @@ function fireFragFragment(origin,dir,range,baseDamage){
  if(corpse){
   const d=corpse.enemy.userData.death;
   if(d&&!d.fallback){
+   spawnCorpseHole(d,corpse.point,dir,.055,.055,'frag');
    if(bloodMode==='none'){
     const n=dir.clone().negate();
     const bone=nearestEnemyBone(corpse.enemy,corpse.point);
     spawnEnemyEmbedArrow(corpse.enemy,bone,corpse.point,n,'frag');
-   }else spawnCorpseHole(d,corpse.point,dir,.055,.055,'frag');
+   }
    impulseRagdollDeath(d,corpse.point,dir,.55);
   }
   spawnBlood(corpse.point,dir,.2);
