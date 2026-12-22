@@ -4533,12 +4533,20 @@ const infiniteGrenades={
 };
 let grenadeHudEl=document.getElementById('grenadeHud');
 const infiniteSelects={he:document.getElementById('infiniteHESelect'),frag:document.getElementById('infiniteFragSelect'),gas:document.getElementById('infiniteGasSelect')};
-for(const kind of ['he','frag','gas']){
+const grenadeKinds=['he','frag','gas'];
+function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>infiniteGrenades[kind])}
+function ensureSelectedGrenade(preferred){
+ const enabled=enabledGrenadeKinds();
+ if(preferred&&infiniteGrenades[preferred]){selectedGrenade=preferred;hudCache.grenade=null;return}
+ if(!enabled.includes(selectedGrenade)){selectedGrenade=enabled[0]||'';hudCache.grenade=null}
+}
+for(const kind of grenadeKinds){
  const sel=infiniteSelects[kind];if(!sel)continue;
  sel.value=infiniteGrenades[kind]?'on':'off';
  sel.addEventListener('change',()=>{
   infiniteGrenades[kind]=sel.value==='on';
   try{localStorage.setItem(infiniteStorageKey(kind),infiniteGrenades[kind]?'on':'off')}catch{}
+  ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
   if(typeof updateHud==='function')updateHud();
  });
 }
@@ -5950,16 +5958,31 @@ function updateHud(){
  if(hudCache.hp!==hp){hudCache.hp=hp;hpTextEl.textContent=hp}
  const hpWidth=Math.max(0,player.hp/playerMaxHp*100);
  if(hudCache.hpWidth!==hpWidth){hudCache.hpWidth=hpWidth;hpBarEl.style.width=hpWidth+'%'}
- const grenadeInfo=GRENADE_INFO[selectedGrenade];
- const grenadeInfinite=!!infiniteGrenades[selectedGrenade];
- const grenadeKey=selectedGrenade+(grenadeInfinite?'∞':'×'+grenadeAmmo[selectedGrenade]);
+ const enabledKinds=enabledGrenadeKinds();
+ const grenadeControlsEnabled=enabledKinds.length>0;
+ ensureSelectedGrenade();
+ const grenadeInfo=selectedGrenade?GRENADE_INFO[selectedGrenade]:null;
+ const grenadeInfinite=!!(selectedGrenade&&infiniteGrenades[selectedGrenade]);
+ const grenadeKey=enabledKinds.join(',')+'|'+selectedGrenade+(grenadeInfinite?'∞':'×'+(selectedGrenade?grenadeAmmo[selectedGrenade]:0));
  if(hudCache.grenade!==grenadeKey){
   hudCache.grenade=grenadeKey;
-  grenadeNameEl.textContent=grenadeInfo.short;
-  grenadeCountEl.textContent=grenadeInfinite?'∞':'×'+grenadeAmmo[selectedGrenade];
-  grenadeHudEl.classList.toggle('empty',!grenadeInfinite&&grenadeAmmo[selectedGrenade]<=0);
-  grenadeHudEl.classList.toggle('infinite',grenadeInfinite);
-  grenadeHudEl.setAttribute('aria-label','Switch grenade: '+grenadeInfo.name);
+  if(grenadeHudEl){
+   grenadeHudEl.hidden=!grenadeControlsEnabled;
+   grenadeHudEl.style.display=grenadeControlsEnabled?'':'none';
+   grenadeHudEl.disabled=!grenadeControlsEnabled;
+  }
+  if(nadeButton){
+   nadeButton.hidden=!grenadeControlsEnabled;
+   nadeButton.style.display=grenadeControlsEnabled?'':'none';
+   nadeButton.disabled=!grenadeControlsEnabled;
+  }
+  if(grenadeControlsEnabled&&grenadeInfo){
+   grenadeNameEl.textContent=grenadeInfo.short;
+   grenadeCountEl.textContent='∞';
+   grenadeHudEl.classList.toggle('empty',false);
+   grenadeHudEl.classList.toggle('infinite',grenadeInfinite);
+   grenadeHudEl.setAttribute('aria-label','Switch grenade: '+grenadeInfo.name);
+  }
  }
  updateRadar();
 }
@@ -9366,6 +9389,7 @@ function detonateGrenade(kind,x,z,y){
 }
 function throwGrenade(){
  if(!playing)return;
+ if(!infiniteGrenades[selectedGrenade]){updateHud();return}
  const now=performance.now();
  if(now<grenadeReadyAt)return;
  const kind=selectedGrenade,info=GRENADE_INFO[kind];
@@ -9392,8 +9416,11 @@ function throwGrenade(){
 }
 function cycleGrenade(){
  if(!playing)return;
- const i=GRENADE_ORDER.indexOf(selectedGrenade);
- selectedGrenade=GRENADE_ORDER[(i+1)%GRENADE_ORDER.length];
+ const enabled=enabledGrenadeKinds();
+ if(enabled.length===0)return;
+ const i=enabled.indexOf(selectedGrenade);
+ selectedGrenade=enabled[(i+1)%enabled.length];
+ hudCache.grenade=null;
  updateHud();
 }
 function updateGrenadeProjectiles(dt){
@@ -9493,7 +9520,7 @@ function clearGrenadeEffects(){
 function resetGrenades(){
  clearGrenadeEffects();
  for(const kind of GRENADE_ORDER)grenadeAmmo[kind]=GRENADE_INFO[kind].initial;
- selectedGrenade='he';grenadeReadyAt=0;
+ selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
 }
 function end(win){
