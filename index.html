@@ -6719,6 +6719,8 @@ function restoreRagdollBones(e){
 }
 function beginFallbackDeath(e,hit){
  const pivot=ensureDeathPivot(e);
+ // A body shot while already wounded may still carry the prone pivot offset.
+ pivot.position.y=e.userData.deathPivotY??pivot.position.y;
  const dir=hit&&hit.dir?hit.dir.clone():new THREE.Vector3(0,0,1);
  dir.y=0;if(dir.lengthSq()<1e-5)dir.set(0,0,1);dir.normalize();
  const up=new THREE.Vector3(0,1,0);
@@ -7983,6 +7985,10 @@ function releaseReviversOf(e){
  }
  e.userData.reviveClaim=null;
 }
+function enemyMaxHp(e){
+ const u=e&&e.userData;if(!u)return 100;
+ return Math.max(1,(archetypes[u.type]?.hp||100)*(activeDifficulty.enemyHp||1)*(gameMode===10?(endlessHpScale||1):1));
+}
 function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
  releaseReviveClaim(e);
@@ -7994,12 +8000,12 @@ function resetWoundedState(e){
 // kills (stealth); every HP-driven death goes through here.
 function handleEnemyLethal(e,hit){
  const u=e&&e.userData;
- if(enemyWounding&&u&&u.alive&&!u.wounded&&!(u.woundRecover>0)){beginWounded(e,hit);return true}
+ if(enemyWounding&&u&&u.alive&&!u.wounded){beginWounded(e,hit);return true}
  killEnemy(e,hit);return false;
 }
 function beginWounded(e,hit){
  const u=e.userData;
- u.wounded=true;u.woundedT=0;u.woundRecover=0;u.hp=Math.max(0,u.hp);
+ u.wounded=true;u.woundedT=0;u.woundRecover=0;u.woundRecoverFrom=null;u.hp=Math.max(0,u.hp);
  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
  u.burstLeft=0;u.fireCd=.8+Math.random()*1.4;u.patrolMoving=false;u.targetPlayer=false;u.sees=false;
  unlockRevive(e);u.reviveClaim=null;u.reviveTarget=null;
@@ -8069,7 +8075,11 @@ function updateWoundedEnemy(e,now,dt){
  pivot.position.y+=(u.woundPivotY*.24-pivot.position.y)*Math.min(1,dt*5);
  const gas=(u.gasLockedUntil||0)>now;
  const speed=(archetypes[u.type]?.speed||3)*.2*(gas?1.7:1);
- const moved=dragWoundedAway(e,dt,speed);
+ // Once a reviver is committed over the body it is held in place; it only
+ // crawls away while free or while a rescuer is still walking toward it.
+ const claim=u.reviveClaim&&u.reviveClaim.userData;
+ const held=!!(claim&&claim.reviveLocked&&claim.reviveTarget===e);
+ const moved=held?false:dragWoundedAway(e,dt,speed);
  resetPose(e,false);
  applyWoundedPose(e,now,dt,moved);
  syncPose(e);
@@ -8098,7 +8108,7 @@ function updateWoundRecovery(e,dt){
 }
 function reviveWounded(w,healer,ratio){
  const u=w.userData;
- const maxHp=(archetypes[u.type]?.hp||100)*(activeDifficulty.enemyHp||1);
+ const maxHp=enemyMaxHp(w);
  u.hp=Math.max(1,maxHp*ratio);
  u.wounded=false;u.reviveClaim=null;u.reviveTarget=null;
  u.woundRecover=WOUND_RECOVER_TIME;
@@ -8147,6 +8157,9 @@ function updateEnemyRevive(e,now,dt,seesPlayer,gasFleeing){
   if(u.reviveT<=0){
    const medic=u.type==='Medic';
    reviveWounded(w,e,medic?.75:.25);
+   // Revival completed: let normal AI own the rest of this frame so the
+   // healer's crouch/root offset is not applied again after unlockRevive().
+   return 0;
   }
   return 2;
  }
@@ -8175,19 +8188,21 @@ function applyRevivePose(e,now,dt){
  // Hands forward at chest height, then a forward torso fold brings them down
  // over the fallen ally. A small root drop keeps the bent knees on the floor.
  applyEnemyArmPose(e,.72,0);
- if(u.leftElbow)u.leftElbow.rotation.x+=pulse*.04;
- if(u.rightElbow)u.rightElbow.rotation.x-=pulse*.04;
- if(u.leftLeg)u.leftLeg.rotation.x+=.05;
- if(u.rightLeg)u.rightLeg.rotation.x+=.03;
- if(u.leftKnee)u.leftKnee.rotation.x+=.3;
- if(u.rightKnee)u.rightKnee.rotation.x+=.3;
- if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.x-=.5;
- if(u.spine&&u.spine.chest)u.spine.chest.rotation.x-=.2+pulse*.03;
- if(u.neck)u.neck.rotation.x-=.12;
+ if(u.leftArm){u.leftArm.rotation.x-=.1;u.leftArm.rotation.z-=.08}
+ if(u.rightArm){u.rightArm.rotation.x-=.1;u.rightArm.rotation.z+=.08}
+ if(u.leftElbow)u.leftElbow.rotation.x+=.18+pulse*.05;
+ if(u.rightElbow)u.rightElbow.rotation.x+=.18-pulse*.05;
+ if(u.leftLeg)u.leftLeg.rotation.x+=.18;
+ if(u.rightLeg)u.rightLeg.rotation.x+=.14;
+ if(u.leftKnee)u.leftKnee.rotation.x+=.42;
+ if(u.rightKnee)u.rightKnee.rotation.x+=.36;
+ if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.x+=.5;
+ if(u.spine&&u.spine.chest)u.spine.chest.rotation.x+=.2+pulse*.03;
+ if(u.neck)u.neck.rotation.x+=.12;
  const mr=u.modelRoot;
  if(mr){
   if(mr.userData.reviveBaseY===undefined)mr.userData.reviveBaseY=mr.position.y;
-  mr.position.y=mr.userData.reviveBaseY-.1;
+  mr.position.y=mr.userData.reviveBaseY-.14;
  }
 }
 function shotDirection(spread=0){
@@ -9840,7 +9855,7 @@ function fleeEnemyFromGas(e,u,dt,speed){
  const len=Math.hypot(dx,dz);
  if(len<1e-3){const a=(u.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
  else{dx/=len;dz/=len}
- const maxHp=archetypes[u.type]?.hp*activeDifficulty.enemyHp||1;
+ const maxHp=enemyMaxHp(e);
  const hpRatio=Math.max(0,Math.min(1,(u.hp||0)/maxHp));
  const gasFleeScale=.35+.65*hpRatio;
  const step=Math.max(.02,speed*1.18*gasFleeScale*dt);
