@@ -29,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="on">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -4458,7 +4458,12 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&optionsModa
 // is injected into their shader with one shared mix uniform, so existing
 // material mutations (enemy wear, decals, flashes) still apply and toggling
 // needs no shader recompiles.
-let toonEnabled=(()=>{try{return localStorage.getItem('lastStand.toon')==='on'}catch{return false}})();
+// Three styles share the banded shader: plain cel and cel with a screen-space
+// outline pass. The outline style renders the scene into a depth-textured
+// target and composites a darkened edge over it.
+const TOON_STYLES={off:{bands:false,outlines:false},cel:{bands:true,outlines:false},outlines:{bands:true,outlines:true}};
+let toonStyle=(()=>{try{const v=localStorage.getItem('lastStand.toon');return TOON_STYLES[v]?v:(v==='on'?'outlines':'off')}catch{return 'off'}})();
+let toonEnabled=TOON_STYLES[toonStyle].bands,toonOutlines=TOON_STYLES[toonStyle].outlines;
 const toonUniform={value:toonEnabled?1:0};
 function patchToonMaterial(mat){
  if(!mat||mat.userData.toonPatched)return;
@@ -4493,13 +4498,76 @@ function patchToonTree(root){
   else patchToonMaterial(m);
  });
 }
+// Screen-space outline: one extra full-resolution pass, independent of how
+// many objects are on screen. Only used by the outline style.
+let outlineTarget=null,outlineScene=null,outlineCamera=null,outlineUniforms=null;
+function ensureOutlinePass(){
+ if(outlineTarget)return;
+ const size=renderer.getDrawingBufferSize(new THREE.Vector2());
+ const w=Math.max(1,size.x),h=Math.max(1,size.y);
+ outlineTarget=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false,samples:4});
+ outlineTarget.depthTexture=new THREE.DepthTexture(w,h);
+ outlineTarget.depthTexture.format=THREE.DepthFormat;
+ outlineTarget.depthTexture.type=THREE.UnsignedIntType;
+ outlineUniforms={tColor:{value:outlineTarget.texture},tDepth:{value:outlineTarget.depthTexture},texel:{value:new THREE.Vector2(1/w,1/h)},near:{value:camera.near},far:{value:camera.far}};
+ const mat=new THREE.ShaderMaterial({
+  uniforms:outlineUniforms,depthTest:false,depthWrite:false,
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`
+   uniform sampler2D tColor,tDepth; uniform vec2 texel; uniform float near,far;
+   varying vec2 vUv;
+   // Linearize the depth buffer so the edge test works in world units.
+   float linDepth(float d){ return (2.0*near*far)/(far+near-d*(far-near)); }
+   void main(){
+    float d=linDepth(texture2D(tDepth,vUv).x);
+    float dl=linDepth(texture2D(tDepth,vUv-vec2(texel.x,0.)).x);
+    float dr=linDepth(texture2D(tDepth,vUv+vec2(texel.x,0.)).x);
+    float du=linDepth(texture2D(tDepth,vUv-vec2(0.,texel.y)).x);
+    float dn=linDepth(texture2D(tDepth,vUv+vec2(0.,texel.y)).x);
+    // Second derivative, not the raw depth difference: a flat surface seen at
+    // a grazing angle has a steep depth slope but no curvature, so it must not
+    // read as an edge. Real silhouettes and creases break the local plane.
+    float diff=max(abs(dl+dr-2.0*d),abs(du+dn-2.0*d));
+    // Fade outlines out where fog already swallows the geometry, which also
+    // keeps the horizon from turning into a hard black line.
+    float edge=smoothstep(.06,.22,diff)*(1.0-smoothstep(far*.25,far*.7,d));
+    vec3 col=texture2D(tColor,vUv).rgb;
+    col=mix(col,vec3(.015,.012,.02),edge);
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ outlineScene=new THREE.Scene();
+ outlineCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;outlineScene.add(quad);
+}
+function resizeOutlinePass(){
+ if(!outlineTarget)return;
+ const size=renderer.getDrawingBufferSize(new THREE.Vector2());
+ const w=Math.max(1,size.x),h=Math.max(1,size.y);
+ outlineTarget.setSize(w,h);
+ outlineUniforms.texel.value.set(1/w,1/h);
+}
+function setToonStyle(style){
+ if(!TOON_STYLES[style])style='off';
+ toonStyle=style;toonEnabled=TOON_STYLES[style].bands;toonOutlines=TOON_STYLES[style].outlines;
+ toonUniform.value=toonEnabled?1:0;
+ try{localStorage.setItem('lastStand.toon',style)}catch{}
+}
+// Single render entry point: the outline style goes through the depth
+// target, every other style renders straight to the canvas as before.
+function renderFrame(){
+ if(!toonOutlines||!renderer.capabilities.isWebGL2){renderer.render(scene,camera);return}
+ ensureOutlinePass();
+ renderer.setRenderTarget(outlineTarget);
+ renderer.render(scene,camera);
+ renderer.setRenderTarget(null);
+ renderer.render(outlineScene,outlineCamera);
+}
 const toonSelect=document.getElementById('toonSelect');
 if(toonSelect){
- toonSelect.value=toonEnabled?'on':'off';
- toonSelect.addEventListener('change',()=>{
-  toonEnabled=toonSelect.value==='on';toonUniform.value=toonEnabled?1:0;
-  try{localStorage.setItem('lastStand.toon',toonEnabled?'on':'off')}catch{}
- });
+ toonSelect.value=toonStyle;
+ toonSelect.addEventListener('change',()=>setToonStyle(toonSelect.value));
 }
 scene.add(camera);
 
@@ -9086,7 +9154,7 @@ function animate(now){
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderer.render(scene,camera)}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderFrame()}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
@@ -9101,5 +9169,5 @@ patchToonTree(scene);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeOutlinePass();crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
 </script></body></html>
