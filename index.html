@@ -4556,7 +4556,8 @@ for(const kind of grenadeKinds){
   infiniteGrenades[kind]=grenadeModes[kind]==='infinite';
   try{localStorage.setItem(infiniteStorageKey(kind),grenadeModes[kind])}catch{}
   if(grenadeModes[kind]==='off')grenadeAmmo[kind]=0;
-  else if(grenadeModes[kind]==='finite')grenadeAmmo[kind]=GRENADE_INFO[kind].initial;
+  else if(grenadeModes[kind]==='infinite')grenadeAmmo[kind]=Infinity;
+   else grenadeAmmo[kind]=GRENADE_INFO[kind].initial;
   ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
   if(typeof updateHud==='function')updateHud();
  });
@@ -5588,7 +5589,7 @@ function weaponImpact(spec){
 // Named weapon specials (Dungeon loadout). Each weapon's implemented ability
 // gets a display name and a short HUD description.
 const WEAPON_SPECIALS={
- glock:{id:'ap',name:'ARMOR PIERCING',desc:'Torso hits deal 2x damage; limbs deal 1.5x'}, 
+ glock:{id:'ap',name:'ARMOR PIERCING',desc:'Torso hits deal 2x damage; limbs deal 1.5x'},
  m1014:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
  sks:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  mp5:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
@@ -9113,7 +9114,7 @@ const GRENADE_INFO={
 };
 let selectedGrenade='he',grenadeReadyAt=0,grenadeCharge=null;
 const GRENADE_CHARGE_SECONDS=1.25,GRENADE_CHARGE_BONUS=8;
-const grenadeAmmo={he:GRENADE_INFO.he.initial,frag:GRENADE_INFO.frag.initial,gas:GRENADE_INFO.gas.initial};
+const grenadeAmmo={he:grenadeModes.he==='infinite'?Infinity:GRENADE_INFO.he.initial,frag:grenadeModes.frag==='infinite'?Infinity:GRENADE_INFO.frag.initial,gas:grenadeModes.gas==='infinite'?Infinity:GRENADE_INFO.gas.initial};
 const grenadeBodyGeo=new THREE.SphereGeometry(.12,14,10);
 const grenadeCanGeo=new THREE.CylinderGeometry(.09,.09,.28,12,1);
 const grenadeCapGeo=new THREE.CylinderGeometry(.045,.05,.065,10);
@@ -9169,13 +9170,6 @@ const gasGroundGeo=new THREE.CircleGeometry(1,32);
 const blastSphereGeo=new THREE.SphereGeometry(1,18,12);
 const blastRingGeo=new THREE.RingGeometry(.74,1,40);
 const grenadeProjectiles=[],grenadeBlasts=[],gasClouds=[];
-const grenadeAimGeometry=new THREE.BufferGeometry();
-const grenadeAimPositions=new Float32Array(72*3);
-grenadeAimGeometry.setAttribute('position',new THREE.BufferAttribute(grenadeAimPositions,3));
-grenadeAimGeometry.setDrawRange(0,0);
-const grenadeAimMaterial=new THREE.LineBasicMaterial({color:0xbaff65,transparent:true,opacity:.88,depthWrite:false});
-const grenadeAimLine=new THREE.Line(grenadeAimGeometry,grenadeAimMaterial);
-grenadeAimLine.visible=false;grenadeAimLine.frustumCulled=false;grenadeAimLine.renderOrder=900;scene.add(grenadeAimLine);
 const fragRaycaster=new THREE.Raycaster();
 const fragOriginScratch=new THREE.Vector3(),grenadeDirScratch=new THREE.Vector3();
 function spawnBlastVisual(kind,x,y,z,radius){
@@ -9400,30 +9394,6 @@ function grenadeLaunch(kind,speed){
  const sx=player.x+hx*.38,sz=player.z+hz*.38,blockedAtHand=blocked(sx,sz);
  return{x:blockedAtHand?player.x:sx,y:1.48,z:blockedAtHand?player.z:sz,vx:hx*speed,vy:hy*speed,vz:hz*speed};
 }
-function updateGrenadeAimPredictor(now=performance.now()){
- if(!grenadeCharge||!playing){grenadeAimLine.visible=false;grenadeAimGeometry.setDrawRange(0,0);return}
- const kind=grenadeCharge.kind,info=GRENADE_INFO[kind];
- const charge=Math.max(0,Math.min(1,(now-grenadeCharge.startedAt)/1000/GRENADE_CHARGE_SECONDS));
- const speed=(kind==='gas'?15.5:16)+GRENADE_CHARGE_BONUS*charge;
- const sim=grenadeLaunch(kind,speed),stepMax=.025;
- let{x,y,z,vx,vy,vz}=sim,t=0,count=0;
- const positions=grenadeAimGeometry.attributes.position.array;
- positions[count*3]=x;positions[count*3+1]=y;positions[count*3+2]=z;count++;
- while(t<info.fuse&&count<grenadeAimPositions.length/3){
-  const dt=Math.min(stepMax,info.fuse-t);vy-=15*dt;
-  const nx=x+vx*dt,nz=z+vz*dt;
-  if(!blocked(nx,z))x=nx;else vx=-vx*.42;
-  if(!blocked(x,nz))z=nz;else vz=-vz*.42;
-  y+=vy*dt;
-  if(y<.13){y=.13;if(vy<0){vy=-vy*.34;vx*=.72;vz*=.72;if(Math.abs(vy)<.45)vy=0}}
-  const drag=Math.exp(-dt*.18);vx*=drag;vz*=drag;t+=dt;
-  positions[count*3]=x;positions[count*3+1]=y;positions[count*3+2]=z;count++;
- }
- grenadeAimGeometry.attributes.position.needsUpdate=true;
- grenadeAimGeometry.setDrawRange(0,count);
- grenadeAimMaterial.color.setHex(kind==='he'?0xffba57:kind==='frag'?0xffd35a:0x86ff8f);
- grenadeAimLine.visible=true;
-}
 function beginGrenadeCharge(){
  if(grenadeCharge)return true;
  if(!playing)return false;
@@ -9434,10 +9404,10 @@ function beginGrenadeCharge(){
  if(grenadeModes[kind]==='off')return false;
  if(!grenadeIsInfinite(kind)&&grenadeAmmo[kind]<=0){sfx('empty');updateHud();return false}
  grenadeCharge={kind,startedAt:now};
- updateGrenadeAimPredictor(now);
+
  return true;
 }
-function cancelGrenadeCharge(){grenadeCharge=null;grenadeAimLine.visible=false;grenadeAimGeometry.setDrawRange(0,0)}
+function cancelGrenadeCharge(){grenadeCharge=null}
 function releaseGrenadeCharge(){
  if(!grenadeCharge)return;
  const charge=grenadeCharge,heldSeconds=Math.max(0,(performance.now()-charge.startedAt)/1000);
@@ -9525,7 +9495,7 @@ function updateGrenadeBlasts(dt){
 }
 function updateGasDamage(dt,now){
  if(!gasClouds.length){for(const e of livingEnemies)e.userData.gasDamageNext=0;return}
- const damageTick=13*(activeDifficulty.enemyHp||1);
+ const damageTick=52*(activeDifficulty.enemyHp||1);
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   let cloud=null;
@@ -9539,8 +9509,9 @@ function updateGasDamage(dt,now){
   u.gasLockedUntil=Math.max(u.gasLockedUntil||0,now+520);
   u.gasX=cloud.x;u.gasZ=cloud.z;
   if(!u.gasDamageNext||u.gasDamageNext<=now){
-   u.gasDamageNext=now+250;
-   e.userData.hp-=damageTick;
+   u.gasDamageNext=now+1000;
+   spawnBlood(new THREE.Vector3(e.position.x,1.1,e.position.z),new THREE.Vector3(e.position.x-cloud.x,.15,e.position.z-cloud.z),.38);
+    e.userData.hp-=damageTick;
    if(e.userData.hp>0)beginHitReact(e,'torso','root',.85);
    if(e.userData.hp<=0){
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
@@ -9591,7 +9562,7 @@ function clearGrenadeEffects(){
 function resetGrenades(){
  clearGrenadeEffects();
  for(const kind of GRENADE_ORDER){
-  grenadeAmmo[kind]=grenadeModes[kind]==='off'?0:GRENADE_INFO[kind].initial;
+  grenadeAmmo[kind]=grenadeModes[kind]==='off'?0:grenadeIsInfinite(kind)?Infinity:GRENADE_INFO[kind].initial;
  }
  selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
@@ -9694,7 +9665,7 @@ addEventListener('keyup',e=>{
 addEventListener('blur',()=>{heldMove.clear();refreshKeyMove();releaseFire();cancelGrenadeCharge();nadePointerId=null});
 const desktopCanvas=renderer.domElement;
 desktopCanvas.addEventListener('contextmenu',e=>e.preventDefault());
-let mouseLook=false,mouseX=0,mouseY=0;
+let mouseLook=false,mouseX=0,mouseY=0,grenadeMouseHeld=false;
 function rotateLook(dx,dy){
  // Clamp one event's delta: when pointer lock engages, some browsers report
  // the jump from the last unlocked cursor position as a single huge
@@ -9712,7 +9683,8 @@ desktopCanvas.addEventListener('pointerdown',e=>{
   e.preventDefault();pressFire();
   try{const lock=desktopCanvas.requestPointerLock&&desktopCanvas.requestPointerLock();if(lock&&lock.catch)lock.catch(()=>{})}catch(err){}
  }else if(e.button===2){
-  e.preventDefault();beginGrenadeCharge();
+  e.preventDefault();grenadeMouseHeld=beginGrenadeCharge();
+   try{desktopCanvas.setPointerCapture(e.pointerId)}catch(err){}
  }
 });
 addEventListener('pointerup',e=>{
@@ -9725,9 +9697,15 @@ addEventListener('pointermove',e=>{
  if(document.pointerLockElement===desktopCanvas)rotateLook(e.movementX||0,e.movementY||0);
  else{rotateLook(e.clientX-mouseX,e.clientY-mouseY);mouseX=e.clientX;mouseY=e.clientY}
 });
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==desktopCanvas)mouseLook=false});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==desktopCanvas&&!grenadeMouseHeld)mouseLook=false});
 // mobile look: drag anywhere on right side, or drag the held fire button; movement uses the left stick
 let look=null;renderer.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.28&&!look){look={id:t.identifier,x:t.clientX,y:t.clientY};break}}},{passive:true});
+if(nadeButton){
+ nadeButton.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];if(t&&!look)look={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:false});
+ nadeButton.addEventListener('touchmove',moveLookTouch,{passive:true});
+ nadeButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null},{passive:true});
+ nadeButton.addEventListener('touchcancel',()=>{look=null},{passive:true});
+}
 function moveLookTouch(e){if(!look)return;const t=[...e.changedTouches].find(x=>x.identifier===look.id);if(t){
  // Clamp one event's drag so a coalesced or bogus touch delta cannot whip
  // the view around; the touch origin is dropped for spikes, not re-used.
@@ -10107,7 +10085,7 @@ function animate(now){
  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
  surfMat.opacity=.64+Math.sin(now*.0012)*.07;
  updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);updateGrenadeEffects(dt,now);
- if(grenadeCharge&&playing)updateGrenadeAimPredictor(now);
+
  // Resolve the equipped weapon once per frame instead of re-looking it up
  // for auto-fire, the bayonet and the first-person sway.
  const weaponSpec=weaponSpecs[player.weapon],weaponSpecial=specialId(player.weapon);
