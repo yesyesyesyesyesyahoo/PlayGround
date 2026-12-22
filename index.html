@@ -17,7 +17,7 @@
 .field select[data-level="4"]{border-color:#d92626;color:#ff6b6b}
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
- .menu-actions{display:flex;gap:10px;align-items:center}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}
+ .menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
  #optionsModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}.options-panel h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}.options-panel h2 span{color:#baff65}.options-grid{display:flex;flex-direction:column;gap:12px}.options-panel .field{flex:none}.options-footer{display:flex;justify-content:flex-end;margin-top:18px}.options-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
 .corpse-hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 10px Arial;letter-spacing:2px;color:#baff65;text-shadow:0 1px 4px #000;white-space:pre;opacity:0;transition:opacity .15s;pointer-events:none;padding:8px 12px}.corpse-hint:not(:empty){opacity:1;pointer-events:auto;cursor:pointer}
@@ -29,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -2128,6 +2128,21 @@ function missionWalkable(x,z){
  for(let i=0;i<MISSION_ZONES.length;i++){const r=MISSION_ZONES[i];if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return true}
  for(let i=0;i<MISSION_LINKS.length;i++){const r=MISSION_LINKS[i];if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return true}
  return false;
+}
+// Where a resumed run drops the player: just inside the stage, past the link
+// it was entered through, facing the stage centre.
+function missionStageEntry(stage){
+ if(stage<=0)return {...MISSION_SPAWN};
+ const zone=MISSION_ZONES[Math.min(7,stage)],prev=MISSION_ZONES[Math.max(0,stage-1)],link=MISSION_LINKS[stage-1];
+ const cx=(link.x0+link.x1)/2,cz=(link.z0+link.z1)/2;
+ const dx=(zone.x0+zone.x1)/2-(prev.x0+prev.x1)/2,dz=(zone.z0+zone.z1)/2-(prev.z0+prev.z1)/2;
+ const len=Math.hypot(dx,dz)||1,ux=dx/len,uz=dz/len;
+ let x=cx,z=cz;
+ for(let k=7;k>=2;k--){
+  const tx=cx+ux*k,tz=cz+uz*k;
+  if(!blocked(tx,tz)){x=tx;z=tz;break}
+ }
+ return {x,z,angle:Math.atan2(-ux,-uz)};
 }
 // ---------- Mode 1: Ice-age tundra ----------
 function tundraSky(){
@@ -4424,6 +4439,7 @@ const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
  selectedMode=+modeSelect.value;
  applyMode(selectedMode);
+ updateMissionContinue();
 });
 // Difficulty only changes enemy health/damage and kill healing; the world and
 // player loadout are the same. Easy is the default.
@@ -4439,7 +4455,55 @@ const difficultySelect=document.getElementById('difficultySelect');
 if(difficultySelect)difficultySelect.addEventListener('change',()=>{
  selectedDifficulty=+difficultySelect.value;
  difficultySelect.dataset.level=difficultySelect.value;
+ missionCheckpoint=loadMissionCheckpoint();
+ updateMissionContinue();
 });
+// ---------- Mission checkpoints ----------
+// Clearing a stage writes a checkpoint for the current difficulty, so a death
+// or a later session can resume at the start of the next stage with the
+// medkits and max HP earned so far. Checkpoints are kept per difficulty and
+// only move forward during a run.
+const missionContinueBtn=document.getElementById('missionContinue');
+function missionCheckpointKey(difficulty=selectedDifficulty){return 'lastStand.missionCheckpoint.'+difficulty}
+function loadMissionCheckpoint(difficulty=selectedDifficulty){
+ try{
+  const raw=localStorage.getItem(missionCheckpointKey(difficulty));
+  if(!raw)return null;
+  const cp=JSON.parse(raw);
+  if(!cp||typeof cp.stage!=='number'||cp.stage<1||cp.stage>7)return null;
+  cp.difficulty=difficulty;
+  if(!Array.isArray(cp.medkits))cp.medkits=[];
+  cp.maxHp=Math.max(100,+cp.maxHp||100);
+  return cp;
+ }catch{return null}
+}
+let missionCheckpoint=loadMissionCheckpoint(),pendingMissionResume=null;
+function updateMissionContinue(){
+ if(!missionContinueBtn)return;
+ const cp=missionCheckpoint;
+ const show=!!cp&&selectedMode===9&&cp.difficulty===selectedDifficulty&&cp.stage>=1&&cp.stage<=7;
+ missionContinueBtn.style.display=show?'':'none';
+ if(show)missionContinueBtn.textContent='CONTINUE · '+(MISSION_NAMES[cp.stage]||('STAGE '+(cp.stage+1)));
+}
+function saveMissionCheckpoint(){
+ if(gameMode!==9||missionStage<1||missionStage>7)return;
+ const prev=missionCheckpoint;
+ if(prev&&prev.stage>missionStage)return;
+ missionCheckpoint={stage:missionStage,difficulty:selectedDifficulty,maxHp:playerMaxHp,medkits:missionMedkits.map(k=>!!k.userData.collected)};
+ try{localStorage.setItem(missionCheckpointKey(),JSON.stringify(missionCheckpoint))}catch{}
+ updateMissionContinue();
+}
+function clearMissionCheckpoint(){
+ missionCheckpoint=null;
+ try{localStorage.removeItem(missionCheckpointKey())}catch{}
+ updateMissionContinue();
+}
+if(missionContinueBtn)missionContinueBtn.addEventListener('click',()=>{
+ if(!missionCheckpoint)return;
+ pendingMissionResume=missionCheckpoint;
+ start();
+});
+updateMissionContinue();
 const skimpySelect=document.getElementById('skimpySelect');
 const bloodSelect=document.getElementById('bloodSelect');
 const optionsModal=document.getElementById('optionsModal');
@@ -6144,8 +6208,18 @@ function start(){
  pickups.forEach(p=>scene.remove(p));pickups.length=0;
  kills=0;playerMaxHp=100;totalEl.textContent='10';
  missionStage=0;missionStageKills=0;
+ // A queued Continue resumes from its checkpoint; Deploy always starts over.
+ let missionResume=null;
+ if(selectedMode===9&&pendingMissionResume){missionResume=pendingMissionResume;pendingMissionResume=null}
+ if(missionResume){
+  missionStage=Math.max(1,Math.min(7,missionResume.stage));
+  playerMaxHp=Math.max(100,missionResume.maxHp||100);
+ }
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
- if(selectedMode===9){for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}}
+ if(selectedMode===9){
+  for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}
+  if(missionResume)missionMedkits.forEach((kit,i)=>{if(missionResume.medkits&&missionResume.medkits[i]){kit.userData.collected=true;kit.visible=false}});
+ }
  syncMissionGateObstacles();
  if(selectedMode===9&&randomizedSpawns)generateMissionRandomSpots();
  positionExtraction();
@@ -6165,7 +6239,11 @@ function start(){
   }else{
    MISSION_STAGE_SPOTS.forEach((p,i)=>{enemies[i].position.set(p[0],0,p[1])});
   }
-  activateMissionStage(0);
+  activateMissionStage(missionStage);
+  if(missionResume){
+   const entry=missionStageEntry(missionStage);
+   player.x=entry.x;player.z=entry.z;player.angle=entry.angle;player.hp=playerMaxHp;
+  }
  }else if(selectedMode===10){
   startEndlessRun();
  }else{
@@ -7691,6 +7769,7 @@ function killEnemy(e,hit){
    missionStageKills=0;
    syncMissionGateObstacles();
    activateMissionStage(missionStage);
+   saveMissionCheckpoint();
   }else if(missionStage===7&&missionStageKills>=10){
    missionStage=8;
    syncMissionGateObstacles();
@@ -8949,11 +9028,13 @@ function end(win){
   m.querySelector('button').textContent='DEPLOY AGAIN';
   return;
  }
+ if(gameMode===9&&win)clearMissionCheckpoint();
  m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
  m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
  const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
  m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';
- m.querySelector('button').textContent='DEPLOY AGAIN';
+ m.querySelector('button').textContent=gameMode===9&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
+ updateMissionContinue();
 }
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
