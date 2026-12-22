@@ -8155,10 +8155,15 @@ function shoot(){
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
    const distance=camera.position.distanceTo(target.position);
+   // Compute momentum before the HP check. Calling killEnemy with hitForce
+   // before this const was initialized threw a ReferenceError on lethal shots.
+   const hitForce=impact*(.6+.4*Math.min(1,record.pellets/pelletCount));
    // Bullseye only guarantees the kill on headshots made at close range.
    damageHit=true;
-   if(special==='bullseye'&&zone==='head'&&distance<=20)target.userData.hp=0;
-   else {
+   if(special==='bullseye'&&zone==='head'&&distance<=20){
+    target.userData.hp=0;
+    killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
+   }else {
     let damage=record.damage;
     if(special==='marksman'){
      damage*=1+Math.min(1,distance/100)*.5;
@@ -8175,7 +8180,6 @@ function shoot(){
   if(target.userData.hp>0)sfx('enemyHurt');
   // Only the pellets that actually landed contribute momentum. A single
   // shotgun pellet staggers, a full blast really moves the target.
-  const hitForce=impact*(.6+.4*Math.min(1,record.pellets/pelletCount));
   if(target.userData.hp>0){
    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
