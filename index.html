@@ -1695,6 +1695,23 @@ function beginHitReact(e,zone,rigGroup=null,scale=1){
  e.userData.hitReactZone=rigGroup||zone||'root';e.userData.burstLeft=0;e.userData.flashT=0;
  if(e.userData.flash)e.userData.flash.visible=false;
 }
+// Layer a guarded, mouth-covering pose over the normal weapon/run pose while
+// escaping toxic gas. The elbows rise toward the face and the head tucks down;
+// a small alternating pulse makes it read as panicked breathing/coughing.
+function updateGasPanicPose(e,now,dt,active){
+ const u=e.userData;
+ u.gasPose=(u.gasPose||0)+( (active?1:0)-(u.gasPose||0) )*Math.min(1,dt*9);
+ const blend=u.gasPose;if(blend<.01)return;
+ const pulse=Math.sin(now*.009+(u.phase||0)),leftArm=u.leftArm,rightArm=u.rightArm;
+ const leftElbow=u.leftElbow,rightElbow=u.rightElbow,neck=u.neck,spine=u.spine;
+ if(leftArm){leftArm.rotation.x-=.42*blend;leftArm.rotation.z-=.44*blend+Math.max(0,pulse)*.08*blend}
+ if(rightArm){rightArm.rotation.x-=.58*blend;rightArm.rotation.z+=.44*blend+Math.max(0,-pulse)*.08*blend}
+ if(leftElbow)leftElbow.rotation.x-=.72*blend;
+ if(rightElbow)rightElbow.rotation.x-=.82*blend;
+ if(neck){neck.rotation.x+=.22*blend;neck.rotation.z+=pulse*.035*blend}
+ if(spine&&spine.abdomen)spine.abdomen.rotation.x+=.2*blend;
+ if(spine&&spine.chest)spine.chest.rotation.x+=pulse*.035*blend;
+}
 function updateHitReact(e,dt){
  const u=e.userData;if(!u.hitReact)return false;
  u.hitReactT-=dt;
@@ -10250,6 +10267,9 @@ function animate(now){
  const ph=now*.004+e.userData.phase,walk=(engaged&&(gasFleeing||d>stopDist))||(!engaged&&e.userData.patrolMoving)?1:0,swing=Math.sin(ph),aim=engaged?1:0;
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
+ // Gas panic overlays normal locomotion/weapon pose and eases out after the
+ // enemy clears the cloud instead of snapping the arms back to rest.
+ updateGasPanicPose(e,now,dt,gasFleeing);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
  }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderFrame()}
 // Weapon templates are defined after the roster is created: resolve the
