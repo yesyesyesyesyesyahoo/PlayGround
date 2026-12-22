@@ -4534,10 +4534,10 @@ const infiniteGrenades={
 let grenadeHudEl=document.getElementById('grenadeHud');
 const infiniteSelects={he:document.getElementById('infiniteHESelect'),frag:document.getElementById('infiniteFragSelect'),gas:document.getElementById('infiniteGasSelect')};
 const grenadeKinds=['he','frag','gas'];
-function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>infiniteGrenades[kind])}
+function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>infiniteGrenades[kind]||grenadeAmmo[kind]>0)}
 function ensureSelectedGrenade(preferred){
  const enabled=enabledGrenadeKinds();
- if(preferred&&infiniteGrenades[preferred]){selectedGrenade=preferred;hudCache.grenade=null;return}
+ if(preferred&&enabled.includes(preferred)){selectedGrenade=preferred;hudCache.grenade=null;return}
  if(!enabled.includes(selectedGrenade)){selectedGrenade=enabled[0]||'';hudCache.grenade=null}
 }
 for(const kind of grenadeKinds){
@@ -5677,7 +5677,7 @@ const pauseOverlay=document.getElementById('pauseOverlay'),pausePauseBtn=documen
 pausePauseBtn.addEventListener('click',pauseGame);
 document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseMenu').addEventListener('click',returnToMenu);
-function pauseGame(){if(!playing||paused)return;paused=true;runElapsedMs=currentRunTime();clearHeldControls();pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
+function pauseGame(){if(!playing||paused)return;runElapsedMs=currentRunTime();paused=true;clearHeldControls();pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
 function resumeGame(){if(!paused)return;paused=false;runStartedAt=performance.now();last=performance.now();pauseOverlay.style.display='none';clearHeldControls()}
 function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
 // Accumulated shot bloom in spread units, decaying back to zero between
@@ -5978,7 +5978,7 @@ function updateHud(){
   }
   if(grenadeControlsEnabled&&grenadeInfo){
    grenadeNameEl.textContent=grenadeInfo.short;
-   grenadeCountEl.textContent='∞';
+   grenadeCountEl.textContent=grenadeInfinite?'∞':'×'+grenadeAmmo[selectedGrenade];
    grenadeHudEl.classList.toggle('empty',false);
    grenadeHudEl.classList.toggle('infinite',grenadeInfinite);
    grenadeHudEl.setAttribute('aria-label','Switch grenade: '+grenadeInfo.name);
@@ -7944,7 +7944,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
  if(surface)spawnEnemyHole(surface,hitDominantBone(surface),.028,.15);
  const woundPoint=surface?surface.point:new THREE.Vector3(target.position.x,1.25,target.position.z);
 
- runStats.shotsHit++;runStats.damageDealt+=Math.max(0,baseDamage*1.5);
+ runStats.damageDealt+=Math.max(0,baseDamage*1.5);
  const undetected=instantKill&&!target.userData.targetPlayer&&!target.userData.sees;
  if(undetected){
   killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
@@ -8139,7 +8139,7 @@ function shoot(){
  }
  if(special==='burst')m4FirstShot=false;
  addRecoil(spec,special);
- let anyHit=false,bloodSpawned=false;
+ let anyHit=false,bloodSpawned=false,damageHit=false;
  for(const [target,record] of damageByEnemy){
   anyHit=true;
    if(record.dead){
@@ -8153,13 +8153,14 @@ function shoot(){
    const zone=rigGroupToZone(rigGroup);
    const distance=camera.position.distanceTo(target.position);
    // Bullseye only guarantees the kill on headshots made at close range.
+   damageHit=true;
    if(special==='bullseye'&&zone==='head'&&distance<=20)target.userData.hp=0;
    else {
     let damage=record.damage;
-   runStats.shotsHit++;runStats.damageDealt+=damage;
     if(special==='marksman'){
      damage*=1+Math.min(1,distance/100)*.5;
     }
+    runStats.damageDealt+=damage;
     target.userData.hp-=damage;
    }
    if(special==='regen'){
@@ -8178,6 +8179,7 @@ function shoot(){
   }
   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce})
  }
+ if(damageHit)runStats.shotsHit++;
  if(anyHit)flashCrosshairHit();
  if(player.ammo<=0){
   if(spec.autoReload)startReload();
@@ -9265,7 +9267,7 @@ function applyBlastDamage(center,radius,maxDamage,launch){
   if(dmg<=0)continue;
   const dir=dist>1e-3?new THREE.Vector3(dx/dist,0,dz/dist):new THREE.Vector3(Math.random()-.5,0,Math.random()-.5).normalize();
   const point=new THREE.Vector3(e.position.x,e.position.y+1.05*e.scale.y,e.position.z);
-  e.userData.hp-=dmg;touched.add(e);runStats.damageDealt+=dmg;runStats.shotsHit++;
+  e.userData.hp-=dmg;touched.add(e);runStats.damageDealt+=dmg;
   const force=launch*(.35+.65*f);
   if(e.userData.hp<=0){
    killEnemy(e,{zone:'torso',point,dir,force:Math.min(2.5,.8+force*.35)});
@@ -9388,8 +9390,7 @@ function detonateGrenade(kind,x,z,y){
  }
 }
 function throwGrenade(){
- if(!playing)return;
- if(!infiniteGrenades[selectedGrenade]){updateHud();return}
+ if(!playing||!selectedGrenade)return;
  const now=performance.now();
  if(now<grenadeReadyAt)return;
  const kind=selectedGrenade,info=GRENADE_INFO[kind];
@@ -9460,8 +9461,8 @@ function updateGrenadeBlasts(dt){
  }
 }
 function updateGasDamage(dt,now){
- if(!gasClouds.length)return;
- const dps=GRENADE_INFO.gas.dps*(activeDifficulty.enemyHp||1);
+ if(!gasClouds.length){for(const e of livingEnemies)e.userData.gasDamageNext=0;return}
+ const damageTick=13*(activeDifficulty.enemyHp||1);
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   let cloud=null;
@@ -9469,12 +9470,15 @@ function updateGasDamage(dt,now){
    const dx=e.position.x-c.x,dz=e.position.z-c.z;
    if(dx*dx+dz*dz<=c.radius*c.radius){cloud=c;break}
   }
-  if(!cloud)continue;
+  if(!cloud){e.userData.gasDamageNext=0;continue}
   const u=e.userData;
   u.gasUntil=now+140;
   u.gasLockedUntil=Math.max(u.gasLockedUntil||0,now+520);
   u.gasX=cloud.x;u.gasZ=cloud.z;
-  u.hp-=dps*dt;
+  if(!u.gasDamageNext||u.gasDamageNext<=now){
+   u.gasDamageNext=now+250;
+   u.hp-=damageTick;
+  }
   markEnemyAlerted(e);
   if(u.hp<=0){
    const dx=e.position.x-cloud.x,dz=e.position.z-cloud.z,dl=Math.hypot(dx,dz)||1;
@@ -9514,7 +9518,7 @@ function clearGrenadeEffects(){
  for(let i=gasClouds.length-1;i>=0;i--)removeGasCloud(i);
  for(const e of enemies){
   if(!e.userData)continue;
-  e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasAiming=false;
+  e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasDamageNext=0;e.userData.gasAiming=false;
  }
 }
 function resetGrenades(){
@@ -9524,6 +9528,7 @@ function resetGrenades(){
  hudCache.grenade=null;
 }
 function end(win){
+ runElapsedMs=currentRunTime();
  sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();clearGrenadeEffects();
  if(gameMode===10){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
@@ -10105,23 +10110,10 @@ function animate(now){
   if(d>spec.detection*1.1&&!e.userData.targetPlayer)sees=false;
  }
  // Toxic gas blocks sightlines: enemies cannot spot or track through it.
- if(gasSightBlocked)sees=false;
+ if(gasSightBlocked||gasFleeing)sees=false;
  e.userData.sees=sees;
- // Fleeing enemies that were already fighting may still target the player:
- // they keep aiming and firing while their feet carry them out of the cloud.
- let gasAim=false;
- if(gasFleeing&&marked&&!melee&&d<=spec.detection*1.35&&!sees){
-  if(!losChecked){
-   frameScratch.losEye.set(e.position.x,1.3,e.position.z);frameScratch.losTo.set(player.x,1.4,player.z).sub(frameScratch.losEye);
-   const losDist=frameScratch.losTo.length();
-   frameScratch.losTo.multiplyScalar(1/(losDist||1));
-   losRaycaster.set(frameScratch.losEye,frameScratch.losTo);losRaycaster.near=0;losRaycaster.far=losDist;
-   coverClear=!losRaycaster.intersectObjects(coverMeshes,false).length;
-  }
-  gasAim=coverClear;
- }
- e.userData.gasAiming=gasAim;
- const engaged=sees||gasAim;
+ e.userData.gasAiming=false;
+ const engaged=sees;
  if(engaged){
   // Remember where the player was and pull nearby guards toward the sighting.
   if(sees){
