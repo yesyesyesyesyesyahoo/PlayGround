@@ -7524,9 +7524,9 @@ function impulseRagdollDeath(d,point,dir,force){
   const dist=Math.hypot(dx,dy,dz);
   const fall=Math.max(0,1-dist/.75);
   if(fall<=0)continue;
-  p.vel.x+=dir.x*force*2.5*fall;
-  p.vel.z+=dir.z*force*2.5*fall;
-  p.vel.y+=Math.max(0,force*fall*.35);
+  p.vel.x+=dir.x*force*3.1*fall;
+  p.vel.z+=dir.z*force*3.1*fall;
+  p.vel.y+=Math.max(0,force*fall*.72);
  }
 }
 function beginDeathAnim(e,hit){
@@ -9106,8 +9106,8 @@ function updateBlood(dt){
 // them fleeing while alerted enemies may still target the player.
 const GRENADE_ORDER=['he','frag','gas'];
 const GRENADE_INFO={
- he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:7},
- frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:3.2,fragments:34,fragmentRange:20,fragmentDamage:18},
+ he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:9.5},
+ frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:6.2,fragments:34,fragmentRange:20,fragmentDamage:18},
  gas:{name:'GAS',short:'GAS',initial:2,fuse:1.65,radius:4.6,life:8,dps:52}
 };
 let selectedGrenade='he',grenadeReadyAt=0,grenadeCharge=null;
@@ -9244,11 +9244,12 @@ function blastRagdoll(d,center,f,launch){
   if(dd<bd){bd=dd;best=p}
  }
  if(!best)return;
- const dir=new THREE.Vector3(best.pos.x-center.x,.18,best.pos.z-center.z);
- if(dir.lengthSq()<1e-5)dir.set(Math.random()-.5,.18,Math.random()-.5);
+ const dir=new THREE.Vector3(best.pos.x-center.x,.34,best.pos.z-center.z);
+ if(dir.lengthSq()<1e-5)dir.set(Math.random()-.5,.34,Math.random()-.5);
  dir.normalize();
  spawnBlood(best.pos,dir,.9+f*.7);
- impulseRagdollDeath(d,best.pos,dir,launch*(.25+.75*f));
+ const fragBoost=launch<=6.2?1.35:1;
+ impulseRagdollDeath(d,best.pos,dir,launch*fragBoost*(.32+.82*f));
 }
 function applyBlastDamage(center,radius,maxDamage,launch){
  const hpScale=activeDifficulty.enemyHp||1;
