@@ -35,7 +35,7 @@
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
-<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GRENADE <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
+<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off">OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1605,7 +1605,7 @@ function makeEnemy(archetype='Scout'){
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
  const skinnedMeshes=[];skm.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o)});
  g.userData.skinnedMeshes=skinnedMeshes;
- g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
+ g.userData.hp=100;g.userData.alive=true;g.userData.wounded=false;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.revived=false;g.userData.reviveT=0;g.userData.medicCd=0;g.userData.reviveTarget=null;g.userData.reviveLockedTo=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
  g.scale.setScalar(.98*(spec.size||1));
  g.updateMatrixWorld(true);
  // Whiten the undergarment first: the death-only legwear repaint is built on
@@ -1625,6 +1625,7 @@ function makeEnemy(archetype='Scout'){
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
+let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.enemyWounding')==='on'}catch{return false}})();
 // The roster is built after the enemy models load. The Options panel can be
 // opened while that await is still running, so skimpy changes only touch live
 // enemies once the roster actually exists.
@@ -4518,6 +4519,8 @@ let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpaw
 const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
+const woundingSelect=document.getElementById('woundingSelect');
+if(woundingSelect){woundingSelect.value=enemyWounding?'on':'off';woundingSelect.addEventListener('change',()=>{enemyWounding=woundingSelect.value==='on';try{localStorage.setItem('lastStand.enemyWounding',enemyWounding?'on':'off')}catch{}if(!enemyWounding)for(const e of enemies)if(e&&e.userData)e.userData.wounded=false})}
 if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
@@ -6178,7 +6181,7 @@ function resetEndlessSlot(e){
  if(u.dropPickup){const pi=pickups.indexOf(u.dropPickup);if(pi>=0){scene.remove(u.dropPickup);pickups.splice(pi,1)}u.dropPickup=null}
  u.alive=false;u.dying=undefined;u.death=null;u.flashT=0;
  u.fireCd=1+Math.random()*2;u.burstLeft=0;u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
- u.targetPlayer=false;u.sees=false;u.revived=false;u.reviveT=0;u.medicCd=0;u.reviveTarget=null;u.gasUntil=0;u.gasLockedUntil=0;
+ u.targetPlayer=false;u.sees=false;u.revived=false;u.wounded=false;u.reviveT=0;u.medicCd=0;u.reviveTarget=null;u.reviveLockedTo=null;u.gasUntil=0;u.gasLockedUntil=0;
  setEnemyWearVisible(e,true);
  if(u.flash)u.flash.visible=false;
  if(u.rifle)u.rifle.visible=true;
@@ -6322,7 +6325,7 @@ function start(){
   e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
   e.userData.alive=false;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
-  e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;
+  e.userData.targetPlayer=false;e.userData.sees=false;e.userData.revived=false;e.userData.reviveT=0;e.userData.medicCd=0;e.userData.reviveTarget=null;e.userData.reviveLockedTo=null;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
  });
@@ -7840,6 +7843,25 @@ if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
  if(heldCorpse)dropCorpse();
  else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
 });
+function woundEnemy(e,hit){
+  if(!e||!e.userData||!e.userData.alive||e.userData.wounded||!enemyWounding)return false;
+  const u=e.userData;
+  u.wounded=true;u.reviveT=0;u.reviveTarget=null;u.reviveLockedTo=null;u.burstLeft=0;u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
+  u.sees=false;u.targetPlayer=false;
+  u.death=beginDeathAnim(e,hit||{});
+  e.visible=true;if(u.rifle)u.rifle.visible=false;
+  refreshShotTargets();
+  spawnBlood((hit&&hit.point)||new THREE.Vector3(e.position.x,1.25,e.position.z),(hit&&hit.dir)||new THREE.Vector3(0,0,1),.75);
+  sfx('hurt');
+  return true;
+}
+function applyEnemyDamage(e,damage,hit){
+  if(!e||!e.userData||!e.userData.alive)return false;
+  e.userData.hp-=Math.max(0,damage);
+  if(e.userData.hp<0&&enemyWounding){woundEnemy(e,hit||{});return true}
+  if(e.userData.hp<=0)killEnemy(e,hit||{});
+  return false;
+}
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
  e.userData.alive=false;e.userData.dying=0;e.userData.reviveT=0;refreshShotTargets();setEnemyFace(e,true);setEnemyWearVisible(e,false);
@@ -7875,14 +7897,16 @@ function killEnemy(e,hit){
  updateHud()
 }
 function reviveEnemy(e,medic){
- if(!e||!e.userData||e.userData.alive||e.userData.revived||e.userData.type==='Medic')return false;
+ if(!e||!e.userData||!e.userData.alive||!e.userData.wounded||e.userData.revived)return false;
  if(heldCorpse===e)dropCorpse();
  resetJiggle(e);
- e.userData.revived=true;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
- e.userData.hp=Math.max(1,Math.round(archetypes[e.userData.type].hp*.6*activeDifficulty.enemyHp));
+ e.userData.revived=true;e.userData.wounded=false;e.userData.alive=true;e.userData.dying=undefined;e.userData.death=null;
+ if(e.userData.reviveTarget&&e.userData.reviveTarget.userData)e.userData.reviveTarget.userData.reviveLockedTo=null;
+ e.userData.hp=Math.max(1,archetypes[e.userData.type].hp*activeDifficulty.enemyHp*(medic?.75:.25));
  e.userData.flashT=0;e.userData.fireCd=1+Math.random()*1.5;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;e.userData.sees=false;e.userData.reviveT=0;e.userData.reviveTarget=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;refreshShotTargets();
  e.visible=true;e.position.y=0;if(e.userData.deathPivot)e.userData.deathPivot.quaternion.identity();e.rotation.set(0,Math.atan2(player.x-e.position.x,player.z-e.position.z),0);
- restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);setEnemyWearVisible(e,true);
+ restoreRagdollBones(e);resetPose(e);setEnemyFace(e,false);
+ if(!e.userData.wounded&&e.userData.revived&&skimpyLevel>=3)setEnemyWearVisible(e,false);else setEnemyWearVisible(e,true);
  applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
  if(e.userData.flash)e.userData.flash.visible=false;
  if(e.userData.rifle)e.userData.rifle.visible=true;
@@ -7956,10 +7980,10 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
  runStats.damageDealt+=Math.max(0,baseDamage*1.5);
  const undetected=instantKill&&!target.userData.targetPlayer&&!target.userData.sees;
  if(undetected){
-  killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
+  applyEnemyDamage(target,baseDamage*1.5,{zone,point:woundPoint,dir:forward,rigGroup,force});
  }else{
   // Blades use one flat multiplier for every hit zone.
-  target.userData.hp-=baseDamage*1.5;
+  applyEnemyDamage(target,baseDamage*1.5,{zone,point:woundPoint,dir:forward,rigGroup,force});
   markEnemyAlerted(target);
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,forward,.5);
@@ -7968,7 +7992,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
+
  }
 }
 const BAYONET_RANGE=2.35,BAYONET_DAMAGE=50,BAYONET_MAX_HITS=8,BAYONET_INTERVAL=650;
@@ -8170,7 +8194,7 @@ function shoot(){
      damage*=1+Math.min(1,distance/100)*.5;
     }
     runStats.damageDealt+=damage;
-    target.userData.hp-=damage;
+    applyEnemyDamage(target,damage,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
    }
    if(special==='regen'){
     const healed=Math.min(3,Math.max(0,100-player.hp));
@@ -8186,7 +8210,6 @@ function shoot(){
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
    beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
   }
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce})
  }
  if(damageHit)runStats.shotsHit++;
  if(anyHit)flashCrosshairHit();
@@ -9276,13 +9299,9 @@ function applyBlastDamage(center,radius,maxDamage,launch){
   if(dmg<=0)continue;
   const dir=dist>1e-3?new THREE.Vector3(dx/dist,0,dz/dist):new THREE.Vector3(Math.random()-.5,0,Math.random()-.5).normalize();
   const point=new THREE.Vector3(e.position.x,e.position.y+1.05*e.scale.y,e.position.z);
-  e.userData.hp-=dmg;touched.add(e);runStats.damageDealt+=dmg;
+  applyEnemyDamage(e,dmg,{zone:'torso',point,dir,force:Math.min(2.5,.8+launch*(.35+.65*f)*.35)});touched.add(e);runStats.damageDealt+=dmg;
   const force=launch*(.35+.65*f);
-  if(e.userData.hp<=0){
-   killEnemy(e,{zone:'torso',point,dir,force:Math.min(2.5,.8+force*.35)});
-   const death=e.userData.death;
-   if(death&&!death.fallback)impulseRagdollDeath(death,point,dir,force);
-  }else{
+  if(!e.userData.wounded&&e.userData.hp>0){
    markEnemyAlerted(e);beginHitReact(e,'torso','root',1.1);
    spawnBlood(point,dir,.22);
   }
@@ -9346,17 +9365,15 @@ function fireFragFragment(origin,dir,range,baseDamage){
     const n=hitWorldNormal(enemyHit)||dir.clone().negate();
     spawnEnemyEmbedArrow(e,hitDominantBone(enemyHit),enemyHit.point,n,'frag');
    }else spawnEnemyHole(enemyHit,hitDominantBone(enemyHit),.055,.055,'frag');
-   e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*mult;
+   applyEnemyDamage(e,baseDamage*(activeDifficulty.enemyHp||1)*mult,{zone,point:enemyHit.point,dir,rigGroup,force:.9});
    markEnemyAlerted(e);
    sfx('hit');
-   if(e.userData.hp<=0)killEnemy(e,{zone,point:enemyHit.point,dir,rigGroup,force:.9});
-   else{spawnBlood(enemyHit.point,dir,.24);beginHitReact(e,zone,rigGroup,.55)}
+   if(!e.userData.wounded&&e.userData.hp>0){spawnBlood(enemyHit.point,dir,.24);beginHitReact(e,zone,rigGroup,.55)}
   }else{
    const pt=origin.clone().addScaledVector(dir,bestDist);
-   e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*.85;
+   applyEnemyDamage(e,baseDamage*(activeDifficulty.enemyHp||1)*.85,{zone:'torso',point:pt,dir,force:.8});
    markEnemyAlerted(e);sfx('hit');
-   if(e.userData.hp<=0)killEnemy(e,{zone:'torso',point:pt,dir,force:.8});
-   else{spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55)}
+   if(!e.userData.wounded&&e.userData.hp>0){spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55)}
   }
   return;
  }
@@ -9486,14 +9503,9 @@ function updateGasDamage(dt,now){
   u.gasX=cloud.x;u.gasZ=cloud.z;
   if(!u.gasDamageNext||u.gasDamageNext<=now){
    u.gasDamageNext=now+250;
-   u.hp-=damageTick;
+   applyEnemyDamage(e,damageTick,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(dx/dl,0,dz/dl),force:.45});
   }
   markEnemyAlerted(e);
-  if(u.hp<=0){
-   const dx=e.position.x-cloud.x,dz=e.position.z-cloud.z,dl=Math.hypot(dx,dz)||1;
-   killEnemy(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(dx/dl,0,dz/dl),force:.45});
-   if(!playing)return;
-  }
  }
 }
 function fleeEnemyFromGas(e,u,dt,speed){
@@ -10074,8 +10086,38 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
+ // Wounded enemies are alive but remain fallen, crawl away from the player,
+ // and can be revived by regular allies or Medics.
+ for(let ei=0;ei<livingEnemies.length;ei++){const e=livingEnemies[ei];if(!playing)break;const u=e.userData;if(!u.wounded)continue;
+  if(u.death&&u.death.done&&u.death.pivot){e.position.y=u.death.groundY||0}
+  updateDeath(e,dt);updateJiggle(e,dt);
+  const dx=e.position.x-player.x,dz=e.position.z-player.z,d=Math.hypot(dx,dz)||1;
+  if(d<10){moveEnemyToward(e,e.position.x+dx/d*20,e.position.z+dz/d*20,1.15,dt)}
+  // Player revives take priority. Otherwise, the nearest living ally locks onto
+  // and revives the wounded enemy; Medics revive at 75% HP and twice as fast.
+  if(u.reviveTarget&&u.reviveTarget.userData&&!u.reviveTarget.userData.wounded&&!u.reviveTarget.userData.alive){u.reviveTarget=null}
+  const pd=Math.hypot(e.position.x-player.x,e.position.z-player.z);
+  if(pd<1.35&&heldCorpse!==e){u.reviveT=(u.reviveT||0)+dt*1; if(u.reviveT>=8){reviveEnemy(e,false)}}
+  else{
+   let best=u.reviveTarget,bestD=1e9;
+   if(!best||best.userData.wounded||!best.userData.alive){best=null}
+   if(!best){
+    for(const a of livingEnemies){const au=a.userData;if(!au||au.wounded||!au.alive||au.reviveLockedTo&&au.reviveLockedTo!==e)continue;
+     const ad=Math.hypot(a.position.x-e.position.x,a.position.z-e.position.z);
+     if(ad<bestD){bestD=ad;best=a}
+    }
+   }
+   if(best){
+    u.reviveTarget=best;best.userData.reviveLockedTo=e;const au=best.userData,medic=best.userData.type==='Medic';
+    const ad=Math.hypot(best.position.x-e.position.x,best.position.z-e.position.z);
+    if(ad>1.55){moveEnemyToward(best,e.position.x,e.position.z,archetypes[au.type]?.speed||2.8,dt)}
+    else{au.targetPlayer=false;au.sees=false;au.burstLeft=0;u.reviveT=(u.reviveT||0)+dt*(medic?2:1);if(u.reviveT>=8)reviveEnemy(e,medic)}
+   }
+  }
+ }
  for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}
  for(let ei=0;ei<livingEnemies.length;ei++){const e=livingEnemies[ei];if(!playing)break;
+  if(e.userData.wounded){continue}
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
   if(eyes&&eyes.length){
@@ -10097,6 +10139,7 @@ function animate(now){
  const fireSpec=loadout.fire||spec.fire||{rate:2,damage:4,burst:1,cooldown:1.8};
  // Melee-armed enemies close to arm's length instead of holding a firing line.
  const melee=!!fireSpec.melee,stopDist=melee?1.8:spec.engage;
+ const wounded=!!e.userData.wounded&&enemyWounding;
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
@@ -10144,7 +10187,7 @@ function animate(now){
     if(melee){
      // Melee strike: no tracer or muzzle flash, just a swing and a hit chance.
      sfx('knife');
-     if(Math.random()<.6){const damage=fireSpec.damage*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
+     if(Math.random()<(.6)){const damage=fireSpec.damage*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
      if(player.hp<=0)end(false);
      e.userData.burstLeft--;
      e.userData.fireCd=fireSpec.cooldown*(.85+Math.random()*.3);
