@@ -9332,13 +9332,13 @@ function fireFragFragment(origin,dir,range,baseDamage){
    e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*mult;
    markEnemyAlerted(e);
    sfx('hit');
-   if(e.userData.hp>0){spawnBlood(enemyHit.point,dir,.24);beginHitReact(e,zone,rigGroup,.55)}
+   if(e.userData.hp>0){spawnBlood(enemyHit.point,dir,.24);beginHitReact(e,zone,rigGroup,.55);sfx('enemyHurt')}
    if(e.userData.hp<=0)killEnemy(e,{zone,point:enemyHit.point,dir,rigGroup,force:.9});
   }else{
    const pt=origin.clone().addScaledVector(dir,bestDist);
    e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*.85;
    markEnemyAlerted(e);sfx('hit');
-   if(e.userData.hp>0){spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55)}
+   if(e.userData.hp>0){spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55);sfx('enemyHurt')}
    if(e.userData.hp<=0)killEnemy(e,{zone:'torso',point:pt,dir,force:.8});
   }
   return;
@@ -9511,7 +9511,7 @@ function updateGasDamage(dt,now){
    u.gasDamageNext=now+1000;
    spawnBlood(new THREE.Vector3(e.position.x,1.1,e.position.z),new THREE.Vector3(e.position.x-cloud.x,.15,e.position.z-cloud.z),.38);
     e.userData.hp-=damageTick;
-   if(e.userData.hp>0)beginHitReact(e,'torso','root',.85);
+   if(e.userData.hp>0){beginHitReact(e,'torso','root',.85);sfx('enemyHurt')}
    if(e.userData.hp<=0){
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
     const gasDl=Math.hypot(gasDx,gasDz)||1;
