@@ -2030,7 +2030,11 @@ function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.c
 function firstBodyHit(hits){
  for(const h of hits){
   let o=h.object;while(o&&o.userData.hp===undefined)o=o.parent;
-  if(o&&!h.object.isSkinnedMesh)continue;
+  // Skip the separately attached weapon/prop, but keep procedural fallback
+  // body meshes: unlike the GLB character they are not SkinnedMeshes.
+  let part=h.object,isHeldProp=false;
+  while(o&&part&&part!==o){if(part===o.userData.rifle){isHeldProp=true;break}part=part.parent}
+  if(isHeldProp)continue;
   return h;
  }
  return null;
