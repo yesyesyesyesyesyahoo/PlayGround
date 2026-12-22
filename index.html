@@ -4555,9 +4555,7 @@ for(const kind of grenadeKinds){
   grenadeModes[kind]=sel.value==='infinite'?'infinite':sel.value==='finite'?'finite':'off';
   infiniteGrenades[kind]=grenadeModes[kind]==='infinite';
   try{localStorage.setItem(infiniteStorageKey(kind),grenadeModes[kind])}catch{}
-  if(grenadeModes[kind]==='off')grenadeAmmo[kind]=0;
-  else if(grenadeModes[kind]==='infinite')grenadeAmmo[kind]=Infinity;
-   else grenadeAmmo[kind]=GRENADE_INFO[kind].initial;
+  grenadeAmmo[kind]=grenadeModes[kind]==='off'?0:grenadeModes[kind]==='infinite'?Infinity:GRENADE_INFO[kind].initial;
   ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
   if(typeof updateHud==='function')updateHud();
  });
@@ -9426,7 +9424,7 @@ function throwGrenade(heldSeconds=0,kind=selectedGrenade){
  }
  grenadeReadyAt=now+420;runStats.grenadesThrown++;
  const charge=Math.max(0,Math.min(1,heldSeconds/GRENADE_CHARGE_SECONDS));
- const speed=(kind==='gas'?15.5:16)+GRENADE_CHARGE_BONUS*charge;
+ const speed=(kind==='gas'?10.5:11)+GRENADE_CHARGE_BONUS*charge;
  const launch=grenadeLaunch(kind,speed),{x,y,z}=launch;
  const mesh=acquireGrenadeMesh(kind);
  mesh.visible=true;mesh.position.set(x,y,z);mesh.rotation.set(0,player.angle,0);
