@@ -4534,7 +4534,8 @@ const infiniteGrenades={
 let grenadeHudEl=document.getElementById('grenadeHud');
 const infiniteSelects={he:document.getElementById('infiniteHESelect'),frag:document.getElementById('infiniteFragSelect'),gas:document.getElementById('infiniteGasSelect')};
 const grenadeKinds=['he','frag','gas'];
-function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>infiniteGrenades[kind]||grenadeAmmo[kind]>0)}
+let grenadeEnabled={he:true,frag:true,gas:true};
+function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>grenadeEnabled[kind]&&(infiniteGrenades[kind]||grenadeAmmo[kind]>0))}
 function ensureSelectedGrenade(preferred){
  const enabled=enabledGrenadeKinds();
  if(preferred&&enabled.includes(preferred)){selectedGrenade=preferred;hudCache.grenade=null;return}
@@ -4543,8 +4544,12 @@ function ensureSelectedGrenade(preferred){
 for(const kind of grenadeKinds){
  const sel=infiniteSelects[kind];if(!sel)continue;
  sel.value=infiniteGrenades[kind]?'on':'off';
+ grenadeEnabled[kind]=!!infiniteGrenades[kind];
+ if(!grenadeEnabled[kind]&&typeof grenadeAmmo==='object')grenadeAmmo[kind]=0;
  sel.addEventListener('change',()=>{
   infiniteGrenades[kind]=sel.value==='on';
+  grenadeEnabled[kind]=!!infiniteGrenades[kind];
+  if(!grenadeEnabled[kind])grenadeAmmo[kind]=0;
   try{localStorage.setItem(infiniteStorageKey(kind),infiniteGrenades[kind]?'on':'off')}catch{}
   ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
   if(typeof updateHud==='function')updateHud();
@@ -9523,7 +9528,9 @@ function clearGrenadeEffects(){
 }
 function resetGrenades(){
  clearGrenadeEffects();
- for(const kind of GRENADE_ORDER)grenadeAmmo[kind]=GRENADE_INFO[kind].initial;
+ for(const kind of GRENADE_ORDER){
+  grenadeAmmo[kind]=grenadeEnabled[kind]?(infiniteGrenades[kind]?GRENADE_INFO[kind].initial:GRENADE_INFO[kind].initial):0;
+ }
  selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
 }
