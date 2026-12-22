@@ -34,7 +34,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="on">INFINITE</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -1445,7 +1445,7 @@ function makeEnemy(archetype='Scout'){
   for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee','leftArm','rightArm','leftElbow','rightElbow','neck'])g.userData[k].userData.rest=new THREE.Euler();
   g.userData.spine={abdomen:new THREE.Object3D(),torso:new THREE.Object3D(),chest:new THREE.Object3D(),leftFoot:new THREE.Object3D(),rightFoot:new THREE.Object3D(),leftHand:new THREE.Object3D(),rightHand:new THREE.Object3D()};
   g.userData.flash=new THREE.Object3D();g.userData.flash.visible=false;g.add(g.userData.flash);
-  g.userData.hp=spec.hp;g.userData.alive=true;g.userData.phase=0;
+  g.userData.hp=spec.hp;g.userData.alive=true;g.userData.wounded=false;g.userData.woundFall=-1;g.userData.crawlBlend=0;g.userData.crawlPhase=0;g.userData.crawlMove=0;g.userData.reviveTarget=null;g.userData.reviveT=0;g.userData.reviveAnim=false;g.userData.reviveHoldUntil=0;g.userData.phase=0;
   return g;
  }
  const gearHex=new THREE.Color(spec.gear).lerp(new THREE.Color(0x6f756c),.12).getHex();
@@ -1606,10 +1606,10 @@ function makeEnemy(archetype='Scout'){
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
  const skinnedMeshes=[];skm.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o)});
  g.userData.skinnedMeshes=skinnedMeshes;
- g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
+ g.userData.hp=100;g.userData.alive=true;g.userData.wounded=false;g.userData.woundFall=-1;g.userData.crawlBlend=0;g.userData.crawlPhase=0;g.userData.crawlMove=0;g.userData.reviveTarget=null;g.userData.reviveT=0;g.userData.reviveAnim=false;g.userData.reviveHoldUntil=0;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
  g.userData.anim={
   cycle:Math.random()*Math.PI*2,stride:0,speed:0,aim:0,panic:0,lastInit:false,lastX:0,lastZ:0,
-  lookT:1+Math.random()*3,lookTarget:0,lookY:0,recoilT:0,recoilDur:.15,meleeT:0,meleeDur:.36,
+  lookT:1+Math.random()*3,lookTarget:0,lookY:0,recoilT:0,recoilDur:.15,meleeT:0,meleeDur:.36,reviveK:0,
   coughT:0,coughNext:.4+Math.random()*.8,stumbleT:0,stumbleDur:.5,stumbleSide:1,stumbleNext:1.4+Math.random()*2.2
  };
  g.scale.setScalar(.98*(spec.size||1));
@@ -1631,11 +1631,19 @@ function makeEnemy(archetype='Scout'){
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
+let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.wounding')==='on'}catch{return false}})();
+const REVIVE_DETECT_RANGE=16,REVIVE_REACH=1.35,REVIVE_DURATION=4;
 
 // The roster is built after the enemy models load. The Options panel can be
 // opened while that await is still running, so skimpy changes only touch live
 // enemies once the roster actually exists.
 let enemyRosterReady=false;
+function enemySkimpyLevel(e){
+ const u=e&&e.userData;if(!u)return 1;
+ if(!u.alive)return skimpyLevel;
+ if(u.wounded)return enemyWounding?Math.max(1,skimpyLevel-1):skimpyLevel;
+ return 1;
+}
 function setEnemyWearVisible(e,visible){
  const u=e.userData;if(!u)return;
  // While alive, force every source node and material visible (some assets ship
@@ -1653,7 +1661,9 @@ function setEnemyWearVisible(e,visible){
  // Clothing materials stay visible: death fades them through their opacity
  // (setEnemyFace) instead of hiding them, so the skin body remains visible.
  if(u.elleWear)for(const mat of u.elleWear)mat.visible=true;
- if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=!!visible||skimpyLevel<2;
+ const fallen=!u.alive||!!u.wounded;
+ const showExtras=fallen?enemySkimpyLevel(e)<2:true;
+ if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=showExtras;
  if(u.rifle){u.rifle.visible=!!visible;if(visible){u._heldKey='';applyHeldWeapon(e)}}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
 }
@@ -1666,7 +1676,7 @@ function refreshEnemySkimpy(){
   if(!e||!e.userData)continue;
   const dead=!e.userData.alive;
   setEnemyFace(e,dead);
-  if(dead)setEnemyWearVisible(e,false);
+  setEnemyWearVisible(e,!dead);
  }
  updateEnemyHoles();
 }
@@ -1692,7 +1702,7 @@ function resetPose(e,sync=true){
  }
  const sp=u.spine;if(sp)for(const k in sp)sp[k].rotation.set(0,0,0);
  const mr=u.modelRoot;
- if(mr){mr.position.y=u.modelRootBaseY??mr.position.y;mr.position.z=u.modelRootBaseZ??mr.position.z}
+ if(mr){mr.position.y=u.modelRootBaseY??mr.position.y;mr.position.z=u.modelRootBaseZ??mr.position.z;mr.rotation.set(0,0,0)}
  if(sync)syncPose(e);
 }
 // Hit reactions are layered onto the locomotion pose rather than replacing it.
@@ -2006,27 +2016,30 @@ function updateEnemyRifle(e,aim){
 }
 const DEAD_TINT=new THREE.Color(0x747b76);
 function setEnemyFace(e,dead){
- const tints=e.userData&&e.userData.tints;if(!tints)return;
+ const u=e.userData,tints=u&&u.tints;if(!tints)return;
+ const wounded=!dead&&!!u.wounded;
+ const fallen=dead||wounded;
+ const level=enemySkimpyLevel(e);
  for(const t of tints){
   if(t.color)t.mat.color.copy(t.color);
   if(t.emissive)t.mat.emissive.copy(t.emissive);
   if(dead&&t.color)t.mat.color.lerp(DEAD_TINT,.42).multiplyScalar(.86);
-  // Dead: every part except skin, face, eyes, and hair (clothes, shoes...)
-  // becomes fully transparent so only the body remains visible. Hair and
-  // eye layers keep their authored blending.
+  // Fallen legs (dead or wounded) strip down according to the effective
+  // skimpy level: wounding mode shifts the wounded state one level down.
+  // Living enemies always keep their full outfit.
   if(t.softAlpha){}
-  else if(dead&&!t.keepOnDeath&&skimpyLevel>=2){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
+  else if(fallen&&!t.keepOnDeath&&level>=2){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
   else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
   t.mat.needsUpdate=true;
  }
- // Legwear is only swapped to the repainted skin version once the enemy is
- // dead, so the authored socks/leggings stay visible while alive.
- const swap=e.userData.legwearSwap;
+ // Legwear swaps to the repainted skin version only once the enemy is down,
+ // using the same state-aware level mapping as the outer clothing.
+ const swap=u.legwearSwap;
  if(swap)for(const sw of swap){
-  if(dead&&skimpyLevel>=2){
+  if(fallen&&level>=2){
    // Level 3 swaps undergarments to their skin-toned copy; legwear (already
    // repainted to skin) and anything without a skin copy keep deadTex.
-   const bare=skimpyLevel>=3;
+   const bare=level>=3;
    sw.mat.map=bare&&sw.skinTex?sw.skinTex:sw.deadTex;sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
@@ -4311,7 +4324,7 @@ function activateMissionStage(stage){
  for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
   const e=enemies[i];
   if(stageSpots){const p=stageSpots[i-stage*10];if(p)e.position.set(p[0],0,p[1])}
-  e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
+  e.visible=true;e.userData.alive=true;resetEnemyWoundState(e.userData);e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.dying=undefined;e.userData.death=null;
   setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   restoreRagdollBones(e);resetJiggle(e);resetEnemyAnim(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
@@ -4558,6 +4571,8 @@ const optionsModal=document.getElementById('optionsModal');
 let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpawns')==='on'}catch{return false}})();
 const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
+const woundingSelect=document.getElementById('woundingSelect');
+if(woundingSelect){woundingSelect.value=enemyWounding?'on':'off';woundingSelect.addEventListener('change',()=>{enemyWounding=woundingSelect.value==='on';try{localStorage.setItem('lastStand.wounding',enemyWounding?'on':'off')}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
 if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
@@ -6224,7 +6239,7 @@ function clearEndlessPickups(){
 function resetEndlessSlot(e){
  const u=e.userData;
  if(u.dropPickup){const pi=pickups.indexOf(u.dropPickup);if(pi>=0){scene.remove(u.dropPickup);pickups.splice(pi,1)}u.dropPickup=null}
- u.alive=false;u.dying=undefined;u.death=null;u.flashT=0;
+ u.alive=false;resetEnemyWoundState(u);u.dying=undefined;u.death=null;u.flashT=0;
  u.fireCd=1+Math.random()*2;u.burstLeft=0;u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
  u.targetPlayer=false;u.sees=false;u.gasUntil=0;u.gasLockedUntil=0;
  setEnemyWearVisible(e,true);
@@ -6368,7 +6383,7 @@ function start(){
  positionExtraction();
  enemies.forEach((e,i)=>{
   e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
-  e.userData.alive=false;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;
+  e.userData.alive=false;resetEnemyWoundState(e.userData);e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
   e.userData.targetPlayer=false;e.userData.sees=false;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
@@ -7902,10 +7917,71 @@ if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
  if(heldCorpse)dropCorpse();
  else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
 });
+function enemyMaxHp(e){
+ const u=e&&e.userData;if(!u)return 1;
+ const type=u.type||'Scout';
+ return Math.max(1,(archetypes[type]?.hp||75)*activeDifficulty.enemyHp*(gameMode===10?endlessHpScale:1));
+}
+// In wounding mode a hit that crosses below 0 HP drops a standing enemy into
+// the wounded state instead of killing them. Already-wounded enemies can be
+// finished off by further damage. Direct kills (stealth takedowns, Bullseye
+// headshots, etc.) still bypass this.
+function enemyDown(e,hit){
+ const u=e&&e.userData;if(!u||!u.alive)return;
+ if(enemyWounding&&!u.wounded&&u.hp<0)woundEnemy(e,hit);
+ else killEnemy(e,hit);
+}
+function woundEnemy(e,hit){
+ const u=e&&e.userData;if(!u||!u.alive||u.wounded)return;
+ const h=hit||{};
+ const fwdX=Math.sin(e.rotation.y),fwdZ=Math.cos(e.rotation.y);
+ let dx=h.dir?h.dir.x:0,dz=h.dir?h.dir.z:0,dl=Math.hypot(dx,dz);
+ if(dl<1e-4){dx=e.position.x-player.x;dz=e.position.z-player.z;dl=Math.hypot(dx,dz);}
+ if(dl<1e-4){dx=0;dz=1;dl=1}
+ dx/=dl;dz/=dl;
+ // A hit from behind pitches the enemy forward; a hit from the front drops
+ // them backward. The same sign drives the collapse and prone crawl pose.
+ dropReviveCommitment(e);
+ u.wounded=true;
+ u.woundFall=(dx*fwdX+dz*fwdZ)>=0?1:-1;
+ u.crawlBlend=0;u.crawlPhase=Math.random()*Math.PI*2;u.crawlMove=0;
+ u.reviveT=0;u.reviveAnim=false;u.reviveHoldUntil=0;u.reviveTarget=null;
+ u.burstLeft=0;u.fireCd=1+Math.random()*2;u.sees=false;u.patrolMoving=false;
+ u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;u.hitReactBlock=true;u.hitReactGas=false;
+ markEnemyAlerted(e);
+ setEnemyWearVisible(e,true);
+ setEnemyFace(e,false);
+ if(u.rifle)u.rifle.visible=false;
+ if(u.flash){u.flash.visible=false;u.flashT=0}
+ resetEnemyAnim(e);
+ const point=h.point||new THREE.Vector3(e.position.x,1.05*e.scale.y,e.position.z);
+ spawnBlood(point,new THREE.Vector3(dx,0,dz),.65);
+ enemyPainSfx(e);
+}
+function reviveEnemy(target,reviver){
+ const u=target&&target.userData;if(!u||!u.alive||!u.wounded)return false;
+ const medic=!!(reviver&&reviver.userData&&reviver.userData.type==='Medic');
+ const maxHp=enemyMaxHp(target);
+ u.hp=Math.max(1,maxHp*(medic?.75:.25));
+ resetEnemyWoundState(u);
+ u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;u.hitReactBlock=true;u.hitReactGas=false;
+ u.sees=false;u.burstLeft=0;u.fireCd=.6+Math.random()*.8;
+ u.woundFall=-1;u.crawlBlend=0;u.crawlMove=0;
+ resetPose(target);resetEnemyAnim(target);
+ setEnemyWearVisible(target,true);
+ setEnemyFace(target,false);
+ applyEnemyArmPose(target,0,0);syncPose(target);updateEnemyRifle(target,0);
+ resetJiggle(target);
+ sfx('revive');
+ return true;
+}
 function killEnemy(e,hit){
  if(!e||!e.userData||!e.userData.alive)return;
- const rootMesh=e.userData.modelRoot;
- if(rootMesh){rootMesh.position.y=e.userData.modelRootBaseY??rootMesh.position.y;rootMesh.position.z=e.userData.modelRootBaseZ??rootMesh.position.z}
+ const u=e.userData,wasWounded=!!u.wounded;
+ dropReviveCommitment(e);u.reviveHoldUntil=0;
+ if(wasWounded){resetEnemyWoundState(u);resetPose(e);resetEnemyAnim(e)}
+ const rootMesh=u.modelRoot;
+ if(rootMesh){rootMesh.position.y=u.modelRootBaseY??rootMesh.position.y;rootMesh.position.z=u.modelRootBaseZ??rootMesh.position.z;rootMesh.rotation.set(0,0,0)}
  e.userData.alive=false;e.userData.dying=0;refreshShotTargets();setEnemyFace(e,true);setEnemyWearVisible(e,false);
  // Settle the eyes open so a mid-blink death does not freeze them shut.
  if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
@@ -8013,7 +8089,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
+  if(target.userData.hp<=0)enemyDown(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
 
  }
 }
@@ -8214,7 +8290,7 @@ function shoot(){
    damageHit=true;
    if(special==='bullseye'&&zone==='head'&&distance<=20){
     target.userData.hp=0;
-    killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
+    enemyDown(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
    }else {
     let damage=record.damage;
     if(special==='marksman'){
@@ -8222,7 +8298,7 @@ function shoot(){
     }
     runStats.damageDealt+=damage;
     target.userData.hp-=damage;
-    if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
+    if(target.userData.hp<=0)enemyDown(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
    }
    if(special==='regen'){
     const healed=Math.min(3,Math.max(0,100-player.hp));
@@ -8737,7 +8813,7 @@ function enemySurfaceVisible(obj,enemy){
 }
 function enemyClothingVisible(e){
  const u=e&&e.userData;if(!u)return true;
- return u.alive||skimpyLevel<2;
+ return enemySkimpyLevel(e)<2;
 }
 // Cached vertex -> triangle adjacency for the nearest-surface fallback.
 const enemySkinAdjacency=new WeakMap();
@@ -9408,7 +9484,7 @@ function applyBlastDamage(center,radius,maxDamage,launch){
    spawnBlood(point,dir,.22);
    enemyPainSfx(e);
   }
-  if(e.userData.hp<=0)killEnemy(e,{zone:'torso',point,dir,force:Math.min(2.5,.8+launch*(.35+.65*f)*.35)});
+  if(e.userData.hp<=0)enemyDown(e,{zone:'torso',point,dir,force:Math.min(2.5,.8+launch*(.35+.65*f)*.35)});
   if(!playing)return;
  }
  for(const e of enemies){
@@ -9464,7 +9540,7 @@ function fireProjectileHit(origin,dir,spec){
   markEnemyAlerted(target);sfx('hit');runStats.damageDealt+=damage;
   const hitForce=(spec.force||.9)*mult;
   if(target.userData.hp>0){spawnBlood(meshHit.point,dir,spec.blood||.24);beginHitReact(target,zone,rigGroup,spec.reaction||.55);enemyPainSfx(target)}
-  if(target.userData.hp<=0)killEnemy(target,{zone,point:meshHit.point,dir,rigGroup,force:hitForce});
+  if(target.userData.hp<=0)enemyDown(target,{zone,point:meshHit.point,dir,rigGroup,force:hitForce});
   return;
  }
  if(wallHit){
@@ -9715,7 +9791,7 @@ function updateGasDamage(dt,now){
    }else{
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
     const gasDl=Math.hypot(gasDx,gasDz)||1;
-    killEnemy(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(gasDx/gasDl,0,gasDz/gasDl),force:.45});
+    enemyDown(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(gasDx/gasDl,0,gasDz/gasDl),force:.45});
    }
   }
   markEnemyAlerted(e);
@@ -10285,14 +10361,131 @@ function markEnemyAlerted(e){
  u.lastSeen={x:player.x,z:player.z};
  u.searchT=Math.max(u.searchT||0,6);
 }
+function resetEnemyWoundState(u){
+ if(!u)return;
+ u.wounded=false;u.woundFall=-1;
+ u.crawlBlend=0;u.crawlMove=0;
+ u.reviveTarget=null;u.reviveT=0;u.reviveAnim=false;u.reviveHoldUntil=0;
+}
 function resetEnemyAnim(e){
  const u=e&&e.userData,a=u&&u.anim;if(!a)return;
- a.speed=0;a.stride=0;a.aim=0;a.panic=0;a.lastInit=false;
+ a.speed=0;a.stride=0;a.aim=0;a.panic=0;a.lastInit=false;a.reviveK=0;
  a.recoilT=0;a.meleeT=0;a.coughT=0;a.coughNext=.4+Math.random()*.8;
  a.stumbleT=0;a.stumbleNext=1.4+Math.random()*2.2;
  a.lookT=1+Math.random()*3;a.lookTarget=0;a.lookY=0;
  const mr=u.modelRoot;
- if(mr){mr.position.y=u.modelRootBaseY??mr.position.y;mr.position.z=u.modelRootBaseZ??mr.position.z}
+ if(mr){mr.position.y=u.modelRootBaseY??mr.position.y;mr.position.z=u.modelRootBaseZ??mr.position.z;mr.rotation.set(0,0,0)}
+}
+// Wounded enemies collapse front or back and crawl away from the player. The
+// pose is a separate layer from the ragdoll: the body keeps a posed skeleton
+// so it can still jiggle, be shot and be revived.
+function updateWoundedPose(e,now,dt,reaction){
+ const u=e.userData;if(!u.rig)return;
+ const fall=u.woundFall>=0?u.woundFall:1;
+ u.crawlBlend=Math.min(1,(u.crawlBlend||0)+dt*1.6);
+ const k=Math.max(0,Math.min(1,u.crawlBlend));
+ const ease=k*k*(3-2*k);
+ // Crawl away from the player whenever not being revived.
+ const reviver=u.reviveTarget;
+ const rev=!!(reviver&&reviver.userData&&reviver.userData.reviveAnim);
+ const dx=reviver?reviver.position.x-player.x:player.x-e.position.x;
+ const dz=reviver?reviver.position.z-player.z:player.z-e.position.z;
+ let ax,az;
+ if(rev&&reviver){ax=reviver.position.x-e.position.x;az=reviver.position.z-e.position.z}
+ else{ax=-dx;az=-dz}
+ const al=Math.hypot(ax,az);
+ if(al>1e-3){ax/=al;az/=al}else{ax=-Math.sin(e.rotation.y);az=-Math.cos(e.rotation.y)}
+ const wantYaw=Math.atan2(ax,az);
+ turnEnemyToward(e,wantYaw,dt,rev?4:2.2);
+ let moveSpeed=0;
+ if(rev){}
+ else if(k>=1&&!reaction){
+  moveSpeed=.62;
+  const step=moveSpeed*dt;
+  for(const ang of [0,.6,-.6,1.2,-1.2]){
+   const cs=Math.cos(ang),sn=Math.sin(ang);
+   const mx=ax*cs-az*sn,mz=ax*sn+az*cs;
+   const nx=e.position.x+mx*step,nz=e.position.z+mz*step;
+   if(blocked(nx,nz))continue;
+   e.position.x=nx;e.position.z=nz;
+   break;
+  }
+ }
+ u.crawlMove=moveSpeed;
+ u.crawlPhase=(u.crawlPhase||0)+dt*(moveSpeed>0?4.6:1.4);
+ const sw=Math.sin(u.crawlPhase),sw2=Math.sin(u.crawlPhase*2);
+ resetPose(e,false);
+ const sp=u.spine,ll=u.leftLeg,lr=u.rightLeg,kl=u.leftKnee,kr=u.rightKnee,nk=u.neck;
+ const la=u.leftArm,le=u.leftElbow,ra=u.rightArm,re=u.rightElbow;
+ const crawlAmp=.30+.16*k;
+ if(sp){
+  if(sp.abdomen){sp.abdomen.rotation.x+=ease*(fall>0?.22:-.3)+.10*Math.abs(sw)*k;sp.abdomen.rotation.z+=.10*fall*ease}
+  if(sp.torso)sp.torso.rotation.x+=ease*(fall>0?.08:-.12);
+  if(sp.chest){sp.chest.rotation.x+=ease*(fall>0?.1:-.16)+sw2*.03*k;sp.chest.rotation.z+=.16*fall*ease}
+ }
+ if(nk){nk.rotation.x+=ease*(fall>0?-.35:.42)+.05*sw2*k;nk.rotation.z+=.18*fall*ease}
+ if(ll)ll.rotation.x+=ease*(fall>0?-.15:.2)+sw*crawlAmp;
+ if(lr)lr.rotation.x+=ease*(fall>0?-.05:.1)-sw*crawlAmp;
+ if(kl)kl.rotation.x+=ease*.6+Math.max(0,-sw)*.25*k;
+ if(kr)kr.rotation.x+=ease*.5+Math.max(0,sw)*.25*k;
+ if(la){la.rotation.x+=ease*(fall>0?-1.1:-.6)-sw*.34*k;la.rotation.z+=ease*.2}
+ if(ra){ra.rotation.x+=ease*(fall>0?-1.1:-.6)+sw*.34*k;ra.rotation.z-=ease*.2}
+ if(le)le.rotation.x+=ease*.3+Math.max(0,-sw)*.3*k;
+ if(re)re.rotation.x+=ease*.3+Math.max(0,sw)*.3*k;
+ if(reaction)applyEnemyHitReactionPose(e,reaction);
+ const mr=u.modelRoot;
+ if(mr){
+  const baseY=u.modelRootBaseY??mr.position.y;
+  mr.position.y=baseY-ease*(fall>0?.08:.3)+Math.abs(sw)*.015*k;
+  mr.rotation.x=ease*fall*.62;
+ }
+ syncPose(e);
+ if(u.rifle)u.rifle.visible=false;
+}
+function findWoundedTarget(e){
+ let best=null,bestD=Infinity;
+ for(const other of livingEnemies){
+  const ou=other.userData;
+  if(other===e||!ou.wounded||ou.reviveTarget&&ou.reviveTarget!==e)continue;
+  const d=Math.hypot(other.position.x-e.position.x,other.position.z-e.position.z);
+  if(d>REVIVE_DETECT_RANGE||d>=bestD)continue;
+  best=other;bestD=d;
+ }
+ return best;
+}
+function dropReviveCommitment(e){
+ const u=e.userData;
+ if(u.reviveTarget&&u.reviveTarget.userData.reviveTarget===e)u.reviveTarget.userData.reviveTarget=null;
+ u.reviveTarget=null;u.reviveT=0;u.reviveAnim=false;
+}
+// A committed reviver keeps walking to its target and cannot switch to
+// shooting the player until the target is restored or removed.
+function updateReviveTask(e,now,dt){
+ const u=e.userData;
+ if(u.wounded)return false;
+ let t=u.reviveTarget;
+ if(t&&(!t.userData.wounded||!t.userData.alive)){dropReviveCommitment(e);t=null}
+ else if(t&&t.userData.reviveTarget&&t.userData.reviveTarget!==e){dropReviveCommitment(e);t=null}
+ else if(t&&!t.userData.reviveTarget){t.userData.reviveTarget=e;u.reviveT=0}
+ if(!t){t=findWoundedTarget(e);if(!t){u.reviveT=0;u.reviveAnim=false;return false}u.reviveTarget=t;u.reviveT=0;t.userData.reviveTarget=e}
+ const dx=t.position.x-e.position.x,dz=t.position.z-e.position.z,dist=Math.hypot(dx,dz);
+ const medic=u.type==='Medic';
+ if(dist>REVIVE_REACH){
+  turnEnemyToward(e,Math.atan2(dx,dz),dt,8);
+  moveEnemyToward(e,t.position.x,t.position.z,archetypes[u.type].speed*(medic?.85:.7),dt);
+  u.reviveAnim=false;
+  return true;
+ }
+ turnEnemyToward(e,Math.atan2(dx,dz),dt,8);
+ u.reviveAnim=true;
+ u.reviveT=(u.reviveT||0)+dt;
+ const duration=REVIVE_DURATION*(medic?.5:1);
+ if(u.reviveT>=duration){
+  const ok=reviveEnemy(t,e);
+  u.reviveTarget=null;u.reviveT=0;u.reviveAnim=false;
+  if(ok)u.reviveHoldUntil=now+900;
+ }
+ return true;
 }
 // Procedural full-body enemy animation. Locomotion is driven by actual
 // displacement (so stride speed matches ground speed and enemies do not
@@ -10322,6 +10515,8 @@ function updateEnemyAnimation(e,now,dt,opts){
  a.aim+=(aimTarget-a.aim)*Math.min(1,dt*7.5);
  const aim=a.aim;
  // --- Timers ---
+ const reviveTarget=e.userData.reviveAnim?.9:0;
+ a.reviveK+=(reviveTarget-a.reviveK)*Math.min(1,dt*7);
  if(a.recoilT>0)a.recoilT=Math.max(0,a.recoilT-dt);
  if(a.meleeT>0)a.meleeT=Math.max(0,a.meleeT-dt);
  if(a.stumbleT>0)a.stumbleT=Math.max(0,a.stumbleT-dt);
@@ -10384,7 +10579,7 @@ function updateEnemyAnimation(e,now,dt,opts){
    const mt=1-a.meleeT/(a.meleeDur||.36);
    lungeZ=Math.sin(Math.PI*Math.max(0,Math.min(1,Math.pow(mt,.7))))*.11;
   }
-  mr.position.y=baseY+bob+breathe-stumbleDip+tremor;
+  mr.position.y=baseY+bob+breathe-stumbleDip+tremor-a.reviveK*.16;
   mr.position.z=baseZ+lungeZ;
  }
  const stumbleRoll=stumbleK*(a.stumbleSide||1)*.24*panic;
@@ -10444,6 +10639,19 @@ function updateEnemyAnimation(e,now,dt,opts){
   if(sp&&sp.chest)sp.chest.rotation.y+=.38*mk*(a.meleeSide||1);
   if(sp&&sp.abdomen)sp.abdomen.rotation.y+=.18*mk*(a.meleeSide||1);
   if(nk)nk.rotation.y-=.22*mk;
+ }
+ if(a.reviveK>0.01){
+  // Reviving: both arms reach out and work over the fallen ally.
+  const rvk=a.reviveK,pump=Math.sin(now*.012)*rvk;
+  if(la){la.rotation.x+=-1.05*rvk;la.rotation.z-=.25*rvk;}
+  if(le)le.rotation.x+=-.55*rvk+pump*.2;
+  if(ra){ra.rotation.x+=-1.15*rvk;ra.rotation.z+=.30*rvk;}
+  if(re)re.rotation.x+=-.6*rvk-pump*.2;
+  if(sp&&sp.chest)sp.chest.rotation.x+=.12*rvk;
+  if(ll)ll.rotation.x-=.5*rvk;
+  if(lr)lr.rotation.x-=.42*rvk;
+  if(kl)kl.rotation.x+=1.05*rvk;
+  if(kr)kr.rotation.x+=.92*rvk;
  }
  if(panic>0.01){
   const flail=Math.sin(cyc+u.phase),flail2=Math.sin(cyc*2+u.phase);
@@ -10523,6 +10731,17 @@ function animate(now){
   }
   const reaction=updateHitReact(e,dt);
   if(e.userData.gasStaggerT>0)e.userData.gasStaggerT=Math.max(0,e.userData.gasStaggerT-dt);
+  if(e.userData.wounded){
+   updateWoundedPose(e,now,dt,reaction);
+   updateJiggle(e,dt);
+   continue;
+  }
+  if(e.userData.reviveHoldUntil>now){
+   e.userData.patrolMoving=false;
+   updateEnemyAnimation(e,now,dt,{aim:0,reaction});
+   updateJiggle(e,dt);
+   continue;
+  }
   if(reaction&&reaction.block){
    e.userData.sees=false;e.userData.burstLeft=0;e.userData.patrolMoving=false;
    e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;
@@ -10563,6 +10782,15 @@ function animate(now){
  e.userData.sees=sees;
  e.userData.gasAiming=false;
  const engaged=sees;
+ if(e.userData.reviveTarget){
+  // Committed: keep reviving even if the player is now in sight. Only a
+  // lost target or being wounded releases the commitment.
+  updateReviveTask(e,now,dt);
+  if(e.userData.rifle)e.userData.rifle.visible=!e.userData.reviveAnim;
+  updateEnemyAnimation(e,now,dt,{aim:0,reaction});
+  updateJiggle(e,dt);
+  continue;
+ }
  if(engaged){
   // Remember where the player was and pull nearby guards toward the sighting.
   if(sees){
@@ -10614,6 +10842,11 @@ function animate(now){
   if(gasFleeing){
    // Escape the cloud first; when it clears, normal investigation/patrol resumes.
    e.userData.patrolMoving=fleeEnemyFromGas(e,e.userData,dt,spec.speed);
+  }else if(!gasCoughing&&updateReviveTask(e,now,dt)){
+   // Nothing to shoot at right now: go help a wounded ally instead.
+   updateEnemyAnimation(e,now,dt,{aim:0,reaction});
+   updateJiggle(e,dt);
+   continue;
   }else{
    // Lost the target: investigate the last sighting, then fall back to the
    // patrol loop (or the old idle sway when a route could not be built).
