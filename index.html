@@ -4268,6 +4268,7 @@ function activateMissionStage(stage){
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.revived=false;e.userData.dying=undefined;e.userData.death=null;
   setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
+  assignEnemyPatrol(e,i);
  }
  refreshShotTargets();
 }
@@ -6138,6 +6139,7 @@ function endlessSpawnEnemy(){
  e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
  e.visible=true;u.alive=true;
  updateEnemyRifle(e,0);
+ assignEnemyPatrol(e,endlessSpawned);
  endlessSpawned++;
  refreshShotTargets();
  return true;
@@ -6249,6 +6251,7 @@ function start(){
  }else{
   for(let i=0;i<10;i++){
    const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
+   assignEnemyPatrol(e,i);
   }
  }
  refreshShotTargets();
@@ -7863,7 +7866,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
  }else{
   // Blades use one flat multiplier for every hit zone.
   target.userData.hp-=baseDamage*1.5;
-  target.userData.targetPlayer=true;
+  markEnemyAlerted(target);
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,forward,.5);
   beginHitReact(target,zone,rigGroup||'root');
@@ -8077,7 +8080,7 @@ function shoot(){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
-   target.userData.targetPlayer=true;sfx('hit');
+   markEnemyAlerted(target);sfx('hit');
   if(target.userData.hp>0)sfx('enemyHurt');
   // Only the pellets that actually landed contribute momentum. A single
   // shotgun pellet staggers, a full blast really moves the target.
@@ -9140,6 +9143,105 @@ let lastShot=0,m4FirstShot=true,frameIndex=0,lastCrosshairSpread=null;
 // is 14px in radius at scale 1, so the scale exactly covers the cone.
 const CROSSHAIR_RADIUS=14, HALF_FOV_TAN=Math.tan(35*Math.PI/180);
 let crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;
+// ---------- Enemy patrols ----------
+// Every living enemy gets a short local patrol loop generated from its spawn
+// point: up to three validated open waypoints around its post. It walks the
+// loop at a fraction of combat speed, pauses to scan at each stop, investigates
+// a lost target, and returns to the loop afterwards. Random spawns use the same
+// rule, so randomization still varies where each patrol starts.
+const PATROL_SPEED=.42,PATROL_PAUSE_MIN=1.1,PATROL_PAUSE_MAX=3.2;
+function moveEnemyToward(e,tx,tz,speed,dt){
+ const dx=tx-e.position.x,dz=tz-e.position.z,d=Math.hypot(dx,dz)||1;
+ const step=dt*speed,nx=e.position.x+dx/d*step,nz=e.position.z+dz/d*step;
+ let moved=false;
+ if(!blocked(nx,e.position.z)){e.position.x=nx;moved=true}
+ if(!blocked(e.position.x,nz)){e.position.z=nz;moved=true}
+ e.rotation.y=Math.atan2(dx,dz);
+ return moved;
+}
+function patrolPointValid(x,z,route){
+ if(blocked(x,z))return false;
+ if(activeStart&&Math.hypot(x-activeStart.x,z-activeStart.z)<7)return false;
+ if(gameMode===9){
+  const zone=MISSION_ZONES[Math.min(7,missionStage)];
+  if(x<zone.x0+1||x>zone.x1-1||z<zone.z0+1||z>zone.z1-1)return false;
+ }
+ for(const q of route)if(Math.hypot(x-q[0],z-q[1])<2.5)return false;
+ return true;
+}
+function makePatrolRoute(x,z,seed=0){
+ const route=[[x,z]],base=seed*2.399+x*.13+z*.07;
+ for(let k=0;k<3&&route.length<4;k++){
+  const a=base+k*2.1;
+  for(let r=9;r>=3.5;r-=1.1){
+   const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+   if(patrolPointValid(px,pz,route)){route.push([px,pz]);break}
+  }
+ }
+ return route.length>1?route:null;
+}
+function assignEnemyPatrol(e,seed=0){
+ const u=e.userData;
+ u.patrol=makePatrolRoute(e.position.x,e.position.z,seed);
+ u.patrolIdx=0;u.patrolWait=.3+Math.random()*1.4;u.patrolScan=e.rotation.y+(Math.random()-.5)*2.2;
+ u.patrolMoving=false;u.searchT=0;u.lastSeen=null;
+}
+function updateEnemyPatrol(e,now,dt){
+ const u=e.userData,route=u.patrol;
+ if(!route||route.length<2){u.patrolMoving=false;return false}
+ if(u.patrolWait>0){
+  u.patrolWait-=dt;u.patrolMoving=false;
+  const diff=Math.atan2(Math.sin(u.patrolScan-e.rotation.y),Math.cos(u.patrolScan-e.rotation.y));
+  e.rotation.y+=diff*Math.min(1,dt*1.8);
+  if(u.patrolWait<=0){u.patrolIdx=(u.patrolIdx+1)%route.length;const wp=route[u.patrolIdx];u.patrolScan=Math.atan2(wp[0]-e.position.x,wp[1]-e.position.z)}
+  return false;
+ }
+ const wp=route[u.patrolIdx],dx=wp[0]-e.position.x,dz=wp[1]-e.position.z;
+ if(Math.hypot(dx,dz)<.7){
+  u.patrolWait=PATROL_PAUSE_MIN+Math.random()*(PATROL_PAUSE_MAX-PATROL_PAUSE_MIN);
+  u.patrolScan=e.rotation.y+(Math.random()-.5)*2.6;u.patrolMoving=false;
+  return false;
+ }
+ u.patrolMoving=moveEnemyToward(e,wp[0],wp[1],archetypes[u.type].speed*PATROL_SPEED,dt);
+ if(!u.patrolMoving){u.patrolIdx=(u.patrolIdx+1)%route.length;u.patrolWait=.4}
+ return u.patrolMoving;
+}
+function updateEnemyInvestigate(e,now,dt){
+ const u=e.userData;
+ if(!(u.searchT>0)||!u.lastSeen){if(u.searchT>0)u.searchT=0;return false}
+ u.searchT-=dt;
+ const dx=u.lastSeen.x-e.position.x,dz=u.lastSeen.z-e.position.z;
+ if(Math.hypot(dx,dz)>.9){
+  u.patrolMoving=moveEnemyToward(e,u.lastSeen.x,u.lastSeen.z,archetypes[u.type].speed*.75,dt);
+ }else{
+  u.patrolMoving=false;
+  e.rotation.y+=Math.sin(now*.0013+u.phase)*dt*1.5;
+ }
+ if(u.searchT<=0&&u.patrol){
+  let best=0,bd=Infinity;
+  for(let i=0;i<u.patrol.length;i++){const q=u.patrol[i],dd=Math.hypot(q[0]-e.position.x,q[1]-e.position.z);if(dd<bd){bd=dd;best=i}}
+  u.patrolIdx=best;u.patrolWait=.3;
+ }
+ return true;
+}
+// One guard spotting the player pulls nearby allies toward the sighting
+// without handing them perfect detection: they investigate the position and
+// still need line of sight to engage.
+function alertNearbyEnemies(e){
+ for(const other of livingEnemies){
+  if(other===e)continue;
+  if(Math.hypot(other.position.x-e.position.x,other.position.z-e.position.z)>16)continue;
+  const ou=other.userData;
+  ou.lastSeen={x:player.x,z:player.z};
+  ou.searchT=Math.max(ou.searchT||0,5);
+ }
+}
+function markEnemyAlerted(e){
+ const u=e&&e.userData;if(!u)return;
+ u.targetPlayer=true;
+ u.lastSeen={x:player.x,z:player.z};
+ u.searchT=Math.max(u.searchT||0,6);
+}
 function animate(now){
  requestAnimationFrame(animate);
  // Half-rate shadow refresh: the shadow pass is a full extra scene render
@@ -9205,7 +9307,7 @@ function animate(now){
   }
   const reacting=updateHitReact(e,dt);
   updateJiggle(e,dt);
-  if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
+  if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.userData.patrolMoving=false;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
  const spec=archetypes[e.userData.type],loadout=e.userData.loadout||{},dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz)||.001;
  const fireSpec=loadout.fire||spec.fire||{rate:2,damage:4,burst:1,cooldown:1.8};
  // Melee-armed enemies close to arm's length instead of holding a firing line.
@@ -9214,6 +9316,7 @@ function animate(now){
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
  let sees=!!e.userData.sees;
+ const wasSees=sees;
  // Being shot marks the enemy: it detects the player regardless of range.
  const marked=!!e.userData.targetPlayer;
  // Skip the LOS raycast entirely when the player is out of detection range
@@ -9230,12 +9333,12 @@ function animate(now){
   e.userData.sees=sees;
  }
  if(sees){
+  // Remember where the player was and pull nearby guards toward the sighting.
+  e.userData.lastSeen={x:player.x,z:player.z};
+  e.userData.searchT=Math.max(e.userData.searchT||0,4);
+  if(!wasSees)alertNearbyEnemies(e);
   e.rotation.y=Math.atan2(dx,dz);
-  if(d>stopDist){
-   const step=dt*spec.speed,nx=e.position.x+dx/d*step,nz=e.position.z+dz/d*step;
-   if(!blocked(nx,e.position.z))e.position.x=nx;
-   if(!blocked(e.position.x,nz))e.position.z=nz;
-  }
+  if(d>stopDist)moveEnemyToward(e,player.x,player.z,spec.speed,dt);
   // Ranged enemies open fire as soon as they spot the player, even while
   // still closing; melee enemies only swing once in reach.
   if(!melee||d<=stopDist){
@@ -9270,10 +9373,16 @@ function animate(now){
    }
   }
  }else{
-  e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.3;
   e.userData.burstLeft=0;
+  // Lost the target: investigate the last sighting, then fall back to the
+  // patrol loop (or the old idle sway when a route could not be built).
+  const investigating=updateEnemyInvestigate(e,now,dt);
+  if(!investigating){
+   if(e.userData.patrol&&e.userData.patrol.length>1)updateEnemyPatrol(e,now,dt);
+   else e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.3;
+  }
  }
- const ph=now*.004+e.userData.phase,walk=sees&&d>stopDist?1:0,swing=Math.sin(ph),aim=sees?1:0;
+ const ph=now*.004+e.userData.phase,walk=(sees&&d>stopDist)||(!sees&&e.userData.patrolMoving)?1:0,swing=Math.sin(ph),aim=sees?1:0;
  e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
  applyEnemyArmPose(e,aim,walk?swing:0);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
