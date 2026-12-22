@@ -2029,12 +2029,26 @@ function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.c
 // through those props and land on the actual body behind them.
 function firstBodyHit(hits){
  for(const h of hits){
-  let o=h.object;while(o&&o.userData.hp===undefined)o=o.parent;
-  // Skip the separately attached weapon/prop, but keep procedural fallback
-  // body meshes: unlike the GLB character they are not SkinnedMeshes.
-  let part=h.object,isHeldProp=false;
-  while(o&&part&&part!==o){if(part===o.userData.rifle){isHeldProp=true;break}part=part.parent}
-  if(isHeldProp)continue;
+  let o=h.object;
+  // Find the HP-bearing enemy root explicitly.  Do not let a child object
+  // inherit a rifle or a cosmetic object's own stale hp field.
+  let enemy=null;
+  for(let p=h.object;p;p=p.parent){
+   if(p.userData&&p.userData.hp!==undefined){enemy=p;break}
+  }
+  if(!enemy||enemy.userData.alive===false)continue;
+  // Held weapons and melee/axe props are decoration, not body hits.  Skip
+  // the whole rifle subtree before accepting a ray hit.
+  let part=h.object;
+  let heldProp=false;
+  while(part){
+   if(part===enemy.userData.rifle){heldProp=true;break}
+   if(part.parent===enemy)break;
+   part=part.parent;
+  }
+  if(heldProp)continue;
+  // GLB bodies are SkinnedMeshes.  Procedural fallback bodies are ordinary
+  // meshes.  Both are valid; the enemy's rifle is the only excluded subtree.
   return h;
  }
  return null;
