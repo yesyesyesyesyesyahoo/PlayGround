@@ -2023,19 +2023,24 @@ let shotTargets=enemies.concat(coverMeshes);
 function refreshLivingEnemies(){livingEnemies=[];for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.userData&&e.userData.alive)livingEnemies.push(e)}}
 function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.concat(coverMeshes)}
 // Enemy weapons and their muzzle flash are rigid decoration parented to the
-// character root. They sit in front of the chest, so let shots pass through
-// that prop subtree; other non-skinned meshes (including fallback bodies) are
-// still valid damage surfaces.
+// character root. Skip only those held-prop subtrees; never skip another
+// rigid surface such as a fallback/procedural body or cosmetic mesh.
 function firstBodyHit(hits){
  for(const h of hits){
   const enemy=enemyRootOf(h.object);
-  if(enemy&&enemy.userData.rifle){
-   let o=h.object;
-   while(o&&o!==enemy){
-    if(o===enemy.userData.rifle)break;
-    o=o.parent;
+  if(enemy){
+   const u=enemy.userData,rifle=u&&u.rifle;
+   if(rifle){
+    const props=[rifle.userData&&rifle.userData.gunMount,
+                 rifle.userData&&rifle.userData.propMount,
+                 u.flash];
+    let o=h.object,heldProp=false;
+    while(o&&o!==enemy){
+     if(props.includes(o)){heldProp=true;break}
+     o=o.parent;
+    }
+    if(heldProp)continue;
    }
-   if(o===enemy.userData.rifle)continue;
   }
   return h;
  }
