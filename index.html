@@ -4047,6 +4047,114 @@ function buildMissionWorld(){
   }
   box(40,.5,.7,panelMat,-22,4.25,-368.2,0,false,false);
  })();
+ // ---------- Perimeter barricades ----------
+ // The walkable route is a union of rectangles, so the player is stopped at
+ // their edges by missionWalkable. Line every edge whose outside is not
+ // walkable with a themed barricade (snow banks, castle walls, rail fences,
+ // adobe walls, sandbag parapets, jungle treelines, street barriers or hull
+ // plating) so that limit reads as a physical boundary instead of an
+ // invisible one. Repeated pieces are collected into InstancedMeshes, which
+ // keeps the whole perimeter at a few dozen draw calls.
+ (function perimeter(){
+  const buckets=new Map();
+  const put=(key,geo,mat,x,y,z,ry=0,sx=1,sy=1,sz=1)=>{
+   let b=buckets.get(key);
+   if(!b){b={geo,mat,items:[]};buckets.set(key,b)}
+   b.items.push([x,y,z,ry,sx,sy,sz]);
+  };
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const unitSphere=new THREE.SphereGeometry(1,8,6);
+  const unitIco=new THREE.IcosahedronGeometry(1,1);
+  const unitCone=new THREE.ConeGeometry(1,1,6);
+  const unitCyl=new THREE.CylinderGeometry(.5,.5,1,6);
+  const styles={
+   snow:{fill(x,z,nx,nz,ry,tx,tz,i){
+    const px=x+nx*.9,pz=z+nz*.9;
+    put('snow-bank',unitSphere,snowMat,px,.5,pz,ry,2.3,1.25,1.4);
+    if(i%3===0)put('snow-spike',unitCone,iceMat,px+nx*.4,1,pz+nz*.4,ry,.5,1.7,.5);
+    if(i%5===0)put('snow-rock',unitIco,stoneDark,x+nx*2.1,.4,z+nz*2.1,ry,.9,.6,.9);
+   }},
+   castle:{fill(x,z,nx,nz,ry,tx,tz,i){
+    put('castle-wall',unitBox,stoneMat,x+nx*.8,2.1,z+nz*.8,ry,3.05,4.2,1.15);
+    if(i%2===0)put('castle-merlon',unitBox,stoneDark,x+nx*.8,4.5,z+nz*.8,ry,.95,.6,1.3);
+   }},
+   fence:{fill(x,z,nx,nz,ry,tx,tz,i){
+    const px=x+nx*1,pz=z+nz*1;
+    if(i%2===0)put('fence-post',unitBox,woodMat,px,.55,pz,ry,.17,1.15,.17);
+    put('fence-rail',unitBox,woodMat,px,.42,pz,ry,3.1,.09,.08);
+    put('fence-rail',unitBox,woodMat,px,.82,pz,ry,3.1,.09,.08);
+    put('fence-hedge',unitIco,leafMat,x+nx*2.1,.8,z+nz*2.1,ry,1.6,1,1.15);
+   }},
+   adobe:{fill(x,z,nx,nz,ry,tx,tz,i){
+    put('adobe-wall',unitBox,adobeMat,x+nx*.85,1.05,z+nz*.85,ry,3.05,2.1,.85);
+    if(i%3===0)put('adobe-cap',unitBox,adobeRoof,x+nx*.85,2.16,z+nz*.85,ry,3.25,.17,.98);
+    if(i%6===0)put('adobe-rock',unitIco,stoneDark,x+nx*2.2,.5,z+nz*2.2,ry,1.1,.75,1.1);
+   }},
+   sandbag:{fill(x,z,nx,nz,ry,tx,tz,i){
+    for(let l=0;l<3;l++)for(let b=0;b<4;b++){
+     const along=(b-1.5)*.72+(l%2?.35:0);
+     put('sandbag',bagGeo,sandbagMat,x+nx*.95+tx*along,.14+l*.27,z+nz*.95+tz*along,ry+(l%2?.07:-.05),1.12,1,1.05);
+    }
+    if(i%3===0)put('sandbag-post',unitBox,woodDark,x+nx*1.35,.8,z+nz*1.35,ry,.15,1.7,.15);
+   }},
+   jungle:{fill(x,z,nx,nz,ry,tx,tz,i){
+    put('jungle-trunk',unitCyl,trunkMat,x+nx*1.5,1.6,z+nz*1.5,0,.55,3.2,.55);
+    for(let k=0;k<3;k++)put('jungle-canopy',unitIco,leafMat,x+nx*(1.05+k*.42),2.7+k*.55,z+nz*(1.05+k*.42),0,1.9-k*.35,1.35,1.9-k*.35);
+    if(i%2===0)put('jungle-bush',unitIco,palmMat,x+nx*2.3,.45,z+nz*2.3,0,.8,.55,.8);
+   }},
+   city:{fill(x,z,nx,nz,ry,tx,tz,i){
+    put('city-wall',unitBox,metalDark,x+nx*.9,1.2,z+nz*.9,ry,3.05,2.4,.7);
+    put('city-cap',unitBox,metalMat,x+nx*.9,2.46,z+nz*.9,ry,3.15,.14,.8);
+    if(i%3===0)put('city-pier',unitBox,stoneDark,x+nx*.9,1.5,z+nz*.9,ry,.7,3,.95);
+   }},
+   metal:{fill(x,z,nx,nz,ry,tx,tz,i){
+    put('metal-wall',unitBox,hullDark,x+nx*.9,2.6,z+nz*.9,ry,3.05,5.2,1.2);
+    put('metal-rib',unitBox,metalMat,x+nx*.25,2.6,z+nz*.25,ry,.2,5.4,.22);
+   }}
+  };
+  const ZONE_STYLES={0:'snow',2:'fence',3:'adobe',4:'sandbag',5:'jungle',6:'city'};
+  // Castle walls and the ship hull already enclose stages 1 and 7; links use
+  // the style of the region they lead into.
+  const LINK_STYLES=['castle','fence','adobe','sandbag','jungle','city','metal'];
+  function edge(x0,z0,x1,z1,nx,nz,style){
+   const len=Math.hypot(x1-x0,z1-z0);if(len<1)return;
+   const tx=(x1-x0)/len,tz=(z1-z0)/len,ry=Math.abs(tx)>.5?0:Math.PI/2;
+   const n=Math.max(1,Math.round(len/2.8));
+   for(let i=0;i<n;i++){
+    const t=(i+.5)/n,ex=x0+(x1-x0)*t,ez=z0+(z1-z0)*t;
+    // Only where the inside is walkable and the space beyond is not: this
+    // leaves gateways and rectangle joins open automatically.
+    if(!missionWalkable(ex-nx*.7,ez-nz*.7))continue;
+    if(missionWalkable(ex+nx*.9,ez+nz*.9))continue;
+    if(missionWalkable(ex+nx*2.4,ez+nz*2.4))continue;
+    // Keep a piece's width clear of nearby openings too, so a fence section
+    // or sandbag never slides into a gateway at the mouth of a link.
+    if(missionWalkable(ex+tx*1.6+nx*.9,ez+tz*1.6+nz*.9))continue;
+    if(missionWalkable(ex-tx*1.6+nx*.9,ez-tz*1.6+nz*.9))continue;
+    styles[style].fill(ex,ez,nx,nz,ry,tx,tz,i);
+   }
+  }
+  for(const key of Object.keys(ZONE_STYLES)){
+   const style=ZONE_STYLES[key],r=MISSION_ZONES[+key];
+   edge(r.x0,r.z0,r.x1,r.z0,0,-1,style);
+   edge(r.x0,r.z1,r.x1,r.z1,0,1,style);
+   edge(r.x0,r.z0,r.x0,r.z1,-1,0,style);
+   edge(r.x1,r.z0,r.x1,r.z1,1,0,style);
+  }
+  MISSION_LINKS.forEach((r,i)=>{
+   const style=LINK_STYLES[i]||'castle';
+   edge(r.x0,r.z0,r.x1,r.z0,0,-1,style);
+   edge(r.x0,r.z1,r.x1,r.z1,0,1,style);
+   edge(r.x0,r.z0,r.x0,r.z1,-1,0,style);
+   edge(r.x1,r.z0,r.x1,r.z1,1,0,style);
+  });
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),eu=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+  for(const [key,b] of buckets){
+   const inst=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
+   b.items.forEach((it,i)=>{eu.set(0,it[3],0);q.setFromEuler(eu);v.set(it[0],it[1],it[2]);sc.set(it[4],it[5],it[6]);m.compose(v,q,sc);inst.setMatrixAt(i,m)});
+   inst.castShadow=inst.receiveShadow=true;inst.instanceMatrix.needsUpdate=true;inst.userData.perimeter=true;inst.userData.perimeterKey=key;add(inst);
+  }
+ })();
  // Five hidden medkits: +20 max HP and a full heal each.
  missionMedkits=missionMedkitPositions.map(([x,z])=>{
   const kit=new THREE.Group();kit.position.set(x,.45,z);kit.visible=false;kit.userData.collected=false;
@@ -5672,17 +5780,24 @@ function insideIsland(x,z){
 }
 // Rectangular arena limits per mode, or null when the map follows the island
 // coast. Shared by the walkability test and the ragdoll's geometry resolver.
+// Bounds per mode never change during a run, and ragdoll parts ask for them
+// many times per frame, so resolve once per mode and hand back the same array.
+let arenaBoundsCache=null,arenaBoundsCacheMode=-1;
 function arenaBounds(){
- if(gameMode===9)return MISSION_BOUNDS;
- if(gameMode===10)return ENDLESS_BOUNDS;
-  if(gameMode===5)return [-32,32,-46,30];
- if(gameMode===3)return [-38,38,-44,28];
- if(gameMode===2)return [-33,33,-39,29];
- if(gameMode===4)return [-36,36,-40,27];
- if(gameMode===7)return [-29,29,-21,23];
- if(gameMode===8)return [-38,38,-42,28];
- if(gameMode===1)return [-32,32,-40,28];
- return null;
+ if(arenaBoundsCacheMode===gameMode)return arenaBoundsCache;
+ arenaBoundsCacheMode=gameMode;
+ let b=null;
+ if(gameMode===9)b=MISSION_BOUNDS;
+ else if(gameMode===10)b=ENDLESS_BOUNDS;
+ else if(gameMode===5)b=[-32,32,-46,30];
+ else if(gameMode===3)b=[-38,38,-44,28];
+ else if(gameMode===2)b=[-33,33,-39,29];
+ else if(gameMode===4)b=[-36,36,-40,27];
+ else if(gameMode===7)b=[-29,29,-21,23];
+ else if(gameMode===8)b=[-38,38,-42,28];
+ else if(gameMode===1)b=[-32,32,-40,28];
+ arenaBoundsCache=b;
+ return b;
 }
 function blocked(x,z){
  if(gameMode===9){
@@ -8155,6 +8270,10 @@ const MAX_ENEMY_HOLES=2048;
 const woundTiles=makeAtlasTiles(woundAtlasCanvas(),2,2);
 const enemyHoleMats=woundTiles.map(map=>new THREE.MeshBasicMaterial({color:0xffffff,map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide}));
 const enemyHoles=[];let enemyHoleNext=0;
+// Wound decals are recycled from a fixed pool, so the pool grows to its cap
+// over a run. Track the ones actually in use so the per-frame sync walks the
+// live decals instead of every slot ever allocated.
+const enemyHoleLive=new Set();
 setBloodMode(bloodMode);
 function hitDominantBone(hit){
  const mesh=hit&&hit.object,face=hit&&hit.face;
@@ -8350,9 +8469,10 @@ function syncEnemyHoleMesh(mesh){
 const enemyHoleSkinMeshes=[];
 function updateEnemyHoles(){
  enemyHoleActive.length=0;enemyHoleOwners.length=0;enemyHoleSkinMeshes.length=0;
+ if(!enemyHoleLive.size)return;
  const mark=++enemyHoleSyncMark;
- for(let i=0;i<enemyHoles.length;i++){
-  const mesh=enemyHoles[i];if(!mesh||!mesh.parent)continue;
+ for(const mesh of enemyHoleLive){
+  if(!mesh.parent)continue;
   const b=mesh.userData.holeBind;if(!b)continue;
   enemyHoleActive.push(mesh);
   if(b.enemy.userData._holeSyncMark!==mark){b.enemy.userData._holeSyncMark=mark;enemyHoleOwners.push(b.enemy)}
@@ -8391,6 +8511,7 @@ function acquireEnemyHoleMesh(){
  enemyHoleNext=(enemyHoleNext+1)%MAX_ENEMY_HOLES;
  if(mesh.parent)mesh.parent.remove(mesh);
  mesh.userData.holeBind=null;
+ enemyHoleLive.delete(mesh);enemyHoleLive.add(mesh);
  return mesh;
 }
 function spawnEnemyEmbedArrow(enemy,bone,worldPos,worldNormal,kind){
@@ -8525,6 +8646,7 @@ function clearEnemyBloodHoles(){
   mesh.userData.holeBind=null;
   mesh.visible=true;
  }
+ enemyHoleLive.clear();
  enemyHoleNext=0;
 }
 function setBloodMode(mode){
