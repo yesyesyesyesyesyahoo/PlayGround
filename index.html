@@ -2027,28 +2027,27 @@ function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.c
 // front of the chest, so a centre-mass shot used to stop on the gun (dealing
 // damage but finding no hit bone, hence no wound decal). Let shots pass
 // through those props and land on the actual body behind them.
+function enemyRootOf(o){
+ for(let p=o;p;p=p.parent){
+  if(p.userData&&p.userData.hp!==undefined&&p.userData.alive!==undefined)return p;
+ }
+ return null;
+}
 function firstBodyHit(hits){
  for(const h of hits){
-  let o=h.object;
-  // Find the HP-bearing enemy root explicitly.  Do not let a child object
-  // inherit a rifle or a cosmetic object's own stale hp field.
-  let enemy=null;
-  for(let p=h.object;p;p=p.parent){
-   if(p.userData&&p.userData.hp!==undefined){enemy=p;break}
-  }
-  if(!enemy||enemy.userData.alive===false)continue;
+  const enemy=enemyRootOf(h.object);
+  if(!enemy||enemy.userData.alive===false||!livingEnemies.includes(enemy))continue;
   // Held weapons and melee/axe props are decoration, not body hits.  Skip
   // the whole rifle subtree before accepting a ray hit.
   let part=h.object;
   let heldProp=false;
   while(part){
    if(part===enemy.userData.rifle){heldProp=true;break}
-   if(part.parent===enemy)break;
+   if(part===enemy)break;
    part=part.parent;
   }
   if(heldProp)continue;
-  // GLB bodies are SkinnedMeshes.  Procedural fallback bodies are ordinary
-  // meshes.  Both are valid; the enemy's rifle is the only excluded subtree.
+  h.enemy=enemy;
   return h;
  }
  return null;
@@ -8125,7 +8124,7 @@ function shoot(){
   }
   if(!meshHit)continue;
   const hit=meshHit;
-  let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
+  let target=hit.enemy||enemyRootOf(hit.object);
   if(!target){
    // Static geometry: the usual pooled bullet hole, plus an embedded arrow
    // for crossbow/longbow hits.
@@ -8159,6 +8158,7 @@ function shoot(){
     if(corpse&&!corpse.fallback)impulseRagdollDeath(corpse,record.hit.point,record.direction,impact*(.7+.3*Math.min(1,record.pellets/pelletCount)));
     continue;
    }
+   const hitForce=impact*(.6+.4*Math.min(1,record.pellets/pelletCount));
    const rigGroup=record.rigGroup||record.hit.object.userData.rigGroup||hitRigGroup(record.hit);
    const zone=rigGroupToZone(rigGroup);
    const distance=camera.position.distanceTo(target.position);
@@ -8172,8 +8172,8 @@ function shoot(){
     }
     runStats.damageDealt+=damage;
     target.userData.hp-=damage;
-    if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
    }
+   if(target.userData.hp<=0)killEnemy(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
    if(special==='regen'){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
@@ -8182,7 +8182,6 @@ function shoot(){
   if(target.userData.hp>0)sfx('enemyHurt');
   // Only the pellets that actually landed contribute momentum. A single
   // shotgun pellet staggers, a full blast really moves the target.
-  const hitForce=impact*(.6+.4*Math.min(1,record.pellets/pelletCount));
   if(target.userData.hp>0){
    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
@@ -8651,10 +8650,6 @@ function enemySkinMeshes(enemy){
  enemy.traverse(o=>{if(isEnemySkinMesh(o))list.push(o)});
  enemySkinMeshCache.set(enemy,list);
  return list;
-}
-function enemyRootOf(o){
- while(o&&(!o.userData||o.userData.hp===undefined))o=o.parent;
- return o;
 }
 // Whether a struck surface is still rendered. A wound that landed on a
 // garment has to sit on the garment while it is worn, then drop onto the skin
