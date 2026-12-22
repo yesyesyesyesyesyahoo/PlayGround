@@ -4544,12 +4544,10 @@ function ensureSelectedGrenade(preferred){
 for(const kind of grenadeKinds){
  const sel=infiniteSelects[kind];if(!sel)continue;
  sel.value=infiniteGrenades[kind]?'on':'off';
- grenadeEnabled[kind]=!!infiniteGrenades[kind];
- if(!grenadeEnabled[kind]&&typeof grenadeAmmo==='object')grenadeAmmo[kind]=0;
+ grenadeEnabled[kind]=true;
  sel.addEventListener('change',()=>{
   infiniteGrenades[kind]=sel.value==='on';
-  grenadeEnabled[kind]=!!infiniteGrenades[kind];
-  if(!grenadeEnabled[kind])grenadeAmmo[kind]=0;
+  grenadeEnabled[kind]=true;
   try{localStorage.setItem(infiniteStorageKey(kind),infiniteGrenades[kind]?'on':'off')}catch{}
   ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
   if(typeof updateHud==='function')updateHud();
@@ -9529,7 +9527,7 @@ function clearGrenadeEffects(){
 function resetGrenades(){
  clearGrenadeEffects();
  for(const kind of GRENADE_ORDER){
-  grenadeAmmo[kind]=grenadeEnabled[kind]?(infiniteGrenades[kind]?GRENADE_INFO[kind].initial:GRENADE_INFO[kind].initial):0;
+  grenadeAmmo[kind]=grenadeEnabled[kind]?GRENADE_INFO[kind].initial:0;
  }
  selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
