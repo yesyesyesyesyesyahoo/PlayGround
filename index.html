@@ -29,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="on">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -4418,6 +4418,7 @@ function applyMode(mode){
  }
  const brandEl=document.querySelector('.brand b');
  if(brandEl)brandEl.textContent=mode===10?'ENDLESS':'SECTOR 9';
+ patchToonTree(scene);
 }
 const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
@@ -4451,6 +4452,55 @@ document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&optionsModal.style.display==='flex')optionsModal.style.display='none'});
+// ---------- Cel shading ----------
+// The TOON option bands diffuse light while leaving textures, emissive glows
+// and transparent surfaces intact. Materials keep their identity: the effect
+// is injected into their shader with one shared mix uniform, so existing
+// material mutations (enemy wear, decals, flashes) still apply and toggling
+// needs no shader recompiles.
+let toonEnabled=(()=>{try{return localStorage.getItem('lastStand.toon')==='on'}catch{return false}})();
+const toonUniform={value:toonEnabled?1:0};
+function patchToonMaterial(mat){
+ if(!mat||mat.userData.toonPatched)return;
+ if(!(mat.isMeshStandardMaterial||mat.isMeshPhysicalMaterial))return;
+ if(mat.transparent||mat.blending!==THREE.NormalBlending||mat.depthWrite===false)return;
+ mat.userData.toonPatched=true;
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.toonMix=toonUniform;
+  shader.fragmentShader=shader.fragmentShader
+   .replace('void main() {','uniform float toonMix;\nvoid main() {')
+   .replace('#include <opaque_fragment>',`
+    // Quantize lit luminance in perceptual space, then rebuild the colour,
+    // so hue and texture survive while light falls into flat bands. Emissive
+    // glows are added back untouched.
+    vec3 toonLit = totalDiffuse + totalSpecular;
+    float toonLum = max( dot( toonLit, vec3( .2126, .7152, .0722 ) ), 0.0 );
+    if ( toonLum > 1e-4 ) {
+     float toonBand = floor( pow( toonLum, 1.0 / 2.2 ) * 3.0 + 0.5 ) / 3.0;
+     toonLit *= pow( max( toonBand, 1e-4 ), 2.2 ) / toonLum;
+    }
+    outgoingLight = mix( outgoingLight, toonLit + totalEmissiveRadiance, toonMix );
+    #include <opaque_fragment>`);
+ };
+ mat.customProgramCacheKey=()=>'toon-v1';
+ mat.needsUpdate=true;
+}
+function patchToonTree(root){
+ if(!root)return;
+ root.traverse(o=>{
+  const m=o.material;if(!m)return;
+  if(Array.isArray(m))for(const mm of m)patchToonMaterial(mm);
+  else patchToonMaterial(m);
+ });
+}
+const toonSelect=document.getElementById('toonSelect');
+if(toonSelect){
+ toonSelect.value=toonEnabled?'on':'off';
+ toonSelect.addEventListener('change',()=>{
+  toonEnabled=toonSelect.value==='on';toonUniform.value=toonEnabled?1:0;
+  try{localStorage.setItem('lastStand.toon',toonEnabled?'on':'off')}catch{}
+ });
+}
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -9045,6 +9095,9 @@ for(const e of enemies){
 }
 equip('fists',0);
 camera.position.set(player.x,1.7,player.z);
+// Every material that exists at load is patched once; world builders do the
+// same for anything created later, so the TOON option can switch any of them.
+patchToonTree(scene);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
