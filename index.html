@@ -9128,7 +9128,7 @@ function updateBlood(dt){
 const GRENADE_ORDER=['he','frag','gas'];
 const GRENADE_INFO={
  he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:7.2},
- frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:3.4,fragments:48,fragmentRange:24,fragmentDamage:24,fragmentForce:.9,fragmentHeadshot:1.55,fragmentTorso:1,fragmentLimb:.72},
+ frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:3.4,fragments:48,fragmentRange:24,fragmentDamage:24,fragmentForce:.9},
  gas:{name:'GAS',short:'GAS',initial:2,fuse:1.65,radius:4.6,life:8,dps:52}
 };
 let selectedGrenade='he',grenadeReadyAt=0;
@@ -9345,7 +9345,8 @@ function fireProjectileHit(origin,dir,spec){
   if(!target||!target.userData.alive)return;
   const rigGroup=meshHit.object.userData.rigGroup||hitRigGroup(meshHit);
   const zone=rigGroupToZone(rigGroup)||'torso';
-  const mult=zone==='head'?(spec.headshot||1):(zone==='torso'?(spec.torso||1):(spec.limb||1));
+  const mult=spec.useRegularHitZones?playerDamageMultiplier(rigGroup):
+  (zone==='head'?(spec.headshot||1):(zone==='torso'?(spec.torso||1):(spec.limb||1)));
   if(bloodMode==='none'){
    const n=hitWorldNormal(meshHit)||dir.clone().negate();
    spawnEnemyEmbedArrow(target,hitDominantBone(meshHit),meshHit.point,n,spec.embedKind||'frag');
@@ -9367,7 +9368,7 @@ function fireProjectileHit(origin,dir,spec){
 function fireFragFragment(origin,dir,range,baseDamage){
  const info=GRENADE_INFO.frag;
  fireProjectileHit(origin,dir,{range,damage:baseDamage*(activeDifficulty.enemyHp?1:1),
-  headshot:info.fragmentHeadshot,torso:info.fragmentTorso,limb:info.fragmentLimb,
+  useRegularHitZones:true,
   force:info.fragmentForce,corpseForce:.55,reaction:.55,blood:.24,holeSize:.055,
   wallHoleSize:.06,embedKind:'frag',tracerColor:0xffbf66,raycaster:fragRaycaster});
 }
@@ -9427,9 +9428,18 @@ function updateGrenadeTrajectory(charge=grenadeCharge()){
  for(let i=0;i<25;i++){
   const t=i*.09;
   px=x+vx*t;pz=z+vz*t;py=y+vy*t-4.9*t*t;
+  if(blocked(px,pz)||py<.16){
+   py=.16;
+   grenadeTrajectory.positions[i*3]=px;
+   grenadeTrajectory.positions[i*3+1]=py;
+   grenadeTrajectory.positions[i*3+2]=pz;
+   grenadeTrajectoryGeometry.setDrawRange(0,i+1);
+   break;
+  }
   grenadeTrajectory.positions[i*3]=px;
-  grenadeTrajectory.positions[i*3+1]=Math.max(.12,py);
+  grenadeTrajectory.positions[i*3+1]=py;
   grenadeTrajectory.positions[i*3+2]=pz;
+  if(i===24)grenadeTrajectoryGeometry.setDrawRange(0,25);
  }
  grenadeTrajectoryGeometry.attributes.position.needsUpdate=true;
  grenadeTrajectory.line.visible=true;
@@ -9529,7 +9539,7 @@ function updateGrenadeBlasts(dt){
 }
 function updateGasDamage(dt,now){
  if(!gasClouds.length){for(const e of livingEnemies)e.userData.gasDamageNext=0;return}
- const damageTick=13*(activeDifficulty.enemyHp||1);
+ const damageTick=26*(activeDifficulty.enemyHp||1);
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   let cloud=null;
@@ -9543,9 +9553,15 @@ function updateGasDamage(dt,now){
   u.gasLockedUntil=Math.max(u.gasLockedUntil||0,now+520);
   u.gasX=cloud.x;u.gasZ=cloud.z;
   if(!u.gasDamageNext||u.gasDamageNext<=now){
-   u.gasDamageNext=now+250;
+   u.gasDamageNext=now+500;
    e.userData.hp-=damageTick;
-   if(e.userData.hp<=0){
+   if(e.userData.hp>0){
+    markEnemyAlerted(e);
+    beginHitReact(e,'torso','root',1.18);
+    e.userData.gasLockedUntil=now+620;
+    const point=new THREE.Vector3(e.position.x,e.position.y+1.05*e.scale.y,e.position.z);
+    spawnBlood(point,new THREE.Vector3(-1,0,0),.08);
+   }else{
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
     const gasDl=Math.hypot(gasDx,gasDz)||1;
     killEnemy(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(gasDx/gasDl,0,gasDz/gasDl),force:.45});
