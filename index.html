@@ -27,7 +27,7 @@
 .radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.pickup{background:#ffb94a;color:#ffb94a}
 @media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}}
 </style></head><body>
-<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
+<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -2970,7 +2970,123 @@ function buildBuildingWorld(){
  scorch.rotation.x=-Math.PI/2;scorch.position.set(-23,-15,.012);add(scorch);
  return objects;
 }
-function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else equip('knife',0)}
+// ---------- Endless: Ironhold ----------
+// A dusk-lit stone fortress courtyard with its own sky, boundaries, cover and
+// spawn ring. Built lazily and hidden while any other mode is active.
+function endlessSky(){
+ const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,256);
+ g.addColorStop(0,'#111827');g.addColorStop(.42,'#3a2946');g.addColorStop(.72,'#8c3f46');g.addColorStop(1,'#e39a55');
+ x.fillStyle=g;x.fillRect(0,0,2,256);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const endlessSkyTex=endlessSky();
+const ENDLESS_BOUNDS=[-34,34,-34,30];
+const ENDLESS_SPAWN={x:0,z:22,angle:0};
+let endlessWorldObjects=null;
+const endlessWorldCover=[],endlessWorldObstacles=[];
+const endlessSpots=[[-26,-27],[26,-27],[-9,-31],[9,-31],[-30,-12],[0,-15],[30,-12],[-20,0],[20,0],[-30,16],[30,16],[0,-26]];
+function buildEndlessWorld(){
+ if(endlessWorldObjects)return endlessWorldObjects;
+ const objects=[];endlessWorldObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const cov=o=>{endlessWorldCover.push(o);return o};
+ const obs=(x0,z0,x1,z1)=>endlessWorldObstacles.push(new THREE.Vector4(Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)));
+ const groundTex=speckleTexture('#50524a',['#3d3f38','#616458','#34362f','#6c6e62'],2600);groundTex.repeat.set(.12,.12);
+ const groundMat=new THREE.MeshStandardMaterial({map:groundTex,roughness:1});
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x6b665d,roughness:.95});
+ const stoneDark=new THREE.MeshStandardMaterial({color:0x3f3d38,roughness:.95});
+ const wallMat=new THREE.MeshStandardMaterial({color:0x544f48,roughness:.98});
+ const woodMat=new THREE.MeshStandardMaterial({color:0x6a4b27,roughness:.9});
+ const ironMat=new THREE.MeshStandardMaterial({color:0x2d3134,metalness:.6,roughness:.45});
+ const emberMat=new THREE.MeshStandardMaterial({color:0xff9a45,emissive:0xff5214,emissiveIntensity:1.7,roughness:.5});
+ const bannerMat=new THREE.MeshStandardMaterial({color:0x8a2b2e,roughness:.9,side:THREE.DoubleSide});
+ const bannerGold=new THREE.MeshStandardMaterial({color:0xd9a441,metalness:.35,roughness:.55,side:THREE.DoubleSide});
+ const silhouetteMat=new THREE.MeshBasicMaterial({color:0x241a2a});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;add(ground);cov(ground);
+ const box=(w,h,d,mat,x,y,z,ry=0,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=cast;m.receiveShadow=true;add(m);return m};
+ const cyl=(rt,rb,h,seg,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;add(m);return m};
+ // Inlaid stone ring around the central beacon.
+ const inlay=new THREE.Mesh(new THREE.RingGeometry(6.6,10,40),stoneDark);inlay.rotation.x=-Math.PI/2;inlay.position.set(0,-.006,-5);inlay.receiveShadow=true;add(inlay);
+ const inlayDisc=new THREE.Mesh(new THREE.CircleGeometry(6.6,40),stoneMat);inlayDisc.rotation.x=-Math.PI/2;inlayDisc.position.set(0,-.005,-5);inlayDisc.receiveShadow=true;add(inlayDisc);
+ // Perimeter walls just outside the walkable bounds, with merlons and towers.
+ const W=-34.6,E=34.6,N=-34.6,S=30.6;
+ cov(box(70,4.2,1,wallMat,0,2.1,N));
+ cov(box(70,4.2,1,wallMat,0,2.1,S));
+ cov(box(1,4.2,66,wallMat,W,2.1,-2));
+ cov(box(1,4.2,66,wallMat,E,2.1,-2));
+ for(let x=-32;x<=32;x+=5.3){box(2.2,.8,1.2,wallMat,x,4.6,N,0,false);box(2.2,.8,1.2,wallMat,x,4.6,S,0,false)}
+ for(let z=-31;z<=27;z+=5.3){box(1.2,.8,2.2,wallMat,W,4.6,z,0,false);box(1.2,.8,2.2,wallMat,E,4.6,z,0,false)}
+ for(const [tx,tz] of [[W,N],[E,N],[W,S],[E,S]]){
+  cov(cyl(2.5,2.8,6.4,10,stoneMat,tx,3.2,tz));
+  cyl(2.9,2.9,.5,10,stoneDark,tx,6.55,tz);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(2.9,2.2,10),stoneDark);cap.position.set(tx,7.9,tz);cap.castShadow=true;add(cap);
+  obs(tx-2.6,tz-2.6,tx+2.6,tz+2.6);
+ }
+ // South gate arch behind the deploy point.
+ box(1.1,5.2,1.6,stoneMat,-3.4,2.6,30.1);box(1.1,5.2,1.6,stoneMat,3.4,2.6,30.1);
+ box(8.4,1.1,1.8,stoneMat,0,5.1,30.1);
+ box(5.8,4.2,.4,ironMat,0,2.1,30.3,0,false);
+ // Banners on the north wall.
+ for(const bx of [-19,0,19]){
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3),bannerMat);banner.position.set(bx,2.5,N+.53);add(banner);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,2.4),bannerGold);stripe.position.set(bx,2.5,N+.56);add(stripe);
+ }
+ // Central beacon: stone dais, iron brazier and ember flame.
+ const beaconBase=cyl(1.8,2.1,.9,12,stoneMat,0,.45,-5);cov(beaconBase);
+ cov(cyl(1.15,1.35,1.05,12,stoneDark,0,1.42,-5));
+ cov(cyl(.92,1.15,.55,12,ironMat,0,2.2,-5));
+ const flame=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),emberMat);flame.position.set(0,2.86,-5);flame.scale.y=1.35;add(flame);
+ const flameTip=new THREE.Mesh(new THREE.ConeGeometry(.34,.95,6),emberMat);flameTip.position.set(0,3.62,-5);add(flameTip);
+ obs(-2.05,-7.05,2.05,-2.95);
+ // Quarter braziers.
+ function brazier(x,z){
+  cov(cyl(.14,.2,1.5,8,ironMat,x,.75,z));
+  cov(cyl(.62,.42,.38,10,ironMat,x,1.62,z));
+  const f=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),emberMat);f.position.set(x,1.98,z);f.scale.y=1.3;add(f);
+  obs(x-.55,z-.55,x+.55,z+.55);
+ }
+ brazier(-25,-20);brazier(25,-20);brazier(-25,6);brazier(25,6);
+ // Stone pillars with bases and caps.
+ function pillar(x,z){
+  const base=box(1.6,.5,1.6,stoneDark,x,.25,z);cov(base);
+  cov(cyl(.52,.62,4.2,10,stoneMat,x,2.35,z));
+  const cap=box(1.5,.42,1.5,stoneMat,x,4.66,z);cov(cap);
+  obs(x-.8,z-.8,x+.8,z+.8);
+ }
+ pillar(-13,-15);pillar(13,-15);pillar(-13,4);pillar(13,4);
+ // Wooden barricades with iron bands (waist-high cover).
+ function barricade(x,z,w,d){
+  const body=box(w,1.25,d,woodMat,x,.63,z);cov(body);
+  for(const off of [-w/3,0,w/3])box(.16,1.3,d+.12,ironMat,x+off,.65,z,0,false);
+  obs(x-w/2-.1,z-d/2-.1,x+w/2+.1,z+d/2+.1);
+ }
+ barricade(-22,-7,6,1);barricade(22,-7,6,1);
+ barricade(-9,-22,5,1);barricade(9,-22,5,1);
+ barricade(0,6,6,1);
+ // Supply crates.
+ function crateStack(x,z){
+  const a=box(1.2,1.1,1.2,woodMat,x,.55,z);
+  box(.95,.85,.95,woodMat,x-.95,.43,z+.15,.3);
+  const c=box(.85,.75,.85,woodMat,x+.15,1.48,z-.05,-.2);
+  obs(x-1.55,z-.75,x+1.1,z+.75);cov(a);cov(c);
+ }
+ crateStack(-25,12);crateStack(25,12);
+ // Scattered rubble.
+ for(let i=0;i<18;i++){
+  const a=Math.random()*6.28,r=6+Math.random()*24;
+  const x=Math.cos(a)*r,z=-4+Math.sin(a)*r;
+  if(x<-32||x>32||z<-32||z>28)continue;
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.15+Math.random()*.25,0),stoneMat);
+  m.position.set(x,.08,z);m.scale.y=.55;m.rotation.set(Math.random(),Math.random(),Math.random());m.receiveShadow=true;add(m);
+ }
+ // Distant spires beyond the walls frame the dusk skyline.
+ for(const [sx,sz,sw,sh] of [[-78,-96,12,34],[72,-108,15,42],[-104,-18,14,38],[98,6,12,30],[-36,-126,16,46],[36,-132,14,40],[124,-62,13,36],[-130,-72,15,40]]){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(sw*.45,sw,sh,6),silhouetteMat);m.position.set(sx,sh/2-4,sz);m.castShadow=false;add(m);
+ }
+ return objects;
+}
+function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else if(gameMode===9||gameMode===10)equip('fists',0);else equip('knife',0)}
 // Mode 1 (Tundra): ice-age arms. Melee-armed types (melee:true) close in.
 const TUNDRA_LOADOUT={
  Scout:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
@@ -3142,8 +3258,8 @@ const MENU_TEXTS={
  6:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.',
  7:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
  8:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
- 9:'One continuous campaign. Fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship.',
- 10:'Endless waves. Hold the island as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Loot the fallen, stay alive and beat your best wave.'
+ 9:'One continuous campaign. Start with your bare fists, fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship. Turn on randomized spawns to arm each hostile from every era its class can carry.',
+ 10:'Endless waves in the Ironhold arena. Start with your fists as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Turn on randomized spawns to arm each hostile from every era its class can carry. Loot the fallen, survive and beat your best wave.'
 };
 const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD',9:'COMBAT KNIFE',10:'COMBAT KNIFE'};
 // The starting melee arm per mode. The Stick, Sabre, Pitchfork and Energy
@@ -4035,10 +4151,14 @@ function activateMissionStage(stage){
 function applyMode(mode){
  gameMode=mode;
  if(mode!==9)for(const o of missionObjects)o.visible=false;
+ if(endlessWorldObjects)for(const o of endlessWorldObjects)o.visible=false;
+ // Modes 1-8 keep the shared "knife" starter slot remapped to that era's melee
+ // weapon. Mission and Endless use the true default: bare fists.
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
  weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
  weaponSpecs.knife.model=KNIFE_MODELS[mode]||KNIFE_MODELS[1];
- if(player.weapon==='knife'){weaponLabelEl.textContent=weaponSpecs.knife.name;equip('knife',0)}
+ const starter=(mode===9||mode===10)?'fists':'knife';
+ if(player.weapon==='knife'||player.weapon==='fists'){weaponLabelEl.textContent=weaponSpecs[starter].name;equip(starter,0)}
  if(mode===9){
    buildMissionWorld();
    for(const o of tundraObjects||[])o.visible=false;
@@ -4152,6 +4272,21 @@ function applyMode(mode){
   coverMeshes.length=0;for(const o of spaceCover)coverMeshes.push(o);
   activeSpots=spaceSpots;activeStart={x:0,z:22,angle:0};
   scene.background=spaceSkyTex;scene.fog.color.setHex(0x1a1030);scene.fog.near=40;scene.fog.far=170;
+ }else if(mode===10){
+  buildEndlessWorld();
+  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
+  for(const o of islandObjects)o.visible=false;
+  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
+  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
+  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
+  if(desertObjects)for(const o of desertObjects)o.visible=false;
+  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
+  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
+  for(const o of endlessWorldObjects)o.visible=true;
+  obstacles.length=0;for(const o of endlessWorldObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of endlessWorldCover)coverMeshes.push(o);
+  activeSpots=endlessSpots;activeStart={...ENDLESS_SPAWN};
+  scene.background=endlessSkyTex;scene.fog.color.setHex(0x5c3f4c);scene.fog.near=46;scene.fog.far=155;
  }else{
   if(tundraObjects)for(const o of tundraObjects)o.visible=false;
   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
@@ -4246,6 +4381,37 @@ const knifePommel=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),knifeGripMat
 for(let i=0;i<4;i++){const tooth=new THREE.Mesh(new THREE.ConeGeometry(.012,.032,3),bladeMat);tooth.rotation.z=-Math.PI/2;tooth.position.set(.132,-.06,-.18-i*.05);knife.add(tooth)}
 for(const pz of [.02,.06]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.14,6),bladeMat);pin.rotation.z=Math.PI/2;pin.position.set(.1,-.07,pz);knife.add(pin)}
 knife.position.set(.4,-.33,-.78);knife.rotation.set(.06,-.1,-.14);knife.scale.setScalar(.9);knife.visible=false;camera.add(knife);
+
+// Bare fists: the true default weapon (Mission, Endless and the ammo-out fallback).
+const fists=new THREE.Group();
+{
+ const fistSkin=new THREE.MeshStandardMaterial({color:0xc58a63,roughness:.86});
+ const fistSleeve=new THREE.MeshStandardMaterial({color:0x2c3136,roughness:.95});
+ const fistCuff=new THREE.MeshStandardMaterial({color:0x1b1f22,roughness:.95});
+ const addPart=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=false;fists.add(m);return m};
+ const limb=(from,to,r,mat)=>{
+  const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
+  const m=addPart(new THREE.CapsuleGeometry(r,Math.max(.02,len-r*2),4,10),mat);
+  m.position.copy(a).addScaledVector(dir,.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  return m;
+ };
+ // Right arm: sleeve recedes to the lower right, bare wrist and fist forward.
+ limb([.58,-.62,.2],[.27,-.34,-.32],.07,fistSleeve);
+ limb([.29,-.37,-.29],[.21,-.24,-.5],.058,fistSkin);
+ const cuffR=addPart(new THREE.TorusGeometry(.064,.014,6,12),fistCuff);cuffR.position.set(.275,-.355,-.28);cuffR.rotation.x=Math.PI/2-.08;cuffR.rotation.y=.24;
+ const fistR=addPart(new THREE.SphereGeometry(.092,12,10),fistSkin);fistR.position.set(.21,-.21,-.53);fistR.scale.set(1,.86,1.06);
+ for(let i=0;i<4;i++){const k=addPart(new THREE.SphereGeometry(.03,8,6),fistSkin);k.position.set(.151+i*.042,-.147,-.552)}
+ const thumbR=addPart(new THREE.CapsuleGeometry(.027,.065,4,8),fistSkin);thumbR.position.set(.258,-.228,-.49);thumbR.rotation.set(.2,.3,.7);
+ // Left arm mirrors the pose lower and nearer the centre.
+ limb([.28,-.63,.22],[-.02,-.38,-.28],.066,fistSleeve);
+ limb([.01,-.41,-.26],[-.06,-.27,-.46],.055,fistSkin);
+ const cuffL=addPart(new THREE.TorusGeometry(.06,.013,6,12),fistCuff);cuffL.position.set(.005,-.39,-.24);cuffL.rotation.x=Math.PI/2-.06;cuffL.rotation.y=-.18;
+ const fistL=addPart(new THREE.SphereGeometry(.088,12,10),fistSkin);fistL.position.set(-.07,-.24,-.49);fistL.scale.set(1,.86,1.05);
+ for(let i=0;i<4;i++){const k=addPart(new THREE.SphereGeometry(.028,8,6),fistSkin);k.position.set(-.133+i*.04,-.182,-.512)}
+ const thumbL=addPart(new THREE.CapsuleGeometry(.025,.06,4,8),fistSkin);thumbL.position.set(-.022,-.258,-.452);thumbL.rotation.set(.2,-.3,-.7);
+}
+fists.position.set(.14,-.32,-.82);fists.rotation.set(.06,-.08,-.12);fists.scale.setScalar(.9);fists.visible=false;camera.add(fists);
 
 // Machete first-person model (Island starting arm): a longer, broader blade.
 const machete=new THREE.Group();
@@ -4873,7 +5039,7 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+const fpModels={fists,knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
 // Build a compact third-person/dropped template from a first-person model:
 // hands, muzzle flashes and hidden add-on groups are stripped, and all parts
 // are baked per material into merged geometry shared by every clone.
@@ -4899,7 +5065,8 @@ weaponTemplateFactory=modelKey=>{
  gunTemplates.set(modelKey,tpl);
  return tpl;
 };
-let activeFp=knife;
+let activeFp=fists;
+fists.userData.baseY=-.32;fists.userData.baseZ=-.82;fists.userData.baseRZ=-.12;
 pistol.userData.baseY=-.36;pistol.userData.baseZ=-.98;pistol.userData.baseRZ=.02;pistol.userData.flash=pistolFlash;
 knife.userData.baseY=-.33;knife.userData.baseZ=-.78;knife.userData.baseRZ=-.14;
 machete.userData.baseY=-.33;machete.userData.baseZ=-.78;machete.userData.baseRZ=-.14;
@@ -4937,11 +5104,11 @@ function equip(type,ammo){
  player.weapon=type;player.ammo=ammo;
  if(typeof firing!=='undefined')firing=false;
  if(typeof lastShot!=='undefined')lastShot=0;
- if(type==='knife'&&typeof lastKnifeAttack!=='undefined')lastKnifeAttack=-Infinity;
+ if((type==='knife'||type==='fists')&&typeof lastKnifeAttack!=='undefined')lastKnifeAttack=-Infinity;
  if(typeof bayonetLunge!=='undefined')bayonetLunge.gun=null;
  if(typeof lastBayonetAt!=='undefined')lastBayonetAt=0;
  for(const k in fpModels){const g=fpModels[k];g.visible=false;g.position.z=g.userData.baseZ??g.position.z;}
- activeFp=fpModels[spec.model]||knife;activeFp.visible=true;
+ activeFp=fpModels[spec.model]||fists;activeFp.visible=true;
  if(activeFp.userData.bayonet)activeFp.userData.bayonet.visible=false;
  weaponLabelEl.textContent=spec.name;
  const special=weaponSpecial(type);
@@ -4953,6 +5120,7 @@ function equip(type,ammo){
 
 
 const weaponSpecs={
+ fists:{name:'FISTS',mag:0,damage:19,interval:430,model:'fists',fireType:'knife',reach:1.8},
  knife:{name:'COMBAT KNIFE',mag:0,damage:20,interval:480,model:'knife',fireType:'knife'},
  glock:{name:'GLOCK-17',mag:17,damage:42,interval:260,model:'glock',fireType:'semi',spread:.035},
  sks:{name:'SKS',mag:10,damage:55,interval:420,model:'sks',fireType:'semi',spread:.018},
@@ -5161,7 +5329,7 @@ const specialId=weapon=>{const special=weaponSpecial(weapon);return special?spec
 // Bullseye also braces the player: incoming damage is cut while it is held.
 // A bayonet special braces too, and keeps doing so after the blade breaks.
 const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)*(gameMode===10?endlessDamageScale:1)};
-const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
+const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'fists',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
 // Reusable frame hot-path objects. Avoid allocating vectors/raycasters for every enemy and shot.
@@ -5506,6 +5674,7 @@ function insideIsland(x,z){
 // coast. Shared by the walkability test and the ragdoll's geometry resolver.
 function arenaBounds(){
  if(gameMode===9)return MISSION_BOUNDS;
+ if(gameMode===10)return ENDLESS_BOUNDS;
   if(gameMode===5)return [-32,32,-46,30];
  if(gameMode===3)return [-38,38,-44,28];
  if(gameMode===2)return [-33,33,-39,29];
@@ -5649,12 +5818,20 @@ function endlessSpawnPoint(){
  const jx=p[0]+(Math.random()-.5)*2,jz=p[1]+(Math.random()-.5)*2;
  return blocked(jx,jz)?[p[0],p[1]]:[jx,jz];
 }
+// With randomized spawns enabled, Endless drops the era rotation and draws
+// each hostile's weapon uniformly from every loadout its class can ever carry.
+function endlessRandomLoadout(type){
+ const pool=CLASS_WEAPON_POOLS[type]||[];
+ if(!pool.length)return pickEnemyLoadout(type,endlessEra,endlessSpawned);
+ const src=pool[(Math.random()*pool.length)|0];
+ return {weapon:src.weapon,drop:src.drop,fire:{...(src.fire||{})}};
+}
 function endlessSpawnEnemy(){
  const e=endlessFreeSlot();if(!e)return false;
  resetEndlessSlot(e);
  const u=e.userData,type=u.type;
  u.hp=archetypes[type].hp*activeDifficulty.enemyHp*endlessHpScale;
- setEnemyLoadout(e,pickEnemyLoadout(type,endlessEra,endlessSpawned));
+ setEnemyLoadout(e,randomizedSpawns?endlessRandomLoadout(type):pickEnemyLoadout(type,endlessEra,endlessSpawned));
  const p=endlessSpawnPoint();
  e.position.set(p[0],0,p[1]);
  e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
@@ -5716,7 +5893,9 @@ function startEndlessRun(){
 function start(){
  dropCorpse();applyMode(selectedMode);
  missionRandomSpots=null;
- if(randomizedSpawns&&selectedMode!==9)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
+ // Endless uses its own fixed spawn ring; with randomized spawns enabled it
+ // randomizes each hostile's weapon instead of the spawn points.
+ if(randomizedSpawns&&selectedMode!==9&&selectedMode!==10)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
  activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
  playing=true;player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;
  firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
@@ -5761,7 +5940,7 @@ function start(){
  // Equip after the living set is rebuilt: equipping updates the HUD, and the
  // radar must not see the pre-game roster (every enemy still flagged alive).
  equipFallback();
- if(selectedMode===9){equip('knife',0);player.weapon='knife';weaponLabelEl.textContent=weaponSpecs.knife.name}
+ if(selectedMode===9)equip('fists',0);
  menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud();
 }
 document.getElementById('start').onclick=start;
@@ -8742,7 +8921,7 @@ for(const e of enemies){
  const u=e.userData;if(!u.gunFamily){const spec=weaponSpecs[(u.loadout&&u.loadout.drop)||archetypes[u.type].drop];u.gunFamily=spec?spec.model:null}
  u._heldKey='';e.updateMatrixWorld(true);updateEnemyRifle(e,0);
 }
-equip('knife',0);
+equip('fists',0);
 camera.position.set(player.x,1.7,player.z);
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
