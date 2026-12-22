@@ -9127,8 +9127,8 @@ function updateBlood(dt){
 // them fleeing while alerted enemies may still target the player.
 const GRENADE_ORDER=['he','frag','gas'];
 const GRENADE_INFO={
- he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:4.2},
- frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:1.8,fragments:48,fragmentRange:24,fragmentDamage:24},
+ he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:7.2},
+ frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:3.4,fragments:48,fragmentRange:24,fragmentDamage:24},
  gas:{name:'GAS',short:'GAS',initial:2,fuse:1.65,radius:4.6,life:8,dps:52}
 };
 let selectedGrenade='he',grenadeReadyAt=0;
@@ -9188,6 +9188,25 @@ const gasGroundGeo=new THREE.CircleGeometry(1,32);
 const blastSphereGeo=new THREE.SphereGeometry(1,18,12);
 const blastRingGeo=new THREE.RingGeometry(.74,1,40);
 const grenadeProjectiles=[],grenadeBlasts=[],gasClouds=[];
+const grenadeTrajectory={
+ line:null,
+ material:null,
+ positions:null,
+ visible:false
+};
+const grenadeTrajectoryMaterial=new THREE.LineBasicMaterial({
+ color:0xbaff65,
+ transparent:true,
+ opacity:.78,
+ depthTest:true,
+ depthWrite:false
+});
+const grenadeTrajectoryGeometry=new THREE.BufferGeometry();
+grenadeTrajectory.positions=new Float32Array(25*3);
+grenadeTrajectoryGeometry.setAttribute('position',new THREE.BufferAttribute(grenadeTrajectory.positions,3));
+const grenadeTrajectoryLine=new THREE.Line(grenadeTrajectoryGeometry,grenadeTrajectoryMaterial);
+grenadeTrajectoryLine.visible=false;grenadeTrajectoryLine.frustumCulled=false;grenadeTrajectoryLine.renderOrder=900;scene.add(grenadeTrajectoryLine);
+grenadeTrajectory.line=grenadeTrajectoryLine;
 const fragRaycaster=new THREE.Raycaster();
 const fragOriginScratch=new THREE.Vector3(),grenadeDirScratch=new THREE.Vector3();
 function spawnBlastVisual(kind,x,y,z,radius){
@@ -9398,6 +9417,37 @@ function detonateGrenade(kind,x,z,y){
   sfx('explosion');
   spawnGasCloud(x,z,info.radius,info.life);
  }
+}
+function updateGrenadeTrajectory(charge=grenadeCharge()){
+ if(!grenadeTrajectory.line||!playing||!selectedGrenade||!grenadeHoldStarted){
+  if(grenadeTrajectory.line)grenadeTrajectory.line.visible=false;
+  return;
+ }
+ const kind=selectedGrenade,info=GRENADE_INFO[kind];
+ camera.position.set(player.x,1.7,player.z);
+ camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld();
+ camera.getWorldDirection(grenadeDirScratch);
+ let hx=grenadeDirScratch.x,hz=grenadeDirScratch.z;
+ const hl=Math.hypot(hx,hz);
+ if(hl>1e-4){hx/=hl;hz/=hl}else{hx=-Math.sin(player.angle);hz=-Math.cos(player.angle)}
+ const up=.24+Math.max(0,grenadeDirScratch.y)*.22;
+ const throwCharge=Math.max(0,Math.min(1,charge));
+ const minSpeed=kind==='gas'?6.8:7.2,maxSpeed=kind==='gas'?15.5:16;
+ const speed=minSpeed+(maxSpeed-minSpeed)*throwCharge;
+ const dl=Math.hypot(hx,up,hz);
+ const sx=player.x+hx*.38,sz=player.z+hz*.38;
+ const x=blocked(sx,sz)?player.x:sx,z=blocked(sx,sz)?player.z:sz,y=1.48;
+ const vx=hx*speed/dl,vy=up*speed/dl,vz=hz*speed/dl;
+ let px=x,py=y,pz=z;
+ for(let i=0;i<25;i++){
+  const t=i*.09;
+  px=x+vx*t;pz=z+vz*t;py=y+vy*t-4.9*t*t;
+  grenadeTrajectory.positions[i*3]=px;
+  grenadeTrajectory.positions[i*3+1]=Math.max(.12,py);
+  grenadeTrajectory.positions[i*3+2]=pz;
+ }
+ grenadeTrajectoryGeometry.attributes.position.needsUpdate=true;
+ grenadeTrajectory.line.visible=true;
 }
 function throwGrenade(charge=1){
  if(!playing||!selectedGrenade)return;
@@ -9624,7 +9674,7 @@ fireButton.addEventListener('touchcancel',()=>{releaseFire();fireId=null},{passi
 fireButton.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pressFire()});
 fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFire()});
 const nadeButton=document.getElementById('nadeBtn');
-let grenadeHoldStarted=0,grenadePointerId=null;
+let grenadeHoldStarted=0,grenadePointerId=null,grenadeTouchId=null;
 const grenadeMaxChargeMs=850;
 function grenadeCharge(){
  if(!grenadeHoldStarted)return 0;
@@ -9633,12 +9683,18 @@ function grenadeCharge(){
 function startGrenadeHold(now=performance.now()){if(!grenadeHoldStarted&&playing)grenadeHoldStarted=now}
 function releaseGrenadeHold(){
  if(!grenadeHoldStarted)return;
- const charge=grenadeCharge();grenadeHoldStarted=0;throwGrenade(charge);
+ const charge=grenadeCharge();grenadeHoldStarted=0;
+  if(grenadeTrajectory.line)grenadeTrajectory.line.visible=false;
+  throwGrenade(charge);
 }
 if(nadeButton){
- nadeButton.addEventListener('pointerdown',e=>{e.preventDefault();grenadePointerId=e.pointerId;startGrenadeHold();if(nadeButton.setPointerCapture)nadeButton.setPointerCapture(e.pointerId)});
- nadeButton.addEventListener('pointerup',e=>{if(e.pointerId!==grenadePointerId)return;e.preventDefault();grenadePointerId=null;releaseGrenadeHold()});
- nadeButton.addEventListener('pointercancel',()=>{grenadePointerId=null;grenadeHoldStarted=0});
+ nadeButton.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];grenadeTouchId=t.identifier;look={id:t.identifier,x:t.clientX,y:t.clientY};startGrenadeHold()},{passive:false});
+ nadeButton.addEventListener('touchmove',moveLookTouch,{passive:true});
+ nadeButton.addEventListener('touchend',e=>{if([...e.changedTouches].some(t=>t.identifier===grenadeTouchId)){grenadeTouchId=null;if([...e.changedTouches].some(t=>t.identifier===look?.id))look=null;releaseGrenadeHold()}},{passive:true});
+ nadeButton.addEventListener('touchcancel',e=>{if([...e.changedTouches].some(t=>t.identifier===grenadeTouchId)){grenadeTouchId=null;grenadeHoldStarted=0;if(grenadeTrajectory.line)grenadeTrajectory.line.visible=false}},{passive:true});
+ nadeButton.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;e.preventDefault();grenadePointerId=e.pointerId;startGrenadeHold();if(nadeButton.setPointerCapture)nadeButton.setPointerCapture(e.pointerId)});
+ nadeButton.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||e.pointerId!==grenadePointerId)return;e.preventDefault();grenadePointerId=null;releaseGrenadeHold()});
+ nadeButton.addEventListener('pointercancel',()=>{grenadePointerId=null;grenadeHoldStarted=0;if(grenadeTrajectory.line)grenadeTrajectory.line.visible=false});
 }
 if(grenadeHudEl)grenadeHudEl.addEventListener('click',()=>{if(playing)cycleGrenade()});
 // Desktop controls: WASD/arrows move, mouse aims (pointer lock or drag) and fires.
@@ -10077,7 +10133,7 @@ function animate(now){
  renderer.shadowMap.needsUpdate=(frameIndex&1)===0;
  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
  surfMat.opacity=.64+Math.sin(now*.0012)*.07;
- updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);updateGrenadeEffects(dt,now);
+ updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);updateGrenadeTrajectory();updateGrenadeEffects(dt,now);
  // Resolve the equipped weapon once per frame instead of re-looking it up
  // for auto-fire, the bayonet and the first-person sway.
  const weaponSpec=weaponSpecs[player.weapon],weaponSpecial=specialId(player.weapon);
