@@ -2022,15 +2022,21 @@ let shotTargets=enemies.concat(coverMeshes);
 // collision spheres, so removing them here loses nothing.
 function refreshLivingEnemies(){livingEnemies=[];for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.userData&&e.userData.alive)livingEnemies.push(e)}}
 function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.concat(coverMeshes)}
-// Enemy weapons, axe/sword props and similar are rigid decoration parented to
-// the character root; they are not part of the skinned body. They sit in
-// front of the chest, so a centre-mass shot used to stop on the gun (dealing
-// damage but finding no hit bone, hence no wound decal). Let shots pass
-// through those props and land on the actual body behind them.
+// Enemy weapons and their muzzle flash are rigid decoration parented to the
+// character root. They sit in front of the chest, so let shots pass through
+// that prop subtree; other non-skinned meshes (including fallback bodies) are
+// still valid damage surfaces.
 function firstBodyHit(hits){
  for(const h of hits){
-  const o=enemyRootOf(h.object);
-  if(o&&!h.object.isSkinnedMesh)continue;
+  const enemy=enemyRootOf(h.object);
+  if(enemy&&enemy.userData.rifle){
+   let o=h.object;
+   while(o&&o!==enemy){
+    if(o===enemy.userData.rifle)break;
+    o=o.parent;
+   }
+   if(o===enemy.userData.rifle)continue;
+  }
   return h;
  }
  return null;
