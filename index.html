@@ -29,7 +29,7 @@
 </style></head><body>
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">COMBAT KNIFE</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="fire" id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="optionsBtn" type="button">OPTIONS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -38,7 +38,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const root=document.getElementById('scene');
-const damageEl=document.getElementById('damage'),crosshairEl=document.querySelector('.crosshair'),menuEl=document.getElementById('menu'),weaponLabelEl=document.getElementById('weaponLabel'),weaponSpecialEl=document.getElementById('weaponSpecial'),killsEl=document.getElementById('kills'),ammoEl=document.getElementById('ammo'),hpTextEl=document.getElementById('hpText'),hpBarEl=document.getElementById('hpBar'),objectiveEl=document.querySelector('.objective'),objectiveLabelEl=document.getElementById('objectiveLabel'),objectiveKillsEl=document.getElementById('objectiveKills'),extractValueEl=document.getElementById('extractValue'),radarEl=document.getElementById('radar');
+const damageEl=document.getElementById('damage'),crosshairEl=document.querySelector('.crosshair'),menuEl=document.getElementById('menu'),weaponLabelEl=document.getElementById('weaponLabel'),weaponSpecialEl=document.getElementById('weaponSpecial'),killsEl=document.getElementById('kills'),ammoEl=document.getElementById('ammo'),hpTextEl=document.getElementById('hpText'),hpBarEl=document.getElementById('hpBar'),objectiveEl=document.querySelector('.objective'),objectiveLabelEl=document.getElementById('objectiveLabel'),objectiveKillsEl=document.getElementById('objectiveKills'),extractValueEl=document.getElementById('extractValue'),radarEl=document.getElementById('radar'),totalEl=document.getElementById('total');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x7fa0a1);scene.fog=new THREE.Fog(0x7fa0a1,24,72);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,260);camera.rotation.order='YXZ';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;root.appendChild(renderer.domElement);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -2035,6 +2035,17 @@ function firstBodyHit(hits){
 // cover and the weapons carried by every archetype.
 let gameMode=6,selectedMode=6;
 let activeSpots=spots,activeStart={x:-8,z:-4,angle:-.2};
+// ---------- Mode 10: endless waves ----------
+// Reuses the island arena and the first ten enemy slots as a recycled squad.
+// Each wave grows larger, tougher and faster, and cycles through all eight era
+// loadout tables so the enemy weapons change as the run goes on.
+const ENDLESS_SLOT_COUNT=10;
+const ENDLESS_INTERMISSION=3.5;
+const endlessSlots=enemies.slice(0,ENDLESS_SLOT_COUNT);
+let endlessWave=0,endlessWaveSize=0,endlessWaveKills=0,endlessSpawned=0,
+    endlessState='idle',endlessIntermission=0,endlessSpawnCd=0,endlessEra=1,
+    endlessHpScale=1,endlessDamageScale=1,endlessKills=0;
+let endlessBest=(()=>{try{return Math.max(0,+(localStorage.getItem('lastStand.bestWave')||0))}catch{return 0}})();
 // ---------- Mode 9: continuous mission ----------
 // A winding single-campaign route: frozen tundra, a multi-room castle, a
 // verdant camp field turning yellow, a desert of shacks, flooded WWI trench
@@ -2111,7 +2122,7 @@ function applyMissionStageEnvironment(stage){
  renderer.shadowMap.needsUpdate=true;
 }
 function missionStageComplete(){return missionStageKills>=10}
-function missionUnlocked(){return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=Math.min(10,enemies.length)}
+function missionUnlocked(){if(gameMode===10)return false;return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=Math.min(10,enemies.length)}
 function missionGateOpen(stage){return stage<missionStage}
 function missionWalkable(x,z){
  for(let i=0;i<MISSION_ZONES.length;i++){const r=MISSION_ZONES[i];if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return true}
@@ -3131,15 +3142,16 @@ const MENU_TEXTS={
  6:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.',
  7:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
  8:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
- 9:'One continuous campaign. Fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship.'
+ 9:'One continuous campaign. Fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship.',
+ 10:'Endless waves. Hold the island as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Loot the fallen, stay alive and beat your best wave.'
 };
-const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD',9:'COMBAT KNIFE'};
+const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD',9:'COMBAT KNIFE',10:'COMBAT KNIFE'};
 // The starting melee arm per mode. The Stick, Sabre, Pitchfork and Energy
 // Sword have their own reach and feel; only the modes in STEALTH_KNIFE_MODES
 // get the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
-const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:30,9:15};
-const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'machete',7:'knife',8:'energysword',9:'knife'};
+const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:30,9:15,10:15};
+const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'machete',7:'knife',8:'energysword',9:'knife',10:'knife'};
 // Modes whose starting melee arm (the Machete, Trench Knife and Combat Knife)
 // instantly kills an enemy that has not detected the player yet.
 const STEALTH_KNIFE_MODES=new Set([5,6,7]);
@@ -4156,7 +4168,13 @@ function applyMode(mode){
  }
  refreshShotTargets();
  applyWeaponSet(mode);
- if(menuTextEl)menuTextEl.textContent=MENU_TEXTS[mode];
+ if(menuTextEl){
+  let text=MENU_TEXTS[mode]||'';
+  if(mode===10&&endlessBest>0)text+=' Personal best: wave '+endlessBest+'.';
+  menuTextEl.textContent=text;
+ }
+ const brandEl=document.querySelector('.brand b');
+ if(brandEl)brandEl.textContent=mode===10?'ENDLESS':'SECTOR 9';
 }
 const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
@@ -5142,7 +5160,7 @@ function weaponSpecial(type){
 const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
 // Bullseye also braces the player: incoming damage is cut while it is held.
 // A bayonet special braces too, and keeps doing so after the blade breaks.
-const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)};
+const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)*(gameMode===10?endlessDamageScale:1)};
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'knife',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -5357,7 +5375,7 @@ function flashCrosshairHit(){crosshairEl.classList.add('hit');clearTimeout(cross
 function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT);damageFlashT=setTimeout(()=>damageEl.className='damage',90)}
 // Cache the last values written so repeated hits do not touch the DOM unless
 // something actually changed.
-const hudCache={kills:null,ammo:null,hp:null,hpWidth:null,objectiveLabel:null,objectiveText:null};
+const hudCache={kills:null,total:null,ammo:null,hp:null,hpWidth:null,objectiveLabel:null,objectiveText:null};
 function styleExtraction(unlocked,now){
  const pulse=.5+.5*Math.sin(now*.0045);
  if(unlocked){
@@ -5372,11 +5390,12 @@ function positionExtraction(){
  const inMission=gameMode===9;
  const px=inMission?MISSION_EXTRACT.x:activeStart.x,pz=inMission?MISSION_EXTRACT.z:activeStart.z;
  extractGroup.position.set(px,0,pz);
- extractGroup.visible=!inMission||missionStage>=7;
+ extractGroup.visible=gameMode===10?false:(!inMission||missionStage>=7);
  extractT=0;
  styleExtraction(false,0);
 }
 function updateExtraction(now,dt){
+ if(gameMode===10){updateEndless(dt);updateHud();return}
  const inMission=gameMode===9,unlocked=missionUnlocked();
  if(inMission){
   extractGroup.visible=missionStage>=7;
@@ -5394,16 +5413,23 @@ function updateExtraction(now,dt){
  updateHud();
 }
 function updateHud(){
- const shownKills=gameMode===9?(missionStage>=8?10:missionStageKills):kills;
+ const endless=gameMode===10;
+ const shownKills=endless?endlessWaveKills:gameMode===9?(missionStage>=8?10:missionStageKills):kills;
  if(hudCache.kills!==shownKills){hudCache.kills=shownKills;killsEl.textContent=shownKills}
+ if(endless&&hudCache.total!==endlessWaveSize){hudCache.total=endlessWaveSize;totalEl.textContent=endlessWaveSize}
  const allDown=missionUnlocked();
- const label=gameMode===9?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
+ const waveBreak=endless&&endlessState==='intermission';
+ const label=endless?(waveBreak?'WAVE CLEAR':'WAVE '+endlessWave):gameMode===9?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
+ const altView=allDown||waveBreak;
  if(hudCache.objectiveLabel!==label){
-  hudCache.objectiveLabel=label;objectiveLabelEl.textContent=label;objectiveEl.classList.toggle('extract',allDown);
-  objectiveKillsEl.style.display=allDown?'none':'';extractValueEl.style.display=allDown?'':'none';
+  hudCache.objectiveLabel=label;objectiveLabelEl.textContent=label;objectiveEl.classList.toggle('extract',altView);
+  objectiveKillsEl.style.display=altView?'none':'';extractValueEl.style.display=altView?'':'none';
  }
  if(allDown){
   const shown=extractT>0?'HOLD <span>'+Math.max(0,EXTRACT_HOLD-extractT).toFixed(1)+'s</span>':'REACH <span>EXTRACT</span>';
+  if(hudCache.objectiveText!==shown){hudCache.objectiveText=shown;extractValueEl.innerHTML=shown}
+ }else if(waveBreak){
+  const shown='NEXT WAVE <span>'+Math.max(0,endlessIntermission).toFixed(1)+'s</span>';
   if(hudCache.objectiveText!==shown){hudCache.objectiveText=shown;extractValueEl.innerHTML=shown}
  }else if(hudCache.objectiveText!==''){hudCache.objectiveText='';extractValueEl.innerHTML=''}
  const melee=weaponSpecs[player.weapon]&&weaponSpecs[player.weapon].fireType==='knife';
@@ -5576,6 +5602,116 @@ function generateMissionRandomSpots(){
   missionRandomSpots.push(generateRandomSpots(10,entry,fallback,[zone.x0,zone.x1,zone.z0,zone.z1]));
  }
 }
+// ---------- Endless wave helpers (mode 10) ----------
+function endlessConcurrentCap(){return Math.min(ENDLESS_SLOT_COUNT,4+Math.floor((endlessWave-1)/2))}
+function endlessAliveCount(){return Math.max(0,endlessSpawned-endlessWaveKills)}
+function clearEndlessPickups(){
+ for(let i=pickups.length-1;i>=0;i--){scene.remove(pickups[i]);pickups.splice(i,1)}
+ for(const e of endlessSlots)e.userData.dropPickup=null;
+}
+// Put a recycled slot back to its clean standing state without touching the
+// other 70 roster meshes. Mirrors the full roster reset in start().
+function resetEndlessSlot(e){
+ const u=e.userData;
+ if(u.dropPickup){const pi=pickups.indexOf(u.dropPickup);if(pi>=0){scene.remove(u.dropPickup);pickups.splice(pi,1)}u.dropPickup=null}
+ u.alive=false;u.dying=undefined;u.death=null;u.flashT=0;
+ u.fireCd=1+Math.random()*2;u.burstLeft=0;u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
+ u.targetPlayer=false;u.sees=false;u.revived=false;u.reviveT=0;u.medicCd=0;u.reviveTarget=null;
+ setEnemyWearVisible(e,true);
+ if(u.flash)u.flash.visible=false;
+ if(u.rifle)u.rifle.visible=true;
+ if(u.deathPivot)u.deathPivot.quaternion.identity();
+ restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
+ e.visible=false;e.position.y=0;
+}
+// Prefer a never-used slot, then recycle the oldest settled corpse. Bodies
+// that are still falling or being carried are left alone.
+function endlessFreeSlot(){
+ let oldest=null,oldestT=-Infinity;
+ for(const e of endlessSlots){
+  const u=e.userData;
+  if(u.alive||heldCorpse===e)continue;
+  const d=u.death;
+  if(!d)return e;
+  if(d.done&&d.t>oldestT){oldestT=d.t;oldest=e}
+ }
+ return oldest;
+}
+function endlessSpawnPoint(){
+ let best=null,bestD=-1;
+ const clear=[];
+ for(const p of activeSpots){
+  const d=Math.hypot(p[0]-player.x,p[1]-player.z);
+  if(d>12)clear.push(p);
+  if(d>bestD){bestD=d;best=p}
+ }
+ const p=clear.length?clear[(Math.random()*clear.length)|0]:best;
+ const jx=p[0]+(Math.random()-.5)*2,jz=p[1]+(Math.random()-.5)*2;
+ return blocked(jx,jz)?[p[0],p[1]]:[jx,jz];
+}
+function endlessSpawnEnemy(){
+ const e=endlessFreeSlot();if(!e)return false;
+ resetEndlessSlot(e);
+ const u=e.userData,type=u.type;
+ u.hp=archetypes[type].hp*activeDifficulty.enemyHp*endlessHpScale;
+ setEnemyLoadout(e,pickEnemyLoadout(type,endlessEra,endlessSpawned));
+ const p=endlessSpawnPoint();
+ e.position.set(p[0],0,p[1]);
+ e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
+ e.visible=true;u.alive=true;
+ updateEnemyRifle(e,0);
+ endlessSpawned++;
+ refreshShotTargets();
+ return true;
+}
+function endlessBeginWave(wave){
+ if(heldCorpse)dropCorpse();
+ endlessWave=wave;
+ endlessWaveKills=0;endlessSpawned=0;
+ endlessWaveSize=Math.min(30,4+wave*2);
+ endlessEra=((wave-1)%8)+1;
+ endlessHpScale=Math.min(3.5,1+(wave-1)*.1);
+ endlessDamageScale=Math.min(2.5,1+(wave-1)*.06);
+ endlessState='active';endlessIntermission=0;endlessSpawnCd=.4;
+ for(const e of endlessSlots)resetEndlessSlot(e);
+ clearEndlessPickups();
+ const initial=Math.min(endlessConcurrentCap(),endlessWaveSize);
+ for(let i=0;i<initial;i++)endlessSpawnEnemy();
+ updateHud();
+}
+function endlessWaveComplete(){
+ endlessState='intermission';
+ endlessIntermission=ENDLESS_INTERMISSION;
+ if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
+ player.hp=Math.min(playerMaxHp,player.hp+30);
+ flashHeal();sfx('win');
+ updateHud();
+}
+function updateEndless(dt){
+ if(gameMode!==10||!playing)return;
+ if(endlessState==='intermission'){
+  endlessIntermission-=dt;
+  if(endlessIntermission<=0)endlessBeginWave(endlessWave+1);
+  return;
+ }
+ if(endlessState!=='active')return;
+ if(endlessWaveKills>=endlessWaveSize){endlessWaveComplete();return}
+ if(endlessSpawned<endlessWaveSize&&endlessAliveCount()<endlessConcurrentCap()){
+  endlessSpawnCd-=dt;
+  if(endlessSpawnCd<=0){
+   if(endlessSpawnEnemy())endlessSpawnCd=Math.max(.35,.85-endlessWave*.03);
+   else endlessSpawnCd=.25;
+  }
+ }
+}
+function startEndlessRun(){
+ endlessWave=0;endlessWaveKills=0;endlessSpawned=0;endlessKills=0;
+ endlessState='active';endlessIntermission=0;endlessSpawnCd=0;
+ endlessHpScale=1;endlessDamageScale=1;
+ clearEndlessPickups();
+ for(const e of endlessSlots)resetEndlessSlot(e);
+ endlessBeginWave(1);
+}
 // Weapon slots are replaced by dropped-weapon pickups.
 function start(){
  dropCorpse();applyMode(selectedMode);
@@ -5590,7 +5726,7 @@ function start(){
  knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');
  clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);
  pickups.forEach(p=>scene.remove(p));pickups.length=0;
- kills=0;playerMaxHp=100;
+ kills=0;playerMaxHp=100;totalEl.textContent='10';
  missionStage=0;missionStageKills=0;
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
  if(selectedMode===9){for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}}
@@ -5614,6 +5750,8 @@ function start(){
    MISSION_STAGE_SPOTS.forEach((p,i)=>{enemies[i].position.set(p[0],0,p[1])});
   }
   activateMissionStage(0);
+ }else if(selectedMode===10){
+  startEndlessRun();
  }else{
   for(let i=0;i<10;i++){
    const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
@@ -7129,6 +7267,7 @@ function killEnemy(e,hit){
  const healed=Math.min(Math.max(0,playerMaxHp-player.hp),KILL_HEAL*activeDifficulty.killHeal);
  if(healed>0){player.hp+=healed;flashHeal()}
  kills++;
+ if(gameMode===10){endlessWaveKills++;endlessKills++}
  if(gameMode===9&&e.userData.missionStage===missionStage){
   missionStageKills++;
   if(missionStageKills>=10&&missionStage<7){
@@ -7158,6 +7297,7 @@ function reviveEnemy(e,medic){
  if(e.userData.rifle)e.userData.rifle.visible=true;
  if(e.userData.dropPickup){const pi=pickups.indexOf(e.userData.dropPickup);if(pi>=0){scene.remove(e.userData.dropPickup);pickups.splice(pi,1)}e.userData.dropPickup=null}
  sfx('revive');kills=Math.max(0,kills-1);
+ if(gameMode===10)endlessWaveKills=Math.max(0,endlessWaveKills-1);
  if(gameMode===9&&missionStage<8&&e.userData.missionStage===missionStage)missionStageKills=Math.max(0,missionStageKills-1);
  updateHud();
  return true;
@@ -8326,7 +8466,32 @@ function updateBlood(dt){
  bloodMesh.count=alive;bloodMesh.visible=alive>0;
  if(alive)bloodMesh.instanceMatrix.needsUpdate=true;
 }
-function end(win){sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();extractGroup.visible=false;if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();crosshairEl.classList.remove('hit');document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');const m=menuEl;m.style.display='flex';m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';const total=gameMode===9?enemies.length:Math.min(10,enemies.length);m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';m.querySelector('button').textContent='DEPLOY AGAIN'}
+function end(win){
+ sfx(win?'win':'hurt');playing=false;firing=false;dropCorpse();
+ if(gameMode===10){
+  if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
+  endlessState='idle';
+ }
+ extractGroup.visible=false;
+ if(typeof heldMove!=='undefined'){heldMove.clear();refreshKeyMove()}
+ if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
+ crosshairEl.classList.remove('hit');
+ document.querySelector('.controls').classList.add('hidden');
+ document.querySelector('.hud').classList.add('hidden');
+ const m=menuEl;m.style.display='flex';
+ if(gameMode===10){
+  m.querySelector('.kicker').textContent='ENDLESS REPORT';
+  m.querySelector('h1').innerHTML='WAVE <span>'+endlessWave+'</span>';
+  m.querySelector('p').textContent='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and put down '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.';
+  m.querySelector('button').textContent='DEPLOY AGAIN';
+  return;
+ }
+ m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
+ m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
+ const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
+ m.querySelector('p').textContent=win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.';
+ m.querySelector('button').textContent='DEPLOY AGAIN';
+}
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
 const bayonetLunge={gun:null,start:0,end:0,baseZ:0};
 const fireButton=document.getElementById('fire');
