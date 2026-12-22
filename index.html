@@ -9493,7 +9493,7 @@ function updateGrenadeBlasts(dt){
 }
 function updateGasDamage(dt,now){
  if(!gasClouds.length){for(const e of livingEnemies)e.userData.gasDamageNext=0;return}
- const damageTick=52*(activeDifficulty.enemyHp||1);
+ const damageTick=52;
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   let cloud=null;
