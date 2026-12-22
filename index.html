@@ -2029,7 +2029,7 @@ function refreshShotTargets(){refreshLivingEnemies();shotTargets=livingEnemies.c
 // through those props and land on the actual body behind them.
 function firstBodyHit(hits){
  for(const h of hits){
-  let o=h.object;while(o&&o.userData.hp===undefined)o=o.parent;
+  const o=enemyRootOf(h.object);
   if(o&&!h.object.isSkinnedMesh)continue;
   return h;
  }
@@ -7897,7 +7897,7 @@ function bladeRayHit(reach){
  const corpse=ragdollRayHit(camera.position,frameScratch.direction,reach);
  if(corpse&&(!meshHit||corpse.dist<meshHit.distance))return {target:corpse.enemy,hit:{point:corpse.point},point:corpse.point};
  if(!meshHit)return null;
- let o=meshHit.object;while(o&&o.userData.hp===undefined)o=o.parent;
+ const o=enemyRootOf(meshHit.object);
  return o?{target:o,hit:meshHit}:null;
 }
 function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
@@ -8107,7 +8107,7 @@ function shoot(){
   }
   if(!meshHit)continue;
   const hit=meshHit;
-  let target=hit.object;while(target&&target.userData.hp===undefined)target=target.parent;
+  const target=enemyRootOf(hit.object);
   if(!target){
    // Static geometry: the usual pooled bullet hole, plus an embedded arrow
    // for crossbow/longbow hits.
@@ -8635,8 +8635,14 @@ function enemySkinMeshes(enemy){
  return list;
 }
 function enemyRootOf(o){
- while(o&&(!o.userData||o.userData.hp===undefined))o=o.parent;
- return o;
+ // Resolve to the character root, not merely the nearest object that happens
+ // to carry an hp field. A mounted prop or nested rig object must never
+ // become the damage target; doing so can silently make a registered hit miss.
+ while(o){
+  if(o.userData&&o.userData.hp!==undefined&&enemies.includes(o))return o;
+  o=o.parent;
+ }
+ return null;
 }
 // Whether a struck surface is still rendered. A wound that landed on a
 // garment has to sit on the garment while it is worn, then drop onto the skin
@@ -8921,7 +8927,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null,skinHit=null){
  }
  if(!target)target=closestEnemySkinSurface(enemy,hit.point);
  if(!target){
-  let root=hit.object;while(root&&root.userData.hp===undefined)root=root.parent;
+  const root=enemyRootOf(hit.object);
   const fallback=bone||(root&&nearestEnemyBone(root,hit.point));
   if(!fallback)return;
   fallback.updateWorldMatrix(true,false);fallback.getWorldPosition(enemyHoleScratch.bonePos);
