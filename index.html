@@ -4560,9 +4560,9 @@ function ensureSelectedGrenade(preferred){
 }
 for(const kind of grenadeKinds){
  const sel=infiniteSelects[kind];if(!sel)continue;
- sel.value=grenadeModes[kind];
+ sel.value=grenadeModes[kind]==='infinite'?'on':grenadeModes[kind];
  sel.addEventListener('change',()=>{
-  grenadeModes[kind]=sel.value==='infinite'?'infinite':sel.value==='finite'?'finite':'off';
+  grenadeModes[kind]=sel.value==='on'||sel.value==='infinite'?'infinite':sel.value==='finite'?'finite':'off';
   infiniteGrenades[kind]=grenadeModes[kind]==='infinite';
   try{localStorage.setItem(infiniteStorageKey(kind),grenadeModes[kind])}catch{}
   if(grenadeModes[kind]==='off')grenadeAmmo[kind]=0;
@@ -9399,7 +9399,7 @@ function detonateGrenade(kind,x,z,y){
   spawnGasCloud(x,z,info.radius,info.life);
  }
 }
-function throwGrenade(){
+function throwGrenade(charge=1){
  if(!playing||!selectedGrenade)return;
  const now=performance.now();
  if(now<grenadeReadyAt)return;
@@ -9416,7 +9416,9 @@ function throwGrenade(){
  const hl=Math.hypot(hx,hz);
  if(hl>1e-4){hx/=hl;hz/=hl}else{hx=-Math.sin(player.angle);hz=-Math.cos(player.angle)}
  const up=.24+Math.max(0,grenadeDirScratch.y)*.22;
- const speed=kind==='gas'?15.5:16;
+ const throwCharge=Math.max(0,Math.min(1,charge));
+ const minSpeed=kind==='gas'?6.8:7.2,maxSpeed=kind==='gas'?15.5:16;
+ const speed=minSpeed+(maxSpeed-minSpeed)*throwCharge;
  const dl=Math.hypot(hx,up,hz);
  const sx=player.x+hx*.38,sz=player.z+hz*.38;
  const x=blocked(sx,sz)?player.x:sx,z=blocked(sx,sz)?player.z:sz,y=1.48;
@@ -9434,6 +9436,19 @@ function cycleGrenade(){
  hudCache.grenade=null;
  updateHud();
 }
+function grenadeTouchesEnemy(x0,y0,z0,x1,y1,z1){
+ const dx=x1-x0,dz=z1-z0,segLenSq=dx*dx+dz*dz;
+ for(const e of livingEnemies){
+  if(!e.userData.alive)continue;
+  const ex=e.position.x-x0,ez=e.position.z-z0;
+  const t=segLenSq>1e-8?Math.max(0,Math.min(1,(ex*dx+ez*dz)/segLenSq)):0;
+  const ox=x0+dx*t-e.position.x,oz=z0+dz*t-e.position.z;
+  const scale=Math.max(.7,e.scale.y||1),radius=.55*scale;
+  const y=y0+(y1-y0)*t;
+  if(ox*ox+oz*oz<=radius*radius&&y>=.05*scale&&y<=2.05*scale)return true;
+ }
+ return false;
+}
 function updateGrenadeProjectiles(dt){
  for(let i=grenadeProjectiles.length-1;i>=0;i--){
   const g=grenadeProjectiles[i];
@@ -9445,11 +9460,18 @@ function updateGrenadeProjectiles(dt){
    continue;
   }
   g.vy-=15*dt;
+  const ox=g.x,oy=g.y,oz=g.z;
   const nx=g.x+g.vx*dt,nz=g.z+g.vz*dt;
   if(!blocked(nx,g.z))g.x=nx;else g.vx=-g.vx*.42;
   if(!blocked(g.x,nz))g.z=nz;else g.vz=-g.vz*.42;
   g.y+=g.vy*dt;
   if(g.y<.13){g.y=.13;if(g.vy<0){g.vy=-g.vy*.34;g.vx*=.72;g.vz*=.72;if(Math.abs(g.vy)<.45)g.vy=0}}
+  if(grenadeTouchesEnemy(ox,oy,oz,g.x,g.y,g.z)){
+   g.mesh.visible=false;
+   grenadeProjectiles.splice(i,1);
+   detonateGrenade(g.kind,g.x,g.z,g.y);
+   continue;
+  }
   const drag=Math.exp(-dt*.18);g.vx*=drag;g.vz*=drag;
   g.mesh.position.set(g.x,g.y,g.z);
   g.mesh.rotation.x+=g.spin*dt;g.mesh.rotation.z+=g.spin*.6*dt;
@@ -9502,7 +9524,11 @@ function fleeEnemyFromGas(e,u,dt,speed){
  const len=Math.hypot(dx,dz);
  if(len<1e-3){const a=(u.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
  else{dx/=len;dz/=len}
- const step=Math.max(.02,speed*1.18*dt);
+ const type=e.userData.type||'Scout';
+ const maxHp=Math.max(1,(archetypes[type]?.hp||75)*activeDifficulty.enemyHp*(gameMode===11?endlessHpScale:1));
+ const hpRatio=Math.max(.25,Math.min(1,(e.userData.hp||0)/maxHp));
+ const fleeSpeed=speed*(.25+.75*hpRatio);
+ const step=Math.max(.02,fleeSpeed*1.18*dt);
  for(const ang of [0,.55,-.55,1.1,-1.1,1.75,-1.75,2.6,-2.6]){
   const cs=Math.cos(ang),sn=Math.sin(ang);
   const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
@@ -9598,7 +9624,22 @@ fireButton.addEventListener('touchcancel',()=>{releaseFire();fireId=null},{passi
 fireButton.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')pressFire()});
 fireButton.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')releaseFire()});
 const nadeButton=document.getElementById('nadeBtn');
-if(nadeButton)nadeButton.addEventListener('pointerdown',e=>{e.preventDefault();throwGrenade()});
+let grenadeHoldStarted=0,grenadePointerId=null;
+const grenadeMaxChargeMs=850;
+function grenadeCharge(){
+ if(!grenadeHoldStarted)return 0;
+ return Math.max(0,Math.min(1,(performance.now()-grenadeHoldStarted)/grenadeMaxChargeMs));
+}
+function startGrenadeHold(now=performance.now()){if(!grenadeHoldStarted&&playing)grenadeHoldStarted=now}
+function releaseGrenadeHold(){
+ if(!grenadeHoldStarted)return;
+ const charge=grenadeCharge();grenadeHoldStarted=0;throwGrenade(charge);
+}
+if(nadeButton){
+ nadeButton.addEventListener('pointerdown',e=>{e.preventDefault();grenadePointerId=e.pointerId;startGrenadeHold();if(nadeButton.setPointerCapture)nadeButton.setPointerCapture(e.pointerId)});
+ nadeButton.addEventListener('pointerup',e=>{if(e.pointerId!==grenadePointerId)return;e.preventDefault();grenadePointerId=null;releaseGrenadeHold()});
+ nadeButton.addEventListener('pointercancel',()=>{grenadePointerId=null;grenadeHoldStarted=0});
+}
 if(grenadeHudEl)grenadeHudEl.addEventListener('click',()=>{if(playing)cycleGrenade()});
 // Desktop controls: WASD/arrows move, mouse aims (pointer lock or drag) and fires.
 const MOVE_CODES={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
@@ -9615,12 +9656,13 @@ addEventListener('keydown',e=>{
   else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
   return;
  }
- if(e.code==='KeyG'){if(!playing)return;e.preventDefault();if(!e.repeat)throwGrenade();return}
+ if(e.code==='KeyG'){if(!playing)return;e.preventDefault();if(!e.repeat)startGrenadeHold();return}
  if(e.code==='KeyQ'){if(!playing)return;e.preventDefault();if(!e.repeat)cycleGrenade();return}
  if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
 });
 addEventListener('keyup',e=>{
  if(MOVE_CODES[e.code]){heldMove.delete(e.code);refreshKeyMove();return}
+ if(e.code==='KeyG')releaseGrenadeHold();
  if(e.code==='Space')releaseFire();
 });
 addEventListener('blur',()=>{heldMove.clear();refreshKeyMove();releaseFire()});
