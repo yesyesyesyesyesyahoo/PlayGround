@@ -56,7 +56,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY SURRENDER</span><select id="surrenderSelect"><option value="on" selected>ON</option><option value="off">OFF</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -1648,13 +1648,22 @@ function makeEnemy(archetype='Scout'){
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
-// Enemy Wounding is opt-in. Wounded bodies sit one Skimpy step below the
-// configured level, so level 2 keeps them dressed and level 3 strips only
-// their outer clothing; a real death still uses the configured level.
-let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.wounding')==='on'}catch{return false}})();
-// Enemy surrender is opt-in-safe: enabled by default to preserve the
-// kneeling/mercy behaviour, but can be turned off for a fight-to-the-end run.
-let enemySurrender=(()=>{try{const v=localStorage.getItem('lastStand.surrender');return v===null||v==='on'}catch{return true}})();
+// Enemy Hurt Behaviour is a single mode: DEATH kills normally, WOUND opens the
+// extra wounded pool, SURRENDER makes badly hurt enemies kneel and allows
+// sparing them for bonus cash. Wounded bodies sit one Skimpy step below the
+// configured level; a real death still uses the configured level.
+const ENEMY_HURT_BEHAVIOURS=['death','wound','surrender'];
+let enemyHurtBehaviour=(()=>{
+ try{
+  const saved=localStorage.getItem('lastStand.hurtBehaviour');
+  if(ENEMY_HURT_BEHAVIOURS.includes(saved))return saved;
+  if(localStorage.getItem('lastStand.wounding')==='on')return 'wound';
+  const legacySurrender=localStorage.getItem('lastStand.surrender');
+  return legacySurrender===null||legacySurrender==='on'?'surrender':'death';
+ }catch{return 'surrender'}
+})();
+const enemyWoundingActive=()=>enemyHurtBehaviour==='wound';
+const enemySurrenderActive=()=>enemyHurtBehaviour==='surrender';
 function enemyReviveUnderwear(e){
  const u=e&&e.userData;
  return !!(u&&u.revivedUndressed&&u.alive&&skimpyLevel>=3);
@@ -4652,10 +4661,20 @@ const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
 if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
-const woundingSelect=document.getElementById('woundingSelect');
-if(woundingSelect){woundingSelect.value=enemyWounding?'on':'off';woundingSelect.addEventListener('change',()=>{enemyWounding=woundingSelect.value==='on';try{localStorage.setItem('lastStand.wounding',enemyWounding?'on':'off')}catch{}})}
-const surrenderSelect=document.getElementById('surrenderSelect');
-if(surrenderSelect){surrenderSelect.value=enemySurrender?'on':'off';surrenderSelect.addEventListener('change',()=>{enemySurrender=surrenderSelect.value==='on';try{localStorage.setItem('lastStand.surrender',enemySurrender?'on':'off')}catch{}})}
+const enemyHurtSelect=document.getElementById('enemyHurtSelect');
+if(enemyHurtSelect){
+ enemyHurtSelect.value=enemyHurtBehaviour;
+ enemyHurtSelect.addEventListener('change',()=>{
+  const value=enemyHurtSelect.value;
+  enemyHurtBehaviour=ENEMY_HURT_BEHAVIOURS.includes(value)?value:'surrender';
+  enemyHurtSelect.value=enemyHurtBehaviour;
+  try{
+   localStorage.setItem('lastStand.hurtBehaviour',enemyHurtBehaviour);
+   localStorage.removeItem('lastStand.wounding');
+   localStorage.removeItem('lastStand.surrender');
+  }catch{}
+ });
+}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
@@ -5674,6 +5693,16 @@ const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
 let paused=false,runStartedAt=0,runElapsedMs=0;
 const MONEY_WIN_REWARD=100,MONEY_SPARE_BONUS=25;
+// Surrender already pays spare cash, so it trims the end-of-round win reward;
+// wounding effectively extends enemy health, so it slightly raises that reward.
+const HURT_BEHAVIOUR_REWARD_SCALE={death:1,wound:1.1,surrender:.9};
+function hurtBehaviourRewardScale(){return HURT_BEHAVIOUR_REWARD_SCALE[enemyHurtBehaviour]??1}
+function hurtBehaviourPayoutTag(){
+ const pct=Math.round((hurtBehaviourRewardScale()-1)*100);
+ if(pct>0)return ' · Wound +'+pct+'%';
+ if(pct<0)return ' · Surrender '+pct+'%';
+ return '';
+}
 let money=(()=>{try{const n=Math.floor(+(localStorage.getItem('lastStand.money')||0));return Number.isFinite(n)&&n>0?n:0}catch{return 0}})();
 const moneyEl=document.getElementById('money');
 function saveMoney(){try{localStorage.setItem('lastStand.money',String(money))}catch{}}
@@ -5795,11 +5824,12 @@ if(cheatUnlockBtn)cheatUnlockBtn.addEventListener('click',()=>{
  setCheatStatus('UNLOCK CHEAT APPLIED · ALL DIFFICULTIES UNLOCKED');
 });
 function awardRunMoney(win){
- const winReward=win?(activeDifficulty.winReward??MONEY_WIN_REWARD):0;
+ const baseWinReward=win?(activeDifficulty.winReward??MONEY_WIN_REWARD):0;
+ const winReward=Math.round(baseWinReward*hurtBehaviourRewardScale());
  const spareBonus=Math.max(0,runStats.spared|0)*MONEY_SPARE_BONUS;
  const earned=winReward+spareBonus;
  if(earned>0){money+=earned;saveMoney();updateMoneyDisplay()}
- return {winReward,spareBonus,earned};
+ return {winReward,baseWinReward,spareBonus,earned};
 }
 updateMoneyDisplay();
 const runStats={shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0};
@@ -8249,7 +8279,7 @@ function resetWoundedState(e){
 // damage carried into it; if the hit deals enough to empty the pool, it kills.
 function handleEnemyLethal(e,hit){
  const u=e&&e.userData;
- if(enemyWounding&&u&&u.alive&&!u.wounded&&!u.surrendered){
+ if(enemyWoundingActive()&&u&&u.alive&&!u.wounded&&!u.surrendered){
   const shot=Math.max(0,hit&&Number.isFinite(hit.damage)?hit.damage:0);
   const remaining=enemyMaxHp(e)*.5-shot;
   if(remaining>0){beginWounded(e,hit,remaining);return true}
@@ -8569,7 +8599,7 @@ function beginSurrender(e){
  return true;
 }
 function maybeBeginSurrender(e){
- if(!enemySurrender)return false;
+ if(!enemySurrenderActive())return false;
  const u=e&&e.userData;
  if(!u||!u.alive||u.wounded||u.woundRecover>0||u.surrendered||u.spared)return false;
  if(!(u.hp>0))return false;
@@ -10377,7 +10407,7 @@ function end(win){
  runElapsedMs=currentRunTime();
  const payout=awardRunMoney(win);
  const newlyUnlocked=win&&gameMode!==10?recordDifficultyWin(selectedDifficulty):0;
- const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
+ const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+hurtBehaviourPayoutTag()+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
  sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();resetThermalEffects();clearGrenadeEffects();
  if(gameMode===10){
