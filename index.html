@@ -11,6 +11,7 @@
 .field select{-webkit-appearance:none;appearance:none;width:100%;border:1px solid #baff6588;background-color:#0d1a18e6;color:#d3ddda;font:800 11px Arial;letter-spacing:1.5px;padding:12px 32px 12px 12px;margin:0;pointer-events:auto;cursor:pointer;outline:none;border-radius:0;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) calc(50% - 2px),calc(100% - 12px) calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .field select:focus{border-color:#baff65;box-shadow:0 0 0 1px #baff6555}
 .field select option{background:#0d1a18;color:#d3ddda}
+.field select option:disabled{color:#5b6f69}
 .field select[data-level="1"]{border-color:#baff65aa;color:#d9ff9a}
 .field select[data-level="2"]{border-color:#ffc65eaa;color:#ffc65e}
 .field select[data-level="3"]{border-color:#ff6a5eaa;color:#ff8a80}
@@ -4529,17 +4530,48 @@ if(modeSelect)modeSelect.addEventListener('change',()=>{
 // Difficulty only changes enemy health/damage and kill healing; the world and
 // player loadout are the same. Easy is the default.
 const DIFFICULTY_SPECS={
- 1:{label:'EASY',enemyHp:1,enemyDamage:1,killHeal:1},
- 2:{label:'NORMAL',enemyHp:1.5,enemyDamage:1.5,killHeal:.6},
- 3:{label:'HARD',enemyHp:2,enemyDamage:2,killHeal:.3},
- 4:{label:'INSANE',enemyHp:3,enemyDamage:3,killHeal:.15},
- 5:{label:'IMPOSSIBLE',enemyHp:5,enemyDamage:5,killHeal:0}
+ 1:{label:'EASY',enemyHp:1,enemyDamage:1,killHeal:1,winReward:100},
+ 2:{label:'NORMAL',enemyHp:1.5,enemyDamage:1.5,killHeal:.6,winReward:150},
+ 3:{label:'HARD',enemyHp:2,enemyDamage:2,killHeal:.3,winReward:200},
+ 4:{label:'INSANE',enemyHp:3,enemyDamage:3,killHeal:.15,winReward:300},
+ 5:{label:'IMPOSSIBLE',enemyHp:5,enemyDamage:5,killHeal:0,winReward:500}
 };
+const MAX_DIFFICULTY=5;
+// Difficulty progression is global across modes: every mode is available from
+// the start, but winning at a difficulty unlocks the next one. The unlocked
+// ceiling is stored locally; EASY is always available.
+let unlockedDifficulty=(()=>{try{const n=Math.floor(+(localStorage.getItem('lastStand.unlockedDifficulty')||1));return n>=1&&n<=MAX_DIFFICULTY?n:1}catch{return 1}})();
 let selectedDifficulty=1,activeDifficulty=DIFFICULTY_SPECS[1];
 const difficultySelect=document.getElementById('difficultySelect');
+function updateDifficultyOptions(){
+ if(!difficultySelect)return;
+ for(const opt of difficultySelect.options){
+  const lvl=+opt.value,spec=DIFFICULTY_SPECS[lvl];
+  if(!spec)continue;
+  const locked=lvl>unlockedDifficulty;
+  opt.disabled=locked;
+  opt.textContent=spec.label+(locked?' · LOCKED':'');
+ }
+ if(selectedDifficulty>unlockedDifficulty){
+  selectedDifficulty=unlockedDifficulty;
+  difficultySelect.value=String(selectedDifficulty);
+  difficultySelect.dataset.level=String(selectedDifficulty);
+  missionCheckpoint=loadMissionCheckpoint();
+ }
+}
+function recordDifficultyWin(difficulty){
+ if(!(difficulty>0)||difficulty>=MAX_DIFFICULTY)return 0;
+ const next=difficulty+1;
+ if(next<=unlockedDifficulty)return 0;
+ unlockedDifficulty=next;
+ try{localStorage.setItem('lastStand.unlockedDifficulty',String(unlockedDifficulty))}catch{}
+ updateDifficultyOptions();
+ return unlockedDifficulty;
+}
 if(difficultySelect)difficultySelect.addEventListener('change',()=>{
- selectedDifficulty=+difficultySelect.value;
- difficultySelect.dataset.level=difficultySelect.value;
+ selectedDifficulty=Math.max(1,Math.min(unlockedDifficulty,+difficultySelect.value||1));
+ difficultySelect.value=String(selectedDifficulty);
+ difficultySelect.dataset.level=String(selectedDifficulty);
  missionCheckpoint=loadMissionCheckpoint();
  updateMissionContinue();
 });
@@ -4589,6 +4621,7 @@ if(missionContinueBtn)missionContinueBtn.addEventListener('click',()=>{
  start();
 });
 updateMissionContinue();
+updateDifficultyOptions();
 const skimpySelect=document.getElementById('skimpySelect');
 const bloodSelect=document.getElementById('bloodSelect');
 const optionsModal=document.getElementById('optionsModal');
@@ -5650,7 +5683,7 @@ const moneyEl=document.getElementById('money');
 function updateMoneyDisplay(){if(moneyEl)moneyEl.textContent=String(money)}
 function saveMoney(){try{localStorage.setItem('lastStand.money',String(money))}catch{}}
 function awardRunMoney(win){
- const winReward=win?MONEY_WIN_REWARD:0;
+ const winReward=win?(activeDifficulty.winReward??MONEY_WIN_REWARD):0;
  const spareBonus=Math.max(0,runStats.spared|0)*MONEY_SPARE_BONUS;
  const earned=winReward+spareBonus;
  if(earned>0){money+=earned;saveMoney();updateMoneyDisplay()}
@@ -10077,7 +10110,9 @@ function end(win){
  if(!playing)return;
  runElapsedMs=currentRunTime();
  const payout=awardRunMoney(win);
+ const newlyUnlocked=win&&gameMode!==10?recordDifficultyWin(selectedDifficulty):0;
  const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
+ const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
  sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();clearGrenadeEffects();
  if(gameMode===10){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
@@ -10093,7 +10128,7 @@ function end(win){
  if(gameMode===10){
   m.querySelector('.kicker').textContent='ENDLESS REPORT';
   m.querySelector('h1').innerHTML='WAVE <span>'+endlessWave+'</span>';
-  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine;
+  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine+unlockLine;
   m.querySelector('button').textContent='DEPLOY AGAIN';
   return;
  }
@@ -10101,7 +10136,7 @@ function end(win){
  m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
  m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
  const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
- m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine;
+ m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine+unlockLine;
  m.querySelector('button').textContent=gameMode===9&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
  updateMissionContinue();
 }
