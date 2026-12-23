@@ -7971,6 +7971,7 @@ const REVIVE_RANGE=1.15,REVIVE_TIME=4,WOUND_RECOVER_TIME=.45;
 // Wounded bodies crawl faster than the original slow drag, and once out of the
 // player's immediate reach they head for a nearby standing ally.
 const WOUNDED_SPEED_SCALE=.26,WOUNDED_SEEK_PLAYER_DIST=12,WOUNDED_SEEK_ALLY_RANGE=18,WOUNDED_SEEK_SCAN_MS=900;
+function woundPivotTarget(u){return u.woundPivotY*(u.woundFall==='back'?.185:.24)}
 const _reviveEye=new THREE.Vector3(),_reviveTo=new THREE.Vector3();
 function unlockRevive(e){
  const u=e&&e.userData;if(!u)return;
@@ -8069,23 +8070,23 @@ function applyWoundedPose(e,now,dt,moving){
   if(sp&&sp.abdomen)sp.abdomen.rotation.set(-.03,.05*sw,.05*sw);
   if(sp&&sp.chest)sp.chest.rotation.set(0,-.025*sw,-.04*sw);
   if(nk)nk.rotation.set(-.30+.03*Math.sin(2*phase),0,-.09*sw);
-  if(ll)ll.rotation.set(-.45+.12*liftL,-.035,-.20);
-  if(rl)rl.rotation.set(-.45+.12*liftR,.035,.20);
-  if(lk)lk.rotation.set(.46+.26*liftL,0,0);
-  if(rk)rk.rotation.set(.46+.26*liftR,0,0);
+  if(ll)ll.rotation.set(.02+.14*liftL,-.035,-.20);
+  if(rl)rl.rotation.set(.02+.14*liftR,.035,.20);
+  if(lk)lk.rotation.set(.05+.28*liftL,0,0);
+  if(rk)rk.rotation.set(.05+.28*liftR,0,0);
  }else{
   // On the back: elbows dig into the ground and the heels push.
-  if(la)la.rotation.set(.45-.05*rL,0,-.60-.28*rL);
-  if(le)le.rotation.set(.30+.42*rL,0,0);
-  if(ra)ra.rotation.set(.45-.05*rR,0,.60+.28*rR);
-  if(re)re.rotation.set(.30+.42*rR,0,0);
+  if(la)la.rotation.set(.43-.04*rL,0,-.58-.10*rL);
+  if(le)le.rotation.set(-.12-.10*rL,0,0);
+  if(ra)ra.rotation.set(.43-.04*rR,0,.58+.10*rR);
+  if(re)re.rotation.set(-.12-.10*rR,0,0);
   if(sp&&sp.abdomen)sp.abdomen.rotation.set(0,.05*sw,.05*sw);
   if(sp&&sp.chest)sp.chest.rotation.set(0,-.02*sw,-.03*sw);
   if(nk)nk.rotation.set(.18+.04*Math.sin(2*phase),0,-.08*sw);
-  if(ll)ll.rotation.set(-.24+.08*liftL,-.035,-.20);
-  if(rl)rl.rotation.set(-.24+.08*liftR,.035,.20);
-  if(lk)lk.rotation.set(.68-.22*liftL,0,0);
-  if(rk)rk.rotation.set(.68-.22*liftR,0,0);
+  if(ll)ll.rotation.set(-.19-.18*liftL,-.035,-.20);
+  if(rl)rl.rotation.set(-.19-.18*liftR,.035,.20);
+  if(lk)lk.rotation.set(.33+.07*liftL,0,0);
+  if(rk)rk.rotation.set(.33+.07*liftR,0,0);
  }
 }
 function woundCrawlTargetValid(e,t){
@@ -8118,7 +8119,7 @@ function updateWoundedEnemy(e,now,dt){
  const fallK=Math.min(1,dt*7);
  pivot.rotation.x+=(u.woundAngle-pivot.rotation.x)*fallK;
  pivot.rotation.z=Math.sin(now*.004+(u.phase||0))*.08*Math.min(1,(u.woundedT||0)/.6);
- pivot.position.y+=(u.woundPivotY*.24-pivot.position.y)*Math.min(1,dt*5);
+ pivot.position.y+=(woundPivotTarget(u)-pivot.position.y)*Math.min(1,dt*5);
  const gas=(u.gasLockedUntil||0)>now;
  const speed=(archetypes[u.type]?.speed||3)*WOUNDED_SPEED_SCALE*(gas?1.7:1);
  // Once a reviver is committed over the body it is held in place; it only
