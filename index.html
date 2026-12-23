@@ -44,6 +44,11 @@
 .radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar.enabled{pointer-events:auto}.radar.thermal-ready{cursor:pointer;border-color:#baff6588}.radar.thermal-on{border-color:#ff8a4a;box-shadow:0 0 16px #ff8a4a66}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#ffd24a;color:#ffd24a;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
 .thermal-btn{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(176px,calc(env(safe-area-inset-top) + 176px));display:none;border:1px solid #ff8a4a88;background:#1c1512dd;color:#ffc49a;font:900 8px Arial;letter-spacing:1px;padding:6px 8px;pointer-events:auto;cursor:pointer;text-shadow:none}
 .thermal-btn.show{display:block}.thermal-btn.on{background:#ff8a4a;color:#1a0d07;border-color:#ffd0a6}
+.cheat-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.cheat-btn{display:block;width:100%;text-align:left;border:1px solid #ff8a4a88;background:#1c1512;color:#ffc49a;font:900 12px Arial;letter-spacing:1.5px;padding:13px 14px;cursor:pointer;pointer-events:auto}
+.cheat-btn:hover{border-color:#ffb07a;background:#281b15}.cheat-btn:active{transform:translateY(1px)}
+.cheat-btn small{display:block;margin-top:4px;font:700 9px Arial;letter-spacing:.5px;color:#c9aaa0}
+#cheatStatus{color:#ffc49a;margin:0 0 14px;min-height:16px}
 @media(max-width:520px){.shop-panel{padding:16px}.shop-item{grid-template-columns:1fr}.shop-buy{justify-self:start;width:100%}.shop-footer{flex-wrap:wrap}.shop-head{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}.thermal-btn{right:14px;top:172px}}
 </style></head><body>
@@ -52,7 +57,7 @@
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY SURRENDER</span><select id="surrenderSelect"><option value="on" selected>ON</option><option value="off">OFF</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
-<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">More extras are on the way. Grenades are now unlocked and upgraded through the Shop.</p><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
+<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -4664,7 +4669,7 @@ function ensureSelectedGrenade(preferred){
  if(preferred&&enabled.includes(preferred)){selectedGrenade=preferred;hudCache.grenade=null;return}
  if(!enabled.includes(selectedGrenade)){selectedGrenade=enabled[0]||'';hudCache.grenade=null}
 }
-document.getElementById('extrasBtn').addEventListener('click',()=>{optionsModal.style.display='none';extrasModal.style.display='flex'});
+document.getElementById('extrasBtn').addEventListener('click',()=>{optionsModal.style.display='none';if(cheatStatusEl)cheatStatusEl.textContent='Cheats apply instantly and persist.';extrasModal.style.display='flex'});
 document.getElementById('closeExtras').addEventListener('click',()=>{extrasModal.style.display='none'});
 extrasModal.addEventListener('click',event=>{if(event.target===extrasModal)extrasModal.style.display='none'});
 document.addEventListener('keydown',event=>{
@@ -5767,6 +5772,28 @@ const shopBtn=document.getElementById('shopBtn'),closeShopBtn=document.getElemen
 if(shopBtn)shopBtn.addEventListener('click',()=>{renderShop();if(shopModal)shopModal.style.display='flex'});
 if(closeShopBtn)closeShopBtn.addEventListener('click',()=>{if(shopModal)shopModal.style.display='none'});
 if(shopModal)shopModal.addEventListener('click',event=>{if(event.target===shopModal)shopModal.style.display='none'});
+// Extras cheats: clicking a button applies its effect immediately and saves.
+const cheatStatusEl=document.getElementById('cheatStatus');
+function setCheatStatus(text){if(cheatStatusEl)cheatStatusEl.textContent=text}
+const cheatMoneyBtn=document.getElementById('cheatMoney');
+if(cheatMoneyBtn)cheatMoneyBtn.addEventListener('click',()=>{
+ money+=1000000;saveMoney();updateMoneyDisplay();
+ setCheatStatus('MONEY CHEAT APPLIED · BALANCE $'+money);
+});
+const cheatShopBtn=document.getElementById('cheatShop');
+if(cheatShopBtn)cheatShopBtn.addEventListener('click',()=>{
+ for(const id of SHOP_ITEM_ORDER)shopLevels[id]=MAX_SHOP_LEVEL;
+ saveShop();renderShop();updateMoneyDisplay();
+ if(typeof updateHud==='function')updateHud();
+ setCheatStatus('SHOP CHEAT APPLIED · ALL UPGRADES MAXED');
+});
+const cheatUnlockBtn=document.getElementById('cheatUnlock');
+if(cheatUnlockBtn)cheatUnlockBtn.addEventListener('click',()=>{
+ unlockedDifficulty=MAX_DIFFICULTY;
+ try{localStorage.setItem('lastStand.unlockedDifficulty',String(unlockedDifficulty))}catch{}
+ updateDifficultyOptions();
+ setCheatStatus('UNLOCK CHEAT APPLIED · ALL DIFFICULTIES UNLOCKED');
+});
 function awardRunMoney(win){
  const winReward=win?(activeDifficulty.winReward??MONEY_WIN_REWARD):0;
  const spareBonus=Math.max(0,runStats.spared|0)*MONEY_SPARE_BONUS;
