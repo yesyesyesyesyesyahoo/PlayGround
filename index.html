@@ -1628,11 +1628,12 @@ let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1)
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
 // Enemy Wounding is opt-in. Wounded bodies sit one Skimpy step below the
 // configured level, so level 2 keeps them dressed and level 3 strips only
-// their outer clothing; a real death still uses the configured level.
+// their outer clothing; revived enemies keep that level while alive, so at
+// level 3 they stay in their undergarments. A real death uses the full level.
 let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.wounding')==='on'}catch{return false}})();
 function enemyAppearanceSkimpy(e){
  const u=e&&e.userData;
- return u&&u.wounded?Math.max(1,skimpyLevel-1):skimpyLevel;
+ return u&&u.alive&&(u.wounded||u.revived)?Math.max(1,skimpyLevel-1):skimpyLevel;
 }
 
 // The roster is built after the enemy models load. The Options panel can be
@@ -1673,6 +1674,9 @@ function applyEnemySkimpyState(e){
   if(u.rifle)u.rifle.visible=false;
  }else{
   setEnemyWearVisible(e,true);
+  // A revived body at Skimpy 3 stays stripped to its undergarments while
+  // keeping its weapon and living appearance.
+  if(enemyAppearanceSkimpy(e)>=2&&u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=false;
  }
 }
 // Apply a live Skimpy change to every body already on the map, including
@@ -2155,9 +2159,9 @@ const DEAD_TINT=new THREE.Color(0x747b76);
 function setEnemyFace(e,dead){
  const u=e.userData||{},tints=u.tints;if(!tints)return;
  const skim=enemyAppearanceSkimpy(e);
- // A wounded body at Skimpy 3 is treated like a level-2 corpse for clothing,
- // but keeps living skin, eyes and hair and never takes the dead tint.
- const stripping=!!dead||!!u.wounded;
+ // A wounded or revived body at Skimpy 3 is treated like a level-2 body for
+ // clothing, but keeps living skin, eyes and hair and never takes the dead tint.
+ const stripping=!!dead||!!u.wounded||!!u.revived;
  for(const t of tints){
   if(t.color)t.mat.color.copy(t.color);
   if(t.emissive)t.mat.emissive.copy(t.emissive);
@@ -8131,30 +8135,43 @@ function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
  releaseReviveClaim(e);
  unlockRevive(e);
- u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;
+ u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.revived=false;
  if(u.deathPivot){u.deathPivot.rotation.set(0,0,0);u.deathPivot.position.y=u.deathPivotY??u.deathPivot.position.y}
 }
 // Central lethal-damage gate. Keep direct killEnemy() calls for true instant
-// kills (stealth); every HP-driven death goes through here.
+// kills (stealth); every HP-driven death goes through here. A wounding hit
+// opens a fresh pool at 50% of the enemy's maximum health, with that hit's
+// damage carried into it; if the shot deals too much for the pool, it kills.
 function handleEnemyLethal(e,hit){
  const u=e&&e.userData;
- if(enemyWounding&&u&&u.alive&&!u.wounded){beginWounded(e,hit);return true}
+ if(enemyWounding&&u&&u.alive&&!u.wounded){
+  const shot=Math.max(0,hit&&Number.isFinite(hit.damage)?hit.damage:0);
+  const remaining=enemyMaxHp(e)*.5-shot;
+  if(remaining>0){beginWounded(e,hit,remaining);return true}
+ }
  killEnemy(e,hit);return false;
 }
-function beginWounded(e,hit){
+function beginWounded(e,hit,hp){
  const u=e.userData;
  resetEnemyAnimation(e);
- u.wounded=true;u.woundedT=0;u.woundRecover=0;u.woundRecoverFrom=null;u.hp=Math.max(0,u.hp);
+ u.wounded=true;u.woundedT=0;u.woundRecover=0;u.woundRecoverFrom=null;u.hp=Math.max(0,hp??u.hp);
  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
  u.burstLeft=0;u.fireCd=.8+Math.random()*1.4;u.patrolMoving=false;u.targetPlayer=false;u.sees=false;
  unlockRevive(e);u.reviveClaim=null;u.reviveTarget=null;
  u.woundFall=Math.random()<.5?'front':'back';
  u.woundAngle=(u.woundFall==='front'?1:-1)*Math.PI*.47;
+ // Prone crawlers keep their head away from the player. A body on its back
+ // lies head-first in the opposite local direction, so it faces the player.
+ const adx=e.position.x-player.x,adz=e.position.z-player.z,alen=Math.hypot(adx,adz);
+ if(alen>1e-4)e.rotation.y=woundFacingYaw(u,adx/alen,adz/alen);
  const pivot=ensureDeathPivot(e);
  u.woundPivot=pivot;u.woundPivotY=u.deathPivotY??pivot.position.y;
  applyEnemySkimpyState(e);
  if(u.rifle)u.rifle.visible=false;
  sfx('enemyHurt');
+}
+function woundFacingYaw(u,awayX,awayZ){
+ return u.woundFall==='back'?Math.atan2(-awayX,-awayZ):Math.atan2(awayX,awayZ);
 }
 function dragWoundedAway(e,dt,speed){
  let dx=e.position.x-player.x,dz=e.position.z-player.z;
@@ -8168,7 +8185,7 @@ function dragWoundedAway(e,dt,speed){
   const nx=e.position.x+ax*step,nz=e.position.z+az*step;
   if(blocked(nx,nz))continue;
   e.position.x=nx;e.position.z=nz;
-  e.rotation.y=Math.atan2(dx,dz);
+  e.rotation.y=woundFacingYaw(e.userData,dx,dz);
   return true;
  }
  return false;
@@ -8183,8 +8200,8 @@ function applyWoundedPose(e,now,dt,moving){
  const la=u.leftArm,ra=u.rightArm,le=u.leftElbow,re=u.rightElbow;
  const ll=u.leftLeg,rl=u.rightLeg,lk=u.leftKnee,rk=u.rightKnee,sp=u.spine,nk=u.neck;
  if(front){
-  if(la){la.rotation.x-=.55+reach*.40;la.rotation.z+=.18+breath*.02}
-  if(ra){ra.rotation.x-=.55+reach2*.40;ra.rotation.z-=.18-breath*.02}
+  if(la){la.rotation.x-=.55+reach*.40;la.rotation.z-=.68+breath*.025}
+  if(ra){ra.rotation.x-=.55+reach2*.40;ra.rotation.z+=.68-breath*.025}
   if(le)le.rotation.x-=.55+reach*.50;
   if(re)re.rotation.x-=.55+reach2*.50;
   if(ll)ll.rotation.x+=.22+reach2*.05;if(rl)rl.rotation.x-=.12+reach*.04;
@@ -8196,8 +8213,8 @@ function applyWoundedPose(e,now,dt,moving){
   if(nk){nk.rotation.x-=.18+breath*.025;nk.rotation.y+=(reach2-reach)*.16}
  }else{
   // On the back: elbows dig into the ground and the heels push.
-  if(la){la.rotation.z+=.6;la.rotation.x-=.15+reach2*.18}
-  if(ra){ra.rotation.z-=.6;ra.rotation.x-=.15+reach*.18}
+  if(la){la.rotation.z-=.88;la.rotation.x-=.15+reach2*.18}
+  if(ra){ra.rotation.z+=.88;ra.rotation.x-=.15+reach*.18}
   if(le)le.rotation.x-=.9-reach2*.12;if(re)re.rotation.x-=.9-reach*.12;
   if(ll)ll.rotation.x-=.25+reach*.28;if(rl)rl.rotation.x-=.25+reach2*.28;
   if(lk)lk.rotation.x+=.7+reach*.22;if(rk)rk.rotation.x+=.7+reach2*.22;
@@ -8259,7 +8276,7 @@ function reviveWounded(w,healer,ratio){
  const u=w.userData;
  const maxHp=enemyMaxHp(w);
  u.hp=Math.max(1,maxHp*ratio);
- u.wounded=false;u.reviveClaim=null;u.reviveTarget=null;
+ u.wounded=false;u.revived=true;u.reviveClaim=null;u.reviveTarget=null;
  u.woundRecover=WOUND_RECOVER_TIME;
  const pivot=u.woundPivot||u.deathPivot;
  u.woundRecoverFrom=pivot?{x:pivot.rotation.x,y:pivot.position.y,z:pivot.rotation.z}:{x:0,y:0,z:0};
@@ -8422,7 +8439,8 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   killEnemy(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
  }else{
   // Blades use one flat multiplier for every hit zone.
-  target.userData.hp-=baseDamage*1.5;
+  const meleeDamage=baseDamage*1.5;
+  target.userData.hp-=meleeDamage;
   markEnemyAlerted(target);
   // Every landed melee blow sprays blood, not just gun hits.
   spawnBlood(woundPoint,forward,.5);
@@ -8431,7 +8449,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
   if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
-  if(target.userData.hp<=0)handleEnemyLethal(target,{zone,point:woundPoint,dir:forward,rigGroup,force});
+  if(target.userData.hp<=0)handleEnemyLethal(target,{zone,point:woundPoint,dir:forward,rigGroup,force,damage:meleeDamage});
 
  }
 }
@@ -8628,25 +8646,27 @@ function shoot(){
    const distance=camera.position.distanceTo(target.position);
    // Bullseye only guarantees the kill on headshots made at close range.
    damageHit=true;
-   if(special==='bullseye'&&zone==='head'&&distance<=20)target.userData.hp=0;
+   let damage=0;
+   if(special==='bullseye'&&zone==='head'&&distance<=20){damage=enemyMaxHp(target);target.userData.hp=0}
    else {
-    let damage=record.damage;
+    damage=record.damage;
     if(special==='marksman'){
      damage*=1+Math.min(1,distance/100)*.5;
     }
     runStats.damageDealt+=damage;
     target.userData.hp-=damage;
    }
-   if(target.userData.hp<=0)handleEnemyLethal(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce});
+   let woundedNow=false;
+   if(target.userData.hp<=0)woundedNow=handleEnemyLethal(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce,damage});
    if(special==='regen'){
     const healed=Math.min(3,Math.max(0,100-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
    markEnemyAlerted(target);sfx('hit');
-  if(target.userData.hp>0)sfx('enemyHurt');
+  if(!woundedNow&&target.userData.hp>0)sfx('enemyHurt');
   // Only the pellets that actually landed contribute momentum. A single
   // shotgun pellet staggers, a full blast really moves the target.
-  if(target.userData.hp>0){
+  if(!woundedNow&&target.userData.hp>0){
    if(!bloodSpawned){bloodSpawned=true;spawnBlood(record.hit.point,record.direction,.38)}
    // SKS: no knockback; the hit reaction holds a longer flinch instead.
    beginHitReact(target,zone,rigGroup,special==='flinch'?1.8:1);
@@ -9747,7 +9767,7 @@ function applyBlastDamage(center,radius,maxDamage,launch){
    markEnemyAlerted(e);beginHitReact(e,'torso','root',1.1);sfx('enemyHurt');
    spawnBlood(point,dir,.22);
   }
-  if(e.userData.hp<=0)handleEnemyLethal(e,{zone:'torso',point,dir,force:Math.min(4,.9+launch*(.35+.65*f)*.55)});
+  if(e.userData.hp<=0)handleEnemyLethal(e,{zone:'torso',point,dir,force:Math.min(4,.9+launch*(.35+.65*f)*.55),damage:dmg});
   if(!playing)return;
  }
  for(const e of enemies){
@@ -9809,17 +9829,19 @@ function fireFragFragment(origin,dir,range,baseDamage){
     const n=hitWorldNormal(enemyHit)||dir.clone().negate();
     spawnEnemyEmbedArrow(e,hitDominantBone(enemyHit),enemyHit.point,n,'frag');
    }else spawnEnemyHole(enemyHit,hitDominantBone(enemyHit),.055,.055,'frag');
-   e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*mult;
+   const fragDamage=baseDamage*(activeDifficulty.enemyHp||1)*mult;
+   e.userData.hp-=fragDamage;
    markEnemyAlerted(e);
    sfx('hit');
    if(e.userData.hp>0){spawnBlood(enemyHit.point,dir,.24);beginHitReact(e,zone,rigGroup,.55);sfx('enemyHurt')}
-   if(e.userData.hp<=0)handleEnemyLethal(e,{zone,point:enemyHit.point,dir,rigGroup,force:.9});
+   if(e.userData.hp<=0)handleEnemyLethal(e,{zone,point:enemyHit.point,dir,rigGroup,force:.9,damage:fragDamage});
   }else{
    const pt=origin.clone().addScaledVector(dir,bestDist);
-   e.userData.hp-=baseDamage*(activeDifficulty.enemyHp||1)*.85;
+   const fragDamage=baseDamage*(activeDifficulty.enemyHp||1)*.85;
+   e.userData.hp-=fragDamage;
    markEnemyAlerted(e);sfx('hit');
    if(e.userData.hp>0){spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55);sfx('enemyHurt')}
-   if(e.userData.hp<=0)handleEnemyLethal(e,{zone:'torso',point:pt,dir,force:.8});
+   if(e.userData.hp<=0)handleEnemyLethal(e,{zone:'torso',point:pt,dir,force:.8,damage:fragDamage});
   }
   return;
  }
@@ -9995,7 +10017,7 @@ function updateGasDamage(dt,now){
    if(e.userData.hp<=0){
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
     const gasDl=Math.hypot(gasDx,gasDz)||1;
-    handleEnemyLethal(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(gasDx/gasDl,0,gasDz/gasDl),force:.45});
+    handleEnemyLethal(e,{zone:'torso',point:new THREE.Vector3(e.position.x,1.1,e.position.z),dir:new THREE.Vector3(gasDx/gasDl,0,gasDz/gasDl),force:.45,damage:damageTick});
    }
   }
   markEnemyAlerted(e);
