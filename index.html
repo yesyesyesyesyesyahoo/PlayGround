@@ -8033,7 +8033,9 @@ function dragWoundedAway(e,dt,speed){
   const nx=e.position.x+ax*step,nz=e.position.z+az*step;
   if(blocked(nx,nz))continue;
   e.position.x=nx;e.position.z=nz;
-  e.rotation.y=Math.atan2(dx,dz);
+  // On the front the head points along local +z; on the back it points along
+  // local -z, so flip the yaw to keep the head leading away from the player.
+  e.rotation.y=Math.atan2(dx,dz)+(e.userData.woundFall==='back'?Math.PI:0);
   return true;
  }
  return false;
@@ -8130,8 +8132,9 @@ function updateWoundedEnemy(e,now,dt){
    const tx=target.position.x-e.position.x,tz=target.position.z-e.position.z,td=Math.hypot(tx,tz);
    if(td>1.3){
     moved=moveEnemyToward(e,target.position.x,target.position.z,speed,dt);
+    if(u.woundFall==='back')e.rotation.y+=Math.PI;
     if(!moved){u.woundSeekTarget=null;u.woundSeekNext=now+WOUNDED_SEEK_SCAN_MS}
-   }else if(td>1e-4)e.rotation.y=Math.atan2(tx,tz);
+   }else if(td>1e-4)e.rotation.y=Math.atan2(tx,tz)+(u.woundFall==='back'?Math.PI:0);
   }else moved=dragWoundedAway(e,dt,speed);
  }
  resetPose(e,false);
