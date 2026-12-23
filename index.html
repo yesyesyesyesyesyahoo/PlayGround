@@ -1777,21 +1777,41 @@ function beginHitReact(e,zone,rigGroup=null,scale=1){
  if(e.userData.flash)e.userData.flash.visible=false;
 }
 // Layer a guarded, mouth-covering pose over the normal weapon/run pose while
-// escaping toxic gas. The elbows rise toward the face and the head tucks down;
-// a small alternating pulse makes it read as panicked breathing/coughing.
+// escaping toxic gas. One forearm clamps over the mouth, the other waves the
+// haze away, the shoulders hunch, and the head scans toward cleaner air; quick
+// gasps and shivers keep the panic readable even from behind.
 function updateGasPanicPose(e,now,dt,active){
  const u=e.userData;
  u.gasPose=(u.gasPose||0)+( (active?1:0)-(u.gasPose||0) )*Math.min(1,dt*9);
  const blend=u.gasPose;if(blend<.01)return;
- const pulse=Math.sin(now*.009+(u.phase||0)),leftArm=u.leftArm,rightArm=u.rightArm;
- const leftElbow=u.leftElbow,rightElbow=u.rightElbow,neck=u.neck,spine=u.spine;
- if(leftArm){leftArm.rotation.x-=.42*blend;leftArm.rotation.z-=.44*blend+Math.max(0,pulse)*.08*blend}
- if(rightArm){rightArm.rotation.x-=.58*blend;rightArm.rotation.z+=.44*blend+Math.max(0,-pulse)*.08*blend}
- if(leftElbow)leftElbow.rotation.x-=.72*blend;
- if(rightElbow)rightElbow.rotation.x-=.82*blend;
- if(neck){neck.rotation.x+=.22*blend;neck.rotation.z+=pulse*.035*blend}
- if(spine&&spine.abdomen)spine.abdomen.rotation.x+=.2*blend;
- if(spine&&spine.chest)spine.chest.rotation.x+=pulse*.035*blend;
+ const pulse=Math.sin(now*.009+(u.phase||0)),gasp=Math.pow(Math.max(0,Math.sin(now*.012+(u.phase||0)*1.7)),3),shiver=Math.sin(now*.026+(u.phase||0)*2.1),look=Math.sin(now*.0042+(u.phase||0));
+ const leftArm=u.leftArm,rightArm=u.rightArm,leftElbow=u.leftElbow,rightElbow=u.rightElbow,neck=u.neck,spine=u.spine;
+ if(leftArm){
+  leftArm.rotation.x-=.62*blend+pulse*.05*blend;
+  leftArm.rotation.y-=.16*blend;
+  leftArm.rotation.z-=.56*blend+Math.max(0,pulse)*.08*blend;
+ }
+ if(rightArm){
+  rightArm.rotation.x-=.74*blend+pulse*.06*blend;
+  rightArm.rotation.y+=.2*blend+shiver*.05*blend;
+  rightArm.rotation.z+=.5*blend+Math.max(0,-pulse)*.12*blend;
+ }
+ if(leftElbow)leftElbow.rotation.x-=.9*blend+gasp*.1*blend;
+ if(rightElbow)rightElbow.rotation.x-=1.02*blend+pulse*.08*blend;
+ if(neck){
+  neck.rotation.x+=.28*blend+gasp*.06*blend;
+  neck.rotation.y+=look*.22*blend;
+  neck.rotation.z+=pulse*.04*blend+shiver*.025*blend;
+ }
+ if(spine&&spine.abdomen){
+  spine.abdomen.rotation.x+=.32*blend+gasp*.05*blend;
+  spine.abdomen.rotation.z+=shiver*.025*blend;
+ }
+ if(spine&&spine.torso)spine.torso.rotation.x+=.16*blend;
+ if(spine&&spine.chest){
+  spine.chest.rotation.x+=pulse*.035*blend+gasp*.06*blend;
+  spine.chest.rotation.y+=look*.05*blend;
+ }
 }
 function updateHitReact(e,dt){
  const u=e.userData;if(!u.hitReact)return false;
@@ -6703,7 +6723,7 @@ function resetEndlessSlot(e){
  if(u.dropPickup){const pi=pickups.indexOf(u.dropPickup);if(pi>=0){scene.remove(u.dropPickup);pickups.splice(pi,1)}u.dropPickup=null}
  u.alive=false;u.dying=undefined;u.death=null;u.flashT=0;
  u.fireCd=1+Math.random()*2;u.burstLeft=0;u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
- u.targetPlayer=false;u.sees=false;u.gasUntil=0;u.gasLockedUntil=0;
+ u.targetPlayer=false;u.sees=false;u.gasUntil=0;u.gasLockedUntil=0;u.gasFleeing=false;u.gasFleeDx=0;u.gasFleeDz=0;u.gasHold=false;u.gasPose=0;
  setEnemyWearVisible(e,true);
  if(u.flash)u.flash.visible=false;
  if(u.rifle)u.rifle.visible=true;
@@ -6853,7 +6873,7 @@ function start(){
   e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
   e.userData.alive=false;e.userData.dying=undefined;e.userData.death=null;e.userData.flashT=0;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
-  e.userData.targetPlayer=false;e.userData.sees=false;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;
+  e.userData.targetPlayer=false;e.userData.sees=false;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasFleeing=false;e.userData.gasFleeDx=0;e.userData.gasFleeDz=0;e.userData.gasHold=false;e.userData.gasPose=0;
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
  });
@@ -8699,7 +8719,7 @@ function reviveWounded(w,healer,ratio){
  u.woundRecover=WOUND_RECOVER_TIME;
  const pivot=u.woundPivot||u.deathPivot;
  u.woundRecoverFrom=pivot?{x:pivot.rotation.x,y:pivot.position.y,z:pivot.rotation.z}:{x:0,y:0,z:0};
- u.gasUntil=0;u.gasLockedUntil=0;u.gasDamageNext=0;
+ u.gasUntil=0;u.gasLockedUntil=0;u.gasDamageNext=0;u.gasFleeing=false;
  u.targetPlayer=false;u.sees=false;u.patrolMoving=false;u.burstLeft=0;u.fireCd=.8+Math.random();
  sfx('revive');
  if(healer&&healer.userData)unlockRevive(healer);
@@ -8760,8 +8780,7 @@ function updateEnemyRevive(e,now,dt,seesPlayer,gasFleeing){
  }
  const dx=w.position.x-e.position.x,dz=w.position.z-e.position.z,dist=Math.hypot(dx,dz);
  if(dist>REVIVE_RANGE){
-  moveEnemyToward(e,w.position.x,w.position.z,archetypes[u.type].speed*.92,dt);
-  u.patrolMoving=true;
+  u.patrolMoving=moveEnemyToward(e,w.position.x,w.position.z,archetypes[u.type].speed*.92,dt);
   return 1;
  }
  u.reviveLocked=true;u.reviveT=u.type==='Medic'?REVIVE_TIME*.5:REVIVE_TIME;u.patrolMoving=false;
@@ -8882,7 +8901,7 @@ function spareSurrenderedEnemy(e){
  u.surrendered=false;u.spared=true;u.alive=false;
  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;u.burstLeft=0;
  u.targetPlayer=false;u.sees=false;u.patrolMoving=false;
- u.gasUntil=0;u.gasLockedUntil=0;u.gasDamageNext=0;
+ u.gasUntil=0;u.gasLockedUntil=0;u.gasDamageNext=0;u.gasFleeing=false;u.gasFleeDx=0;u.gasFleeDz=0;
  releaseReviversOf(e);
  refreshShotTargets();
  const dx=e.position.x-player.x,dz=e.position.z-player.z,dl=Math.hypot(dx,dz)||1;
@@ -10292,6 +10311,38 @@ function gasBlocksSight(x1,z1,x2,z2){
  for(let i=0;i<gasClouds.length;i++){const c=gasClouds[i];if(c.life>0&&segmentHitsGasCloud(x1,z1,x2,z2,c))return true}
  return false;
 }
+const GAS_FLEE_CLEAR=1.4,GAS_AVOID_MARGIN=.55;
+// Edge distance from a point to the nearest active cloud. A large finite value
+// keeps movement scoring finite when the air is clear.
+function gasClearanceAt(x,z){
+ let clear=999;
+ for(let i=0;i<gasClouds.length;i++){
+  const c=gasClouds[i];if(c.life<=0)continue;
+  const dx=x-c.x,dz=z-c.z,d=Math.sqrt(dx*dx+dz*dz)-c.radius;
+  if(d<clear)clear=d;
+ }
+ return clear;
+}
+function gasBlockedAt(x,z,margin=GAS_AVOID_MARGIN){
+ for(let i=0;i<gasClouds.length;i++){
+  const c=gasClouds[i];if(c.life<=0)continue;
+  const dx=x-c.x,dz=z-c.z,r=c.radius+margin;
+  if(dx*dx+dz*dz<r*r)return true;
+ }
+ return false;
+}
+// Unit vector pointing from the nearest cloud centre out through the enemy.
+function gasAwayDir(x,z){
+ let best=null,bd=Infinity;
+ for(let i=0;i<gasClouds.length;i++){
+  const c=gasClouds[i];if(c.life<=0)continue;
+  const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);
+  const edge=d-c.radius;
+  if(edge<bd){bd=edge;best={dx,dz,d}}
+ }
+ if(!best||best.d<1e-3)return null;
+ return {x:best.dx/best.d,z:best.dz/best.d};
+}
 function blastRagdoll(d,center,f,launch){
  if(!d||d.fallback||!d.parts)return;
  let best=null,bd=Infinity;
@@ -10722,7 +10773,7 @@ function updateGasDamage(dt,now){
    if(dx*dx+dz*dz<=c.radius*c.radius){cloud=c;break}
   }
   if(!cloud){e.userData.gasDamageNext=0;continue}
-  const u=e.userData;
+  const u=e.userData,wasGassed=(u.gasLockedUntil||0)>now;
   u.gasUntil=now+140;
   u.gasLockedUntil=Math.max(u.gasLockedUntil||0,now+520);
   u.gasX=cloud.x;u.gasZ=cloud.z;
@@ -10730,7 +10781,9 @@ function updateGasDamage(dt,now){
    u.gasDamageNext=now+1000;
    spawnBlood(new THREE.Vector3(e.position.x,1.1,e.position.z),new THREE.Vector3(e.position.x-cloud.x,.15,e.position.z-cloud.z),.38);
     e.userData.hp-=damageTick;
-   if(e.userData.hp>0){beginHitReact(e,'torso','root',.85);sfx('enemyHurt')}
+   // Only the first exposure jolts the body into a hit reaction. Later gas
+   // ticks leave the continuous choking/panic escape animation uninterrupted.
+   if(e.userData.hp>0){if(!wasGassed)beginHitReact(e,'torso','root',.85);sfx('enemyHurt')}
    if(e.userData.hp<=0){
     const gasDx=e.position.x-cloud.x,gasDz=e.position.z-cloud.z;
     const gasDl=Math.hypot(gasDx,gasDz)||1;
@@ -10740,24 +10793,59 @@ function updateGasDamage(dt,now){
   markEnemyAlerted(e);
  }
 }
+// Panic escape from gas: keep moving away from every active cloud, steer
+// around walls and other clouds instead of doubling back into the haze, and
+// turn the body to face the running direction.
 function fleeEnemyFromGas(e,u,dt,speed){
- let dx=e.position.x-(u.gasX??e.position.x),dz=e.position.z-(u.gasZ??e.position.z);
- const len=Math.hypot(dx,dz);
- if(len<1e-3){const a=(u.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
- else{dx/=len;dz/=len}
+ const away=gasAwayDir(e.position.x,e.position.z);
+ let dx,dz;
+ if(away){dx=away.x;dz=away.z}
+ else if(u.gasFleeDx||u.gasFleeDz){const l=Math.hypot(u.gasFleeDx,u.gasFleeDz)||1;dx=u.gasFleeDx/l;dz=u.gasFleeDz/l}
+ else{const a=(u.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
  const maxHp=enemyMaxHp(e);
  const hpRatio=Math.max(0,Math.min(1,(u.hp||0)/maxHp));
  const gasFleeScale=.35+.65*hpRatio;
  const step=Math.max(.02,speed*1.18*gasFleeScale*dt);
- for(const ang of [0,.55,-.55,1.1,-1.1,1.75,-1.75,2.6,-2.6]){
+ const probe=Math.max(step*5,.34);
+ const prevX=u.gasFleeDx||0,prevZ=u.gasFleeDz||0;
+ let best=null,bestScore=-Infinity,fallback=null,fallbackScore=-Infinity;
+ for(const ang of [0,.32,-.32,.64,-.64,.98,-.98,1.34,-1.34,1.72,-1.72,2.15,-2.15,2.7,-2.7,Math.PI]){
   const cs=Math.cos(ang),sn=Math.sin(ang);
   const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
-  const nx=e.position.x+ax*step,nz=e.position.z+az*step;
-  if(blocked(nx,nz))continue;
-  e.position.x=nx;e.position.z=nz;
-  return true;
+  const sx=e.position.x+ax*step,sz=e.position.z+az*step;
+  if(blocked(sx,sz))continue;
+  const px=e.position.x+ax*probe,pz=e.position.z+az*probe,farBlocked=blocked(px,pz);
+  const nearClear=gasClearanceAt(sx,sz);
+  const farClear=farBlocked?nearClear-.8:gasClearanceAt(px,pz);
+  const keep=prevX||prevZ?ax*prevX+az*prevZ:0;
+  const score=nearClear*1.3+farClear*1.7+Math.cos(ang)*.85+keep*.5-(farBlocked?.9:0);
+  // Never cut into a cloud the enemy is currently outside of. Only if every
+  // direction does (e.g. fully boxed in) fall back to the least-bad move.
+  let entersOther=false;
+  for(let ci=0;ci<gasClouds.length;ci++){
+   const c=gasClouds[ci];if(c.life<=0)continue;
+   const cur=Math.hypot(e.position.x-c.x,e.position.z-c.z)-c.radius;
+   if(cur<0)continue;
+   if(Math.sqrt((sx-c.x)*(sx-c.x)+(sz-c.z)*(sz-c.z))-c.radius<0||Math.sqrt((px-c.x)*(px-c.x)+(pz-c.z)*(pz-c.z))-c.radius<0){entersOther=true;break}
+  }
+  if(entersOther){
+   if(score>fallbackScore){fallbackScore=score;fallback={ax,az}}
+   continue;
+  }
+  if(score>bestScore){bestScore=score;best={ax,az}}
  }
- return false;
+ if(!best)best=fallback;
+ if(!best){turnEnemyToward(e,Math.atan2(dx,dz),dt,10);return false}
+ const nx=e.position.x+best.ax*step,nz=e.position.z+best.az*step;
+ if(blocked(nx,nz)){turnEnemyToward(e,Math.atan2(dx,dz),dt,10);return false}
+ e.position.x=nx;e.position.z=nz;
+ // Snap onto the escape heading on the first panicked frame, then track it
+ // smoothly as the best way around walls and other clouds changes.
+ const face=Math.atan2(best.ax,best.az);
+ if(!u.gasFleeDx&&!u.gasFleeDz)e.rotation.y=face;
+ else turnEnemyToward(e,face,dt,18);
+ u.gasFleeDx=best.ax;u.gasFleeDz=best.az;
+ return true;
 }
 function updateGrenadeEffects(dt,now){
  if(!playing)return;
@@ -10775,7 +10863,7 @@ function clearGrenadeEffects(){
  for(let i=gasClouds.length-1;i>=0;i--)removeGasCloud(i);
  for(const e of enemies){
   if(!e.userData)continue;
-  e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasDamageNext=0;e.userData.gasAiming=false;
+  e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasDamageNext=0;e.userData.gasAiming=false;e.userData.gasFleeing=false;e.userData.gasFleeDx=0;e.userData.gasFleeDz=0;e.userData.gasHold=false;
  }
 }
 function resetGrenades(){
@@ -11156,13 +11244,42 @@ const CURATED_PATROLS={
   [[-18,-362,0.6],[-28,-366,1.367],[-20,-358,1.517],[-4,-366,1.217],[-24.0,-336.85,4.5,-3.142,0.22],[-30,-326,1.229],[-20,-334,0.929],[-11.2,-343.8],[-4,-346,1.479],[-20,-342,1.229]]
  ]
 };
+function turnEnemyToward(e,angle,dt,rate=14){
+ const diff=Math.atan2(Math.sin(angle-e.rotation.y),Math.cos(angle-e.rotation.y));
+ e.rotation.y+=diff*Math.min(1,dt*rate);
+}
 function moveEnemyToward(e,tx,tz,speed,dt){
  const dx=tx-e.position.x,dz=tz-e.position.z,d=Math.hypot(dx,dz)||1;
- const step=dt*speed,nx=e.position.x+dx/d*step,nz=e.position.z+dz/d*step;
+ const ux=dx/d,uz=dz/d,step=dt*speed;
+ let ax=ux,az=uz;
+ if(e.userData)e.userData.gasHold=false;
+ // Veer around toxic clouds instead of walking back through them; if every
+ // detour is blocked, hold at the edge until the cloud thins out.
+ if(gasBlockedAt(e.position.x+ux*step,e.position.z+uz*step)){
+  // A target sitting inside gas is not reachable: wait at the edge instead
+  // of endlessly orbiting the cloud.
+  if(gasBlockedAt(tx,tz,0)){if(e.userData)e.userData.gasHold=true;return false}
+  let best=null,bestScore=-Infinity;
+  for(const ang of [.4,-.4,.75,-.75,1.1,-1.1,1.45,-1.45,1.9,-1.9,2.4,-2.4]){
+   const cs=Math.cos(ang),sn=Math.sin(ang);
+   const cx=ux*cs-uz*sn,cz=ux*sn+uz*cs;
+   const nx=e.position.x+cx*step,nz=e.position.z+cz*step;
+   if(blocked(nx,nz)||gasBlockedAt(nx,nz))continue;
+   const lx=e.position.x+cx*step*4,lz=e.position.z+cz*step*4;
+   const score=Math.cos(ang)-(blocked(lx,lz)?1.4:0)-(gasBlockedAt(lx,lz)?2.2:0);
+   if(score>bestScore){bestScore=score;best={x:cx,z:cz}}
+  }
+  if(!best){if(e.userData)e.userData.gasHold=true;return false}
+  ax=best.x;az=best.z;
+ }
+ const nx=e.position.x+ax*step,nz=e.position.z+az*step,ox=e.position.x,oz=e.position.z;
  let moved=false;
- if(Math.abs(nx-e.position.x)>1e-6&&!blocked(nx,e.position.z)){e.position.x=nx;moved=true}
- if(Math.abs(nz-e.position.z)>1e-6&&!blocked(e.position.x,nz)){e.position.z=nz;moved=true}
- e.rotation.y=Math.atan2(dx,dz);
+ if(Math.abs(nx-e.position.x)>1e-6&&!blocked(nx,e.position.z)&&!gasBlockedAt(nx,e.position.z)){e.position.x=nx;moved=true}
+ if(Math.abs(nz-e.position.z)>1e-6&&!blocked(e.position.x,nz)&&!gasBlockedAt(e.position.x,nz)){e.position.z=nz;moved=true}
+ // Face where the body actually moved, including wall slides and gas detours,
+ // instead of strafing around a cloud while staring at the target.
+ const mx=e.position.x-ox,mz=e.position.z-oz;
+ e.rotation.y=moved&&Math.abs(mx)+Math.abs(mz)>1e-6?Math.atan2(mx,mz):Math.atan2(dx,dz);
  return moved;
 }
 function patrolPointValid(x,z,route){
@@ -11264,7 +11381,10 @@ function updateEnemyPatrol(e,now,dt){
   u.patrolIdx=(u.patrolIdx+1)%route.length;u.patrolMoving=false;return false;
  }
  u.patrolMoving=moveEnemyToward(e,wp[0],wp[1],archetypes[u.type].speed*PATROL_SPEED,dt);
- if(!u.patrolMoving){u.patrolIdx=(u.patrolIdx+1)%route.length;u.patrolWait=.1;u.patrolFace=null}
+ if(!u.patrolMoving){
+  if(u.gasHold){u.patrolMoving=false;return false}
+  u.patrolIdx=(u.patrolIdx+1)%route.length;u.patrolWait=.1;u.patrolFace=null
+ }
  return u.patrolMoving;
 }
 function updateEnemyInvestigate(e,now,dt){
@@ -11386,7 +11506,11 @@ function animate(now){
  frameScratch.enemyForward.set(Math.sin(e.rotation.y),0,Math.cos(e.rotation.y));
  frameScratch.playerDir.set(dx,0,dz).multiplyScalar(1/d);
  const inFront=frameScratch.enemyForward.dot(frameScratch.playerDir)>.25;
- const gasFleeing=(e.userData.gasLockedUntil||0)>now;
+ // Once gassed, keep escaping until clear of every cloud by a safety margin
+ // so panic never drops out at the very edge and walks straight back in.
+ if((e.userData.gasLockedUntil||0)>now)e.userData.gasFleeing=true;
+ else if(e.userData.gasFleeing&&gasClearanceAt(e.position.x,e.position.z)>=GAS_FLEE_CLEAR){e.userData.gasFleeing=false;e.userData.gasFleeDx=0;e.userData.gasFleeDz=0}
+ const gasFleeing=!!e.userData.gasFleeing;
  const gasSightBlocked=gasClouds.length>0&&gasBlocksSight(e.position.x,e.position.z,player.x,player.z);
  let sees=!!e.userData.sees;
  const wasSees=sees;
@@ -11475,13 +11599,23 @@ function animate(now){
  // Reset every joint before layering this frame's locomotion and overlays so
  // the spine/neck never inherit leftover revive or gas-panic offsets.
  resetPose(e,false);
- const ph=now*.004+e.userData.phase,swing=Math.sin(ph);
+ // Panic quickens the stride and lengthens the steps while fleeing gas.
+ const panic=Math.max(0,Math.min(1,e.userData.gasPose||0));
+ const ph=now*(.004+.0038*panic)+e.userData.phase,swing=Math.sin(ph);
  let walk,aim;
  if(reviveMode===2){walk=0;aim=0}
  else if(reviveMode===1){walk=e.userData.patrolMoving?1:0;aim=0}
  else{walk=(engaged&&(gasFleeing||d>stopDist))||(!engaged&&e.userData.patrolMoving)?1:0;aim=engaged?1:0}
- e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*walk;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*walk;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*walk;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*walk;
+ const stride=walk*(1+.34*panic);
+ e.userData.leftLeg.rotation.x=e.userData.leftLeg.userData.rest.x+swing*.3*stride;e.userData.rightLeg.rotation.x=e.userData.rightLeg.userData.rest.x-swing*.3*stride;e.userData.leftKnee.rotation.x=e.userData.leftKnee.userData.rest.x+Math.max(0,-swing)*.5*stride;e.userData.rightKnee.rotation.x=e.userData.rightKnee.userData.rest.x+Math.max(0,swing)*.5*stride;
  applyEnemyArmPose(e,aim,walk?swing:0);
+ // Subtle counter-twist gives walking and fleeing a bit of hip/shoulder life;
+ // aimed shots stay steadier so accuracy poses still read cleanly.
+ if(reviveMode!==2&&walk){
+  const twist=swing*.08*walk*(1-.55*aim);
+  if(e.userData.spine&&e.userData.spine.chest)e.userData.spine.chest.rotation.y+=twist;
+  if(e.userData.spine&&e.userData.spine.abdomen)e.userData.spine.abdomen.rotation.y-=twist*.6;
+ }
  // Committed revive owns the upper-body pose. Otherwise gas panic overlays
  // normal locomotion/weapon pose and eases out after the enemy clears the cloud.
  if(reviveMode===2)applyRevivePose(e,now,dt);
