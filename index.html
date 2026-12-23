@@ -10653,6 +10653,9 @@ function animate(now){
    }
   }
  }
+ // Reset every joint before layering this frame's locomotion and overlays so
+ // the spine/neck never inherit leftover revive or gas-panic offsets.
+ resetPose(e,false);
  const ph=now*.004+e.userData.phase,swing=Math.sin(ph);
  let walk,aim;
  if(reviveMode===2){walk=0;aim=0}
