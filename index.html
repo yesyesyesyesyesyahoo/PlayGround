@@ -6111,21 +6111,29 @@ function updateHud(){
 // Radar markers are pooled instead of rebuilt every frame: updateHud runs
 // each frame while playing, and creating/removing up to twenty DOM nodes per
 // frame churned the DOM (and forced a layout read) for no visual gain.
-let radarW=0,radarH=0,radarInteractiveState=null,radarThermalBtnState=null;
+let radarW=0,radarH=0,radarDisplayState=null,radarInteractiveState=null,radarThermalBtnState=null;
 const radarMarkers={};
 const thermalBtnEl=document.getElementById('thermalBtn');
 function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
 function markerPool(type){return radarMarkers[type]||(radarMarkers[type]=[])}
 function updateRadar(){
  if(!radarEl)return;
- const lvl=radarLevel(),thermalReady=lvl>=2;
+ const lvl=radarLevel(),show=lvl>=1,thermalReady=lvl>=2;
+ if(radarDisplayState!==show){
+  radarDisplayState=show;
+  radarEl.style.display=show?'':'none';
+  if(!show){
+   radarInteractiveState=null;
+   radarEl.classList.remove('enabled','thermal-ready','thermal-on');
+  }
+ }
  if(radarInteractiveState!==thermalReady){
   radarInteractiveState=thermalReady;
   radarEl.classList.toggle('enabled',thermalReady);
   if(!thermalReady)radarEl.classList.remove('thermal-ready','thermal-on');
-  if(thermalReady&&playing)sizeRadar();
+  if(thermalReady&&show&&playing)sizeRadar();
  }
- if(!playing){
+ if(!show||!playing){
   for(const type in radarMarkers)for(const m of radarMarkers[type]){m.used=false;m.el.style.display='none'}
   if(thermalBtnEl&&radarThermalBtnState!=='hidden'){
    radarThermalBtnState='hidden';thermalBtnEl.classList.remove('show','on');
@@ -6232,7 +6240,7 @@ function resetThermalEffects(){
  for(const e of enemies)clearThermal(e);
  if(radarEl)radarEl.classList.remove('thermal-on','thermal-ready');
  if(thermalBtnEl){thermalBtnEl.classList.remove('show','on');thermalBtnEl.setAttribute('aria-pressed','false')}
- radarInteractiveState=null;radarThermalBtnState=null;
+ radarDisplayState=null;radarInteractiveState=null;radarThermalBtnState=null;
 }
 function thermalActiveNow(now){
  const lvl=radarLevel();
