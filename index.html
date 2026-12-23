@@ -43,7 +43,7 @@
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
 .radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar.enabled{pointer-events:auto}.radar.thermal-ready{cursor:pointer;border-color:#baff6588}.radar.thermal-on{border-color:#ff8a4a;box-shadow:0 0 16px #ff8a4a66}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#ffd24a;color:#ffd24a;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
 .thermal-btn{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(176px,calc(env(safe-area-inset-top) + 176px));display:none;border:1px solid #ff8a4a88;background:#1c1512dd;color:#ffc49a;font:900 8px Arial;letter-spacing:1px;padding:6px 8px;pointer-events:auto;cursor:pointer;text-shadow:none}
-.thermal-btn.show{display:block}.thermal-btn.on{background:#ff8a4a;color:#1a0d07;border-color:#ffd0a6}
+.thermal-btn.show{display:block}.thermal-btn.on{background:#ff8a4a;color:#1a0d07;border-color:#ffd0a6}.thermal-btn.cooling{opacity:.5;border-color:#ff8a4a44}
 .cheat-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .cheat-btn{display:block;width:100%;text-align:left;border:1px solid #ff8a4a88;background:#1c1512;color:#ffc49a;font:900 12px Arial;letter-spacing:1.5px;padding:13px 14px;cursor:pointer;pointer-events:auto}
 .cheat-btn:hover{border-color:#ffb07a;background:#281b15}.cheat-btn:active{transform:translateY(1px)}
@@ -1688,6 +1688,7 @@ function setEnemyWearVisible(e,visible){
  // with hidden cosmetic nodes/materials); only the muzzle flash stays gated.
  if(visible){
   e.traverse(o=>{
+   if(o.userData&&o.userData._thermalClone)return;
    if(u.flash && o===u.flash){ o.visible = !!(u.flashT>0); return; }
    o.visible=true;
    if(o.isMesh){
@@ -5737,7 +5738,7 @@ const SHOP_ITEMS={
   prices:[100,250,500,1000,2000],
   levels:[
    'DROPPED WEAPONS ON RADAR',
-   'THERMAL PULSE: TAP RADAR / T',
+   'THERMAL PULSE: 1S / 5S COOLDOWN · TAP RADAR / T',
    'MEDKITS + ENGAGING DOT COLOUR',
    'THERMAL VISION TOGGLE',
    'EDGE CONTACTS + FACING ARROWS'
@@ -6168,7 +6169,7 @@ function updateHud(){
 // Radar markers are pooled instead of rebuilt every frame: updateHud runs
 // each frame while playing, and creating/removing up to twenty DOM nodes per
 // frame churned the DOM (and forced a layout read) for no visual gain.
-let radarW=0,radarH=0,radarDisplayState=null,radarInteractiveState=null,radarThermalBtnState=null;
+let radarW=0,radarH=0,radarDisplayState=null,radarInteractiveState=null,radarThermalBtnState=null,radarThermalBtnSecs=null;
 const radarMarkers={};
 const thermalBtnEl=document.getElementById('thermalBtn');
 function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
@@ -6200,14 +6201,19 @@ function updateRadar(){
  if(!radarW)sizeRadar();
  radarEl.classList.toggle('thermal-ready',thermalReady);
  const thermalOn=thermalReady&&thermalActiveNow(performance.now());
+ const cooldownLeft=thermalReady&&lvl<4?Math.max(0,thermalCooldownUntil-performance.now()):0;
+ const cooling=cooldownLeft>0;
  radarEl.classList.toggle('thermal-on',thermalOn);
+ radarEl.classList.toggle('thermal-cooling',cooling);
  if(thermalBtnEl){
-  const btnState=thermalReady?(thermalOn?'on':'show'):'hidden';
-  if(radarThermalBtnState!==btnState){
-   radarThermalBtnState=btnState;
+  const secs=cooling?Math.ceil(cooldownLeft/1000):0;
+  const btnState=thermalReady?(thermalOn?'on':cooling?'cooling':'show'):'hidden';
+  if(radarThermalBtnState!==btnState||radarThermalBtnSecs!==secs){
+   radarThermalBtnState=btnState;radarThermalBtnSecs=secs;
    thermalBtnEl.classList.toggle('show',thermalReady);
    thermalBtnEl.classList.toggle('on',thermalOn);
-   thermalBtnEl.textContent=thermalReady?(lvl>=4?(thermalOn?'THERMAL ON · T':'THERMAL OFF · T'):'THERMAL PULSE · T'):'THERMAL · T';
+   thermalBtnEl.classList.toggle('cooling',cooling);
+   thermalBtnEl.textContent=thermalReady?(lvl>=4?(thermalOn?'THERMAL ON · T':'THERMAL OFF · T'):(thermalOn?'THERMAL PULSE · T':cooling?'THERMAL · '+secs+'s':'THERMAL PULSE · T')):'THERMAL · T';
    thermalBtnEl.setAttribute('aria-pressed',thermalOn?'true':'false');
   }
  }
@@ -6271,33 +6277,74 @@ function updateRadar(){
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.el.style.display=m.used?'':'none';
 }
 // ---------- Radar thermal vision ----------
-// Levels 2-3 fire a brief thermal pulse; level 4+ turns it into a toggle.
-// Living enemies are rendered through geometry with a hot additive shell.
-const THERMAL_PULSE_MS=3500;
-let thermalPulseUntil=0,thermalToggleOn=false;
-const thermalMat=new THREE.MeshBasicMaterial({color:0xff5a24,transparent:true,opacity:.72,depthTest:false,depthWrite:false,side:THREE.DoubleSide,fog:false});
-function applyThermal(e){
- const u=e&&e.userData;if(!u||u._thermalApplied)return;
- const saved=[],root=u.modelRoot||e;
+// Levels 2-3 fire a 1s thermal pulse with a 5s cooldown; level 4+ turns it
+// into a toggle. Thermal vision outlines enemy silhouettes without replacing
+// their materials, so the character remains visible inside the hot rim.
+const THERMAL_PULSE_MS=1000,THERMAL_COOLDOWN_MS=5000;
+let thermalPulseUntil=0,thermalCooldownUntil=0,thermalToggleOn=false;
+const THERMAL_OUTLINE_WORLD_WIDTH=.032;
+function makeThermalOutlineMaterial(width){
+ const mat=new THREE.MeshBasicMaterial({color:0xff6a1f,side:THREE.BackSide,transparent:false,opacity:1,depthTest:true,depthWrite:false,fog:false,toneMapped:false});
+ mat.name='thermalOutline';
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.outlineWidth={value:width};
+  shader.vertexShader='uniform float outlineWidth;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += normalize(normal) * outlineWidth;');
+ };
+ mat.customProgramCacheKey=()=> 'thermal-outline-v1';
+ return mat;
+}
+function ensureThermalOutline(e){
+ const u=e&&e.userData;if(!u)return null;
+ if(u._thermalOutline)return u._thermalOutline;
+ const root=u.modelRoot||e;
+ const sources=[];
  root.traverse(o=>{
-  if(!o.isMesh)return;
-  saved.push([o,o.material,o.renderOrder]);
-  o.material=Array.isArray(o.material)?o.material.map(()=>thermalMat):thermalMat;
-  o.renderOrder=990;
+  if(!o.isMesh||(o.userData&&o.userData._thermalClone))return;
+  sources.push(o);
  });
- u._thermalSaved=saved;u._thermalApplied=true;u.thermal=true;
+ const heroScale=Math.abs(e.scale&&e.scale.x||1);
+ const modelScale=Math.abs(u.modelRoot&&u.modelRoot.scale&&u.modelRoot.scale.x||1);
+ const width=THERMAL_OUTLINE_WORLD_WIDTH/Math.max(.001,heroScale*modelScale);
+ const material=makeThermalOutlineMaterial(width);
+ const clones=[];
+ for(const source of sources){
+  if(!source.parent)continue;
+  const clone=source.clone(false);
+  clone.material=material;
+  clone.castShadow=false;clone.receiveShadow=false;clone.frustumCulled=false;
+  clone.renderOrder=990;clone.visible=false;
+  clone.raycast=()=>{};
+  clone.userData={_thermalClone:true};
+  source.parent.add(clone);
+  clones.push({source,clone});
+ }
+ u._thermalOutline={material,clones};
+ return u._thermalOutline;
+}
+function applyThermal(e){
+ const u=e&&e.userData;if(!u)return;
+ const outline=ensureThermalOutline(e);if(!outline)return;
+ for(const item of outline.clones){
+  const src=item.source,clone=item.clone;
+  clone.position.copy(src.position);
+  clone.quaternion.copy(src.quaternion);
+  clone.scale.copy(src.scale);
+  clone.visible=src.visible;
+ }
+ u.thermal=true;
 }
 function clearThermal(e){
- const u=e&&e.userData;if(!u||!u._thermalApplied)return;
- for(const item of u._thermalSaved){item[0].material=item[1];item[0].renderOrder=item[2]}
- u._thermalSaved=null;u._thermalApplied=false;u.thermal=false;
+ const u=e&&e.userData;if(!u||!u.thermal)return;
+ if(u._thermalOutline)for(const item of u._thermalOutline.clones)item.clone.visible=false;
+ u.thermal=false;
 }
 function resetThermalEffects(){
- thermalPulseUntil=0;thermalToggleOn=false;
+ thermalPulseUntil=0;thermalCooldownUntil=0;thermalToggleOn=false;
  for(const e of enemies)clearThermal(e);
- if(radarEl)radarEl.classList.remove('thermal-on','thermal-ready');
- if(thermalBtnEl){thermalBtnEl.classList.remove('show','on');thermalBtnEl.setAttribute('aria-pressed','false')}
- radarDisplayState=null;radarInteractiveState=null;radarThermalBtnState=null;
+ if(radarEl)radarEl.classList.remove('thermal-on','thermal-ready','thermal-cooling');
+ if(thermalBtnEl){thermalBtnEl.classList.remove('show','on','cooling');thermalBtnEl.setAttribute('aria-pressed','false')}
+ radarDisplayState=null;radarInteractiveState=null;radarThermalBtnState=null;radarThermalBtnSecs=null;
 }
 function thermalActiveNow(now){
  const lvl=radarLevel();
@@ -6317,13 +6364,16 @@ function triggerThermal(){
  if(!playing)return false;
  const lvl=radarLevel();
  if(lvl<2)return false;
+ const now=performance.now();
  if(lvl>=4){
   thermalToggleOn=!thermalToggleOn;
   thermalPulseUntil=0;
  }else{
-  thermalPulseUntil=performance.now()+THERMAL_PULSE_MS;
+  if(now<thermalCooldownUntil)return false;
+  thermalPulseUntil=now+THERMAL_PULSE_MS;
+  thermalCooldownUntil=now+THERMAL_COOLDOWN_MS;
  }
- updateThermal(performance.now());
+ updateThermal(now);
  updateRadar();
  return true;
 }
