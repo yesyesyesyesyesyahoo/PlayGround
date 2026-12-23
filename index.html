@@ -5735,9 +5735,9 @@ const SHOP_ITEMS={
  },
  grenades:{
   name:'GRENADES',
-  desc:'Supplies HE, frag and gas grenades. Choose how many of each to carry.',
+  desc:'Unlocks grenade types. The old 50% figure is a standard 100% grenade - level 5 doubles it to 200%.',
   prices:[80,180,360,720,1500],
-  levels:['UP TO 1 EACH · 50% POWER','UP TO 2 EACH · 50% POWER','UP TO 2 EACH · 75% POWER','UP TO 3 EACH · 75% POWER','UP TO 3 EACH · 100% POWER']
+  levels:['2 FRAG GRENADES','2 HE · 2 FRAG','2 GAS · HE · FRAG','AIM PATH PREDICTOR','3 OF EACH · DOUBLE POWER']
  },
  radar:{
   name:'RADAR SUPPORT',
@@ -5774,29 +5774,35 @@ function shopLevel(id){return Math.max(0,Math.min(MAX_SHOP_LEVEL,shopLevels[id]|
 function saveShop(){try{localStorage.setItem('lastStand.shop',JSON.stringify(shopLevels))}catch{}}
 function bodyArmourMaxHp(){return [100,125,150,200,300,500][shopLevel('armour')]||100}
 function stimRegenRate(){return [0,1,2,4,8,16][shopLevel('stim')]||0}
-function grenadeShopCount(){return [0,1,2,2,3,3][shopLevel('grenades')]||0}
-function grenadePowerFactor(){return [0,.5,.5,.75,.75,1][shopLevel('grenades')]||.5}
+function grenadeMaxCount(kind,lvl=shopLevel('grenades')){
+ const table={frag:[0,2,2,2,2,3],he:[0,0,2,2,2,3],gas:[0,0,0,2,2,3]}[kind];
+ return table?Math.max(0,table[Math.max(0,Math.min(MAX_SHOP_LEVEL,lvl))]||0):0;
+}
+// Standard grenade power is the old 50% figure; level 5 doubles it.
+function grenadePowerFactor(){return shopLevel('grenades')>=5?1:.5}
+function grenadeAimPathUnlocked(){return shopLevel('grenades')>=4}
 function radarLevel(){return shopLevel('radar')}
 // Military Boots: +5% movement speed per level, up to +25% at level 5.
 function bootsSpeedFactor(){return 1+.05*shopLevel('boots')}
-// Grenade stock: the Grenades level sets how many of each type may be carried;
-// the per-type counts below let the player choose any amount up to that cap.
+// Grenade stock: levels unlock types (1 Frag, 2 HE, 3 Gas), and the per-type
+// counts let the player carry any amount up to the unlocked cap.
 const GRENADE_COUNT_KEY='lastStand.grenadeCounts',GRENADE_SHOP_LABELS={he:'HE',frag:'FRAG',gas:'GAS'};
 let grenadeCounts=(()=>{
  const out={};let raw={};
  try{raw=JSON.parse(localStorage.getItem(GRENADE_COUNT_KEY)||'{}')}catch{}
- const max=grenadeShopCount();
  for(const kind of grenadeKinds){
-  const n=Math.floor(+(raw&&raw[kind]));
+  const max=grenadeMaxCount(kind),n=Math.floor(+(raw&&raw[kind]));
   out[kind]=Number.isFinite(n)?Math.max(0,Math.min(max,n)):max;
  }
  return out;
 })();
 function saveGrenadeCounts(){try{localStorage.setItem(GRENADE_COUNT_KEY,JSON.stringify(grenadeCounts))}catch{}}
-function syncGrenadeCounts(oldMax,newMax){
+function syncGrenadeCounts(oldLevel,newLevel){
  for(const kind of grenadeKinds){
+  const oldMax=grenadeMaxCount(kind,oldLevel),newMax=grenadeMaxCount(kind,newLevel);
   const n=grenadeCounts[kind]|0;
   if(newMax<=0)grenadeCounts[kind]=0;
+  else if(oldMax<=0)grenadeCounts[kind]=newMax; // newly unlocked type
   else if(n>=oldMax)grenadeCounts[kind]=newMax; // a full stock stays full
   else grenadeCounts[kind]=Math.min(n,newMax);
  }
@@ -5816,10 +5822,13 @@ function renderShop(){
   // Owned levels can be lowered again (never raised past what was bought), so
   // players can respec without losing the money already spent.
   const setter=lvl>0?`<label class="shop-set">SET LEVEL<select data-set="${id}" aria-label="Set ${item.name} level">${Array.from({length:lvl+1},(_,i)=>lvl-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}${n===lvl?' · CURRENT':''}</option>`).join('')}</select></label>`:'';
-  const grenadeMax=grenadeShopCount();
-  const grenadeChooser=id==='grenades'&&lvl>0?`<div class="shop-counts">${grenadeKinds.map(kind=>`<label class="shop-set">${GRENADE_SHOP_LABELS[kind]}<select data-grenade="${kind}" aria-label="${GRENADE_SHOP_LABELS[kind]} grenade count">${Array.from({length:grenadeMax+1},(_,n)=>n).map(n=>`<option value="${n}"${(grenadeCounts[kind]|0)===n?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>`:'';
+  const grenadeChooser=id==='grenades'&&lvl>0?`<div class="shop-counts">${grenadeKinds.filter(kind=>grenadeMaxCount(kind)>0).map(kind=>{
+   const max=grenadeMaxCount(kind);
+   return `<label class="shop-set">${GRENADE_SHOP_LABELS[kind]}<select data-grenade="${kind}" aria-label="${GRENADE_SHOP_LABELS[kind]} grenade count">${Array.from({length:max+1},(_,n)=>n).map(n=>`<option value="${n}"${(grenadeCounts[kind]|0)===n?' selected':''}>${n}</option>`).join('')}</select></label>`;
+  }).join('')}</div>`:'';
   // Full grenade upgrade table, so every power tier stays visible in the Shop.
-  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${[1,2,3,4,5].map(n=>`<span class="${n===lvl?'on':''}">LV${n} · ${Math.round([0,.5,.5,.75,.75,1][n]*100)}% POWER · UP TO ${[0,1,2,2,3,3][n]} EACH</span>`).join('')}</div>`:'';
+  const grenadeTierText=['2 FRAG · 100% POWER','2 HE + 2 FRAG · 100% POWER','2 GAS + HE + FRAG · 100% POWER','AIM PATH · 100% POWER','3 OF EACH · 200% POWER'];
+  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${grenadeTierText.map((text,i)=>`<span class="${i+1===lvl?'on':''}">LV${i+1} · ${text}</span>`).join('')}</div>`:'';
   const label=maxed?'MAXED':`BUY $${cost}`;
   html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}${grenadeTiers}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
  }
@@ -5834,9 +5843,9 @@ function buyShopItem(id){
  const item=SHOP_ITEMS[id];if(!item)return false;
  const lvl=shopLevel(id);if(lvl>=MAX_SHOP_LEVEL)return false;
  const cost=item.prices[lvl];if(!Number.isFinite(cost)||money<cost)return false;
- const oldGrenadeMax=id==='grenades'?grenadeShopCount():0;
+ const oldGrenadeLevel=id==='grenades'?shopLevel('grenades'):0;
  money-=cost;shopLevels[id]=lvl+1;
- if(id==='grenades')syncGrenadeCounts(oldGrenadeMax,grenadeShopCount());
+ if(id==='grenades')syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
  saveMoney();saveShop();
  updateMoneyDisplay();renderShop();
  if(typeof updateHud==='function')updateHud();
@@ -5849,7 +5858,7 @@ if(shopGrid)shopGrid.addEventListener('click',event=>{
 if(shopGrid)shopGrid.addEventListener('change',event=>{
  const gsel=event.target.closest('[data-grenade]');
  if(gsel){
-  const kind=gsel.dataset.grenade,max=grenadeShopCount();
+  const kind=gsel.dataset.grenade,max=grenadeMaxCount(kind);
   grenadeCounts[kind]=Math.max(0,Math.min(max,Math.floor(+gsel.value||0)));
   saveGrenadeCounts();renderShop();
   return;
@@ -5859,9 +5868,9 @@ if(shopGrid)shopGrid.addEventListener('change',event=>{
  const id=sel.dataset.set,lvl=shopLevel(id);
  const target=Math.max(0,Math.min(lvl,Math.floor(+sel.value||0)));
  if(target>=lvl){sel.value=String(lvl);return}
- const oldGrenadeMax=id==='grenades'?grenadeShopCount():0;
+ const oldGrenadeLevel=id==='grenades'?shopLevel('grenades'):0;
  shopLevels[id]=target;
- if(id==='grenades')syncGrenadeCounts(oldGrenadeMax,grenadeShopCount());
+ if(id==='grenades')syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
  saveShop();renderShop();
  if(typeof updateHud==='function')updateHud();
 });
@@ -5879,9 +5888,9 @@ if(cheatMoneyBtn)cheatMoneyBtn.addEventListener('click',()=>{
 });
 const cheatShopBtn=document.getElementById('cheatShop');
 if(cheatShopBtn)cheatShopBtn.addEventListener('click',()=>{
- const oldGrenadeMax=grenadeShopCount();
+ const oldGrenadeLevel=shopLevel('grenades');
  for(const id of SHOP_ITEM_ORDER)shopLevels[id]=MAX_SHOP_LEVEL;
- syncGrenadeCounts(oldGrenadeMax,grenadeShopCount());
+ syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
  saveShop();renderShop();updateMoneyDisplay();
  if(typeof updateHud==='function')updateHud();
  setCheatStatus('SHOP CHEAT APPLIED · ALL UPGRADES MAXED');
@@ -10103,7 +10112,7 @@ function updateBlood(dt){
 const GRENADE_ORDER=['he','frag','gas'];
 const GRENADE_INFO={
  he:{name:'HIGH EXPLOSIVE',short:'HE',fuse:1.55,radius:9.5,blastDamage:280,launch:9.5},
- frag:{name:'FRAG',short:'FRAG',fuse:1.45,radius:4.3,blastDamage:95,launch:6.2,fragments:34,fragmentRange:20,fragmentDamage:18},
+ frag:{name:'FRAG',short:'FRAG',fuse:1.45,radius:4.3,fragments:48,fragmentRange:20,fragmentDamage:18},
  gas:{name:'GAS',short:'GAS',fuse:1.65,radius:4.6,life:8,dps:52}
 };
 let selectedGrenade='',grenadeReadyAt=0,grenadeCharge=null;
@@ -10353,7 +10362,8 @@ function releaseFragments(origin,power=1){
  const info=GRENADE_INFO.frag;
  for(let i=0;i<info.fragments;i++){
   const yaw=Math.random()*Math.PI*2;
-  const pitch=-.07+Math.random()*.64;
+  // Wide vertical cone: shards can fly level with the ground up to a steep arc.
+  const pitch=-.15+Math.random()*1.05;
   const cp=Math.cos(pitch);
   const dir=new THREE.Vector3(Math.cos(yaw)*cp,Math.sin(pitch),Math.sin(yaw)*cp);
   fireFragFragment(origin,dir,info.fragmentRange,info.fragmentDamage*power);
@@ -10373,9 +10383,9 @@ function detonateGrenade(kind,x,z,y){
   sfx('explosion');
   applyBlastDamage(new THREE.Vector3(x,by,z),radius,info.blastDamage*power,info.launch);
  }else if(kind==='frag'){
+  // Frag only shows the blast visual: its damage comes entirely from shards.
   spawnBlastVisual('frag',x,by,z,radius);
   sfx('explosion');
-  applyBlastDamage(new THREE.Vector3(x,by,z),radius,info.blastDamage*power,info.launch);
   if(playing){
    fragOriginScratch.set(x,Math.max(.45,by*.75),z);
    releaseFragments(fragOriginScratch,power);
@@ -10410,7 +10420,7 @@ function beginGrenadeCharge(){
 
  return true;
 }
-function cancelGrenadeCharge(){grenadeCharge=null}
+function cancelGrenadeCharge(){grenadeCharge=null;hideGrenadeAimPath()}
 function releaseGrenadeCharge(){
  if(!grenadeCharge)return;
  const charge=grenadeCharge,heldSeconds=Math.max(0,(performance.now()-charge.startedAt)/1000);
@@ -10432,6 +10442,48 @@ function throwGrenade(heldSeconds=0,kind=selectedGrenade){
  mesh.visible=true;mesh.position.set(x,y,z);mesh.rotation.set(0,player.angle,0);
  grenadeProjectiles.push({kind,mesh,x,y,z,vx:launch.vx,vy:launch.vy,vz:launch.vz,fuse:info.fuse,spin:(Math.random()-.5)*8});
  sfx('knife');
+}
+// Aim path predictor (Grenades level 4+): a short arc that mirrors the
+// projectile's launch, gravity and wall/ground collision while charging.
+const GRENADE_AIM_STEPS=56,GRENADE_AIM_DT=.04;
+const grenadeAimPositions=new Float32Array((GRENADE_AIM_STEPS+1)*3);
+const grenadeAimGeo=new THREE.BufferGeometry();
+grenadeAimGeo.setAttribute('position',new THREE.BufferAttribute(grenadeAimPositions,3));
+grenadeAimGeo.setDrawRange(0,0);
+const grenadeAimLine=new THREE.Line(grenadeAimGeo,new THREE.LineBasicMaterial({color:0xbaff65,transparent:true,opacity:.85,depthTest:false,depthWrite:false,fog:false}));
+grenadeAimLine.frustumCulled=false;grenadeAimLine.renderOrder=980;grenadeAimLine.visible=false;scene.add(grenadeAimLine);
+const grenadeAimDots=new THREE.Points(grenadeAimGeo,new THREE.PointsMaterial({color:0xd9ff9a,size:5,sizeAttenuation:false,transparent:true,opacity:.95,depthTest:false,depthWrite:false,fog:false}));
+grenadeAimDots.frustumCulled=false;grenadeAimDots.renderOrder=981;grenadeAimDots.visible=false;scene.add(grenadeAimDots);
+const grenadeAimMarker=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.9,depthTest:false,depthWrite:false,fog:false}));
+grenadeAimMarker.renderOrder=981;grenadeAimMarker.visible=false;scene.add(grenadeAimMarker);
+function hideGrenadeAimPath(){grenadeAimLine.visible=false;grenadeAimDots.visible=false;grenadeAimMarker.visible=false}
+function updateGrenadeAimPath(){
+ if(!playing||!grenadeCharge||!grenadeAimPathUnlocked()){hideGrenadeAimPath();return}
+ const kind=grenadeCharge.kind||selectedGrenade;
+ if(!kind){hideGrenadeAimPath();return}
+ const heldSeconds=Math.max(0,(performance.now()-grenadeCharge.startedAt)/1000);
+ const charge=Math.max(0,Math.min(1,heldSeconds/GRENADE_CHARGE_SECONDS));
+ const speed=(kind==='gas'?10.5:11)+GRENADE_CHARGE_BONUS*charge;
+ const launch=grenadeLaunch(kind,speed);
+ let x=launch.x,y=launch.y,z=launch.z,vx=launch.vx,vy=launch.vy,vz=launch.vz,count=0;
+ for(let i=0;i<GRENADE_AIM_STEPS;i++){
+  grenadeAimPositions[count*3]=x;grenadeAimPositions[count*3+1]=y;grenadeAimPositions[count*3+2]=z;count++;
+  vy-=15*GRENADE_AIM_DT;
+  const nx=x+vx*GRENADE_AIM_DT,nz=z+vz*GRENADE_AIM_DT;
+  if(blocked(nx,z)||blocked(x,nz))break;
+  x=nx;z=nz;y+=vy*GRENADE_AIM_DT;
+  if(y<.13){
+   grenadeAimPositions[count*3]=x;grenadeAimPositions[count*3+1]=.13;grenadeAimPositions[count*3+2]=z;count++;
+   break;
+  }
+ }
+ grenadeAimGeo.setDrawRange(0,count);
+ grenadeAimGeo.attributes.position.needsUpdate=true;
+ grenadeAimLine.visible=count>1;
+ grenadeAimDots.visible=count>1;
+ const last=(count-1)*3;
+ grenadeAimMarker.position.set(grenadeAimPositions[last],grenadeAimPositions[last+1],grenadeAimPositions[last+2]);
+ grenadeAimMarker.visible=count>0;
 }
 function cycleGrenade(){
  if(!playing)return;
@@ -10543,6 +10595,7 @@ function fleeEnemyFromGas(e,u,dt,speed){
 }
 function updateGrenadeEffects(dt,now){
  if(!playing)return;
+ updateGrenadeAimPath();
  updateGrenadeProjectiles(dt);
  updateGasDamage(dt,now);
  updateGasClouds(dt);
@@ -10561,8 +10614,7 @@ function clearGrenadeEffects(){
 }
 function resetGrenades(){
  clearGrenadeEffects();
- const count=grenadeShopCount();
- for(const kind of GRENADE_ORDER)grenadeAmmo[kind]=Math.max(0,Math.min(count,grenadeCounts[kind]|0));
+ for(const kind of GRENADE_ORDER)grenadeAmmo[kind]=Math.max(0,Math.min(grenadeMaxCount(kind),grenadeCounts[kind]|0));
  selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
 }
