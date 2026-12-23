@@ -52,6 +52,8 @@
 .cheat-btn.armed small{color:#ffb3ad}
 .shop-set{display:flex;align-items:center;gap:8px;margin-top:8px;font:800 9px Arial;letter-spacing:1.5px;color:#a7bab3}
 .shop-counts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}.shop-counts .shop-set{margin-top:0}
+.shop-levels{display:flex;flex-direction:column;gap:2px;margin-top:7px;font:700 9px Arial;letter-spacing:.6px;color:#7f938d}
+.shop-levels .on{color:#baff65}
 .shop-set select{border:1px solid #baff6544;background:#0d1a18;color:#d9ff9a;font:800 10px Arial;letter-spacing:1px;padding:5px 20px 5px 8px;outline:none;cursor:pointer;pointer-events:auto;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 10px) calc(50% - 1px),calc(100% - 7px) calc(50% - 1px);background-size:4px 4px,4px 4px;background-repeat:no-repeat}
 #cheatStatus{color:#ffc49a;margin:0 0 14px;min-height:16px}
 @media(max-width:520px){.shop-panel{padding:16px}.shop-item{grid-template-columns:1fr}.shop-buy{justify-self:start;width:100%}.shop-footer{flex-wrap:wrap}.shop-head{align-items:flex-start;flex-wrap:wrap}}
@@ -5816,8 +5818,10 @@ function renderShop(){
   const setter=lvl>0?`<label class="shop-set">SET LEVEL<select data-set="${id}" aria-label="Set ${item.name} level">${Array.from({length:lvl+1},(_,i)=>lvl-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}${n===lvl?' · CURRENT':''}</option>`).join('')}</select></label>`:'';
   const grenadeMax=grenadeShopCount();
   const grenadeChooser=id==='grenades'&&lvl>0?`<div class="shop-counts">${grenadeKinds.map(kind=>`<label class="shop-set">${GRENADE_SHOP_LABELS[kind]}<select data-grenade="${kind}" aria-label="${GRENADE_SHOP_LABELS[kind]} grenade count">${Array.from({length:grenadeMax+1},(_,n)=>n).map(n=>`<option value="${n}"${(grenadeCounts[kind]|0)===n?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>`:'';
+  // Full grenade upgrade table, so every power tier stays visible in the Shop.
+  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${[1,2,3,4,5].map(n=>`<span class="${n===lvl?'on':''}">LV${n} · ${Math.round([0,.5,.5,.75,.75,1][n]*100)}% POWER · UP TO ${[0,1,2,2,3,3][n]} EACH</span>`).join('')}</div>`:'';
   const label=maxed?'MAXED':`BUY $${cost}`;
-  html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
+  html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}${grenadeTiers}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
  }
  shopGrid.innerHTML=html;
 }
@@ -10246,13 +10250,12 @@ function blastRagdoll(d,center,f,launch){
  impulseRagdollDeath(d,best.pos,dir,launch*fragBoost*(.32+.82*f));
 }
 function applyBlastDamage(center,radius,maxDamage,launch){
- const hpScale=activeDifficulty.enemyHp||1;
  const touched=new Set();
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   const dx=e.position.x-center.x,dz=e.position.z-center.z,dist=Math.hypot(dx,dz);
   if(dist>radius)continue;
-  const f=Math.max(0,1-dist/radius),dmg=maxDamage*hpScale*Math.pow(f,1.35);
+  const f=Math.max(0,1-dist/radius),dmg=maxDamage*Math.pow(f,1.35);
   if(dmg<=0)continue;
   const dir=dist>1e-3?new THREE.Vector3(dx/dist,0,dz/dist):new THREE.Vector3(Math.random()-.5,0,Math.random()-.5).normalize();
   const point=new THREE.Vector3(e.position.x,e.position.y+1.05*e.scale.y,e.position.z);
@@ -10324,7 +10327,7 @@ function fireFragFragment(origin,dir,range,baseDamage){
     const n=hitWorldNormal(enemyHit)||dir.clone().negate();
     spawnEnemyEmbedArrow(e,hitDominantBone(enemyHit),enemyHit.point,n,'frag');
    }else spawnEnemyHole(enemyHit,hitDominantBone(enemyHit),.055,.055,'frag');
-   const fragDamage=baseDamage*(activeDifficulty.enemyHp||1)*mult;
+   const fragDamage=baseDamage*mult;
    e.userData.hp-=fragDamage;
    markEnemyAlerted(e);
    sfx('hit');
@@ -10332,7 +10335,7 @@ function fireFragFragment(origin,dir,range,baseDamage){
    if(e.userData.hp<=0)handleEnemyLethal(e,{zone,point:enemyHit.point,dir,rigGroup,force:.9,damage:fragDamage});
   }else{
    const pt=origin.clone().addScaledVector(dir,bestDist);
-   const fragDamage=baseDamage*(activeDifficulty.enemyHp||1)*.85;
+   const fragDamage=baseDamage*.85;
    e.userData.hp-=fragDamage;
    markEnemyAlerted(e);sfx('hit');
    if(e.userData.hp>0){spawnBlood(pt,dir,.22);beginHitReact(e,'torso','root',.55);sfx('enemyHurt')}
