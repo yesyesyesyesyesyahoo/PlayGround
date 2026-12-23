@@ -5731,9 +5731,9 @@ const SHOP_ITEMS={
  },
  stim:{
   name:'STIM SHOT',
-  desc:'Regenerates health after 3s without damage.',
+  desc:'Regenerates health after 5s without damage.',
   prices:[120,280,550,1100,2200],
-  levels:['1 HP/SEC','2 HP/SEC','4 HP/SEC','8 HP/SEC','16 HP/SEC']
+  levels:['0.5 HP/SEC','1 HP/SEC','2 HP/SEC','4 HP/SEC','8 HP/SEC']
  },
  grenades:{
   name:'GRENADES',
@@ -5788,7 +5788,7 @@ function saveShop(){
  }catch{}
 }
 function bodyArmourMaxHp(){return [100,125,150,200,300,500][shopLevel('armour')]||100}
-function stimRegenRate(){return [0,1,2,4,8,16][shopLevel('stim')]||0}
+function stimRegenRate(){return [0,.5,1,2,4,8][shopLevel('stim')]||0}
 function grenadeMaxCount(kind,lvl=shopLevel('grenades')){
  const table={frag:[0,2,2,2,2,3],he:[0,0,2,2,2,3],gas:[0,0,0,2,2,3]}[kind];
  return table?Math.max(0,table[Math.max(0,Math.min(MAX_SHOP_LEVEL,lvl))]||0):0;
@@ -5855,10 +5855,10 @@ function renderShop(){
    const options=Array.from({length:max+1},(_,n)=>n).map(n=>`<option value="${n}"${grenadeCounts[kind]===n?' selected':''}>${n}</option>`).join('')+(grenadeInfiniteCheat?`<option value="inf"${grenadeCounts[kind]==='inf'?' selected':''}>∞</option>`:'');
    return `<label class="shop-set">${GRENADE_SHOP_LABELS[kind]}<select data-grenade="${kind}" aria-label="${GRENADE_SHOP_LABELS[kind]} grenade count">${options}</select></label>`;
   }).join('')}</div>`:'';
-  // Full grenade upgrade table, kept in sync with the level text above.
-  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${SHOP_ITEMS.grenades.levels.map((text,i)=>`<span class="${i+1===lvl?'on':''}">LV ${i+1} · ${text}</span>`).join('')}</div>`:'';
+  // Full level descriptor table for every shop item.
+  const itemTiers=Array.isArray(item.levels)?`<div class="shop-levels">${item.levels.map((text,i)=>`<span class="${i+1===lvl?'on':''}">LV ${i+1} · ${text}</span>`).join('')}</div>`:'';
   const label=maxed?'MAXED':`BUY $${cost}`;
-  html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}${grenadeTiers}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
+  html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}${itemTiers}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
  }
  shopGrid.innerHTML=html;
 }
@@ -6233,7 +6233,7 @@ function flashCrosshairHit(){crosshairEl.classList.add('hit');clearTimeout(cross
 function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT);damageFlashT=setTimeout(()=>damageEl.className='damage',90)}
 // Stim Shot: passive regeneration that only starts after a quiet window
 // without taking damage. Rates and the delay are defined with the shop.
-const STIM_REGEN_DELAY=3000;
+const STIM_REGEN_DELAY=5000;
 let lastPlayerDamageAt=-Infinity;
 function updateStimRegen(now,dt){
  const rate=stimRegenRate();
