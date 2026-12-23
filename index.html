@@ -5725,39 +5725,39 @@ const SHOP_ITEM_ORDER=['armour','stim','grenades','radar','boots'];
 const SHOP_ITEMS={
  armour:{
   name:'BODY ARMOUR',
-  desc:'Increases your maximum health.',
+  desc:'Raises maximum health.',
   prices:[100,250,500,1000,2000],
   levels:['125 MAX HP','150 MAX HP','200 MAX HP','300 MAX HP','500 MAX HP']
  },
  stim:{
   name:'STIM SHOT',
-  desc:'Passive regeneration after 3 seconds without taking damage.',
+  desc:'Regenerates health after 3s without damage.',
   prices:[120,280,550,1100,2200],
   levels:['1 HP/SEC','2 HP/SEC','4 HP/SEC','8 HP/SEC','16 HP/SEC']
  },
  grenades:{
   name:'GRENADES',
-  desc:'Unlocks grenade types. The old 50% figure is a standard 100% grenade - level 5 doubles it to 200%.',
+  desc:'Unlocks grenade types and throw aids.',
   prices:[80,180,360,720,1500],
-  levels:['2 FRAG GRENADES','2 HE · 2 FRAG','2 GAS · HE · FRAG','AIM PATH PREDICTOR','3 OF EACH · DOUBLE POWER']
+  levels:['2 FRAG · 100% POWER','2 HE + 2 FRAG · 100% POWER','2 GAS + HE + FRAG · 100% POWER','AIM PATH + IMPACT DETONATION · 100% POWER','3 OF EACH · 200% POWER']
  },
  radar:{
   name:'RADAR SUPPORT',
-  desc:'Detection equipment and thermal vision.',
+  desc:'Radar contacts, thermal vision and threat tracking.',
   prices:[100,250,500,1000,2000],
   levels:[
-   'DROPPED WEAPONS ON RADAR',
-   'THERMAL PULSE: 1S / 5S COOLDOWN · TAP RADAR / T',
-   'MEDKITS + ENGAGING DOT COLOUR',
+   'WEAPON DROPS ON RADAR',
+   'THERMAL PULSE · 1S / 5S COOLDOWN',
+   'MEDKITS + ENGAGED DOT',
    'THERMAL VISION TOGGLE',
    'EDGE CONTACTS + FACING ARROWS'
   ]
  },
  boots:{
   name:'MILITARY BOOTS',
-  desc:'Increases your movement speed.',
+  desc:'Increases movement speed.',
   prices:[150,350,700,1400,2800],
-  levels:['5% FASTER','10% FASTER','15% FASTER','20% FASTER','25% FASTER']
+  levels:['+5% SPEED','+10% SPEED','+15% SPEED','+20% SPEED','+25% SPEED']
  }
 };
 let shopLevels=(()=>{
@@ -5783,6 +5783,7 @@ function grenadeMaxCount(kind,lvl=shopLevel('grenades')){
 // Standard grenade power is the old 50% figure; level 5 doubles it.
 function grenadePowerFactor(){return shopLevel('grenades')>=5?1:.5}
 function grenadeAimPathUnlocked(){return shopLevel('grenades')>=4}
+function grenadeImpactDetonationUnlocked(){return shopLevel('grenades')>=4}
 function radarLevel(){return shopLevel('radar')}
 // Military Boots: +5% movement speed per level, up to +25% at level 5.
 function bootsSpeedFactor(){return 1+.05*shopLevel('boots')}
@@ -5832,18 +5833,17 @@ function renderShop(){
   const cost=maxed?0:item.prices[lvl],afford=!maxed&&money>=cost;
   const pips=Array.from({length:MAX_SHOP_LEVEL},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
   const current=lvl>0?`<span class="shop-effect">NOW: ${item.levels[lvl-1]}</span>`:'<span class="shop-effect">NOW: NONE</span>';
-  const next=maxed?'<span class="shop-effect shop-next">MAX LEVEL</span>':`<span class="shop-effect shop-next">NEXT: ${item.levels[lvl]}</span>`;
+  const next=maxed?'<span class="shop-effect shop-next">NEXT: MAX LEVEL</span>':`<span class="shop-effect shop-next">NEXT: ${item.levels[lvl]}</span>`;
   // Owned levels can be lowered again (never raised past what was bought), so
   // players can respec without losing the money already spent.
-  const setter=lvl>0?`<label class="shop-set">SET LEVEL<select data-set="${id}" aria-label="Set ${item.name} level">${Array.from({length:lvl+1},(_,i)=>lvl-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}${n===lvl?' · CURRENT':''}</option>`).join('')}</select></label>`:'';
+  const setter=lvl>0?`<label class="shop-set">LEVEL<select data-set="${id}" aria-label="Set ${item.name} level">${Array.from({length:lvl+1},(_,i)=>lvl-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}</option>`).join('')}</select></label>`:'';
   const grenadeChooser=id==='grenades'&&lvl>0?`<div class="shop-counts">${grenadeKinds.filter(kind=>grenadeMaxCount(kind)>0).map(kind=>{
    const max=grenadeMaxCount(kind);
    const options=Array.from({length:max+1},(_,n)=>n).map(n=>`<option value="${n}"${grenadeCounts[kind]===n?' selected':''}>${n}</option>`).join('')+(grenadeInfiniteCheat?`<option value="inf"${grenadeCounts[kind]==='inf'?' selected':''}>∞</option>`:'');
    return `<label class="shop-set">${GRENADE_SHOP_LABELS[kind]}<select data-grenade="${kind}" aria-label="${GRENADE_SHOP_LABELS[kind]} grenade count">${options}</select></label>`;
   }).join('')}</div>`:'';
-  // Full grenade upgrade table, so every power tier stays visible in the Shop.
-  const grenadeTierText=['2 FRAG · 100% POWER','2 HE + 2 FRAG · 100% POWER','2 GAS + HE + FRAG · 100% POWER','AIM PATH · 100% POWER','3 OF EACH · 200% POWER'];
-  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${grenadeTierText.map((text,i)=>`<span class="${i+1===lvl?'on':''}">LV${i+1} · ${text}</span>`).join('')}</div>`:'';
+  // Full grenade upgrade table, kept in sync with the level text above.
+  const grenadeTiers=id==='grenades'?`<div class="shop-levels">${SHOP_ITEMS.grenades.levels.map((text,i)=>`<span class="${i+1===lvl?'on':''}">LV ${i+1} · ${text}</span>`).join('')}</div>`:'';
   const label=maxed?'MAXED':`BUY $${cost}`;
   html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}${setter}${grenadeChooser}${grenadeTiers}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
  }
@@ -10409,9 +10409,9 @@ function releaseFragments(origin,power=1){
 function detonateGrenade(kind,x,z,y){
  const info=GRENADE_INFO[kind];
  const by=Math.max(.35,Math.min(1.6,y||.35));
- // Shop Grenades upgrades raise power from 50% at levels 1-2, to 75% at
- // levels 3-4, and 100% at level 5. Blast damage scales directly; radius
- // scales by its square root so the footprint tracks the power curve.
+ // Level 5 raises power from the standard (old 50%) value to double.
+ // Blast damage scales directly; radius scales by its square root so the
+ // footprint tracks the power curve.
  const power=Math.max(.1,grenadePowerFactor());
  const radius=info.radius*Math.sqrt(power);
  if(kind==='he'){
@@ -10479,20 +10479,44 @@ function throwGrenade(heldSeconds=0,kind=selectedGrenade){
  grenadeProjectiles.push({kind,mesh,x,y,z,vx:launch.vx,vy:launch.vy,vz:launch.vz,fuse:info.fuse,spin:(Math.random()-.5)*8});
  sfx('knife');
 }
-// Aim path predictor (Grenades level 4+): a short arc that mirrors the
-// projectile's launch, gravity and wall/ground collision while charging.
-const GRENADE_AIM_STEPS=56,GRENADE_AIM_DT=.04;
-const grenadeAimPositions=new Float32Array((GRENADE_AIM_STEPS+1)*3);
-const grenadeAimGeo=new THREE.BufferGeometry();
-grenadeAimGeo.setAttribute('position',new THREE.BufferAttribute(grenadeAimPositions,3));
-grenadeAimGeo.setDrawRange(0,0);
-const grenadeAimLine=new THREE.Line(grenadeAimGeo,new THREE.LineBasicMaterial({color:0xbaff65,transparent:true,opacity:.85,depthTest:false,depthWrite:false,fog:false}));
-grenadeAimLine.frustumCulled=false;grenadeAimLine.renderOrder=980;grenadeAimLine.visible=false;scene.add(grenadeAimLine);
-const grenadeAimDots=new THREE.Points(grenadeAimGeo,new THREE.PointsMaterial({color:0xd9ff9a,size:5,sizeAttenuation:false,transparent:true,opacity:.95,depthTest:false,depthWrite:false,fog:false}));
-grenadeAimDots.frustumCulled=false;grenadeAimDots.renderOrder=981;grenadeAimDots.visible=false;scene.add(grenadeAimDots);
-const grenadeAimMarker=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.9,depthTest:false,depthWrite:false,fog:false}));
-grenadeAimMarker.renderOrder=981;grenadeAimMarker.visible=false;scene.add(grenadeAimMarker);
-function hideGrenadeAimPath(){grenadeAimLine.visible=false;grenadeAimDots.visible=false;grenadeAimMarker.visible=false}
+// Aim path predictor (Grenades level 4+): a shaded 3D tube arc that mirrors
+// the projectile's launch, gravity, fuse and impact detonation. Side guide
+// rails, a ground projection with height stems, a landing ring and a drop
+// beam keep the trajectory readable in 3D even when aimed straight ahead.
+const GRENADE_AIM_STEPS=64,GRENADE_AIM_DT=.03,GRENADE_AIM_MAX=GRENADE_AIM_STEPS+1;
+const GRENADE_AIM_STEMS=Math.ceil(GRENADE_AIM_MAX/4);
+const grenadeAimPositions=new Float32Array(GRENADE_AIM_MAX*3);
+const grenadeAimObj=new THREE.Object3D();
+const grenadeAimUp=new THREE.Vector3(0,1,0),grenadeAimDir=new THREE.Vector3();
+const grenadeAimTubeGeo=new THREE.CylinderGeometry(1,1,1,6,1,true);
+const grenadeAimTubeMat=new THREE.MeshPhongMaterial({color:0x86ff3a,emissive:0x1b4a08,emissiveIntensity:.7,specular:0xd9ffb0,shininess:70,transparent:true,opacity:.8,depthTest:false,depthWrite:false});
+const grenadeAimTube=new THREE.InstancedMesh(grenadeAimTubeGeo,grenadeAimTubeMat,GRENADE_AIM_STEPS);
+grenadeAimTube.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+grenadeAimTube.frustumCulled=false;grenadeAimTube.renderOrder=982;grenadeAimTube.visible=false;scene.add(grenadeAimTube);
+// Twin side rails and cross rungs turn the head-on arc into a 3D guide.
+const GRENADE_AIM_RAILS=GRENADE_AIM_STEPS*2+20;
+const grenadeAimRailMat=new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.38,depthTest:false,depthWrite:false,fog:false});
+const grenadeAimRails=new THREE.InstancedMesh(grenadeAimTubeGeo,grenadeAimRailMat,GRENADE_AIM_RAILS);
+grenadeAimRails.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+grenadeAimRails.frustumCulled=false;grenadeAimRails.renderOrder=980;grenadeAimRails.visible=false;scene.add(grenadeAimRails);
+const grenadeAimLateral=new THREE.Vector3();
+const grenadeAimShadowGeo=new THREE.CircleGeometry(.055,10);grenadeAimShadowGeo.rotateX(-Math.PI/2);
+const grenadeAimShadowMat=new THREE.MeshBasicMaterial({color:0x6fe05a,transparent:true,opacity:.5,depthWrite:false,fog:false});
+const grenadeAimShadowDots=new THREE.InstancedMesh(grenadeAimShadowGeo,grenadeAimShadowMat,GRENADE_AIM_MAX);
+grenadeAimShadowDots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+grenadeAimShadowDots.frustumCulled=false;grenadeAimShadowDots.renderOrder=978;grenadeAimShadowDots.visible=false;scene.add(grenadeAimShadowDots);
+const grenadeAimStemGeo=new THREE.CylinderGeometry(.008,.008,1,5);
+const grenadeAimStemMat=new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.42,depthWrite:false,fog:false});
+const grenadeAimStems=new THREE.InstancedMesh(grenadeAimStemGeo,grenadeAimStemMat,GRENADE_AIM_STEMS);
+grenadeAimStems.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+grenadeAimStems.frustumCulled=false;grenadeAimStems.renderOrder=979;grenadeAimStems.visible=false;scene.add(grenadeAimStems);
+const grenadeAimDrop=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,6),new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.45,depthTest:false,depthWrite:false,fog:false}));
+grenadeAimDrop.renderOrder=980;grenadeAimDrop.visible=false;scene.add(grenadeAimDrop);
+const grenadeAimRing=new THREE.Mesh(new THREE.RingGeometry(.5,.62,32),new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true,opacity:.7,side:THREE.DoubleSide,depthTest:false,depthWrite:false,fog:false}));
+grenadeAimRing.rotation.x=-Math.PI/2;grenadeAimRing.renderOrder=980;grenadeAimRing.visible=false;scene.add(grenadeAimRing);
+const grenadeAimMarker=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:0xd9ff9a,emissive:0x6fbf2a,emissiveIntensity:1.5,roughness:.35,metalness:0,depthTest:false}));
+grenadeAimMarker.renderOrder=982;grenadeAimMarker.visible=false;scene.add(grenadeAimMarker);
+function hideGrenadeAimPath(){grenadeAimTube.visible=false;grenadeAimRails.visible=false;grenadeAimShadowDots.visible=false;grenadeAimStems.visible=false;grenadeAimDrop.visible=false;grenadeAimRing.visible=false;grenadeAimMarker.visible=false}
 function updateGrenadeAimPath(){
  if(!playing||!grenadeCharge||!grenadeAimPathUnlocked()){hideGrenadeAimPath();return}
  const kind=grenadeCharge.kind||selectedGrenade;
@@ -10501,25 +10525,110 @@ function updateGrenadeAimPath(){
  const charge=Math.max(0,Math.min(1,heldSeconds/GRENADE_CHARGE_SECONDS));
  const speed=(kind==='gas'?10.5:11)+GRENADE_CHARGE_BONUS*charge;
  const launch=grenadeLaunch(kind,speed);
- let x=launch.x,y=launch.y,z=launch.z,vx=launch.vx,vy=launch.vy,vz=launch.vz,count=0;
- for(let i=0;i<GRENADE_AIM_STEPS;i++){
-  grenadeAimPositions[count*3]=x;grenadeAimPositions[count*3+1]=y;grenadeAimPositions[count*3+2]=z;count++;
+ let x=launch.x,y=launch.y,z=launch.z,vx=launch.vx,vy=launch.vy,vz=launch.vz,count=0,time=0;
+ const fuse=GRENADE_INFO[kind].fuse;
+ const addPoint=()=>{
+  if(count>=GRENADE_AIM_MAX)return;
+  const i3=count*3;
+  grenadeAimPositions[i3]=x;grenadeAimPositions[i3+1]=y;grenadeAimPositions[i3+2]=z;
+  count++;
+ };
+ while(count<GRENADE_AIM_MAX&&time<=fuse){
+  addPoint();
+  if(time>=fuse)break;
   vy-=15*GRENADE_AIM_DT;
   const nx=x+vx*GRENADE_AIM_DT,nz=z+vz*GRENADE_AIM_DT;
   if(blocked(nx,z)||blocked(x,nz))break;
-  x=nx;z=nz;y+=vy*GRENADE_AIM_DT;
-  if(y<.13){
-   grenadeAimPositions[count*3]=x;grenadeAimPositions[count*3+1]=.13;grenadeAimPositions[count*3+2]=z;count++;
-   break;
+  x=nx;z=nz;y+=vy*GRENADE_AIM_DT;time+=GRENADE_AIM_DT;
+  let hitEnemy=false;
+  if(y<2.2){
+   for(const e of livingEnemies){
+    if(!e.userData.alive)continue;
+    const r=.72*(e.scale.x||1),dx=x-e.position.x,dz=z-e.position.z;
+    if(dx*dx+dz*dz<=r*r){hitEnemy=true;break}
+   }
+  }
+  if(hitEnemy){addPoint();break}
+  if(y<.13){y=.13;addPoint();break}
+ }
+ const pulse=.5+.5*Math.sin(performance.now()*.008);
+ const railOff=.17,rx=Math.cos(player.angle),rz=-Math.sin(player.angle);
+ grenadeAimLateral.set(rx,0,rz);
+ let segCount=0,railCount=0,stemCount=0;
+ for(let i=0;i<count-1;i++){
+  const a=i*3,b=a+3;
+  const ax=grenadeAimPositions[a],ay=grenadeAimPositions[a+1],az=grenadeAimPositions[a+2];
+  const bx=grenadeAimPositions[b],by=grenadeAimPositions[b+1],bz=grenadeAimPositions[b+2];
+  const dx=bx-ax,dy=by-ay,dz=bz-az,len=Math.hypot(dx,dy,dz);
+  if(len<1e-4)continue;
+  const k=i/Math.max(1,count-2),radius=.009-.004*k;
+  grenadeAimDir.set(dx,dy,dz).normalize();
+  grenadeAimObj.position.set((ax+bx)*.5,(ay+by)*.5,(az+bz)*.5);
+  grenadeAimObj.quaternion.setFromUnitVectors(grenadeAimUp,grenadeAimDir);
+  grenadeAimObj.scale.set(radius,len+.02,radius);
+  grenadeAimObj.updateMatrix();
+  grenadeAimTube.setMatrixAt(segCount++,grenadeAimObj.matrix);
+  for(const side of [-1,1]){
+   if(railCount>=GRENADE_AIM_RAILS)break;
+   const ox=rx*railOff*side,oz=rz*railOff*side;
+   grenadeAimObj.position.set((ax+bx)*.5+ox,(ay+by)*.5,(az+bz)*.5+oz);
+   grenadeAimObj.scale.set(.0045,len+.02,.0045);
+   grenadeAimObj.updateMatrix();
+   grenadeAimRails.setMatrixAt(railCount++,grenadeAimObj.matrix);
   }
  }
- grenadeAimGeo.setDrawRange(0,count);
- grenadeAimGeo.attributes.position.needsUpdate=true;
- grenadeAimLine.visible=count>1;
- grenadeAimDots.visible=count>1;
+ grenadeAimObj.quaternion.setFromUnitVectors(grenadeAimUp,grenadeAimLateral);
+ for(let i=5;i<count;i+=6){
+  if(railCount>=GRENADE_AIM_RAILS)break;
+  const i3=i*3;
+  grenadeAimObj.position.set(grenadeAimPositions[i3],grenadeAimPositions[i3+1],grenadeAimPositions[i3+2]);
+  grenadeAimObj.scale.set(.004,railOff*2,.004);
+  grenadeAimObj.updateMatrix();
+  grenadeAimRails.setMatrixAt(railCount++,grenadeAimObj.matrix);
+ }
+ grenadeAimObj.quaternion.identity();
+ for(let i=0;i<count;i++){
+  const i3=i*3,px=grenadeAimPositions[i3],py=grenadeAimPositions[i3+1],pz=grenadeAimPositions[i3+2];
+  grenadeAimObj.position.set(px,.05,pz);
+  grenadeAimObj.scale.setScalar(.9+pulse*.35);
+  grenadeAimObj.updateMatrix();
+  grenadeAimShadowDots.setMatrixAt(i,grenadeAimObj.matrix);
+  if(i>0&&i%4===0&&stemCount<GRENADE_AIM_STEMS){
+   const h=Math.max(.02,py-.05);
+   grenadeAimObj.position.set(px,.05+h*.5,pz);
+   grenadeAimObj.scale.set(1,h,1);
+   grenadeAimObj.updateMatrix();
+   grenadeAimStems.setMatrixAt(stemCount++,grenadeAimObj.matrix);
+  }
+ }
+ grenadeAimTube.count=segCount;
+ grenadeAimRails.count=railCount;
+ grenadeAimShadowDots.count=count;
+ grenadeAimStems.count=stemCount;
+ if(segCount)grenadeAimTube.instanceMatrix.needsUpdate=true;
+ if(railCount)grenadeAimRails.instanceMatrix.needsUpdate=true;
+ if(count)grenadeAimShadowDots.instanceMatrix.needsUpdate=true;
+ if(stemCount)grenadeAimStems.instanceMatrix.needsUpdate=true;
+ grenadeAimTube.visible=segCount>0;
+ grenadeAimRails.visible=railCount>0;
+ grenadeAimShadowDots.visible=count>0;
+ grenadeAimStems.visible=stemCount>0;
  const last=(count-1)*3;
- grenadeAimMarker.position.set(grenadeAimPositions[last],grenadeAimPositions[last+1],grenadeAimPositions[last+2]);
+ const ex=grenadeAimPositions[last],ey=grenadeAimPositions[last+1],ez=grenadeAimPositions[last+2];
+ grenadeAimMarker.position.set(ex,ey,ez);
  grenadeAimMarker.visible=count>0;
+ grenadeAimRing.position.set(ex,.06,ez);
+ grenadeAimRing.visible=count>0;
+ const dropH=Math.max(.001,ey-.06);
+ grenadeAimDrop.position.set(ex,.06+dropH*.5,ez);
+ grenadeAimDrop.scale.set(.01,dropH,.01);
+ grenadeAimDrop.visible=count>0&&ey>.18;
+ grenadeAimShadowMat.opacity=.4+pulse*.18;
+ grenadeAimRing.material.opacity=.68+pulse*.22;
+ grenadeAimTubeMat.opacity=.72+pulse*.12;
+ grenadeAimRailMat.opacity=.3+pulse*.12;
+ grenadeAimRing.scale.setScalar(.94+pulse*.14);
+ grenadeAimMarker.scale.setScalar(.9+pulse*.35);
 }
 function cycleGrenade(){
  if(!playing)return;
@@ -10531,6 +10640,7 @@ function cycleGrenade(){
  updateHud();
 }
 function updateGrenadeProjectiles(dt){
+ const impactDetonation=grenadeImpactDetonationUnlocked();
  for(let i=grenadeProjectiles.length-1;i>=0;i--){
   const g=grenadeProjectiles[i];
   g.fuse-=dt;
@@ -10542,24 +10652,48 @@ function updateGrenadeProjectiles(dt){
   }
   g.vy-=15*dt;
   const nx=g.x+g.vx*dt,nz=g.z+g.vz*dt;
-  if(!blocked(nx,g.z))g.x=nx;else g.vx=-g.vx*.42;
-  if(!blocked(g.x,nz))g.z=nz;else g.vz=-g.vz*.42;
+  const hitX=blocked(nx,g.z),hitZ=blocked(g.x,nz);
+  if(impactDetonation&&(hitX||hitZ)){
+   g.mesh.visible=false;grenadeProjectiles.splice(i,1);
+   detonateGrenade(g.kind,g.x,g.z,g.y);
+   continue;
+  }
+  if(!hitX)g.x=nx;else g.vx=-g.vx*.42;
+  if(!hitZ)g.z=nz;else g.vz=-g.vz*.42;
   g.y+=g.vy*dt;
-  if(g.y<.13){g.y=.13;if(g.vy<0){g.vy=-g.vy*.34;g.vx*=.72;g.vz*=.72;if(Math.abs(g.vy)<.45)g.vy=0}}
-  let enemyHit=false;
+  if(g.y<.13){
+   g.y=.13;
+   if(impactDetonation){
+    g.mesh.visible=false;grenadeProjectiles.splice(i,1);
+    detonateGrenade(g.kind,g.x,g.z,g.y);
+    continue;
+   }
+   if(g.vy<0){g.vy=-g.vy*.34;g.vx*=.72;g.vz*=.72;if(Math.abs(g.vy)<.45)g.vy=0}
+  }
+  let enemyHit=null;
   if(g.y<2.2){
    for(const e of livingEnemies){
     if(!e.userData.alive)continue;
     const hitRadius=.72*(e.scale.x||1);
     const dx=g.x-e.position.x,dz=g.z-e.position.z;
-    if(dx*dx+dz*dz<=hitRadius*hitRadius){enemyHit=true;break}
+    if(dx*dx+dz*dz<=hitRadius*hitRadius){enemyHit=e;break}
    }
   }
   if(enemyHit){
-   g.mesh.visible=false;
-   grenadeProjectiles.splice(i,1);
-   detonateGrenade(g.kind,g.x,g.z,g.y);
-   continue;
+   if(impactDetonation){
+    g.mesh.visible=false;grenadeProjectiles.splice(i,1);
+    detonateGrenade(g.kind,g.x,g.z,g.y);
+    continue;
+   }
+   // Without impact detonation the grenade simply bounces off a body.
+   const dx=g.x-enemyHit.position.x,dz=g.z-enemyHit.position.z;
+   const dist=Math.hypot(dx,dz)||1,ex=dx/dist,ez=dz/dist;
+   const into=g.vx*ex+g.vz*ez;
+   if(into<0){g.vx-=2*into*ex;g.vz-=2*into*ez}
+   g.vx*=.45;g.vz*=.45;g.vy=Math.max(g.vy,.7);
+   const outRadius=.72*(enemyHit.scale.x||1)+.08;
+   const ox=enemyHit.position.x+ex*outRadius,oz=enemyHit.position.z+ez*outRadius;
+   if(!blocked(ox,oz)){g.x=ox;g.z=oz}
   }
   const drag=Math.exp(-dt*.18);g.vx*=drag;g.vz*=drag;
   g.mesh.position.set(g.x,g.y,g.z);
