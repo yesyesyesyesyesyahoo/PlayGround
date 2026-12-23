@@ -33,7 +33,7 @@
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
-<div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
+<div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -1724,7 +1724,7 @@ function beginHitReact(e,zone,rigGroup=null,scale=1){
  if(!e||!e.userData||!e.userData.alive)return;
  // Wounded bodies have their own crawl pose and revivers have a committed
  // action pose; a normal flinch would overwrite both.
- if(e.userData.wounded||e.userData.woundRecover>0)return;
+ if(e.userData.wounded||e.userData.woundRecover>0||e.userData.surrendered)return;
  e.userData.hitReact=zone||'torso';
  e.userData.hitReactScale=scale;
  e.userData.hitReactT=({head:.58,torso:.62,arm:.56,leg:.64}[e.userData.hitReact]||.60)*scale;
@@ -5755,12 +5755,12 @@ const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'fists',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
 let paused=false,runStartedAt=0,runElapsedMs=0;
-const runStats={shotsFired:0,shotsHit:0,damageDealt:0,kills:0,grenadesThrown:0,damageTaken:0};
+const runStats={shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0};
 function formatRunTime(ms){const s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
 function currentRunTime(){return runElapsedMs+(paused||!playing?0:Math.max(0,performance.now()-runStartedAt))}
-function updatePauseStats(){const acc=runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0;pauseTime.textContent=formatRunTime(currentRunTime());pauseKills.textContent=runStats.kills;pauseAccuracy.textContent=acc+'%';pauseDamage.textContent=Math.round(runStats.damageDealt);pauseShots.textContent=runStats.shotsFired;pauseTaken.textContent=Math.round(runStats.damageTaken);pauseGrenades.textContent=runStats.grenadesThrown}
+function updatePauseStats(){const acc=runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0;pauseTime.textContent=formatRunTime(currentRunTime());pauseKills.textContent=runStats.kills;pauseSpared.textContent=runStats.spared;pauseAccuracy.textContent=acc+'%';pauseDamage.textContent=Math.round(runStats.damageDealt);pauseShots.textContent=runStats.shotsFired;pauseTaken.textContent=Math.round(runStats.damageTaken);pauseGrenades.textContent=runStats.grenadesThrown}
 function clearHeldControls(){firing=false;look=null;if(typeof cancelGrenadeCharge==='function')cancelGrenadeCharge();heldMove&&heldMove.clear();keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;if(typeof refreshKeyMove==='function')refreshKeyMove();knob.style.transform=''}
-const pauseOverlay=document.getElementById('pauseOverlay'),pausePauseBtn=document.getElementById('pausePauseBtn'),pauseTime=document.getElementById('pauseTime'),pauseKills=document.getElementById('pauseKills'),pauseAccuracy=document.getElementById('pauseAccuracy'),pauseDamage=document.getElementById('pauseDamage'),pauseShots=document.getElementById('pauseShots'),pauseTaken=document.getElementById('pauseTaken'),pauseGrenades=document.getElementById('pauseGrenades');
+const pauseOverlay=document.getElementById('pauseOverlay'),pausePauseBtn=document.getElementById('pausePauseBtn'),pauseTime=document.getElementById('pauseTime'),pauseKills=document.getElementById('pauseKills'),pauseSpared=document.getElementById('pauseSpared'),pauseAccuracy=document.getElementById('pauseAccuracy'),pauseDamage=document.getElementById('pauseDamage'),pauseShots=document.getElementById('pauseShots'),pauseTaken=document.getElementById('pauseTaken'),pauseGrenades=document.getElementById('pauseGrenades');
 pausePauseBtn.addEventListener('click',pauseGame);
 document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseMenu').addEventListener('click',returnToMenu);
@@ -5971,8 +5971,8 @@ function sfx(type,weapon=''){
  }
  else if(type==='enemyHurt')playEnemyVocal(false,now);
  else if(type==='death')playEnemyVocal(true,now);
- else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='hurt'||type==='win'||type==='empty'){
-  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,hurt:75,win:440,empty:130}[type]||200;osc.type=(type==='hurt')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
+ else if(type==='knife'||type==='hit'||type==='pickup'||type==='revive'||type==='surrender'||type==='hurt'||type==='win'||type==='empty'){
+  noise();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const freq={knife:180,hit:230,pickup:660,revive:520,surrender:310,hurt:75,win:440,empty:130}[type]||200;osc.type=(type==='hurt')?'sawtooth':'triangle';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(type==='pickup'||type==='win'||type==='revive'?freq*1.8:Math.max(30,freq*.55),now+.12);gain.gain.setValueAtTime(type==='hit'?.16:.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
  }
 }
 const healthEl=document.querySelector('.health');let healFlashT=0,crosshairHitT=0,damageFlashT=0;
@@ -6270,7 +6270,7 @@ function endlessFreeSlot(){
  let oldest=null,oldestT=-Infinity;
  for(const e of endlessSlots){
   const u=e.userData;
-  if(u.alive||heldCorpse===e)continue;
+  if(u.alive||u.sparedFlee||heldCorpse===e)continue;
   const d=u.death;
   if(!d)return e;
   if(d.done&&d.t>oldestT){oldestT=d.t;oldest=e}
@@ -6369,7 +6369,7 @@ function start(){
  // randomizes each hostile's weapon instead of the spawn points.
  if(randomizedSpawns&&selectedMode!==9&&selectedMode!==10)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
  activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
- playing=true;paused=false;runElapsedMs=0;runStartedAt=performance.now();Object.assign(runStats,{shotsFired:0,shotsHit:0,damageDealt:0,kills:0,grenadesThrown:0,damageTaken:0});pauseOverlay.style.display='none';pausePauseBtn.classList.add('show');
+ playing=true;paused=false;runElapsedMs=0;runStartedAt=performance.now();Object.assign(runStats,{shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0});pauseOverlay.style.display='none';pausePauseBtn.classList.add('show');
  player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;
  firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
  bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;
@@ -7678,7 +7678,24 @@ const carryHintEl=document.getElementById('corpseHint');
 // anything merely near the player. The spheres are slightly smaller than the
 // rendered skin, so a small radius boost keeps the edge of a shoulder or hip
 // clickable without offering a body that is off to the side.
-const _corpseAimDir=new THREE.Vector3();
+const _corpseAimDir=new THREE.Vector3(),_spareAimDir=new THREE.Vector3();
+function surrenderedUnderCrosshair(maxDist=3.2){
+ camera.getWorldDirection(_spareAimDir);
+ const ox=camera.position.x,oy=camera.position.y,oz=camera.position.z;
+ let best=null,bestAlong=maxDist;
+ for(const e of livingEnemies){
+  const u=e.userData;
+  if(!u||!u.alive||!u.surrendered||u.spared)continue;
+  const tx=e.position.x-ox,ty=e.position.y+.78-oy,tz=e.position.z-oz;
+  const along=tx*_spareAimDir.x+ty*_spareAimDir.y+tz*_spareAimDir.z;
+  if(along<0||along>=bestAlong)continue;
+  const cx=tx-_spareAimDir.x*along,cy=ty-_spareAimDir.y*along,cz=tz-_spareAimDir.z*along;
+  const r=.62;
+  if(cx*cx+cy*cy+cz*cz>r*r)continue;
+  bestAlong=along;best=e;
+ }
+ return best;
+}
 function corpseUnderCrosshair(maxDist=2.6){
  camera.getWorldDirection(_corpseAimDir);
  const ox=camera.position.x,oy=camera.position.y,oz=camera.position.z;
@@ -7908,44 +7925,28 @@ function updateCorpseCarry(now,dt){
 }
 function updateCorpseHint(){
  let text='';
+ const spare=!heldCorpse&&playing?surrenderedUnderCrosshair():null;
  if(heldCorpse)text=touchUi?'TAP · DROP':'E · DROP';
+ else if(spare)text=touchUi?'TAP · SPARE':'E · SPARE';
  else if(playing&&corpseUnderCrosshair())text=touchUi?'TAP · PICK UP BODY':'E · PICK UP BODY';
  if(text===carryHintText)return;
  carryHintText=text;
  if(carryHintEl)carryHintEl.textContent=text;
 }
-// The prompt doubles as the touch grab control: tapping it near a body grabs
-// (or drops) it, so mobile needs no separate button.
+// The prompt doubles as the touch grab/spare control: tapping it near a body
+// grabs (or drops) it, or spares a surrendered enemy, so mobile needs no
+// separate button.
 if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
  e.preventDefault();if(!playing)return;
  if(heldCorpse)dropCorpse();
- else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
+ else{
+  const surrender=surrenderedUnderCrosshair();
+  if(surrender)spareSurrenderedEnemy(surrender);
+  else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
+ }
 });
-function killEnemy(e,hit){
- if(!e||!e.userData||!e.userData.alive)return;
- unlockRevive(e);
- const wasWounded=!!e.userData.wounded;
- e.userData.alive=false;e.userData.dying=0;
- // A wounded body that is finished becomes a normal corpse: Skimpy and the
- // death pose use the configured level, not the reduced wounded appearance.
- if(wasWounded){e.userData.wounded=false;e.userData.woundRecover=0;e.userData.woundSeekTarget=null;e.userData.woundSeekNext=0}
- refreshShotTargets();
- releaseReviversOf(e);
- setEnemyFace(e,true);setEnemyWearVisible(e,false);
- // Settle the eyes open so a mid-blink death does not freeze them shut.
- if(e.userData.eyeBones)for(const b of e.userData.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
- const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
- if(hit&&hit.dir){dir.copy(hit.dir);dir.y=0}
- if(dir.lengthSq()<1e-5){camera.getWorldDirection(dir);dir.y=0}
- if(dir.lengthSq()<1e-5)dir.set(0,0,1);
- dir.normalize();
- const h=hit||{};
- e.userData.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
- spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
- dropWeapon(e);sfx('death');
- const healed=Math.min(Math.max(0,playerMaxHp-player.hp),KILL_HEAL*activeDifficulty.killHeal);
- if(healed>0){player.hp+=healed;flashHeal()}
- kills++;runStats.kills++;
+function advanceEnemyProgress(e){
+ kills++;
  if(gameMode===10){endlessWaveKills++;endlessKills++}
  if(gameMode===9&&e.userData.missionStage===missionStage){
   missionStageKills++;
@@ -7961,6 +7962,35 @@ function killEnemy(e,hit){
    positionExtraction();
   }
  }
+}
+function killEnemy(e,hit){
+ if(!e||!e.userData||!e.userData.alive)return;
+ const u=e.userData;
+ if(u.surrendered){restoreSurrenderPose(e);u.surrendered=false}
+ unlockRevive(e);
+ const wasWounded=!!u.wounded;
+ u.alive=false;u.dying=0;
+ // A wounded body that is finished becomes a normal corpse: Skimpy and the
+ // death pose use the configured level, not the reduced wounded appearance.
+ if(wasWounded){u.wounded=false;u.woundRecover=0;u.woundSeekTarget=null;u.woundSeekNext=0}
+ refreshShotTargets();
+ releaseReviversOf(e);
+ setEnemyFace(e,true);setEnemyWearVisible(e,false);
+ // Settle the eyes open so a mid-blink death does not freeze them shut.
+ if(u.eyeBones)for(const b of u.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
+ const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
+ if(hit&&hit.dir){dir.copy(hit.dir);dir.y=0}
+ if(dir.lengthSq()<1e-5){camera.getWorldDirection(dir);dir.y=0}
+ if(dir.lengthSq()<1e-5)dir.set(0,0,1);
+ dir.normalize();
+ const h=hit||{};
+ u.death=beginDeathAnim(e,{zone:h.zone||null,point:h.point||null,dir,side:h.rigGroup&&h.rigGroup.startsWith('left')?'left':'right',force:h.force||1});
+ spawnBlood(h.point||new THREE.Vector3(e.position.x,1.25,e.position.z),dir,.75);
+ dropWeapon(e);sfx('death');
+ const healed=Math.min(Math.max(0,playerMaxHp-player.hp),KILL_HEAL*activeDifficulty.killHeal);
+ if(healed>0){player.hp+=healed;flashHeal()}
+ runStats.kills++;
+ advanceEnemyProgress(e);
  updateHud()
 }
 // ---------- Enemy wounding and revival ----------
@@ -8007,9 +8037,11 @@ function enemyMaxHp(e){
 }
 function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
+ resetSurrenderState(e);
  releaseReviveClaim(e);
  unlockRevive(e);
  u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.woundSeekTarget=null;u.woundSeekNext=0;u.revivedUndressed=false;
+ u.bloodTrailX=0;u.bloodTrailZ=0;u.bloodTrailDist=0;
  if(u.deathPivot){u.deathPivot.rotation.set(0,0,0);u.deathPivot.position.y=u.deathPivotY??u.deathPivot.position.y}
 }
 // Central lethal-damage gate. Keep direct killEnemy() calls for true instant
@@ -8018,7 +8050,7 @@ function resetWoundedState(e){
 // damage carried into it; if the hit deals enough to empty the pool, it kills.
 function handleEnemyLethal(e,hit){
  const u=e&&e.userData;
- if(enemyWounding&&u&&u.alive&&!u.wounded){
+ if(enemyWounding&&u&&u.alive&&!u.wounded&&!u.surrendered){
   const shot=Math.max(0,hit&&Number.isFinite(hit.damage)?hit.damage:0);
   const remaining=enemyMaxHp(e)*.5-shot;
   if(remaining>0){beginWounded(e,hit,remaining);return true}
@@ -8027,6 +8059,7 @@ function handleEnemyLethal(e,hit){
 }
 function beginWounded(e,hit,hp){
  const u=e.userData;
+ if(u.surrendered){restoreSurrenderPose(e);u.surrendered=false}
  u.wounded=true;u.woundedT=0;u.woundRecover=0;u.woundRecoverFrom=null;u.hp=Math.max(0,hp??u.hp);
  u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
  u.burstLeft=0;u.fireCd=.8+Math.random()*1.4;u.patrolMoving=false;u.targetPlayer=false;u.sees=false;
@@ -8034,10 +8067,12 @@ function beginWounded(e,hit,hp){
  u.woundFall=Math.random()<.5?'front':'back';
  u.woundAngle=(u.woundFall==='front'?1:-1)*Math.PI*.47;
  u.woundSeekTarget=null;u.woundSeekNext=0;
+ u.bloodTrailX=e.position.x;u.bloodTrailZ=e.position.z;u.bloodTrailDist=0;
  const pivot=ensureDeathPivot(e);
  u.woundPivot=pivot;u.woundPivotY=u.deathPivotY??pivot.position.y;
  applyEnemySkimpyState(e);
  if(u.rifle)u.rifle.visible=false;
+ spawnWoundedBloodTrail(e);
  sfx('enemyHurt');
 }
 function dragWoundedAway(e,dt,speed){
@@ -8098,7 +8133,7 @@ function applyWoundedPose(e,now,dt,moving){
 function woundCrawlTargetValid(e,t){
  if(!t||t===e||!t.userData||!t.userData.alive)return false;
  const tu=t.userData;
- if(tu.wounded||tu.woundRecover>0)return false;
+ if(tu.wounded||tu.woundRecover>0||tu.surrendered||tu.spared)return false;
  const dx=t.position.x-e.position.x,dz=t.position.z-e.position.z;
  return dx*dx+dz*dz<=WOUNDED_SEEK_ALLY_RANGE*WOUNDED_SEEK_ALLY_RANGE;
 }
@@ -8107,12 +8142,23 @@ function nearestWoundCrawlTarget(e){
  for(const other of livingEnemies){
   if(other===e||!other.userData||!other.userData.alive)continue;
   const ou=other.userData;
-  if(ou.wounded||ou.woundRecover>0)continue;
+  if(ou.wounded||ou.woundRecover>0||ou.surrendered||ou.spared)continue;
   const dx=other.position.x-e.position.x,dz=other.position.z-e.position.z,d2=dx*dx+dz*dz;
   if(d2>=bd)continue;
   bd=d2;best=other;
  }
  return best;
+}
+// Wounded movement leaves a readable drag trail so crawling bodies can be
+// tracked without relying on voice callouts.
+function spawnWoundedBloodTrail(e){
+ if(bloodMode==='none'||!e)return;
+ for(let i=0;i<2;i++){
+  const a=(e.userData.phase||0)+(Math.random()-.5)*2.2;
+  const r=.06+Math.random()*.2;
+  const x=e.position.x+Math.sin(a)*r,z=e.position.z+Math.cos(a)*r;
+  placeBloodSplat(bloodGroundPoint.set(x,.012,z),bloodUp,.05+Math.random()*.055,1.5+Math.random()*1.2);
+ }
 }
 function updateWoundedEnemy(e,now,dt){
  const u=e.userData;
@@ -8155,6 +8201,14 @@ function updateWoundedEnemy(e,now,dt){
     if(!moved){u.woundSeekTarget=null;u.woundSeekNext=now+WOUNDED_SEEK_SCAN_MS}
    }else if(td>1e-4)e.rotation.y=Math.atan2(tx,tz)+(u.woundFall==='back'?Math.PI:0);
   }else moved=dragWoundedAway(e,dt,speed);
+ }
+ if(u.bloodTrailX!==undefined){
+  const step=Math.hypot(e.position.x-u.bloodTrailX,e.position.z-u.bloodTrailZ);
+  if(step>1e-4){
+   u.bloodTrailDist=(u.bloodTrailDist||0)+step;
+   u.bloodTrailX=e.position.x;u.bloodTrailZ=e.position.z;
+   if(u.bloodTrailDist>=.28){u.bloodTrailDist=0;spawnWoundedBloodTrail(e)}
+  }
  }
  resetPose(e,false);
  applyWoundedPose(e,now,dt,moved);
@@ -8281,6 +8335,142 @@ function applyRevivePose(e,now,dt){
  if(mr){
   if(mr.userData.reviveBaseY===undefined)mr.userData.reviveBaseY=mr.position.y;
   mr.position.y=mr.userData.reviveBaseY-.54+pulse*.01;
+ }
+}
+// ---------- Surrender, execution and mercy ----------
+// Badly hurt enemies (or the last standing hostile below half health) drop
+// their weapon and kneel. They can still be shot or stabbed to finish the
+// fight, or approached and spared for a small mercy heal. Sparing still
+// resolves their mission/endless slot, but tracks separately from kills.
+const SURRENDER_HP_RATIO=.22,SURRENDER_LAST_HP_RATIO=.5,SURRENDER_SPARE_HEAL=15;
+function restoreSurrenderPose(e){
+ const u=e&&e.userData;if(!u)return;
+ if(u.surrenderBaseY!==undefined){
+  if(u.modelRoot)u.modelRoot.position.y=u.surrenderBaseY;
+  u.surrenderBaseY=undefined;
+ }
+}
+function resetSurrenderState(e){
+ const u=e&&e.userData;if(!u)return;
+ restoreSurrenderPose(e);
+ u.surrendered=false;u.spared=false;u.surrenderedT=0;u.weaponDropped=false;u.sparedFlee=null;
+}
+function beginSurrender(e){
+ const u=e&&e.userData;
+ if(!u||!u.alive||u.surrendered||u.wounded)return false;
+ releaseReviveClaim(e);
+ unlockRevive(e);
+ u.surrendered=true;u.surrenderedT=0;
+ u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;
+ u.burstLeft=0;u.patrolMoving=false;u.targetPlayer=false;u.sees=false;u.fireCd=Infinity;
+ u.reviveClaim=null;u.reviveTarget=null;u.woundSeekTarget=null;
+ if(u.rifle)u.rifle.visible=false;
+ dropWeapon(e);
+ sfx('surrender');
+ return true;
+}
+function maybeBeginSurrender(e){
+ const u=e&&e.userData;
+ if(!u||!u.alive||u.wounded||u.woundRecover>0||u.surrendered||u.spared)return false;
+ if(!(u.hp>0))return false;
+ const maxHp=enemyMaxHp(e);
+ let trigger=u.hp<=maxHp*SURRENDER_HP_RATIO;
+ if(!trigger&&u.hp<=maxHp*SURRENDER_LAST_HP_RATIO){
+  let others=false;
+  for(const o of livingEnemies){
+   if(o===e||!o.userData||!o.userData.alive||o.userData.spared||o.userData.surrendered)continue;
+   others=true;break;
+  }
+  trigger=!others;
+ }
+ return trigger?beginSurrender(e):false;
+}
+function applySurrenderPose(e,now,dt){
+ const u=e.userData;
+ u.surrenderedT=(u.surrenderedT||0)+dt;
+ const k=Math.min(1,u.surrenderedT/.28),ease=k*k*(3-2*k);
+ const pulse=Math.sin(now*.0032+(u.phase||0));
+ resetPose(e,false);
+ const mix=(joint,rx,ry,rz)=>{
+  if(!joint)return;
+  const rest=joint.userData.rest;
+  joint.rotation.set(rest.x+(rx-rest.x)*ease,rest.y+(ry-rest.y)*ease,rest.z+(rz-rest.z)*ease);
+ };
+ mix(u.leftLeg,-.52,-.05,0);
+ mix(u.rightLeg,-.52,.05,0);
+ mix(u.leftKnee,2.08,0,0);
+ mix(u.rightKnee,2.08,0,0);
+ const sp=u.spine;
+ if(sp&&sp.abdomen)sp.abdomen.rotation.set(-.14*ease+pulse*.018*ease,0,0);
+ if(sp&&sp.chest)sp.chest.rotation.set(-.10*ease-pulse*.012*ease,0,0);
+ if(u.neck)u.neck.rotation.set(.24*ease+pulse*.025*ease,0,0);
+ mix(u.leftArm,-2.05+.03*pulse,0,-.34);
+ mix(u.leftElbow,-1.95+.04*pulse,0,0);
+ mix(u.rightArm,-2.05-.03*pulse,0,.34);
+ mix(u.rightElbow,-1.95-.04*pulse,0,0);
+ const mr=u.modelRoot;
+ if(mr){
+  if(u.surrenderBaseY===undefined)u.surrenderBaseY=mr.position.y;
+  mr.position.y=u.surrenderBaseY-.48*ease+pulse*.008*ease;
+ }
+}
+function updateSurrenderedEnemy(e,now,dt){
+ const u=e.userData;
+ const dx=player.x-e.position.x,dz=player.z-e.position.z;
+ if(dx*dx+dz*dz>1e-6)e.rotation.y=Math.atan2(dx,dz);
+ applySurrenderPose(e,now,dt);
+ syncPose(e);
+}
+function spareSurrenderedEnemy(e){
+ const u=e&&e.userData;
+ if(!u||!u.alive||!u.surrendered||u.spared)return false;
+ restoreSurrenderPose(e);
+ u.surrendered=false;u.spared=true;u.alive=false;
+ u.hitReact=null;u.hitReactT=0;u.hitReactZone=null;u.burstLeft=0;
+ u.targetPlayer=false;u.sees=false;u.patrolMoving=false;
+ u.gasUntil=0;u.gasLockedUntil=0;u.gasDamageNext=0;
+ releaseReviversOf(e);
+ refreshShotTargets();
+ const dx=e.position.x-player.x,dz=e.position.z-player.z,dl=Math.hypot(dx,dz)||1;
+ u.sparedFlee={t:0,dx:dx/dl,dz:dz/dl,speed:4.4};
+ resetPose(e,false);applyEnemyArmPose(e,0,0);syncPose(e);
+ runStats.spared++;
+ advanceEnemyProgress(e);
+ const healed=Math.min(Math.max(0,playerMaxHp-player.hp),SURRENDER_SPARE_HEAL);
+ if(healed>0){player.hp+=healed;flashHeal()}
+ sfx('pickup');
+ updateHud();
+ return true;
+}
+// After being spared the enemy gets up and runs off the map, then is hidden.
+function updateSparedFlee(e,dt){
+ const u=e.userData,f=u.sparedFlee;if(!f)return;
+ f.t+=dt;
+ const dx=e.position.x-player.x,dz=e.position.z-player.z,dl=Math.hypot(dx,dz)||1;
+ f.dx=dx/dl;f.dz=dz/dl;
+ const speed=f.speed*Math.min(1,.35+f.t*4);
+ let moved=false;
+ for(const ang of [0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4]){
+  const cs=Math.cos(ang),sn=Math.sin(ang);
+  const ax=f.dx*cs-f.dz*sn,az=f.dx*sn+f.dz*cs;
+  const nx=e.position.x+ax*speed*dt,nz=e.position.z+az*speed*dt;
+  if(blocked(nx,nz))continue;
+  e.position.x=nx;e.position.z=nz;e.rotation.y=Math.atan2(ax,az);
+  moved=true;break;
+ }
+ resetPose(e,false);
+ const swing=Math.sin(f.t*17+(u.phase||0)),walk=moved?1:0;
+ const ll=u.leftLeg,rl=u.rightLeg,lk=u.leftKnee,rk=u.rightKnee;
+ if(ll&&ll.userData.rest)ll.rotation.x=ll.userData.rest.x+swing*.55*walk;
+ if(rl&&rl.userData.rest)rl.rotation.x=rl.userData.rest.x-swing*.55*walk;
+ if(lk&&lk.userData.rest)lk.rotation.x=lk.userData.rest.x+Math.max(0,-swing)*.75*walk;
+ if(rk&&rk.userData.rest)rk.rotation.x=rk.userData.rest.x+Math.max(0,swing)*.75*walk;
+ applyEnemyArmPose(e,0,walk?swing*.9:0);
+ syncPose(e);
+ if(f.t>2.3||Math.hypot(e.position.x-player.x,e.position.z-player.z)>42){
+  u.sparedFlee=null;
+  resetPose(e,false);applyEnemyArmPose(e,0,0);syncPose(e);
+  e.visible=false;
  }
 }
 function shotDirection(spread=0){
@@ -8595,7 +8785,8 @@ const pickupRingMat=new THREE.MeshBasicMaterial({color:0xbaff65,transparent:true
 function dropWeapon(e){
  const u=e&&e.userData;
  const type=(u&&u.loadout&&u.loadout.drop)||(u&&archetypes[u.type]&&archetypes[u.type].drop);
- if(!type||!e.userData.rifle)return;
+ if(!type||!e.userData.rifle||u.weaponDropped)return;
+ u.weaponDropped=true;
  const holder=new THREE.Group();
  // Place the drop once at a fixed spot beside the body. It is deliberately
  // decoupled from the ragdoll simulation so the two never push or clip into
@@ -9996,7 +10187,7 @@ function end(win){
  if(gameMode===10){
   m.querySelector('.kicker').textContent='ENDLESS REPORT';
   m.querySelector('h1').innerHTML='WAVE <span>'+endlessWave+'</span>';
-  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and put down '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
+  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
   m.querySelector('button').textContent='DEPLOY AGAIN';
   return;
  }
@@ -10004,7 +10195,7 @@ function end(win){
  m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
  m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
  const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
- m.querySelector('p').innerHTML=(win?`All ${total} hostiles eliminated. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
+ m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
  m.querySelector('button').textContent=gameMode===9&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
  updateMissionContinue();
 }
@@ -10062,7 +10253,11 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE'){
   if(!playing)return;e.preventDefault();if(e.repeat)return;
   if(heldCorpse)dropCorpse();
-  else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
+  else{
+   const surrender=surrenderedUnderCrosshair();
+   if(surrender)spareSurrenderedEnemy(surrender);
+   else{const near=corpseUnderCrosshair();if(near)beginCorpseCarry(near)}
+  }
   return;
  }
  if(e.code==='KeyG'){if(!playing)return;e.preventDefault();if(!e.repeat)beginGrenadeCharge();return}
@@ -10537,7 +10732,7 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
- for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}
+ for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.sparedFlee){updateSparedFlee(e,dt);updateJiggle(e,dt);continue}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}
  for(let ei=0;ei<livingEnemies.length;ei++){const e=livingEnemies[ei];if(!playing)break;
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
@@ -10553,6 +10748,9 @@ function animate(now){
    e.userData.dartY+=(e.userData.dartTargetY-e.userData.dartY)*Math.min(1,dt*6);
    for(const b of eyes){b.scale.y=b.userData.restScaleY*lid;b.rotation.y=b.userData.restRotY+e.userData.dartY}
   }
+  if(e.userData.surrendered){updateSurrenderedEnemy(e,now,dt);updateJiggle(e,dt);continue}
+  maybeBeginSurrender(e);
+  if(e.userData.surrendered){updateSurrenderedEnemy(e,now,dt);updateJiggle(e,dt);continue}
   const reacting=updateHitReact(e,dt);
   updateJiggle(e,dt);
   if(reacting){e.userData.sees=false;e.userData.burstLeft=0;e.userData.patrolMoving=false;e.rotation.y+=Math.sin(now*.0007+e.userData.phase)*dt*.08;updateEnemyRifle(e);continue}
