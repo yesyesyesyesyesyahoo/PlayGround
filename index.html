@@ -1629,9 +1629,18 @@ let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return [
 // configured level, so level 2 keeps them dressed and level 3 strips only
 // their outer clothing; a real death still uses the configured level.
 let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.wounding')==='on'}catch{return false}})();
+function enemyReviveUnderwear(e){
+ const u=e&&e.userData;
+ return !!(u&&u.revivedUndressed&&u.alive&&skimpyLevel>=3);
+}
 function enemyAppearanceSkimpy(e){
  const u=e&&e.userData;
- return u&&u.wounded?Math.max(1,skimpyLevel-1):skimpyLevel;
+ if(!u)return skimpyLevel;
+ if(u.wounded)return Math.max(1,skimpyLevel-1);
+ // A level-3 revive keeps the undergarment appearance the body had while
+ // wounded instead of fully dressing it again.
+ if(enemyReviveUnderwear(e))return 2;
+ return skimpyLevel;
 }
 
 // The roster is built after the enemy models load. The Options panel can be
@@ -1670,6 +1679,9 @@ function applyEnemySkimpyState(e){
  else if(u.wounded){
   setEnemyWearVisible(e,enemyAppearanceSkimpy(e)<2);
   if(u.rifle)u.rifle.visible=false;
+ }else if(enemyReviveUnderwear(e)){
+  setEnemyWearVisible(e,true);
+  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=false;
  }else{
   setEnemyWearVisible(e,true);
  }
@@ -2020,9 +2032,9 @@ const DEAD_TINT=new THREE.Color(0x747b76);
 function setEnemyFace(e,dead){
  const u=e.userData||{},tints=u.tints;if(!tints)return;
  const skim=enemyAppearanceSkimpy(e);
- // A wounded body at Skimpy 3 is treated like a level-2 corpse for clothing,
- // but keeps living skin, eyes and hair and never takes the dead tint.
- const stripping=!!dead||!!u.wounded;
+ // A wounded or revived body at Skimpy 3 keeps the level-2 clothing pass:
+ // living skin, eyes and hair, never the dead tint, with undergarments left on.
+ const stripping=!!dead||!!u.wounded||enemyReviveUnderwear(e);
  for(const t of tints){
   if(t.color)t.mat.color.copy(t.color);
   if(t.emissive)t.mat.emissive.copy(t.emissive);
@@ -7996,7 +8008,7 @@ function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
  releaseReviveClaim(e);
  unlockRevive(e);
- u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.woundSeekTarget=null;u.woundSeekNext=0;
+ u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.woundSeekTarget=null;u.woundSeekNext=0;u.revivedUndressed=false;
  if(u.deathPivot){u.deathPivot.rotation.set(0,0,0);u.deathPivot.position.y=u.deathPivotY??u.deathPivot.position.y}
 }
 // Central lethal-damage gate. Keep direct killEnemy() calls for true instant
@@ -8168,6 +8180,7 @@ function reviveWounded(w,healer,ratio){
  const maxHp=enemyMaxHp(w);
  u.hp=Math.max(1,maxHp*ratio);
  u.wounded=false;u.reviveClaim=null;u.reviveTarget=null;
+ u.revivedUndressed=skimpyLevel>=3;
  u.woundSeekTarget=null;u.woundSeekNext=0;
  u.woundRecover=WOUND_RECOVER_TIME;
  const pivot=u.woundPivot||u.deathPivot;
@@ -8242,25 +8255,25 @@ function updateEnemyRevive(e,now,dt,seesPlayer,gasFleeing){
  return 2;
 }
 function applyRevivePose(e,now,dt){
- const u=e.userData,pulse=Math.sin(now*.008+(u.phase||0));
- // Hands forward at chest height, then a forward torso fold brings them down
- // over the fallen ally. A small root drop keeps the bent knees on the floor.
- applyEnemyArmPose(e,.72,0);
- if(u.leftArm){u.leftArm.rotation.x-=.1;u.leftArm.rotation.z-=.08}
- if(u.rightArm){u.rightArm.rotation.x-=.1;u.rightArm.rotation.z+=.08}
- if(u.leftElbow)u.leftElbow.rotation.x+=.18+pulse*.05;
- if(u.rightElbow)u.rightElbow.rotation.x+=.18-pulse*.05;
- if(u.leftLeg)u.leftLeg.rotation.x+=.18;
- if(u.rightLeg)u.rightLeg.rotation.x+=.14;
- if(u.leftKnee)u.leftKnee.rotation.x+=.42;
- if(u.rightKnee)u.rightKnee.rotation.x+=.36;
- if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.x+=.5;
- if(u.spine&&u.spine.chest)u.spine.chest.rotation.x+=.2+pulse*.03;
- if(u.neck)u.neck.rotation.x+=.12;
+ const u=e.userData,pulse=Math.sin(now*.008+(u.phase||0)),work=Math.sin(now*.011+(u.phase||0)*1.7);
+ // Start from the neutral rig every frame. The kneeling crouch, forward bow
+ // and reaching arms are then absolute poses instead of accumulating offsets.
+ resetPose(e,false);
+ if(u.leftLeg)u.leftLeg.rotation.set(-.5,-.035,0);
+ if(u.rightLeg)u.rightLeg.rotation.set(-.5,.035,0);
+ if(u.leftKnee)u.leftKnee.rotation.set(2.1,0,0);
+ if(u.rightKnee)u.rightKnee.rotation.set(2.1,0,0);
+ if(u.spine&&u.spine.abdomen)u.spine.abdomen.rotation.set(1.4+pulse*.015,0,0);
+ if(u.spine&&u.spine.chest)u.spine.chest.rotation.set(.45-pulse*.012,0,0);
+ if(u.neck)u.neck.rotation.set(-.45+pulse*.02,0,0);
+ if(u.leftArm)u.leftArm.rotation.set(-1.9+work*.035,0,-.2-work*.05);
+ if(u.leftElbow)u.leftElbow.rotation.set(-.6+work*.08,0,0);
+ if(u.rightArm)u.rightArm.rotation.set(-1.9-work*.035,0,.2-work*.05);
+ if(u.rightElbow)u.rightElbow.rotation.set(-.6-work*.08,0,0);
  const mr=u.modelRoot;
  if(mr){
   if(mr.userData.reviveBaseY===undefined)mr.userData.reviveBaseY=mr.position.y;
-  mr.position.y=mr.userData.reviveBaseY-.14;
+  mr.position.y=mr.userData.reviveBaseY-.54+pulse*.01;
  }
 }
 function shotDirection(spread=0){
@@ -9048,9 +9061,10 @@ function enemySurfaceVisible(obj,enemy){
 }
 function enemyClothingVisible(e){
  const u=e&&e.userData;if(!u)return true;
- // Wounded bodies follow their reduced appearance level; a real corpse or a
- // stripped wounded body no longer carries garment-bound wound decals.
- return enemyAppearanceSkimpy(e)<2||(u.alive&&!u.wounded);
+ // Wounded and level-3 revived bodies follow their reduced appearance level;
+ // stripped bodies no longer carry garment-bound wound decals.
+ if(enemyAppearanceSkimpy(e)<2)return true;
+ return !(!u.alive||u.wounded||enemyReviveUnderwear(e));
 }
 // Cached vertex -> triangle adjacency for the nearest-surface fallback.
 const enemySkinAdjacency=new WeakMap();
