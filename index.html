@@ -18,9 +18,22 @@
 .field select[data-level="4"]{border-color:#d92626;color:#ff6b6b}
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
- .menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn,.menu-actions #extrasBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
+.menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn,.menu-actions #extrasBtn,.menu-actions #shopBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #shopBtn{background:#213524;color:#d9ff9a;border-color:#baff65aa}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
  #pauseOverlay{position:absolute;z-index:30;inset:0;display:none;align-items:center;justify-content:center;background:#07100fbb;pointer-events:auto}.pause-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b;color:#fff}.pause-panel h2{margin:0 0 14px;font-size:34px;letter-spacing:3px}.pause-panel h2 span{color:#baff65}.pause-actions{display:flex;gap:10px;flex-wrap:wrap}.pause-actions button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 18px;pointer-events:auto}.pause-actions #pauseMenu{background:#1a2927;color:#d3ddda;border:1px solid #baff6588}.pauseStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}.pauseStats div{border-top:1px solid #baff6533;padding-top:7px}.pauseStats small{display:block;font:800 9px Arial;letter-spacing:1.5px;color:#a7bab3}.pauseStats b{display:block;margin-top:3px;font-size:18px}.pausePauseBtn{position:absolute;z-index:12;right:16px;top:max(12px,env(safe-area-inset-top));border:1px solid #baff6588;background:#0d1a18cc;color:#dfffe0;width:40px;height:40px;border-radius:50%;font:900 11px Arial;pointer-events:auto;display:none}.pausePauseBtn.show{display:block}
- #optionsModal,#extrasModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}.options-panel h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}.options-panel h2 span{color:#baff65}.options-grid{display:flex;flex-direction:column;gap:12px}.options-panel .field{flex:none}.options-note{font:600 10px Arial;line-height:1.6;letter-spacing:.5px;color:#a7bab3;margin:-6px 0 14px}.options-footer{display:flex;justify-content:flex-end;margin-top:18px}.options-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto}
+ #optionsModal,#extrasModal,#shopModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}#shopModal{z-index:22;background:#07100fbb}
+.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}
+.shop-panel{width:min(560px,92vw);max-height:88vh;overflow:auto;padding:22px;border:1px solid #baff6577;background:#0d1a18f7;box-shadow:0 20px 60px #000b}
+.shop-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.shop-panel h2{margin:0;font-size:28px;letter-spacing:2px}.shop-panel h2 span{color:#baff65}
+.shop-balance{font:800 9px Arial;letter-spacing:2px;color:#baff65}.shop-balance b{font-size:20px;color:#fff;margin-left:6px;letter-spacing:1px;text-shadow:0 2px 6px #000}
+.shop-grid{display:flex;flex-direction:column;gap:10px}
+.shop-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:1px solid #baff6533;background:#101f1c;padding:12px}
+.shop-name{font:900 15px Arial;letter-spacing:1.5px;color:#fff}.shop-level{font:800 9px Arial;letter-spacing:2px;color:#baff65;margin-left:8px}
+.shop-desc{font:600 10px Arial;line-height:1.5;color:#a7bab3;margin-top:4px}
+.shop-effect{display:block;font:700 10px Arial;line-height:1.55;color:#d9ff9a;margin-top:3px}.shop-effect.shop-next{color:#ffd27a}
+.shop-pips{display:flex;gap:4px;margin-top:7px}.shop-pips i{width:16px;height:4px;background:#263531}.shop-pips i.on{background:#baff65}
+.shop-buy{align-self:center;border:0;background:#baff65;color:#101717;font:900 11px Arial;letter-spacing:1.5px;padding:12px 14px;min-width:112px;cursor:pointer;pointer-events:auto}
+.shop-buy:disabled{background:#263531;color:#7f938d;cursor:default}
+.shop-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.shop-footer .options-note{margin:0}.shop-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto;cursor:pointer}.options-panel h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}.options-panel h2 span{color:#baff65}.options-grid{display:flex;flex-direction:column;gap:12px}.options-panel .field{flex:none}.options-note{font:600 10px Arial;line-height:1.6;letter-spacing:.5px;color:#a7bab3;margin:-6px 0 14px}.options-footer{display:flex;justify-content:flex-end;margin-top:18px}.options-footer button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 22px;pointer-events:auto}
 .grenade-hud{position:absolute;left:16px;bottom:66px;display:flex;align-items:center;gap:7px;border:1px solid #baff6577;background:#0d1a18dd;color:#dfffe0;padding:7px 10px;font:900 11px Arial;letter-spacing:1.5px;pointer-events:auto;cursor:pointer;text-shadow:none;line-height:1}
 .grenade-hud b{color:#baff65;font-size:12px;letter-spacing:1.5px}.grenade-hud small{font:800 8px Arial;letter-spacing:1px;color:#b9cbc4}.grenade-hud.empty{opacity:.55}.grenade-hud.infinite{border-color:#baff65;box-shadow:0 0 12px #baff6533}
 .controls{position:absolute;inset:0;pointer-events:none}.controls.hidden{display:none!important}.stick{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#0b171866;pointer-events:auto}.stick i{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff55}.fire{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff9;border-radius:50%;background:#df4b55dd;color:#fff;font:900 13px Arial;pointer-events:auto}.nade{position:absolute;right:24px;bottom:calc(122px + env(safe-area-inset-bottom));width:66px;height:66px;border:2px solid #baff65bb;border-radius:50%;background:#173326dd;color:#d9ff9a;font:900 9px Arial;letter-spacing:1px;pointer-events:auto;touch-action:none}.damage{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff2e4555);opacity:0}.damage.on{opacity:1}
@@ -28,15 +41,19 @@
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}.grenade-hud{left:16px;bottom:calc(204px + env(safe-area-inset-bottom));padding:6px 8px;gap:5px}.grenade-hud small:last-child{display:none}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
-.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.pickup{background:#ffb94a;color:#ffb94a}
-@media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}}
+.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar.enabled{pointer-events:auto}.radar.thermal-ready{cursor:pointer;border-color:#baff6588}.radar.thermal-on{border-color:#ff8a4a;box-shadow:0 0 16px #ff8a4a66}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#ffd24a;color:#ffd24a;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
+.thermal-btn{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(176px,calc(env(safe-area-inset-top) + 176px));display:none;border:1px solid #ff8a4a88;background:#1c1512dd;color:#ffc49a;font:900 8px Arial;letter-spacing:1px;padding:6px 8px;pointer-events:auto;cursor:pointer;text-shadow:none}
+.thermal-btn.show{display:block}.thermal-btn.on{background:#ff8a4a;color:#1a0d07;border-color:#ffd0a6}
+@media(max-width:520px){.shop-panel{padding:16px}.shop-item{grid-template-columns:1fr}.shop-buy{justify-self:start;width:100%}.shop-footer{flex-wrap:wrap}.shop-head{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}.thermal-btn{right:14px;top:172px}}
 </style></head><body>
-<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy and weapon radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
+<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy radar"><i></i></div><button class="thermal-btn" id="thermalBtn" type="button" aria-label="Trigger thermal vision (T)">THERMAL · T</button><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY SURRENDER</span><select id="surrenderSelect"><option value="on" selected>ON</option><option value="off">OFF</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
-<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY SURRENDER</span><select id="surrenderSelect"><option value="on" selected>ON</option><option value="off">OFF</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">More extras are on the way. Grenades are now unlocked and upgraded through the Shop.</p><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
+<div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -4637,52 +4654,26 @@ if(surrenderSelect){surrenderSelect.value=enemySurrender?'on':'off';surrenderSel
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
-// Extras: independent infinite-ammo toggles for each grenade type. They live
-// in their own modal so the standard Options panel stays compact.
+// Extras modal stays in the menu for future extras; grenade loadouts now live in the Shop.
 const extrasModal=document.getElementById('extrasModal');
-const infiniteStorageKey=kind=>'lastStand.infinite'+kind.toUpperCase();
-function loadGrenadeMode(kind){
- try{
-  const value=localStorage.getItem(infiniteStorageKey(kind));
-  if(value==='infinite'||value==='on')return 'infinite';
-  if(value==='finite')return 'finite';
-  if(value==='off')return 'off';
- }catch{}
- return 'finite';
-}
-const grenadeModes={he:loadGrenadeMode('he'),frag:loadGrenadeMode('frag'),gas:loadGrenadeMode('gas')};
-const infiniteGrenades={he:grenadeModes.he==='infinite',frag:grenadeModes.frag==='infinite',gas:grenadeModes.gas==='infinite'};
-function grenadeIsInfinite(kind){return grenadeModes[kind]==='infinite'}
 let grenadeHudEl=document.getElementById('grenadeHud');
-const infiniteSelects={he:document.getElementById('infiniteHESelect'),frag:document.getElementById('infiniteFragSelect'),gas:document.getElementById('infiniteGasSelect')};
 const grenadeKinds=['he','frag','gas'];
-function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>grenadeModes[kind]!=='off'&&(grenadeIsInfinite(kind)||grenadeAmmo[kind]>0))}
+function enabledGrenadeKinds(){return grenadeKinds.filter(kind=>grenadeAmmo[kind]>0)}
 function ensureSelectedGrenade(preferred){
  const enabled=enabledGrenadeKinds();
  if(preferred&&enabled.includes(preferred)){selectedGrenade=preferred;hudCache.grenade=null;return}
  if(!enabled.includes(selectedGrenade)){selectedGrenade=enabled[0]||'';hudCache.grenade=null}
-}
-for(const kind of grenadeKinds){
- const sel=infiniteSelects[kind];if(!sel)continue;
- sel.value=grenadeModes[kind];
- sel.addEventListener('change',()=>{
-  grenadeModes[kind]=sel.value==='infinite'||sel.value==='on'?'infinite':sel.value==='finite'?'finite':'off';
-  infiniteGrenades[kind]=grenadeModes[kind]==='infinite';
-  try{localStorage.setItem(infiniteStorageKey(kind),grenadeModes[kind])}catch{}
-  grenadeAmmo[kind]=grenadeModes[kind]==='off'?0:grenadeModes[kind]==='infinite'?Infinity:GRENADE_INFO[kind].initial;
-  ensureSelectedGrenade(infiniteGrenades[kind]?kind:null);
-  if(typeof updateHud==='function')updateHud();
- });
 }
 document.getElementById('extrasBtn').addEventListener('click',()=>{optionsModal.style.display='none';extrasModal.style.display='flex'});
 document.getElementById('closeExtras').addEventListener('click',()=>{extrasModal.style.display='none'});
 extrasModal.addEventListener('click',event=>{if(event.target===extrasModal)extrasModal.style.display='none'});
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- if(optionsModal.style.display==='flex')optionsModal.style.display='none';
+ if(shopModal&&shopModal.style.display==='flex')shopModal.style.display='none';
+ else if(optionsModal.style.display==='flex')optionsModal.style.display='none';
  else if(extrasModal.style.display==='flex')extrasModal.style.display='none';
-  else if(paused)resumeGame();
-  else if(playing)pauseGame();
+ else if(paused)resumeGame();
+ else if(playing)pauseGame();
 });
 // Single render entry point.
 function renderFrame(){renderer.render(scene,camera)}
@@ -5680,8 +5671,102 @@ let paused=false,runStartedAt=0,runElapsedMs=0;
 const MONEY_WIN_REWARD=100,MONEY_SPARE_BONUS=25;
 let money=(()=>{try{const n=Math.floor(+(localStorage.getItem('lastStand.money')||0));return Number.isFinite(n)&&n>0?n:0}catch{return 0}})();
 const moneyEl=document.getElementById('money');
-function updateMoneyDisplay(){if(moneyEl)moneyEl.textContent=String(money)}
 function saveMoney(){try{localStorage.setItem('lastStand.money',String(money))}catch{}}
+// ---------- Supply shop ----------
+// Permanent account upgrades. All modes share one wallet and one shop state;
+// purchases persist locally and take effect on the next run (or immediately
+// for HUD/radar features that are read live).
+const MAX_SHOP_LEVEL=5;
+const SHOP_ITEM_ORDER=['armour','stim','grenades','radar'];
+const SHOP_ITEMS={
+ armour:{
+  name:'BODY ARMOUR',
+  desc:'Increases your maximum health.',
+  prices:[100,250,500,1000,2000],
+  levels:['125 MAX HP','150 MAX HP','200 MAX HP','300 MAX HP','500 MAX HP']
+ },
+ stim:{
+  name:'STIM SHOT',
+  desc:'Passive regeneration after 3 seconds without taking damage.',
+  prices:[120,280,550,1100,2200],
+  levels:['1 HP/SEC','2 HP/SEC','4 HP/SEC','8 HP/SEC','16 HP/SEC']
+ },
+ grenades:{
+  name:'GRENADES',
+  desc:'Supplies HE, frag and gas grenades. Grenades start at 50% power.',
+  prices:[80,180,360,720,1500],
+  levels:['1 OF EACH · 50% POWER','2 OF EACH · 50% POWER','2 OF EACH · 75% POWER','3 OF EACH · 75% POWER','3 OF EACH · 100% POWER']
+ },
+ radar:{
+  name:'RADAR SUPPORT',
+  desc:'Detection equipment and thermal vision.',
+  prices:[100,250,500,1000,2000],
+  levels:[
+   'DROPPED WEAPONS ON RADAR',
+   'THERMAL PULSE: TAP RADAR / T',
+   'MEDKITS + ENGAGING DOT COLOUR',
+   'THERMAL VISION TOGGLE',
+   'EDGE CONTACTS + FACING ARROWS'
+  ]
+ }
+};
+let shopLevels=(()=>{
+ const out={};
+ try{
+  const raw=JSON.parse(localStorage.getItem('lastStand.shop')||'{}');
+  for(const id of SHOP_ITEM_ORDER){
+   const n=Math.floor(+(raw&&raw[id]||0));
+   out[id]=n>=0&&n<=MAX_SHOP_LEVEL?n:0;
+  }
+ }catch{}
+ for(const id of SHOP_ITEM_ORDER)if(out[id]===undefined)out[id]=0;
+ return out;
+})();
+function shopLevel(id){return Math.max(0,Math.min(MAX_SHOP_LEVEL,shopLevels[id]|0))}
+function saveShop(){try{localStorage.setItem('lastStand.shop',JSON.stringify(shopLevels))}catch{}}
+function bodyArmourMaxHp(){return [100,125,150,200,300,500][shopLevel('armour')]||100}
+function stimRegenRate(){return [0,1,2,4,8,16][shopLevel('stim')]||0}
+function grenadeShopCount(){return [0,1,2,2,3,3][shopLevel('grenades')]||0}
+function grenadePowerFactor(){return [0,.5,.5,.75,.75,1][shopLevel('grenades')]||.5}
+function radarLevel(){return shopLevel('radar')}
+const shopModal=document.getElementById('shopModal'),shopGrid=document.getElementById('shopGrid'),shopMoneyEl=document.getElementById('shopMoney');
+function renderShop(){
+ if(!shopGrid)return;
+ if(shopMoneyEl)shopMoneyEl.textContent=String(money);
+ let html='';
+ for(const id of SHOP_ITEM_ORDER){
+  const item=SHOP_ITEMS[id],lvl=shopLevel(id),maxed=lvl>=MAX_SHOP_LEVEL;
+  const cost=maxed?0:item.prices[lvl],afford=!maxed&&money>=cost;
+  const pips=Array.from({length:MAX_SHOP_LEVEL},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
+  const current=lvl>0?`<span class="shop-effect">NOW: ${item.levels[lvl-1]}</span>`:'<span class="shop-effect">NOW: NONE</span>';
+  const next=maxed?'<span class="shop-effect shop-next">MAX LEVEL</span>':`<span class="shop-effect shop-next">NEXT: ${item.levels[lvl]}</span>`;
+  const label=maxed?'MAXED':`BUY $${cost}`;
+  html+=`<div class="shop-item" data-item="${id}"><div><div class="shop-name">${item.name}<span class="shop-level">LV ${lvl}/${MAX_SHOP_LEVEL}</span></div><div class="shop-desc">${item.desc}</div><div class="shop-pips">${pips}</div>${current}${next}</div><button class="shop-buy" type="button" data-buy="${id}" ${maxed||!afford?'disabled':''}>${label}</button></div>`;
+ }
+ shopGrid.innerHTML=html;
+}
+function updateMoneyDisplay(){
+ if(moneyEl)moneyEl.textContent=String(money);
+ if(shopMoneyEl)shopMoneyEl.textContent=String(money);
+ if(shopModal&&shopModal.style.display==='flex')renderShop();
+}
+function buyShopItem(id){
+ const item=SHOP_ITEMS[id];if(!item)return false;
+ const lvl=shopLevel(id);if(lvl>=MAX_SHOP_LEVEL)return false;
+ const cost=item.prices[lvl];if(!Number.isFinite(cost)||money<cost)return false;
+ money-=cost;shopLevels[id]=lvl+1;saveMoney();saveShop();
+ updateMoneyDisplay();renderShop();
+ if(typeof updateHud==='function')updateHud();
+ return true;
+}
+if(shopGrid)shopGrid.addEventListener('click',event=>{
+ const btn=event.target.closest('[data-buy]');
+ if(btn&&!btn.disabled)buyShopItem(btn.dataset.buy);
+});
+const shopBtn=document.getElementById('shopBtn'),closeShopBtn=document.getElementById('closeShop');
+if(shopBtn)shopBtn.addEventListener('click',()=>{renderShop();if(shopModal)shopModal.style.display='flex'});
+if(closeShopBtn)closeShopBtn.addEventListener('click',()=>{if(shopModal)shopModal.style.display='none'});
+if(shopModal)shopModal.addEventListener('click',event=>{if(event.target===shopModal)shopModal.style.display='none'});
 function awardRunMoney(win){
  const winReward=win?(activeDifficulty.winReward??MONEY_WIN_REWARD):0;
  const spareBonus=Math.max(0,runStats.spared|0)*MONEY_SPARE_BONUS;
@@ -5701,7 +5786,7 @@ document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseMenu').addEventListener('click',returnToMenu);
 function pauseGame(){if(!playing||paused)return;runElapsedMs=currentRunTime();paused=true;clearHeldControls();pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
 function resumeGame(){if(!paused)return;paused=false;runStartedAt=performance.now();last=performance.now();pauseOverlay.style.display='none';clearHeldControls()}
-function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
+function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();resetThermalEffects();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
 // Accumulated shot bloom in spread units, decaying back to zero between
 // shots. Declared with the rest of the player state so equip() can clear it.
 let recoil=0,recoilAt=0;
@@ -5914,6 +5999,21 @@ const healthEl=document.querySelector('.health');let healFlashT=0,crosshairHitT=
 function flashHeal(){healthEl.classList.add('heal');clearTimeout(healFlashT);healFlashT=setTimeout(()=>healthEl.classList.remove('heal'),280)}
 function flashCrosshairHit(){crosshairEl.classList.add('hit');clearTimeout(crosshairHitT);crosshairHitT=setTimeout(()=>crosshairEl.classList.remove('hit'),90)}
 function flashDamage(){damageEl.className='damage on';clearTimeout(damageFlashT);damageFlashT=setTimeout(()=>damageEl.className='damage',90)}
+// Stim Shot: passive regeneration that only starts after a quiet window
+// without taking damage. Rates and the delay are defined with the shop.
+const STIM_REGEN_DELAY=3000;
+let lastPlayerDamageAt=-Infinity;
+function updateStimRegen(now,dt){
+ const rate=stimRegenRate();
+ if(rate<=0||!playing||player.hp<=0||player.hp>=playerMaxHp)return;
+ if(now-lastPlayerDamageAt<STIM_REGEN_DELAY)return;
+ const nextHp=Math.min(playerMaxHp,player.hp+rate*dt);
+ if(nextHp<=player.hp)return;
+ const prevHpText=Math.ceil(player.hp);
+ player.hp=nextHp;
+ if(Math.ceil(player.hp)!==prevHpText)hudCache.hp=null;
+ hudCache.hpWidth=null;
+}
 // Cache the last values written so repeated hits do not touch the DOM unless
 // something actually changed.
 const hudCache={kills:null,total:null,ammo:null,hp:null,hpWidth:null,objectiveLabel:null,objectiveText:null};
@@ -5984,8 +6084,8 @@ function updateHud(){
  const grenadeControlsEnabled=enabledKinds.length>0;
  ensureSelectedGrenade();
  const grenadeInfo=selectedGrenade?GRENADE_INFO[selectedGrenade]:null;
- const grenadeInfinite=!!(selectedGrenade&&grenadeIsInfinite(selectedGrenade));
- const grenadeKey=enabledKinds.join(',')+'|'+selectedGrenade+(grenadeInfinite?'∞':'×'+(selectedGrenade?grenadeAmmo[selectedGrenade]:0));
+ const grenadeInfinite=false;
+ const grenadeKey=enabledKinds.join(',')+'|'+selectedGrenade+'|×'+(selectedGrenade?grenadeAmmo[selectedGrenade]:0);
  if(hudCache.grenade!==grenadeKey){
   hudCache.grenade=grenadeKey;
   if(grenadeHudEl){
@@ -6011,36 +6111,159 @@ function updateHud(){
 // Radar markers are pooled instead of rebuilt every frame: updateHud runs
 // each frame while playing, and creating/removing up to twenty DOM nodes per
 // frame churned the DOM (and forced a layout read) for no visual gain.
-let radarW=0,radarH=0;
+let radarW=0,radarH=0,radarInteractiveState=null,radarThermalBtnState=null;
 const radarMarkers={};
+const thermalBtnEl=document.getElementById('thermalBtn');
 function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
+function markerPool(type){return radarMarkers[type]||(radarMarkers[type]=[])}
 function updateRadar(){
- if(!radarEl||!playing)return;
+ if(!radarEl)return;
+ const lvl=radarLevel(),thermalReady=lvl>=2;
+ if(radarInteractiveState!==thermalReady){
+  radarInteractiveState=thermalReady;
+  radarEl.classList.toggle('enabled',thermalReady);
+  if(!thermalReady)radarEl.classList.remove('thermal-ready','thermal-on');
+  if(thermalReady&&playing)sizeRadar();
+ }
+ if(!playing){
+  for(const type in radarMarkers)for(const m of radarMarkers[type]){m.used=false;m.el.style.display='none'}
+  if(thermalBtnEl&&radarThermalBtnState!=='hidden'){
+   radarThermalBtnState='hidden';thermalBtnEl.classList.remove('show','on');
+  }
+  return;
+ }
  if(!radarW)sizeRadar();
+ radarEl.classList.toggle('thermal-ready',thermalReady);
+ const thermalOn=thermalReady&&thermalActiveNow(performance.now());
+ radarEl.classList.toggle('thermal-on',thermalOn);
+ if(thermalBtnEl){
+  const btnState=thermalReady?(thermalOn?'on':'show'):'hidden';
+  if(radarThermalBtnState!==btnState){
+   radarThermalBtnState=btnState;
+   thermalBtnEl.classList.toggle('show',thermalReady);
+   thermalBtnEl.classList.toggle('on',thermalOn);
+   thermalBtnEl.textContent=thermalReady?(lvl>=4?(thermalOn?'THERMAL ON · T':'THERMAL OFF · T'):'THERMAL PULSE · T'):'THERMAL · T';
+   thermalBtnEl.setAttribute('aria-pressed',thermalOn?'true':'false');
+  }
+ }
+ let label='Nearby enemy radar';
+ if(lvl===1)label='Radar · dropped weapon detection';
+ else if(thermalReady)label=thermalOn?'Thermal vision active · tap radar or press T to stop':(lvl>=3?'Radar · medkits and engaging contacts · tap or press T for thermal vision':'Radar · tap or press T for thermal vision');
+ radarEl.setAttribute('aria-label',label);
  const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,scale=radarW*.44/range;
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.used=false;
- const add=(entity,type)=>{
-  const dx=entity.position.x-player.x,dz=entity.position.z-player.z,dist=Math.hypot(dx,dz);
-  if(dist>range)return;
+ const add=(x,z,type,opts)=>{
+  const dx=x-player.x,dz=z-player.z,dist=Math.hypot(dx,dz);
+  const edge=!!(opts&&opts.edge&&dist>range);
+  if(dist>range&&!edge)return;
   const forward=-(dx*sin+dz*cos),right=dx*cos-dz*sin;
-  let pool=radarMarkers[type];
-  if(!pool)pool=radarMarkers[type]=[];
+  let mx=right*scale,my=-forward*scale;
+  if(edge){
+   const len=Math.hypot(mx,my)||1,lim=radarW*.44;
+   mx=mx/len*lim;my=my/len*lim;
+  }
+  const pool=markerPool(type);
   let marker=pool.find(m=>!m.used);
   if(!marker){
    const el=document.createElement('b');el.className=type;radarEl.appendChild(el);
-   marker={el,used:false};pool.push(marker);
+   marker={el,used:false,cls:'',facing:''};pool.push(marker);
   }
   marker.used=true;
+  const cls=(opts&&opts.cls)||type;
+  if(marker.cls!==cls){marker.cls=cls;marker.el.className=cls}
+  if(opts&&opts.facing!==undefined&&marker.facing!==opts.facing){
+   marker.facing=opts.facing;marker.el.style.setProperty('--facing',opts.facing);
+  }
   // CSS top grows downward: negate forward so contacts ahead of the
   // player sit above the radar centre (the player arrow points up).
-  const x=radarW/2+right*scale,y=radarH/2-forward*scale;
-  marker.el.style.left=Math.max(4,Math.min(radarW-4,x))+'px';
-  marker.el.style.top=Math.max(4,Math.min(radarH-4,y))+'px';
+  const px=Math.max(4,Math.min(radarW-4,radarW/2+mx));
+  const py=Math.max(4,Math.min(radarH-4,radarH/2+my));
+  marker.el.style.left=px+'px';
+  marker.el.style.top=py+'px';
  };
- for(const enemy of livingEnemies)add(enemy,'enemy');
- for(const pickup of pickups)add(pickup,'pickup');
+ if(lvl>=1){
+  for(const pickup of pickups)add(pickup.position.x,pickup.position.z,'pickup');
+ }
+ for(const enemy of livingEnemies){
+  const u=enemy.userData;
+  let cls='enemy';
+  if(lvl>=3&&(u.sees||u.burstLeft>0))cls+=' engaging';
+  if(lvl>=5)cls+=' faced';
+  const opts={cls,edge:lvl>=5};
+  if(lvl>=5){
+   const fx=Math.sin(enemy.rotation.y),fz=Math.cos(enemy.rotation.y);
+   const rightF=fx*cos-fz*sin,forwardF=-(fx*sin+fz*cos);
+   opts.facing=Math.atan2(rightF,forwardF).toFixed(3)+'rad';
+  }
+  add(enemy.position.x,enemy.position.z,'enemy',opts);
+ }
+ if(lvl>=3&&gameMode===9){
+  for(const kit of missionMedkits){
+   if(!kit.visible||kit.userData.collected)continue;
+   add(kit.position.x,kit.position.z,'medkit');
+  }
+ }
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.el.style.display=m.used?'':'none';
 }
+// ---------- Radar thermal vision ----------
+// Levels 2-3 fire a brief thermal pulse; level 4+ turns it into a toggle.
+// Living enemies are rendered through geometry with a hot additive shell.
+const THERMAL_PULSE_MS=3500;
+let thermalPulseUntil=0,thermalToggleOn=false;
+const thermalMat=new THREE.MeshBasicMaterial({color:0xff5a24,transparent:true,opacity:.72,depthTest:false,depthWrite:false,side:THREE.DoubleSide,fog:false});
+function applyThermal(e){
+ const u=e&&e.userData;if(!u||u._thermalApplied)return;
+ const saved=[],root=u.modelRoot||e;
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  saved.push([o,o.material,o.renderOrder]);
+  o.material=Array.isArray(o.material)?o.material.map(()=>thermalMat):thermalMat;
+  o.renderOrder=990;
+ });
+ u._thermalSaved=saved;u._thermalApplied=true;u.thermal=true;
+}
+function clearThermal(e){
+ const u=e&&e.userData;if(!u||!u._thermalApplied)return;
+ for(const item of u._thermalSaved){item[0].material=item[1];item[0].renderOrder=item[2]}
+ u._thermalSaved=null;u._thermalApplied=false;u.thermal=false;
+}
+function resetThermalEffects(){
+ thermalPulseUntil=0;thermalToggleOn=false;
+ for(const e of enemies)clearThermal(e);
+ if(radarEl)radarEl.classList.remove('thermal-on','thermal-ready');
+ if(thermalBtnEl){thermalBtnEl.classList.remove('show','on');thermalBtnEl.setAttribute('aria-pressed','false')}
+ radarInteractiveState=null;radarThermalBtnState=null;
+}
+function thermalActiveNow(now){
+ const lvl=radarLevel();
+ if(lvl<2)return false;
+ return lvl>=4?thermalToggleOn:now<thermalPulseUntil;
+}
+function updateThermal(now){
+ const active=thermalActiveNow(now);
+ for(const e of enemies){
+  if(active&&e.userData&&e.userData.alive&&e.visible&&!e.userData.death)applyThermal(e);
+  else clearThermal(e);
+ }
+ if(radarEl)radarEl.classList.toggle('thermal-on',active);
+ return active;
+}
+function triggerThermal(){
+ if(!playing)return false;
+ const lvl=radarLevel();
+ if(lvl<2)return false;
+ if(lvl>=4){
+  thermalToggleOn=!thermalToggleOn;
+  thermalPulseUntil=0;
+ }else{
+  thermalPulseUntil=performance.now()+THERMAL_PULSE_MS;
+ }
+ updateThermal(performance.now());
+ updateRadar();
+ return true;
+}
+if(radarEl)radarEl.addEventListener('click',event=>{event.preventDefault();triggerThermal()});
+if(thermalBtnEl)thermalBtnEl.addEventListener('click',event=>{event.preventDefault();triggerThermal()});
 const moving=()=>{const mx=keys.x+keyMove.x,my=keys.y+keyMove.y;return mx*mx+my*my>.0324};
 const islandPts=islandShapeAt(1).getPoints(64);
 // Flatten the coast into an edge table once, plus an inscribed safe circle so
@@ -6305,8 +6528,10 @@ function start(){
  if(randomizedSpawns&&selectedMode!==9&&selectedMode!==10)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
  activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
  playing=true;paused=false;runElapsedMs=0;runStartedAt=performance.now();Object.assign(runStats,{shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0});pauseOverlay.style.display='none';pausePauseBtn.classList.add('show');
- player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;player.hp=100;
+ player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;
  firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
+ lastPlayerDamageAt=-Infinity;
+ resetThermalEffects();
  bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;
  clearTimedEffects();clearBloodEffects();clearBulletHoles();
  resetGrenades();
@@ -6314,20 +6539,24 @@ function start(){
  knob.style.transform='';camera.rotation.x=0;damageEl.className='damage';crosshairEl.classList.remove('hit');healthEl.classList.remove('heal');
  clearTimeout(healFlashT);clearTimeout(damageFlashT);clearTimeout(crosshairHitT);
  pickups.forEach(p=>scene.remove(p));pickups.length=0;
- kills=0;playerMaxHp=100;totalEl.textContent='10';
+ kills=0;playerMaxHp=bodyArmourMaxHp();totalEl.textContent='10';
  missionStage=0;missionStageKills=0;
  // A queued Continue resumes from its checkpoint; Deploy always starts over.
  let missionResume=null;
  if(selectedMode===9&&pendingMissionResume){missionResume=pendingMissionResume;pendingMissionResume=null}
  if(missionResume){
   missionStage=Math.max(1,Math.min(7,missionResume.stage));
-  playerMaxHp=Math.max(100,missionResume.maxHp||100);
+  // Base max HP comes from the shop's Body Armour; medkits collected in the
+  // mission add +20 each on top of that, even if armour was upgraded later.
+  const medkitBonus=(missionResume.medkits||[]).filter(Boolean).length*20;
+  playerMaxHp=bodyArmourMaxHp()+medkitBonus;
  }
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
  if(selectedMode===9){
   for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}
   if(missionResume)missionMedkits.forEach((kit,i)=>{if(missionResume.medkits&&missionResume.medkits[i]){kit.userData.collected=true;kit.visible=false}});
  }
+ player.hp=playerMaxHp;
  syncMissionGateObstacles();
  if(selectedMode===9&&randomizedSpawns)generateMissionRandomSpots();
  positionExtraction();
@@ -8484,7 +8713,7 @@ function meleeStrike(target,baseDamage,instantKill=true,hit=null,force=1){
   sfx('hit');if(target.userData.hp>0)sfx('enemyHurt');
   flashCrosshairHit();
   // Regenerating melee weapons heal on a landed hit, like the UZI does.
-  if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,100-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
+  if(specialId(player.weapon)==='regen'){const healed=Math.min(3,Math.max(0,playerMaxHp-player.hp));if(healed>0){player.hp+=healed;flashHeal();updateHud()}}
   if(target.userData.hp<=0)handleEnemyLethal(target,{zone,point:woundPoint,dir:forward,rigGroup,force,damage:meleeDamage});
 
  }
@@ -8542,7 +8771,7 @@ function updateRecoil(now=performance.now()){
 function recoilAccuracyScale(){
  let k=1;
  const special=specialId(player.weapon);
- if(special==='adrenaline')k*=.4+.6*Math.max(0,Math.min(1,player.hp/100));
+ if(special==='adrenaline')k*=.4+.6*Math.max(0,Math.min(1,player.hp/playerMaxHp));
  if(special==='bipod'&&!moving())k*=.3;
  return k;
 }
@@ -8695,7 +8924,7 @@ function shoot(){
    let woundedNow=false;
    if(target.userData.hp<=0)woundedNow=handleEnemyLethal(target,{zone,point:record.hit.point,dir:record.direction,rigGroup,force:hitForce,damage});
    if(special==='regen'){
-    const healed=Math.min(3,Math.max(0,100-player.hp));
+    const healed=Math.min(3,Math.max(0,playerMaxHp-player.hp));
     if(healed>0){player.hp+=healed;flashHeal();updateHud()}
    }
    markEnemyAlerted(target);sfx('hit');
@@ -9643,13 +9872,15 @@ function updateBlood(dt){
 // them fleeing while alerted enemies may still target the player.
 const GRENADE_ORDER=['he','frag','gas'];
 const GRENADE_INFO={
- he:{name:'HIGH EXPLOSIVE',short:'HE',initial:2,fuse:1.55,radius:9.5,blastDamage:280,launch:9.5},
- frag:{name:'FRAG',short:'FRAG',initial:2,fuse:1.45,radius:4.3,blastDamage:95,launch:6.2,fragments:34,fragmentRange:20,fragmentDamage:18},
- gas:{name:'GAS',short:'GAS',initial:2,fuse:1.65,radius:4.6,life:8,dps:52}
+ he:{name:'HIGH EXPLOSIVE',short:'HE',fuse:1.55,radius:9.5,blastDamage:280,launch:9.5},
+ frag:{name:'FRAG',short:'FRAG',fuse:1.45,radius:4.3,blastDamage:95,launch:6.2,fragments:34,fragmentRange:20,fragmentDamage:18},
+ gas:{name:'GAS',short:'GAS',fuse:1.65,radius:4.6,life:8,dps:52}
 };
-let selectedGrenade='he',grenadeReadyAt=0,grenadeCharge=null;
+let selectedGrenade='',grenadeReadyAt=0,grenadeCharge=null;
 const GRENADE_CHARGE_SECONDS=1.25,GRENADE_CHARGE_BONUS=8;
-const grenadeAmmo={he:grenadeModes.he==='infinite'?Infinity:GRENADE_INFO.he.initial,frag:grenadeModes.frag==='infinite'?Infinity:GRENADE_INFO.frag.initial,gas:grenadeModes.gas==='infinite'?Infinity:GRENADE_INFO.gas.initial};
+// Filled by resetGrenades() from the Shop's Grenades level; without any shop
+// levels the player starts with no grenades.
+const grenadeAmmo={he:0,frag:0,gas:0};
 const grenadeBodyGeo=new THREE.SphereGeometry(.12,14,10);
 const grenadeCanGeo=new THREE.CylinderGeometry(.09,.09,.28,12,1);
 const grenadeCapGeo=new THREE.CylinderGeometry(.045,.05,.065,10);
@@ -9889,36 +10120,41 @@ function fireFragFragment(origin,dir,range,baseDamage){
   spawnArrowProp(wallHit.point,n,'frag');
  }
 }
-function releaseFragments(origin){
+function releaseFragments(origin,power=1){
  const info=GRENADE_INFO.frag;
  for(let i=0;i<info.fragments;i++){
   const yaw=Math.random()*Math.PI*2;
   const pitch=-.07+Math.random()*.64;
   const cp=Math.cos(pitch);
   const dir=new THREE.Vector3(Math.cos(yaw)*cp,Math.sin(pitch),Math.sin(yaw)*cp);
-  fireFragFragment(origin,dir,info.fragmentRange,info.fragmentDamage);
+  fireFragFragment(origin,dir,info.fragmentRange,info.fragmentDamage*power);
   if(!playing)return;
  }
 }
 function detonateGrenade(kind,x,z,y){
  const info=GRENADE_INFO[kind];
  const by=Math.max(.35,Math.min(1.6,y||.35));
+ // Shop Grenades upgrades raise power from 50% at levels 1-2, to 75% at
+ // levels 3-4, and 100% at level 5. Blast damage scales directly; radius
+ // scales by its square root so the footprint tracks the power curve.
+ const power=Math.max(.1,grenadePowerFactor());
+ const radius=info.radius*Math.sqrt(power);
  if(kind==='he'){
-  spawnBlastVisual('he',x,by,z,info.radius);
+  spawnBlastVisual('he',x,by,z,radius);
   sfx('explosion');
-  applyBlastDamage(new THREE.Vector3(x,by,z),info.radius,info.blastDamage,info.launch);
+  applyBlastDamage(new THREE.Vector3(x,by,z),radius,info.blastDamage*power,info.launch);
  }else if(kind==='frag'){
-  spawnBlastVisual('frag',x,by,z,info.radius);
+  spawnBlastVisual('frag',x,by,z,radius);
   sfx('explosion');
-  applyBlastDamage(new THREE.Vector3(x,by,z),info.radius,info.blastDamage,info.launch);
+  applyBlastDamage(new THREE.Vector3(x,by,z),radius,info.blastDamage*power,info.launch);
   if(playing){
    fragOriginScratch.set(x,Math.max(.45,by*.75),z);
-   releaseFragments(fragOriginScratch);
+   releaseFragments(fragOriginScratch,power);
   }
  }else{
-  spawnBlastVisual('gas',x,by,z,1.35);
+  spawnBlastVisual('gas',x,by,z,1.35*Math.sqrt(power));
   sfx('explosion');
-  spawnGasCloud(x,z,info.radius,info.life);
+  spawnGasCloud(x,z,radius,info.life*(.7+.3*power));
  }
 }
 function grenadeLaunch(kind,speed){
@@ -9940,8 +10176,7 @@ function beginGrenadeCharge(){
  if(!selectedGrenade)return false;
  const now=performance.now(),kind=selectedGrenade;
  if(now<grenadeReadyAt)return false;
- if(grenadeModes[kind]==='off')return false;
- if(!grenadeIsInfinite(kind)&&grenadeAmmo[kind]<=0){sfx('empty');updateHud();return false}
+ if(grenadeAmmo[kind]<=0){sfx('empty');updateHud();return false}
  grenadeCharge={kind,startedAt:now};
 
  return true;
@@ -9958,11 +10193,8 @@ function throwGrenade(heldSeconds=0,kind=selectedGrenade){
  const now=performance.now();
  if(now<grenadeReadyAt)return;
  const info=GRENADE_INFO[kind];
- if(grenadeModes[kind]==='off')return;
- if(!grenadeIsInfinite(kind)){
-  if(grenadeAmmo[kind]<=0){sfx('empty');updateHud();return}
-  grenadeAmmo[kind]--;updateHud();
- }
+ if(grenadeAmmo[kind]<=0){sfx('empty');updateHud();return}
+ grenadeAmmo[kind]--;updateHud();
  grenadeReadyAt=now+420;runStats.grenadesThrown++;
  const charge=Math.max(0,Math.min(1,heldSeconds/GRENADE_CHARGE_SECONDS));
  const speed=(kind==='gas'?10.5:11)+GRENADE_CHARGE_BONUS*charge;
@@ -10034,7 +10266,7 @@ function updateGrenadeBlasts(dt){
 }
 function updateGasDamage(dt,now){
  if(!gasClouds.length){for(const e of livingEnemies)e.userData.gasDamageNext=0;return}
- const damageTick=52;
+ const damageTick=52*Math.max(.1,grenadePowerFactor());
  for(const e of livingEnemies.slice()){
   if(!e.userData.alive)continue;
   let cloud=null;
@@ -10100,9 +10332,8 @@ function clearGrenadeEffects(){
 }
 function resetGrenades(){
  clearGrenadeEffects();
- for(const kind of GRENADE_ORDER){
-  grenadeAmmo[kind]=grenadeModes[kind]==='off'?0:grenadeIsInfinite(kind)?Infinity:GRENADE_INFO[kind].initial;
- }
+ const count=grenadeShopCount();
+ for(const kind of GRENADE_ORDER)grenadeAmmo[kind]=count;
  selectedGrenade=enabledGrenadeKinds()[0]||'';grenadeReadyAt=0;
  hudCache.grenade=null;
 }
@@ -10113,7 +10344,7 @@ function end(win){
  const newlyUnlocked=win&&gameMode!==10?recordDifficultyWin(selectedDifficulty):0;
  const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
- sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();clearGrenadeEffects();
+ sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();resetThermalEffects();clearGrenadeEffects();
  if(gameMode===10){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
   endlessState='idle';
@@ -10203,6 +10434,7 @@ addEventListener('keydown',e=>{
  }
  if(e.code==='KeyG'){if(!playing)return;e.preventDefault();if(!e.repeat)beginGrenadeCharge();return}
  if(e.code==='KeyQ'){if(!playing)return;e.preventDefault();if(!e.repeat)cycleGrenade();return}
+ if(e.code==='KeyT'){if(!playing)return;e.preventDefault();if(!e.repeat)triggerThermal();return}
  if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
 });
 addEventListener('keyup',e=>{
@@ -10633,6 +10865,7 @@ function animate(now){
  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
  surfMat.opacity=.64+Math.sin(now*.0012)*.07;
  updateTimedEffects(dt);updateBlood(dt);updateTracers(dt);updateGrenadeEffects(dt,now);
+ if(playing)updateStimRegen(now,dt);
 
  // Resolve the equipped weapon once per frame instead of re-looking it up
  // for auto-fire, the bayonet and the first-person sway.
@@ -10652,7 +10885,7 @@ function animate(now){
   }
  }
  const baseFireInterval=weaponSpec.interval;
- const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+Math.max(0,Math.min(100,player.hp))/200):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;
+ const fireInterval=weaponSpecial==='adrenaline'?baseFireInterval*(.5+.5*Math.max(0,Math.min(1,player.hp/playerMaxHp))):weaponSpecial==='run'&&moving()?baseFireInterval*.75:baseFireInterval;
  if(playing){camera.position.set(player.x,1.7,player.z);camera.rotation.y=player.angle;camera.rotation.z=0;camera.updateMatrixWorld()}
  if(heldCorpse)updateCorpseCarry(now,dt);
  updateCorpseHint();
@@ -10753,7 +10986,7 @@ function animate(now){
     if(melee){
      // Melee strike: no tracer or muzzle flash, just a swing and a hit chance.
      sfx('knife');
-     if(Math.random()<(.6)){const damage=fireSpec.damage*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
+     if(Math.random()<(.6)){const damage=fireSpec.damage*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;lastPlayerDamageAt=now;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
      if(player.hp<=0)end(false);
      e.userData.burstLeft--;
      e.userData.fireCd=fireSpec.cooldown*(.85+Math.random()*.3);
@@ -10765,12 +10998,12 @@ function animate(now){
     const pellets=fireSpec.pellets||1;
     // Adrenaline: the lower the player's HP, the more the enemy's aim shakes,
     // up to half the normal hit chance at death's door.
-    const lowHp=specialId(player.weapon)==='adrenaline'?Math.max(0,1-player.hp/100):0;
+    const lowHp=specialId(player.weapon)==='adrenaline'?Math.max(0,1-player.hp/playerMaxHp):0;
     const chance=Math.max(.08,(fireSpec.accuracy??.5)*(1-.55*Math.min(1,d/spec.detection))*(1-.5*lowHp)*(bayonetPerksActive()?.8:1));
     const tracerColor=pellets>1?0xff9a38:0xff5a46;
     for(let p=0;p<pellets;p++)spawnTracer(frameScratch.losEye,frameScratch.enemyForward,100,tracerColor);
     let hitDamage=0;for(let i=0;i<pellets;i++)if(Math.random()<chance)hitDamage+=fireSpec.damage/pellets;
-    if(hitDamage>0){const damage=hitDamage*(.8+Math.random()*.4)*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
+    if(hitDamage>0){const damage=hitDamage*(.8+Math.random()*.4)*activeDifficulty.enemyDamage*playerDamageScale();player.hp-=damage;lastPlayerDamageAt=now;runStats.damageTaken+=damage;sfx('hurt');updateHud();flashDamage()}
     if(player.hp<=0)end(false);
     e.userData.burstLeft--;
     e.userData.fireCd=e.userData.burstLeft>0?1/fireSpec.rate:fireSpec.cooldown*(.85+Math.random()*.3);
@@ -10807,7 +11040,7 @@ function animate(now){
  if(reviveMode===2)applyRevivePose(e,now,dt);
  else updateGasPanicPose(e,now,dt,gasFleeing);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}updateEnemyHoles();renderFrame()}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}if(playing)updateThermal(now);updateEnemyHoles();renderFrame()}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
