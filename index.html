@@ -6597,6 +6597,11 @@ function ensureDeathPivot(e){
   for(const child of [...e.children]){
    e.remove(child);child.position.y-=hipY;pivot.add(child);
   }
+  const mr=e.userData.modelRoot;
+  if(mr){
+   if(mr.userData.baseY!==undefined)mr.userData.baseY-=hipY;
+   if(mr.userData.reviveBaseY!==undefined)mr.userData.reviveBaseY-=hipY;
+  }
   e.add(pivot);
   e.userData.deathPivot=pivot;
   e.userData.deathPivotY=hipY;
@@ -8178,7 +8183,7 @@ function dragWoundedAway(e,dt,speed){
  const len=Math.hypot(dx,dz);
  if(len<1e-3){const a=(e.userData.phase||0)*1.7;dx=Math.cos(a);dz=Math.sin(a)}
  else{dx/=len;dz/=len}
- const step=Math.max(.012,speed*dt);
+ const step=speed*dt;
  for(const ang of [0,.45,-.45,.9,-.9,1.4,-1.4,2.1,-2.1]){
   const cs=Math.cos(ang),sn=Math.sin(ang);
   const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
@@ -8238,7 +8243,7 @@ function updateWoundedEnemy(e,now,dt){
  pivot.rotation.z=Math.sin(now*.004+(u.phase||0))*.08*Math.min(1,(u.woundedT||0)/.6);
  pivot.position.y+=(u.woundPivotY*.24-pivot.position.y)*Math.min(1,dt*5);
  const gas=(u.gasLockedUntil||0)>now;
- const speed=(archetypes[u.type]?.speed||3)*.2*(gas?1.7:1);
+ const speed=(archetypes[u.type]?.speed||3)*.12*(gas?1.7:1);
  // Once a reviver is committed over the body it is held in place; it only
  // crawls away while free or while a rescuer is still walking toward it.
  const claim=u.reviveClaim&&u.reviveClaim.userData;
@@ -10236,6 +10241,10 @@ let crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;
 // ([x,z,wait] or [x,z,wait,face,scan] for a fixed-facing post/lookout).
 // Randomized spawns and Endless fall back to a validated local loop.
 const PATROL_SPEED=.42,PATROL_START_WAIT=.6,PATROL_PAUSE_MIN=1.1,PATROL_PAUSE_MAX=3.2;
+// Pursuit is deliberately slower and finite: enemies chase at part speed,
+// lose interest shortly after sight is broken, and cannot reacquire a marked
+// target from across the map.
+const PURSUIT_SPEED=.7,PURSUIT_MEMORY=4,PURSUIT_RANGE_SCALE=1.5;
 const CURATED_PATROLS={
  "1":[
   [[-26,-30,0.6],[14,-30,1.267],[0,-34,1.417],[-16,-12,1.134],[0,-4,1.267],[0.0,-13.15,4.6,0.0,0.22],[11.2,-4.0],[28,12,0.989],[31.0,8.6],[30.55,-7.15],[30,-8,2.489],[16,-10,1.289],[-14.9,-24.7],[-18.05,-27.85]],
@@ -10547,35 +10556,26 @@ function updateEnemyInvestigate(e,now,dt){
  u.searchT-=dt;
  const dx=u.lastSeen.x-e.position.x,dz=u.lastSeen.z-e.position.z;
  if(Math.hypot(dx,dz)>.9){
-  u.patrolMoving=moveEnemyToward(e,u.lastSeen.x,u.lastSeen.z,archetypes[u.type].speed*.75,dt);
+  u.patrolMoving=moveEnemyToward(e,u.lastSeen.x,u.lastSeen.z,archetypes[u.type].speed*.6,dt);
  }else{
   u.patrolMoving=false;
   e.rotation.y+=Math.sin(now*.0013+u.phase)*dt*1.5;
  }
- if(u.searchT<=0&&u.patrol){
-  let best=0,bd=Infinity;
-  for(let i=0;i<u.patrol.length;i++){const q=u.patrol[i],dd=Math.hypot(q[0]-e.position.x,q[1]-e.position.z);if(dd<bd){bd=dd;best=i}}
-  u.patrolIdx=best;u.patrolWait=.3;u.patrolFace=null;
+ if(u.searchT<=0){
+  u.targetPlayer=false;u.lastSeen=null;
+  if(u.patrol){
+   let best=0,bd=Infinity;
+   for(let i=0;i<u.patrol.length;i++){const q=u.patrol[i],dd=Math.hypot(q[0]-e.position.x,q[1]-e.position.z);if(dd<bd){bd=dd;best=i}}
+   u.patrolIdx=best;u.patrolWait=.3;u.patrolFace=null;
+  }
  }
  return true;
-}
-// One guard spotting the player pulls nearby allies toward the sighting
-// without handing them perfect detection: they investigate the position and
-// still need line of sight to engage.
-function alertNearbyEnemies(e){
- for(const other of livingEnemies){
-  if(other===e)continue;
-  if(Math.hypot(other.position.x-e.position.x,other.position.z-e.position.z)>16)continue;
-  const ou=other.userData;
-  ou.lastSeen={x:player.x,z:player.z};
-  ou.searchT=Math.max(ou.searchT||0,5);
- }
 }
 function markEnemyAlerted(e){
  const u=e&&e.userData;if(!u)return;
  u.targetPlayer=true;
  u.lastSeen={x:player.x,z:player.z};
- u.searchT=Math.max(u.searchT||0,6);
+ u.searchT=Math.max(u.searchT||0,PURSUIT_MEMORY);
 }
 function animate(now){
  requestAnimationFrame(animate);
@@ -10659,13 +10659,14 @@ function animate(now){
  const gasFleeing=(e.userData.gasLockedUntil||0)>now;
  const gasSightBlocked=gasClouds.length>0&&gasBlocksSight(e.position.x,e.position.z,player.x,player.z);
  let sees=!!e.userData.sees;
- const wasSees=sees;
- // Being shot marks the enemy: it detects the player regardless of range.
+ // Being shot marks the enemy: it can track the player farther away for a
+ // while, but still has a finite reacquisition range.
  const marked=!!e.userData.targetPlayer;
+ const sightRange=spec.detection*(marked?PURSUIT_RANGE_SCALE:1);
  let losChecked=false,coverClear=false;
  // Skip the LOS raycast entirely when the player is out of detection range
  // and the enemy has not been alerted - it cannot see them either way.
- if((d<=spec.detection||marked)&&((e.userData.losNext||0)<=now || (marked&&!sees))){
+ if(d<=sightRange&&((e.userData.losNext||0)<=now || (marked&&!sees))){
   frameScratch.losEye.set(e.position.x,1.3,e.position.z);frameScratch.losTo.set(player.x,1.4,player.z).sub(frameScratch.losEye);
   const losDist=frameScratch.losTo.length();
   frameScratch.losTo.multiplyScalar(1/(losDist||1));
@@ -10674,7 +10675,7 @@ function animate(now){
   sees=(inFront||marked)&&coverClear;
   e.userData.losNext=now+90+(e.userData.phase*17&31);
  } else {
-  if(d>spec.detection*1.1&&!e.userData.targetPlayer)sees=false;
+  if(d>sightRange*1.1)sees=false;
  }
  // Toxic gas blocks sightlines: enemies cannot spot or track through it.
  if(gasSightBlocked||gasFleeing)sees=false;
@@ -10685,15 +10686,15 @@ function animate(now){
  if(reviveMode){
   // Walking to a wounded ally (1) or the committed revive action (2).
  }else if(engaged){
-  // Remember where the player was and pull nearby guards toward the sighting.
+  // Remember where the player was so only this guard investigates if sight
+  // is lost; other enemies are no longer alerted by the sighting.
   if(sees){
    e.userData.lastSeen={x:player.x,z:player.z};
-   e.userData.searchT=Math.max(e.userData.searchT||0,4);
-   if(!wasSees)alertNearbyEnemies(e);
+   e.userData.searchT=Math.max(e.userData.searchT||0,PURSUIT_MEMORY);
   }
   e.rotation.y=Math.atan2(dx,dz);
   if(gasFleeing)e.userData.patrolMoving=fleeEnemyFromGas(e,e.userData,dt,spec.speed);
-  else if(d>stopDist){moveEnemyToward(e,player.x,player.z,spec.speed,dt);e.userData.patrolMoving=false}
+  else if(d>stopDist){moveEnemyToward(e,player.x,player.z,spec.speed*PURSUIT_SPEED,dt);e.userData.patrolMoving=false}
   // Ranged enemies open fire as soon as they spot the player, even while
   // still closing; melee enemies only swing once in reach.
   if(!melee||d<=stopDist){
