@@ -5,7 +5,7 @@
 .hud{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 6px #000}.hud.hidden{display:none}.top{position:absolute;left:16px;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between}.brand{font-size:16px;letter-spacing:2px}.brand b{display:block;font:800 9px Arial;color:#baff65;letter-spacing:4px}.objective{position:absolute;left:50%;transform:translateX(-50%);text-align:center}.objective small{display:block;font:800 9px Arial;letter-spacing:2px}.objective.extract small{color:#baff65}.objective strong{font-size:22px}.objective strong span{color:#baff65}
 .health{position:absolute;left:16px;bottom:max(18px,env(safe-area-inset-bottom));width:145px}.health b{font-size:17px}.health.heal b{color:#d9ff9a;text-shadow:0 0 12px #baff65}.bar{height:8px;border:1px solid #fff9;background:#1a2525;transform:skewX(-12deg);margin-top:5px}.bar i{display:block;width:100%;height:100%;background:#baff65}.health.heal .bar i{background:#e7ffb0;box-shadow:0 0 12px #baff65}.ammo{position:absolute;right:16px;bottom:max(18px,env(safe-area-inset-bottom));text-align:right}.ammo strong{font-size:38px}.ammo strong span{font-size:18px}.ammo small{display:block;font:800 9px Arial;letter-spacing:2px}.ammo #weaponSpecial{color:#baff65;font:800 8px Arial;letter-spacing:1px;margin-top:3px;max-width:230px;margin-left:auto}
 .crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;box-sizing:border-box;border:1px solid #ffffffcc;border-radius:50%;transform:translate(-50%,-50%)}
-#menu{position:absolute;inset:0;background:linear-gradient(90deg,#07100fef 0%,#07100f99 55%,transparent);display:flex;align-items:center;color:#fff;pointer-events:auto}.panel{margin-left:7vw;width:min(440px,86vw)}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto}
+#menu{position:absolute;inset:0;background:linear-gradient(90deg,#07100fef 0%,#07100f99 55%,transparent);display:flex;align-items:center;color:#fff;pointer-events:auto}.panel{margin-left:7vw;width:min(440px,86vw)}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.wallet{display:inline-flex;align-items:baseline;gap:8px;padding:7px 12px;border:1px solid #baff6566;background:#0d1a1899;margin-top:6px}.wallet small{font:800 9px Arial;letter-spacing:2px;color:#baff65}.wallet b{font-size:20px;color:#fff;letter-spacing:1px}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto}
 .selectors{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .field{flex:1 1 150px;display:flex;flex-direction:column;gap:6px;font:800 9px Arial;letter-spacing:2px;color:#baff65}
 .field select{-webkit-appearance:none;appearance:none;width:100%;border:1px solid #baff6588;background-color:#0d1a18e6;color:#d3ddda;font:800 11px Arial;letter-spacing:1.5px;padding:12px 32px 12px 12px;margin:0;pointer-events:auto;cursor:pointer;outline:none;border-radius:0;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) calc(50% - 2px),calc(100% - 12px) calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
@@ -34,7 +34,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>SHADING</span><select id="toonSelect"><option value="off" selected>OFF</option><option value="outlines">ON · CEL + OUTLINES</option><option value="cel">ON · CEL</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY WOUNDING</span><select id="woundingSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY SURRENDER</span><select id="surrenderSelect"><option value="on" selected>ON</option><option value="off">OFF</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note">High Explosive has a wide blast that hurls ragdolls. Frag is a smaller, weaker blast that sprays bullet-like shrapnel which sticks in targets. Gas leaves a toxic cloud that burns enemies, blocks their sight and sends them fleeing. Desktop: G throws, Q swaps. Mobile: use the GRENADE button and tap this HUD badge to swap.</p><div class="options-grid"><label class="field"><span>HIGH EXPLOSIVE</span><select id="infiniteHESelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>FRAG</span><select id="infiniteFragSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label><label class="field"><span>GAS</span><select id="infiniteGasSelect"><option value="off">OFF · 0</option><option value="finite" selected>FINITE · 2</option><option value="infinite">INFINITE</option></select></label></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -1629,6 +1629,9 @@ let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return [
 // configured level, so level 2 keeps them dressed and level 3 strips only
 // their outer clothing; a real death still uses the configured level.
 let enemyWounding=(()=>{try{return localStorage.getItem('lastStand.wounding')==='on'}catch{return false}})();
+// Enemy surrender is opt-in-safe: enabled by default to preserve the
+// kneeling/mercy behaviour, but can be turned off for a fight-to-the-end run.
+let enemySurrender=(()=>{try{const v=localStorage.getItem('lastStand.surrender');return v===null||v==='on'}catch{return true}})();
 function enemyReviveUnderwear(e){
  const u=e&&e.userData;
  return !!(u&&u.revivedUndressed&&u.alive&&skimpyLevel>=3);
@@ -4516,7 +4519,6 @@ function applyMode(mode){
  }
  const brandEl=document.querySelector('.brand b');
  if(brandEl)brandEl.textContent=mode===10?'ENDLESS':'SECTOR 9';
- patchToonTree(scene);
 }
 const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
@@ -4597,6 +4599,8 @@ if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change
 if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
 const woundingSelect=document.getElementById('woundingSelect');
 if(woundingSelect){woundingSelect.value=enemyWounding?'on':'off';woundingSelect.addEventListener('change',()=>{enemyWounding=woundingSelect.value==='on';try{localStorage.setItem('lastStand.wounding',enemyWounding?'on':'off')}catch{}})}
+const surrenderSelect=document.getElementById('surrenderSelect');
+if(surrenderSelect){surrenderSelect.value=enemySurrender?'on':'off';surrenderSelect.addEventListener('change',()=>{enemySurrender=surrenderSelect.value==='on';try{localStorage.setItem('lastStand.surrender',enemySurrender?'on':'off')}catch{}})}
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
@@ -4647,123 +4651,8 @@ document.addEventListener('keydown',event=>{
   else if(paused)resumeGame();
   else if(playing)pauseGame();
 });
-// ---------- Cel shading ----------
-// The TOON option bands diffuse light while leaving textures, emissive glows
-// and transparent surfaces intact. Materials keep their identity: the effect
-// is injected into their shader with one shared mix uniform, so existing
-// material mutations (enemy wear, decals, flashes) still apply and toggling
-// needs no shader recompiles.
-// Three styles share the banded shader: plain cel and cel with a screen-space
-// outline pass. The outline style renders the scene into a depth-textured
-// target and composites a darkened edge over it.
-const TOON_STYLES={off:{bands:false,outlines:false},cel:{bands:true,outlines:false},outlines:{bands:true,outlines:true}};
-let toonStyle=(()=>{try{const v=localStorage.getItem('lastStand.toon');return TOON_STYLES[v]?v:(v==='on'?'outlines':'off')}catch{return 'off'}})();
-let toonEnabled=TOON_STYLES[toonStyle].bands,toonOutlines=TOON_STYLES[toonStyle].outlines;
-const toonUniform={value:toonEnabled?1:0};
-function patchToonMaterial(mat){
- if(!mat||mat.userData.toonPatched)return;
- if(!(mat.isMeshStandardMaterial||mat.isMeshPhysicalMaterial))return;
- if(mat.transparent||mat.blending!==THREE.NormalBlending||mat.depthWrite===false)return;
- mat.userData.toonPatched=true;
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.toonMix=toonUniform;
-  shader.fragmentShader=shader.fragmentShader
-   .replace('void main() {','uniform float toonMix;\nvoid main() {')
-   .replace('#include <opaque_fragment>',`
-    // Quantize lit luminance in perceptual space, then rebuild the colour,
-    // so hue and texture survive while light falls into flat bands. Emissive
-    // glows are added back untouched.
-    vec3 toonLit = totalDiffuse + totalSpecular;
-    float toonLum = max( dot( toonLit, vec3( .2126, .7152, .0722 ) ), 0.0 );
-    if ( toonLum > 1e-4 ) {
-     float toonBand = floor( pow( toonLum, 1.0 / 2.2 ) * 3.0 + 0.5 ) / 3.0;
-     toonLit *= pow( max( toonBand, 1e-4 ), 2.2 ) / toonLum;
-    }
-    outgoingLight = mix( outgoingLight, toonLit + totalEmissiveRadiance, toonMix );
-    #include <opaque_fragment>`);
- };
- mat.customProgramCacheKey=()=>'toon-v1';
- mat.needsUpdate=true;
-}
-function patchToonTree(root){
- if(!root)return;
- root.traverse(o=>{
-  const m=o.material;if(!m)return;
-  if(Array.isArray(m))for(const mm of m)patchToonMaterial(mm);
-  else patchToonMaterial(m);
- });
-}
-// Screen-space outline: one extra full-resolution pass, independent of how
-// many objects are on screen. Only used by the outline style.
-let outlineTarget=null,outlineScene=null,outlineCamera=null,outlineUniforms=null;
-function ensureOutlinePass(){
- if(outlineTarget)return;
- const size=renderer.getDrawingBufferSize(new THREE.Vector2());
- const w=Math.max(1,size.x),h=Math.max(1,size.y);
- outlineTarget=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false,samples:4});
- outlineTarget.depthTexture=new THREE.DepthTexture(w,h);
- outlineTarget.depthTexture.format=THREE.DepthFormat;
- outlineTarget.depthTexture.type=THREE.UnsignedIntType;
- outlineUniforms={tColor:{value:outlineTarget.texture},tDepth:{value:outlineTarget.depthTexture},texel:{value:new THREE.Vector2(1/w,1/h)},near:{value:camera.near},far:{value:camera.far}};
- const mat=new THREE.ShaderMaterial({
-  uniforms:outlineUniforms,depthTest:false,depthWrite:false,
-  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`
-   uniform sampler2D tColor,tDepth; uniform vec2 texel; uniform float near,far;
-   varying vec2 vUv;
-   // Linearize the depth buffer so the edge test works in world units.
-   float linDepth(float d){ return (2.0*near*far)/(far+near-d*(far-near)); }
-   void main(){
-    float d=linDepth(texture2D(tDepth,vUv).x);
-    float dl=linDepth(texture2D(tDepth,vUv-vec2(texel.x,0.)).x);
-    float dr=linDepth(texture2D(tDepth,vUv+vec2(texel.x,0.)).x);
-    float du=linDepth(texture2D(tDepth,vUv-vec2(0.,texel.y)).x);
-    float dn=linDepth(texture2D(tDepth,vUv+vec2(0.,texel.y)).x);
-    // Second derivative, not the raw depth difference: a flat surface seen at
-    // a grazing angle has a steep depth slope but no curvature, so it must not
-    // read as an edge. Real silhouettes and creases break the local plane.
-    float diff=max(abs(dl+dr-2.0*d),abs(du+dn-2.0*d));
-    // Fade outlines out where fog already swallows the geometry, which also
-    // keeps the horizon from turning into a hard black line.
-    float edge=smoothstep(.06,.22,diff)*(1.0-smoothstep(far*.25,far*.7,d));
-    vec3 col=texture2D(tColor,vUv).rgb;
-    col=mix(col,vec3(.015,.012,.02),edge);
-    gl_FragColor=vec4(col,1.);
-    #include <colorspace_fragment>
-   }`
- });
- outlineScene=new THREE.Scene();
- outlineCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
- const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;outlineScene.add(quad);
-}
-function resizeOutlinePass(){
- if(!outlineTarget)return;
- const size=renderer.getDrawingBufferSize(new THREE.Vector2());
- const w=Math.max(1,size.x),h=Math.max(1,size.y);
- outlineTarget.setSize(w,h);
- outlineUniforms.texel.value.set(1/w,1/h);
-}
-function setToonStyle(style){
- if(!TOON_STYLES[style])style='off';
- toonStyle=style;toonEnabled=TOON_STYLES[style].bands;toonOutlines=TOON_STYLES[style].outlines;
- toonUniform.value=toonEnabled?1:0;
- try{localStorage.setItem('lastStand.toon',style)}catch{}
-}
-// Single render entry point: the outline style goes through the depth
-// target, every other style renders straight to the canvas as before.
-function renderFrame(){
- if(!toonOutlines||!renderer.capabilities.isWebGL2){renderer.render(scene,camera);return}
- ensureOutlinePass();
- renderer.setRenderTarget(outlineTarget);
- renderer.render(scene,camera);
- renderer.setRenderTarget(null);
- renderer.render(outlineScene,outlineCamera);
-}
-const toonSelect=document.getElementById('toonSelect');
-if(toonSelect){
- toonSelect.value=toonStyle;
- toonSelect.addEventListener('change',()=>setToonStyle(toonSelect.value));
-}
+// Single render entry point.
+function renderFrame(){renderer.render(scene,camera)}
 scene.add(camera);
 
 // Glock-17 first-person model.
@@ -5755,6 +5644,19 @@ const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'fists',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
 let paused=false,runStartedAt=0,runElapsedMs=0;
+const MONEY_WIN_REWARD=100,MONEY_SPARE_BONUS=25;
+let money=(()=>{try{const n=Math.floor(+(localStorage.getItem('lastStand.money')||0));return Number.isFinite(n)&&n>0?n:0}catch{return 0}})();
+const moneyEl=document.getElementById('money');
+function updateMoneyDisplay(){if(moneyEl)moneyEl.textContent=String(money)}
+function saveMoney(){try{localStorage.setItem('lastStand.money',String(money))}catch{}}
+function awardRunMoney(win){
+ const winReward=win?MONEY_WIN_REWARD:0;
+ const spareBonus=Math.max(0,runStats.spared|0)*MONEY_SPARE_BONUS;
+ const earned=winReward+spareBonus;
+ if(earned>0){money+=earned;saveMoney();updateMoneyDisplay()}
+ return {winReward,spareBonus,earned};
+}
+updateMoneyDisplay();
 const runStats={shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0};
 function formatRunTime(ms){const s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
 function currentRunTime(){return runElapsedMs+(paused||!playing?0:Math.max(0,performance.now()-runStartedAt))}
@@ -8370,6 +8272,7 @@ function beginSurrender(e){
  return true;
 }
 function maybeBeginSurrender(e){
+ if(!enemySurrender)return false;
  const u=e&&e.userData;
  if(!u||!u.alive||u.wounded||u.woundRecover>0||u.surrendered||u.spared)return false;
  if(!(u.hp>0))return false;
@@ -10171,7 +10074,10 @@ function resetGrenades(){
  hudCache.grenade=null;
 }
 function end(win){
+ if(!playing)return;
  runElapsedMs=currentRunTime();
+ const payout=awardRunMoney(win);
+ const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();clearGrenadeEffects();
  if(gameMode===10){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
@@ -10187,7 +10093,7 @@ function end(win){
  if(gameMode===10){
   m.querySelector('.kicker').textContent='ENDLESS REPORT';
   m.querySelector('h1').innerHTML='WAVE <span>'+endlessWave+'</span>';
-  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
+  m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine;
   m.querySelector('button').textContent='DEPLOY AGAIN';
   return;
  }
@@ -10195,7 +10101,7 @@ function end(win){
  m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
  m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
  const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
- m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown;
+ m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine;
  m.querySelector('button').textContent=gameMode===9&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
  updateMissionContinue();
 }
@@ -10875,11 +10781,9 @@ for(const e of enemies){
 }
 equip('fists',0);
 camera.position.set(player.x,1.7,player.z);
-// Every material that exists at load is patched once; world builders do the
-// same for anything created later, so the TOON option can switch any of them.
-patchToonTree(scene);
+updateMoneyDisplay();
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeOutlinePass();crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
 </script></body></html>
