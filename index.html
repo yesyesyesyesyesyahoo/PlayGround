@@ -5746,7 +5746,7 @@ const SHOP_ITEMS={
   desc:'Radar contacts, thermal vision and threat tracking.',
   prices:[100,250,500,1000,2000],
   levels:[
-   'WEAPON DROPS ON RADAR',
+   'RADAR ONLINE · ENEMIES + WEAPON DROPS',
    'THERMAL PULSE · 1S / 5S COOLDOWN',
    'MEDKITS + ENGAGED DOT',
    'THERMAL VISION TOGGLE',
@@ -5760,20 +5760,33 @@ const SHOP_ITEMS={
   levels:['+5% SPEED','+10% SPEED','+15% SPEED','+20% SPEED','+25% SPEED']
  }
 };
-let shopLevels=(()=>{
+// Each upgrade has a permanent owned level and a selected active level.
+// Lowering the active level never sells progress, so going back up to the
+// owned level is always free.
+function readShopStorage(key,fallback){
+ let raw=null;
+ try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch{}
  const out={};
- try{
-  const raw=JSON.parse(localStorage.getItem('lastStand.shop')||'{}');
-  for(const id of SHOP_ITEM_ORDER){
-   const n=Math.floor(+(raw&&raw[id]||0));
-   out[id]=n>=0&&n<=MAX_SHOP_LEVEL?n:0;
-  }
- }catch{}
- for(const id of SHOP_ITEM_ORDER)if(out[id]===undefined)out[id]=0;
+ for(const id of SHOP_ITEM_ORDER){
+  const src=raw&&typeof raw==='object'?raw[id]:undefined;
+  if(src===undefined){out[id]=fallback?fallback[id]|0:0;continue}
+  const n=Math.floor(+src);
+  out[id]=Number.isFinite(n)?Math.max(0,Math.min(MAX_SHOP_LEVEL,n)):(fallback?fallback[id]|0:0);
+ }
  return out;
-})();
-function shopLevel(id){return Math.max(0,Math.min(MAX_SHOP_LEVEL,shopLevels[id]|0))}
-function saveShop(){try{localStorage.setItem('lastStand.shop',JSON.stringify(shopLevels))}catch{}}
+}
+const legacyShopLevels=readShopStorage('lastStand.shop');
+let shopMaxLevels=readShopStorage('lastStand.shopMax',legacyShopLevels);
+let shopLevels=readShopStorage('lastStand.shop',shopMaxLevels);
+for(const id of SHOP_ITEM_ORDER)shopLevels[id]=Math.min(shopLevels[id],shopMaxLevels[id]);
+function shopMaxLevel(id){return Math.max(0,Math.min(MAX_SHOP_LEVEL,shopMaxLevels[id]|0))}
+function shopLevel(id){return Math.max(0,Math.min(shopMaxLevel(id),shopLevels[id]|0))}
+function saveShop(){
+ try{
+  localStorage.setItem('lastStand.shop',JSON.stringify(shopLevels));
+  localStorage.setItem('lastStand.shopMax',JSON.stringify(shopMaxLevels));
+ }catch{}
+}
 function bodyArmourMaxHp(){return [100,125,150,200,300,500][shopLevel('armour')]||100}
 function stimRegenRate(){return [0,1,2,4,8,16][shopLevel('stim')]||0}
 function grenadeMaxCount(kind,lvl=shopLevel('grenades')){
@@ -5829,14 +5842,14 @@ function renderShop(){
  if(shopMoneyEl)shopMoneyEl.textContent=String(money);
  let html='';
  for(const id of SHOP_ITEM_ORDER){
-  const item=SHOP_ITEMS[id],lvl=shopLevel(id),maxed=lvl>=MAX_SHOP_LEVEL;
-  const cost=maxed?0:item.prices[lvl],afford=!maxed&&money>=cost;
-  const pips=Array.from({length:MAX_SHOP_LEVEL},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
+  const item=SHOP_ITEMS[id],lvl=shopLevel(id),owned=shopMaxLevel(id),maxed=owned>=MAX_SHOP_LEVEL;
+  const cost=maxed?0:item.prices[owned],afford=!maxed&&money>=cost;
+  const pips=Array.from({length:MAX_SHOP_LEVEL},(_,i)=>`<i class="${i<owned?'on':''}"></i>`).join('');
   const current=lvl>0?`<span class="shop-effect">NOW: ${item.levels[lvl-1]}</span>`:'<span class="shop-effect">NOW: NONE</span>';
-  const next=maxed?'<span class="shop-effect shop-next">NEXT: MAX LEVEL</span>':`<span class="shop-effect shop-next">NEXT: ${item.levels[lvl]}</span>`;
-  // Owned levels can be lowered again (never raised past what was bought), so
-  // players can respec without losing the money already spent.
-  const setter=lvl>0?`<label class="shop-set">LEVEL<select data-set="${id}" aria-label="Set ${item.name} level">${Array.from({length:lvl+1},(_,i)=>lvl-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}</option>`).join('')}</select></label>`:'';
+  const next=maxed?'<span class="shop-effect shop-next">NEXT: MAX LEVEL</span>':`<span class="shop-effect shop-next">NEXT: ${item.levels[owned]}</span>`;
+  // The selector switches between already-owned levels for free; buying is
+  // always based on the permanent owned level.
+  const setter=owned>0?`<label class="shop-set">LEVEL<select data-set="${id}" aria-label="Set ${item.name} active level">${Array.from({length:owned+1},(_,i)=>owned-i).map(n=>`<option value="${n}"${n===lvl?' selected':''}>LV ${n}</option>`).join('')}</select></label>`:'';
   const grenadeChooser=id==='grenades'&&lvl>0?`<div class="shop-counts">${grenadeKinds.filter(kind=>grenadeMaxCount(kind)>0).map(kind=>{
    const max=grenadeMaxCount(kind);
    const options=Array.from({length:max+1},(_,n)=>n).map(n=>`<option value="${n}"${grenadeCounts[kind]===n?' selected':''}>${n}</option>`).join('')+(grenadeInfiniteCheat?`<option value="inf"${grenadeCounts[kind]==='inf'?' selected':''}>∞</option>`:'');
@@ -5856,10 +5869,10 @@ function updateMoneyDisplay(){
 }
 function buyShopItem(id){
  const item=SHOP_ITEMS[id];if(!item)return false;
- const lvl=shopLevel(id);if(lvl>=MAX_SHOP_LEVEL)return false;
- const cost=item.prices[lvl];if(!Number.isFinite(cost)||money<cost)return false;
+ const owned=shopMaxLevel(id);if(owned>=MAX_SHOP_LEVEL)return false;
+ const cost=item.prices[owned];if(!Number.isFinite(cost)||money<cost)return false;
  const oldGrenadeLevel=id==='grenades'?shopLevel('grenades'):0;
- money-=cost;shopLevels[id]=lvl+1;
+ money-=cost;shopMaxLevels[id]=owned+1;shopLevels[id]=owned+1;
  if(id==='grenades')syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
  saveMoney();saveShop();
  updateMoneyDisplay();renderShop();
@@ -5880,9 +5893,9 @@ if(shopGrid)shopGrid.addEventListener('change',event=>{
  }
  const sel=event.target.closest('[data-set]');
  if(!sel)return;
- const id=sel.dataset.set,lvl=shopLevel(id);
- const target=Math.max(0,Math.min(lvl,Math.floor(+sel.value||0)));
- if(target>=lvl){sel.value=String(lvl);return}
+ const id=sel.dataset.set,lvl=shopLevel(id),owned=shopMaxLevel(id);
+ const target=Math.max(0,Math.min(owned,Math.floor(+sel.value||0)));
+ if(target===lvl){sel.value=String(lvl);return}
  const oldGrenadeLevel=id==='grenades'?shopLevel('grenades'):0;
  shopLevels[id]=target;
  if(id==='grenades')syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
@@ -5904,7 +5917,7 @@ if(cheatMoneyBtn)cheatMoneyBtn.addEventListener('click',()=>{
 const cheatShopBtn=document.getElementById('cheatShop');
 if(cheatShopBtn)cheatShopBtn.addEventListener('click',()=>{
  const oldGrenadeLevel=shopLevel('grenades');
- for(const id of SHOP_ITEM_ORDER)shopLevels[id]=MAX_SHOP_LEVEL;
+ for(const id of SHOP_ITEM_ORDER){shopMaxLevels[id]=MAX_SHOP_LEVEL;shopLevels[id]=MAX_SHOP_LEVEL}
  syncGrenadeCounts(oldGrenadeLevel,shopLevel('grenades'));
  saveShop();renderShop();updateMoneyDisplay();
  if(typeof updateHud==='function')updateHud();
@@ -5950,7 +5963,7 @@ function disarmProgressReset(){
 }
 function resetGameProgress(){
  money=0;
- for(const id of SHOP_ITEM_ORDER)shopLevels[id]=0;
+ for(const id of SHOP_ITEM_ORDER){shopMaxLevels[id]=0;shopLevels[id]=0}
  for(const kind of grenadeKinds)grenadeCounts[kind]=0;saveGrenadeCounts();
  unlockedDifficulty=1;selectedDifficulty=1;
  missionCheckpoint=null;pendingMissionResume=null;
@@ -5958,6 +5971,7 @@ function resetGameProgress(){
  try{
   localStorage.setItem('lastStand.money','0');
   localStorage.setItem('lastStand.shop',JSON.stringify(shopLevels));
+  localStorage.setItem('lastStand.shopMax',JSON.stringify(shopMaxLevels));
   localStorage.setItem('lastStand.unlockedDifficulty','1');
   localStorage.removeItem('lastStand.bestWave');
   for(let d=1;d<=MAX_DIFFICULTY;d++)localStorage.removeItem('lastStand.missionCheckpoint.'+d);
@@ -6378,7 +6392,7 @@ function updateRadar(){
   }
  }
  let label='Nearby enemy radar';
- if(lvl===1)label='Radar · dropped weapon detection';
+ if(lvl===1)label='Radar · enemy and dropped weapon detection';
  else if(thermalReady)label=thermalOn?'Thermal vision active · tap radar or press T to stop':(lvl>=3?'Radar · medkits and engaging contacts · tap or press T for thermal vision':'Radar · tap or press T for thermal vision');
  radarEl.setAttribute('aria-label',label);
  const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,scale=radarW*.44/range;
@@ -10653,47 +10667,29 @@ function updateGrenadeProjectiles(dt){
   g.vy-=15*dt;
   const nx=g.x+g.vx*dt,nz=g.z+g.vz*dt;
   const hitX=blocked(nx,g.z),hitZ=blocked(g.x,nz);
-  if(impactDetonation&&(hitX||hitZ)){
-   g.mesh.visible=false;grenadeProjectiles.splice(i,1);
-   detonateGrenade(g.kind,g.x,g.z,g.y);
-   continue;
-  }
   if(!hitX)g.x=nx;else g.vx=-g.vx*.42;
   if(!hitZ)g.z=nz;else g.vz=-g.vz*.42;
   g.y+=g.vy*dt;
   if(g.y<.13){
    g.y=.13;
-   if(impactDetonation){
-    g.mesh.visible=false;grenadeProjectiles.splice(i,1);
-    detonateGrenade(g.kind,g.x,g.z,g.y);
-    continue;
-   }
    if(g.vy<0){g.vy=-g.vy*.34;g.vx*=.72;g.vz*=.72;if(Math.abs(g.vy)<.45)g.vy=0}
   }
-  let enemyHit=null;
-  if(g.y<2.2){
+  // Impact detonation only triggers on enemy contact; walls and the floor
+  // still bounce the grenade instead of detonating it. Lower-level grenades
+  // pass straight through bodies because they have no enemy collision.
+  if(impactDetonation&&g.y<2.2){
+   let enemyHit=null;
    for(const e of livingEnemies){
     if(!e.userData.alive)continue;
     const hitRadius=.72*(e.scale.x||1);
     const dx=g.x-e.position.x,dz=g.z-e.position.z;
     if(dx*dx+dz*dz<=hitRadius*hitRadius){enemyHit=e;break}
    }
-  }
-  if(enemyHit){
-   if(impactDetonation){
+   if(enemyHit){
     g.mesh.visible=false;grenadeProjectiles.splice(i,1);
     detonateGrenade(g.kind,g.x,g.z,g.y);
     continue;
    }
-   // Without impact detonation the grenade simply bounces off a body.
-   const dx=g.x-enemyHit.position.x,dz=g.z-enemyHit.position.z;
-   const dist=Math.hypot(dx,dz)||1,ex=dx/dist,ez=dz/dist;
-   const into=g.vx*ex+g.vz*ez;
-   if(into<0){g.vx-=2*into*ex;g.vz-=2*into*ez}
-   g.vx*=.45;g.vz*=.45;g.vy=Math.max(g.vy,.7);
-   const outRadius=.72*(enemyHit.scale.x||1)+.08;
-   const ox=enemyHit.position.x+ex*outRadius,oz=enemyHit.position.z+ez*outRadius;
-   if(!blocked(ox,oz)){g.x=ox;g.z=oz}
   }
   const drag=Math.exp(-dt*.18);g.vx*=drag;g.vz*=drag;
   g.mesh.position.set(g.x,g.y,g.z);
