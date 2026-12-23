@@ -41,9 +41,7 @@
 @media(max-width:699px),(pointer:coarse){.health{bottom:calc(150px + env(safe-area-inset-bottom))}.ammo{right:112px;bottom:max(26px,env(safe-area-inset-bottom))}.grenade-hud{left:16px;bottom:calc(204px + env(safe-area-inset-bottom));padding:6px 8px;gap:5px}.grenade-hud small:last-child{display:none}}
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
-.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar.enabled{pointer-events:auto}.radar.thermal-ready{cursor:pointer;border-color:#baff6588}.radar.thermal-on{border-color:#ff8a4a;box-shadow:0 0 16px #ff8a4a66}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#b44bff;color:#b44bff;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
-.thermal-btn{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(176px,calc(env(safe-area-inset-top) + 176px));display:none;border:1px solid #ff8a4a88;background:#1c1512dd;color:#ffc49a;font:900 8px Arial;letter-spacing:1px;padding:6px 8px;pointer-events:auto;cursor:pointer;text-shadow:none}
-.thermal-btn.show{display:block}.thermal-btn.on{background:#ff8a4a;color:#1a0d07;border-color:#ffd0a6}.thermal-btn.cooling{opacity:.5;border-color:#ff8a4a44}
+.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#b44bff;color:#b44bff;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
 .cheat-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .cheat-btn{display:block;width:100%;text-align:left;border:1px solid #ff8a4a88;background:#1c1512;color:#ffc49a;font:900 12px Arial;letter-spacing:1.5px;padding:13px 14px;cursor:pointer;pointer-events:auto}
 .cheat-btn:hover{border-color:#ffb07a;background:#281b15}.cheat-btn:active{transform:translateY(1px)}
@@ -59,9 +57,9 @@
 .shop-set select{border:1px solid #baff6544;background:#0d1a18;color:#d9ff9a;font:800 10px Arial;letter-spacing:1px;padding:5px 20px 5px 8px;outline:none;cursor:pointer;pointer-events:auto;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 10px) calc(50% - 1px),calc(100% - 7px) calc(50% - 1px);background-size:4px 4px,4px 4px;background-repeat:no-repeat}
 #cheatStatus{color:#ffc49a;margin:0 0 14px;min-height:16px}
 @media(max-width:520px){.shop-panel{padding:16px}.shop-item{grid-template-columns:1fr}.shop-buy{justify-self:start;width:100%}.shop-footer{flex-wrap:wrap}.shop-head{align-items:flex-start;flex-wrap:wrap}}
-@media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}.thermal-btn{right:14px;top:172px}}
+@media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}}
 </style></head><body>
-<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy radar"><i></i></div><button class="thermal-btn" id="thermalBtn" type="button" aria-label="Trigger thermal vision (T)">THERMAL · T</button><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
+<div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy radar"><i></i></div><div class="crosshair"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
@@ -1697,7 +1695,6 @@ function setEnemyWearVisible(e,visible){
  // with hidden cosmetic nodes/materials); only the muzzle flash stays gated.
  if(visible){
   e.traverse(o=>{
-   if(o.userData&&o.userData._thermalClone)return;
    if(u.flash && o===u.flash){ o.visible = !!(u.flashT>0); return; }
    o.visible=true;
    if(o.isMesh){
@@ -5763,13 +5760,13 @@ const SHOP_ITEMS={
  },
  radar:{
   name:'RADAR SUPPORT',
-  desc:'Radar contacts, thermal vision and threat tracking.',
+  desc:'Radar contacts, enemy path prediction and threat tracking.',
   prices:[100,250,500,1000,2000],
   levels:[
    'RADAR ONLINE · ENEMIES + WEAPON DROPS',
-   'THERMAL PULSE · 1S / 5S COOLDOWN',
+   'PATH PULSE · 2.5S EVERY 8S',
    'MEDKITS + ENGAGED DOT',
-   'THERMAL VISION TOGGLE',
+   'PERMANENT PATH PREVIEW',
    'EDGE CONTACTS + FACING ARROWS'
   ]
  },
@@ -6038,7 +6035,7 @@ document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseMenu').addEventListener('click',returnToMenu);
 function pauseGame(){if(!playing||paused)return;runElapsedMs=currentRunTime();paused=true;clearHeldControls();pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
 function resumeGame(){if(!paused)return;paused=false;runStartedAt=performance.now();last=performance.now();pauseOverlay.style.display='none';clearHeldControls()}
-function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();resetThermalEffects();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
+function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
 // Accumulated shot bloom in spread units, decaying back to zero between
 // shots. Declared with the rest of the player state so equip() can clear it.
 let recoil=0,recoilAt=0;
@@ -6363,57 +6360,26 @@ function updateHud(){
 // Radar markers are pooled instead of rebuilt every frame: updateHud runs
 // each frame while playing, and creating/removing up to twenty DOM nodes per
 // frame churned the DOM (and forced a layout read) for no visual gain.
-let radarW=0,radarH=0,radarDisplayState=null,radarInteractiveState=null,radarThermalBtnState=null,radarThermalBtnSecs=null;
+let radarW=0,radarH=0,radarDisplayState=null;
 const radarMarkers={};
-const thermalBtnEl=document.getElementById('thermalBtn');
 function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
 function markerPool(type){return radarMarkers[type]||(radarMarkers[type]=[])}
 function updateRadar(){
  if(!radarEl)return;
- const lvl=radarLevel(),show=lvl>=1,thermalReady=lvl>=2;
+ const lvl=radarLevel(),show=lvl>=1;
  if(radarDisplayState!==show){
   radarDisplayState=show;
   radarEl.style.display=show?'':'none';
-  if(!show){
-   radarInteractiveState=null;
-   radarEl.classList.remove('enabled','thermal-ready','thermal-on');
-  }
- }
- if(radarInteractiveState!==thermalReady){
-  radarInteractiveState=thermalReady;
-  radarEl.classList.toggle('enabled',thermalReady);
-  if(!thermalReady)radarEl.classList.remove('thermal-ready','thermal-on');
-  if(thermalReady&&show&&playing)sizeRadar();
  }
  if(!show||!playing){
   for(const type in radarMarkers)for(const m of radarMarkers[type]){m.used=false;m.el.style.display='none'}
-  if(thermalBtnEl&&radarThermalBtnState!=='hidden'){
-   radarThermalBtnState='hidden';thermalBtnEl.classList.remove('show','on');
-  }
   return;
  }
  if(!radarW)sizeRadar();
- radarEl.classList.toggle('thermal-ready',thermalReady);
- const thermalOn=thermalReady&&thermalActiveNow(performance.now());
- const cooldownLeft=thermalReady&&lvl<4?Math.max(0,thermalCooldownUntil-performance.now()):0;
- const cooling=cooldownLeft>0;
- radarEl.classList.toggle('thermal-on',thermalOn);
- radarEl.classList.toggle('thermal-cooling',cooling);
- if(thermalBtnEl){
-  const secs=cooling?Math.ceil(cooldownLeft/1000):0;
-  const btnState=thermalReady?(thermalOn?'on':cooling?'cooling':'show'):'hidden';
-  if(radarThermalBtnState!==btnState||radarThermalBtnSecs!==secs){
-   radarThermalBtnState=btnState;radarThermalBtnSecs=secs;
-   thermalBtnEl.classList.toggle('show',thermalReady);
-   thermalBtnEl.classList.toggle('on',thermalOn);
-   thermalBtnEl.classList.toggle('cooling',cooling);
-   thermalBtnEl.textContent=thermalReady?(lvl>=4?(thermalOn?'THERMAL ON · T':'THERMAL OFF · T'):(thermalOn?'THERMAL PULSE · T':cooling?'THERMAL · '+secs+'s':'THERMAL PULSE · T')):'THERMAL · T';
-   thermalBtnEl.setAttribute('aria-pressed',thermalOn?'true':'false');
-  }
- }
  let label='Nearby enemy radar';
  if(lvl===1)label='Radar · enemy and dropped weapon detection';
- else if(thermalReady)label=thermalOn?'Thermal vision active · tap radar or press T to stop':(lvl>=3?'Radar · medkits and engaging contacts · tap or press T for thermal vision':'Radar · tap or press T for thermal vision');
+ else if(lvl>=4)label='Radar · '+(lvl>=3?'medkits, engaging contacts and ':'enemy contacts and ')+'permanent path preview';
+ else label='Radar · '+(lvl>=3?'medkits and engaging contacts':'enemy contacts')+' · path pulse every 8 seconds';
  radarEl.setAttribute('aria-label',label);
  const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,scale=radarW*.44/range;
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.used=false;
@@ -6470,109 +6436,228 @@ function updateRadar(){
  }
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.el.style.display=m.used?'':'none';
 }
-// ---------- Radar thermal vision ----------
-// Levels 2-3 fire a 1s thermal pulse with a 5s cooldown; level 4+ turns it
-// into a toggle. Thermal vision outlines enemy silhouettes without replacing
-// their materials, so the character remains visible inside the hot rim.
-const THERMAL_PULSE_MS=1000,THERMAL_COOLDOWN_MS=5000;
-let thermalPulseUntil=0,thermalCooldownUntil=0,thermalToggleOn=false;
-const THERMAL_OUTLINE_WORLD_WIDTH=.032;
-function makeThermalOutlineMaterial(width){
- const mat=new THREE.MeshBasicMaterial({color:0xff6a1f,side:THREE.BackSide,transparent:false,opacity:1,depthTest:true,depthWrite:false,fog:false,toneMapped:false});
- mat.name='thermalOutline';
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.outlineWidth={value:width};
-  shader.vertexShader='uniform float outlineWidth;\n'+shader.vertexShader;
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += normalize(normal) * outlineWidth;');
- };
- mat.customProgramCacheKey=()=> 'thermal-outline-v1';
- return mat;
-}
-function ensureThermalOutline(e){
- const u=e&&e.userData;if(!u)return null;
- if(u._thermalOutline)return u._thermalOutline;
- const root=u.modelRoot||e;
- const sources=[];
- root.traverse(o=>{
-  if(!o.isMesh||(o.userData&&o.userData._thermalClone))return;
-  sources.push(o);
- });
- const heroScale=Math.abs(e.scale&&e.scale.x||1);
- const modelScale=Math.abs(u.modelRoot&&u.modelRoot.scale&&u.modelRoot.scale.x||1);
- const width=THERMAL_OUTLINE_WORLD_WIDTH/Math.max(.001,heroScale*modelScale);
- const material=makeThermalOutlineMaterial(width);
- const clones=[];
- for(const source of sources){
-  if(!source.parent)continue;
-  const clone=source.clone(false);
-  clone.material=material;
-  clone.castShadow=false;clone.receiveShadow=false;clone.frustumCulled=false;
-  clone.renderOrder=990;clone.visible=false;
-  clone.raycast=()=>{};
-  clone.userData={_thermalClone:true};
-  source.parent.add(clone);
-  clones.push({source,clone});
- }
- u._thermalOutline={material,clones};
- return u._thermalOutline;
-}
-function applyThermal(e){
- const u=e&&e.userData;if(!u)return;
- const outline=ensureThermalOutline(e);if(!outline)return;
- for(const item of outline.clones){
-  const src=item.source,clone=item.clone;
-  clone.position.copy(src.position);
-  clone.quaternion.copy(src.quaternion);
-  clone.scale.copy(src.scale);
-  clone.visible=src.visible;
- }
- u.thermal=true;
-}
-function clearThermal(e){
- const u=e&&e.userData;if(!u||!u.thermal)return;
- if(u._thermalOutline)for(const item of u._thermalOutline.clones)item.clone.visible=false;
- u.thermal=false;
-}
-function resetThermalEffects(){
- thermalPulseUntil=0;thermalCooldownUntil=0;thermalToggleOn=false;
- for(const e of enemies)clearThermal(e);
- if(radarEl)radarEl.classList.remove('thermal-on','thermal-ready','thermal-cooling');
- if(thermalBtnEl){thermalBtnEl.classList.remove('show','on','cooling');thermalBtnEl.setAttribute('aria-pressed','false')}
- radarDisplayState=null;radarInteractiveState=null;radarThermalBtnState=null;radarThermalBtnSecs=null;
-}
-function thermalActiveNow(now){
+// ---------- Radar path prediction ----------
+// Level 2 pulses short predicted routes on the ground ahead of living enemies;
+// level 4 leaves them on permanently. The preview follows the same waypoint,
+// engagement, panic and collision rules as the AI, so it bends around walls
+// and toxic clouds instead of drawing a straight line through them.
+const RADAR_PATH_CYCLE_MS=8000,RADAR_PATH_PULSE_MS=2500;
+const RADAR_PATH_DISTANCE=8.4,RADAR_PATH_SPACING=.82,RADAR_PATH_STEP=.21,RADAR_PATH_SAMPLES=10;
+const RADAR_PATH_MAX=Math.max(320,enemies.length*RADAR_PATH_SAMPLES);
+const radarPathGeometry=(()=>{
+ const shape=new THREE.Shape();
+ // Shape +Y becomes world +Z after rotateX(-90deg), so the tip leads along +Z.
+ shape.moveTo(0,-.26);shape.lineTo(.19,.16);shape.lineTo(0,.06);shape.lineTo(-.19,.16);shape.closePath();
+ const geo=new THREE.ShapeGeometry(shape);
+ geo.rotateX(-Math.PI/2);
+ return geo;
+})();
+const radarPathMat=new THREE.MeshBasicMaterial({color:0x4dffdc,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+const radarPathMesh=new THREE.InstancedMesh(radarPathGeometry,radarPathMat,RADAR_PATH_MAX);
+radarPathMesh.count=0;radarPathMesh.visible=false;radarPathMesh.frustumCulled=false;radarPathMesh.renderOrder=12;
+radarPathMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(radarPathMesh);
+const radarPathMatrix=new THREE.Matrix4(),radarPathQuat=new THREE.Quaternion(),radarPathPos=new THREE.Vector3(),radarPathScale=new THREE.Vector3(),radarPathUp=new THREE.Vector3(0,1,0);
+const radarPathPoints=[],radarPathSim={x:0,z:0},radarPathPrev={x:0,z:0};
+function radarPathVisionActive(){
  const lvl=radarLevel();
  if(lvl<2)return false;
- return lvl>=4?thermalToggleOn:now<thermalPulseUntil;
+ if(lvl>=4)return true;
+ return currentRunTime()%RADAR_PATH_CYCLE_MS<RADAR_PATH_PULSE_MS;
 }
-function updateThermal(now){
- const active=thermalActiveNow(now);
- for(const e of enemies){
-  if(active&&e.userData&&e.userData.alive&&e.visible&&!e.userData.death)applyThermal(e);
-  else clearThermal(e);
+function radarPathMoveToward(sim,tx,tz,step){
+ const dx=tx-sim.x,dz=tz-sim.z,d=Math.hypot(dx,dz);
+ if(d<1e-5)return 0;
+ const ux=dx/d,uz=dz/d,useStep=Math.min(step,d);
+ let ax=ux,az=uz;
+ if(gasBlockedAt(sim.x+ux*useStep,sim.z+uz*useStep)){
+  if(gasBlockedAt(tx,tz,0))return 0;
+  let best=null,bestScore=-Infinity;
+  for(const ang of [.4,-.4,.75,-.75,1.1,-1.1,1.45,-1.45,1.9,-1.9,2.4,-2.4]){
+   const cs=Math.cos(ang),sn=Math.sin(ang);
+   const cx=ux*cs-uz*sn,cz=ux*sn+uz*cs;
+   const nx=sim.x+cx*useStep,nz=sim.z+cz*useStep;
+   if(blocked(nx,nz)||gasBlockedAt(nx,nz))continue;
+   const lx=sim.x+cx*useStep*4,lz=sim.z+cz*useStep*4;
+   const score=Math.cos(ang)-(blocked(lx,lz)?1.4:0)-(gasBlockedAt(lx,lz)?2.2:0);
+   if(score>bestScore){bestScore=score;best={x:cx,z:cz}}
+  }
+  if(!best)return 0;
+  ax=best.x;az=best.z;
  }
- if(radarEl)radarEl.classList.toggle('thermal-on',active);
- return active;
+ const ox=sim.x,oz=sim.z,nx=sim.x+ax*useStep,nz=sim.z+az*useStep;
+ if(Math.abs(nx-sim.x)>1e-6&&!blocked(nx,sim.z)&&!gasBlockedAt(nx,sim.z))sim.x=nx;
+ if(Math.abs(nz-sim.z)>1e-6&&!blocked(sim.x,nz)&&!gasBlockedAt(sim.x,nz))sim.z=nz;
+ return Math.hypot(sim.x-ox,sim.z-oz);
 }
-function triggerThermal(){
- if(!playing)return false;
- const lvl=radarLevel();
- if(lvl<2)return false;
- const now=performance.now();
- if(lvl>=4){
-  thermalToggleOn=!thermalToggleOn;
-  thermalPulseUntil=0;
- }else{
-  if(now<thermalCooldownUntil)return false;
-  thermalPulseUntil=now+THERMAL_PULSE_MS;
-  thermalCooldownUntil=now+THERMAL_COOLDOWN_MS;
+function radarPathFleeFromGas(sim,prev,step){
+ const away=gasAwayDir(sim.x,sim.z);
+ let dx,dz;
+ if(away){dx=away.x;dz=away.z}
+ else if(prev.x||prev.z){const l=Math.hypot(prev.x,prev.z)||1;dx=prev.x/l;dz=prev.z/l}
+ else{dx=1;dz=0}
+ const probe=Math.max(step*5,.34);
+ let best=null,bestScore=-Infinity,fallback=null,fallbackScore=-Infinity;
+ for(const ang of [0,.32,-.32,.64,-.64,.98,-.98,1.34,-1.34,1.72,-1.72,2.15,-2.15,2.7,-2.7,Math.PI]){
+  const cs=Math.cos(ang),sn=Math.sin(ang);
+  const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
+  const sx=sim.x+ax*step,sz=sim.z+az*step;
+  if(blocked(sx,sz))continue;
+  const px=sim.x+ax*probe,pz=sim.z+az*probe,farBlocked=blocked(px,pz);
+  const nearClear=gasClearanceAt(sx,sz);
+  const farClear=farBlocked?nearClear-.8:gasClearanceAt(px,pz);
+  const keep=prev.x||prev.z?ax*prev.x+az*prev.z:0;
+  const score=nearClear*1.3+farClear*1.7+Math.cos(ang)*.85+keep*.5-(farBlocked?.9:0);
+  let entersOther=false;
+  for(let ci=0;ci<gasClouds.length;ci++){
+   const c=gasClouds[ci];if(c.life<=0)continue;
+   const cur=Math.hypot(sim.x-c.x,sim.z-c.z)-c.radius;
+   if(cur<0)continue;
+   if(Math.hypot(sx-c.x,sz-c.z)-c.radius<0||Math.hypot(px-c.x,pz-c.z)-c.radius<0){entersOther=true;break}
+  }
+  if(entersOther){
+   if(score>fallbackScore){fallbackScore=score;fallback={ax,az}}
+   continue;
+  }
+  if(score>bestScore){bestScore=score;best={ax,az}}
  }
- updateThermal(now);
- updateRadar();
- return true;
+ if(!best)best=fallback;
+ if(!best)return 0;
+ sim.x+=best.ax*step;sim.z+=best.az*step;
+ prev.x=best.ax;prev.z=best.az;
+ return step;
 }
-if(radarEl)radarEl.addEventListener('click',event=>{event.preventDefault();triggerThermal()});
-if(thermalBtnEl)thermalBtnEl.addEventListener('click',event=>{event.preventDefault();triggerThermal()});
+function radarPathDragWoundedAway(sim,step){
+ let dx=sim.x-player.x,dz=sim.z-player.z;
+ const len=Math.hypot(dx,dz);
+ if(len<1e-3){dx=1;dz=0}else{dx/=len;dz/=len}
+ for(const ang of [0,.45,-.45,.9,-.9,1.4,-1.4,2.1,-2.1]){
+  const cs=Math.cos(ang),sn=Math.sin(ang);
+  const ax=dx*cs-dz*sn,az=dx*sn+dz*cs;
+  const nx=sim.x+ax*step,nz=sim.z+az*step;
+  if(blocked(nx,nz))continue;
+  sim.x=nx;sim.z=nz;
+  return step;
+ }
+ return 0;
+}
+function buildEnemyPathPreview(e,out){
+ out.length=0;
+ const u=e.userData;
+ if(!u||!u.alive||!e.visible||u.surrendered||u.spared)return;
+ if((u.hitReact&&u.hitReactT>0)||(u.woundRecover||0)>0)return;
+ const spec=archetypes[u.type]||{};
+ const fireSpec=(u.loadout&&u.loadout.fire)||spec.fire||{};
+ const stopDist=fireSpec.melee?1.8:(spec.engage??8);
+ const sim=radarPathSim,prev=radarPathPrev;
+ sim.x=e.position.x;sim.z=e.position.z;
+ prev.x=u.gasFleeDx||0;prev.z=u.gasFleeDz||0;
+ let patrolIdx=u.patrolIdx||0,patrolWait=u.patrolWait||0;
+ const route=u.patrol;
+ let woundTarget=u.woundSeekTarget;
+ if(woundTarget&&!woundCrawlTargetValid(e,woundTarget))woundTarget=null;
+ const reviveTarget=u.reviveTarget&&u.reviveTarget.userData&&u.reviveTarget.userData.alive&&u.reviveTarget.userData.wounded?u.reviveTarget:null;
+ const reviveLocked=!!(u.reviveLocked&&reviveTarget);
+ const reviveWalking=!!(reviveTarget&&!reviveLocked&&!u.sees&&!u.gasFleeing);
+ const gasFleeing=!!u.gasFleeing;
+ const sees=!!u.sees;
+ const investigating=!sees&&!gasFleeing&&(u.searchT||0)>0&&u.lastSeen;
+ const wounded=!!u.wounded;
+ const claim=u.reviveClaim&&u.reviveClaim.userData;
+ const held=!!(claim&&claim.reviveLocked&&claim.reviveTarget===e);
+ let travelled=0,nextSample=.55;
+ for(let stepIndex=0;stepIndex<80&&travelled<RADAR_PATH_DISTANCE;stepIndex++){
+  const stepStartX=sim.x,stepStartZ=sim.z;
+  let moving=false;
+  if(reviveLocked){
+   break;
+  }else if(wounded){
+   if(held)break;
+   const playerDist=Math.hypot(sim.x-player.x,sim.z-player.z);
+   if(playerDist<WOUNDED_SEEK_PLAYER_DIST){
+    moving=radarPathDragWoundedAway(sim,RADAR_PATH_STEP)>0;
+   }else if(woundTarget){
+    const td=Math.hypot(woundTarget.position.x-sim.x,woundTarget.position.z-sim.z);
+    if(td<=1.3)break;
+    moving=radarPathMoveToward(sim,woundTarget.position.x,woundTarget.position.z,RADAR_PATH_STEP)>0;
+   }else moving=radarPathDragWoundedAway(sim,RADAR_PATH_STEP)>0;
+  }else if(gasFleeing){
+   moving=radarPathFleeFromGas(sim,prev,RADAR_PATH_STEP)>0;
+  }else if(reviveWalking){
+   const tx=reviveTarget.position.x,tz=reviveTarget.position.z;
+   const d=Math.hypot(tx-sim.x,tz-sim.z);
+   if(d<=REVIVE_RANGE)break;
+   moving=radarPathMoveToward(sim,tx,tz,Math.min(RADAR_PATH_STEP,d-REVIVE_RANGE))>0;
+  }else if(sees){
+   const d=Math.hypot(player.x-sim.x,player.z-sim.z);
+   if(d<=stopDist)break;
+   moving=radarPathMoveToward(sim,player.x,player.z,Math.min(RADAR_PATH_STEP,d-stopDist))>0;
+  }else if(investigating){
+   const d=Math.hypot(u.lastSeen.x-sim.x,u.lastSeen.z-sim.z);
+   if(d<=.9)break;
+   moving=radarPathMoveToward(sim,u.lastSeen.x,u.lastSeen.z,Math.min(RADAR_PATH_STEP,d-.9))>0;
+  }else if(route&&route.length>1){
+   if(patrolWait>0)break;
+   for(let guard=0;guard<route.length;guard++){
+    const wp=route[patrolIdx%route.length];
+    const dx=wp[0]-sim.x,dz=wp[1]-sim.z,d=Math.hypot(dx,dz);
+    if(d>.25){
+     moving=radarPathMoveToward(sim,wp[0],wp[1],Math.min(RADAR_PATH_STEP,d))>0;
+     break;
+    }
+    const wait=wp.length>2?(wp[2]||0):0;
+    if(wait>0){patrolWait=wait;moving=false;break}
+    patrolIdx=(patrolIdx+1)%route.length;
+   }
+  }else break;
+  if(!moving)break;
+  const stepDx=sim.x-stepStartX,stepDz=sim.z-stepStartZ,stepLen=Math.hypot(stepDx,stepDz);
+  if(stepLen<=1e-5)break;
+  const dirX=stepDx/stepLen,dirZ=stepDz/stepLen,before=travelled;
+  travelled+=stepLen;
+  while(nextSample<=travelled&&nextSample<=RADAR_PATH_DISTANCE&&out.length<RADAR_PATH_SAMPLES*4){
+   const t=(nextSample-before)/stepLen;
+   out.push(stepStartX+stepDx*t,stepStartZ+stepDz*t,dirX,dirZ);
+   nextSample+=RADAR_PATH_SPACING;
+  }
+ }
+}
+function resetRadarPathEffects(){
+ if(radarPathMesh){radarPathMesh.visible=false;radarPathMesh.count=0}
+ radarDisplayState=null;
+ if(radarEl)radarEl.style.display='';
+}
+function updateRadarPaths(now){
+ const lvl=radarLevel(),active=playing&&radarPathVisionActive();
+ if(!active){radarPathMesh.visible=false;radarPathMesh.count=0;return}
+ let alpha=1;
+ if(lvl<4){
+  const pos=currentRunTime()%RADAR_PATH_CYCLE_MS;
+  alpha=Math.max(0,Math.min(1,pos/260,(RADAR_PATH_PULSE_MS-pos)/420));
+  if(alpha<=0){radarPathMesh.visible=false;radarPathMesh.count=0;return}
+ }
+ radarPathMat.opacity=.95*alpha;
+ const shimmer=.94+.06*Math.sin(now*.006);
+ let count=0;
+ for(const enemy of livingEnemies){
+  if(!enemy.userData||!enemy.userData.alive||!enemy.visible)continue;
+  buildEnemyPathPreview(enemy,radarPathPoints);
+  for(let i=0;i<radarPathPoints.length;i+=4){
+   if(count>=RADAR_PATH_MAX)break;
+   const idx=i/4,x=radarPathPoints[i],z=radarPathPoints[i+1],dx=radarPathPoints[i+2],dz=radarPathPoints[i+3];
+   radarPathPos.set(x,.09,z);
+   radarPathQuat.setFromAxisAngle(radarPathUp,Math.atan2(dx,dz));
+   const scale=shimmer*(1-.026*idx);
+   radarPathScale.set(scale,scale,scale);
+   radarPathMatrix.compose(radarPathPos,radarPathQuat,radarPathScale);
+   radarPathMesh.setMatrixAt(count++,radarPathMatrix);
+  }
+  if(count>=RADAR_PATH_MAX)break;
+ }
+ radarPathMesh.count=count;
+ radarPathMesh.visible=count>0;
+ radarPathMesh.instanceMatrix.needsUpdate=true;
+}
 const moving=()=>{const mx=keys.x+keyMove.x,my=keys.y+keyMove.y;return mx*mx+my*my>.0324};
 const islandPts=islandShapeAt(1).getPoints(64);
 // Flatten the coast into an edge table once, plus an inscribed safe circle so
@@ -6840,7 +6925,7 @@ function start(){
  player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;
  firing=false;look=null;keys.x=0;keys.y=0;keyMove.x=0;keyMove.y=0;lastShot=0;
  lastPlayerDamageAt=-Infinity;
- resetThermalEffects();
+ resetRadarPathEffects();
  bayonetHits=BAYONET_MAX_HITS;bayonetBroken=false;lastBayonetAt=0;
  clearTimedEffects();clearBloodEffects();clearBulletHoles();
  resetGrenades();
@@ -10879,7 +10964,7 @@ function end(win){
  const newlyUnlocked=win&&gameMode!==10?recordDifficultyWin(selectedDifficulty):0;
  const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+hurtBehaviourPayoutTag()+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
- sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();resetThermalEffects();clearGrenadeEffects();
+ sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;dropCorpse();resetRadarPathEffects();clearGrenadeEffects();
  if(gameMode===10){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
   endlessState='idle';
@@ -10969,7 +11054,6 @@ addEventListener('keydown',e=>{
  }
  if(e.code==='KeyG'){if(!playing)return;e.preventDefault();if(!e.repeat)beginGrenadeCharge();return}
  if(e.code==='KeyQ'){if(!playing)return;e.preventDefault();if(!e.repeat)cycleGrenade();return}
- if(e.code==='KeyT'){if(!playing)return;e.preventDefault();if(!e.repeat)triggerThermal();return}
  if(e.code==='Space'){if(!playing)return;e.preventDefault();if(!e.repeat)pressFire()}
 });
 addEventListener('keyup',e=>{
@@ -11621,7 +11705,7 @@ function animate(now){
  if(reviveMode===2)applyRevivePose(e,now,dt);
  else updateGasPanicPose(e,now,dt,gasFleeing);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}if(playing)updateThermal(now);updateEnemyHoles();renderFrame()}
+ }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}if(playing)updateRadarPaths(now);updateEnemyHoles();renderFrame()}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
