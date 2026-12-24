@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Stand — Wiki Portrait Studio</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07100f}
+  canvas#stage{display:block;width:640px;height:800px}
+  #veil{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#baff65;background:#07100f;font:800 12px Arial;letter-spacing:3px}
+</style>
+</head>
+<body>
+<div id="veil">LOADING STUDIO…</div>
+<canvas id="stage"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// Dedicated portrait studio for the in-game Field Wiki. This page is a capture
+// tool only: it builds its own archive-stage set so wiki portraits never reuse
+// an Island screenshot or an in-game arena backdrop.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+const WIDTH=640, HEIGHT=800;
+const ENEMY_RIG_HEIGHT=1.82;
+const ENEMY_HAIR_TINT={Sapper:0x9ad6ff,Ranger:0xe0762e,Medic:0xffe9a6,Heavy:0xc23b2e,Breacher:0x86dd94};
+const MODELS={
+  Scout:'/models/anime/AnimeCharacterAgentFemaleV2.glb',
+  Ranger:'/models/anime/AnimeCharacterFemale1213.glb',
+  Sapper:'/models/anime/AnimeCharacterRei.glb',
+  Assault:'/models/anime/AnimeCharacterFemale011.glb',
+  Heavy:'/models/anime/AnimeCharacterArmorFemaleV1.glb',
+  Breacher:'/models/anime/AnimeCharacterMiaV2.glb',
+  Infantry:'/models/anime/AnimeCharacterArmorFemale.glb',
+  Sniper:'/models/anime/AnimeCharacterFemale010.glb',
+  Medic:'/models/anime/AnimeCharacterTaiwanPackage.glb',
+  Officer:'/models/anime/AnimeCharacterJapanPackage.glb'
+};
+const ORDER=['Scout','Ranger','Sapper','Assault','Heavy','Breacher','Infantry','Sniper','Medic','Officer'];
+const ACCENTS={Scout:'#3ef0d0',Ranger:'#e0a63c',Sapper:'#ffb02e',Assault:'#9dff3d',Heavy:'#ff5a2b',Breacher:'#4fd8ff',Infantry:'#d8e36a',Sniper:'#9ccf6a',Medic:'#ff6b6b',Officer:'#e0c46a'};
+const PIVOT_KEYS={
+  legs:[['leftLeg','UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg','Right leg'],['rightLeg','UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg','Left leg']],
+  knees:[['leftKnee','LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg','Right knee'],['rightKnee','LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg','Left knee']],
+  arms:[['leftArm','UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm','Right arm'],['rightArm','UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm','Left arm']],
+  elbows:[['leftElbow','LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm','Right elbow'],['rightElbow','LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm','Left elbow']],
+  neck:[['neck','Neck','Bip001 Neck','J_Bip_C_Neck']],
+  head:[['head','Head','Bip001 Head','J_Bip_C_Head']]
+};
+const RIFLE_IDLE=[-.44,-.48,-.398,-.405,.168,1.008,-.588,.629,-.111,-.432,-.676,-.698];
+
+function boneKey(name){return name.replace(/\./g,'').replace(/_\d+$/,'').replace(/_/g,' ').replace(/\s+/g,' ').trim().toLowerCase()}
+
+// Repairs corrupt Quaternius WEIGHTS_0 vertices that would otherwise collapse
+// during skinning. Lifted from the game's model normalisation pipeline.
+function repairSkinnedWeights(skinnedMeshes){
+ const entries=[];
+ for(const mesh of skinnedMeshes){
+  const geo=mesh.geometry,pos=geo.attributes.position,sw=geo.attributes.skinWeight,si=geo.attributes.skinIndex;
+  if(!pos||!sw||!si)continue;
+  const bones=mesh.skeleton&&mesh.skeleton.bones||[],count=pos.count,bad=[];
+  for(let i=0;i<count;i++){
+   let ok=true,sum=0;
+   for(let j=0;j<4;j++){
+    const w=sw.getComponent(i,j);
+    if(!Number.isFinite(w)||w<0){ok=false;break}
+    if(w===0)continue;
+    const bi=si.getComponent(i,j);
+    if(!Number.isFinite(bi)||bi<0||bi>=bones.length){ok=false;break}
+    sum+=w;
+   }
+   if(!ok||!(sum>1e-5))bad.push(i);
+  }
+  entries.push({mesh,pos,sw,si,bones,bad});
+ }
+ if(!entries.some(e=>e.bad.length))return;
+ const samples=[];
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ const p=new THREE.Vector3();
+ for(const entry of entries){
+  const {mesh,pos,sw,si,bones,bad}=entry,names=bones.map(b=>b.name),skip=new Uint8Array(pos.count);
+  for(const i of bad)skip[i]=1;
+  for(let i=0;i<pos.count;i++){
+   if(skip[i])continue;
+   const items=[];let sum=0;
+   for(let j=0;j<4;j++){
+    const w=sw.getComponent(i,j);
+    if(w===0)continue;
+    sum+=w;items.push([names[si.getComponent(i,j)],w]);
+   }
+   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+   samples.push({x:p.x,y:p.y,z:p.z,item:items.map(([name,w])=>[name,w/sum])});
+   minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);minZ=Math.min(minZ,p.z);
+   maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);maxZ=Math.max(maxZ,p.z);
+  }
+ }
+ if(!samples.length)return;
+ const span=Math.max(maxX-minX,maxY-minY,maxZ-minZ,.2),cell=Math.max(.03,span/28);
+ const key=(ix,iy,iz)=>ix+','+iy+','+iz,grid=new Map();
+ for(const s of samples){
+  const k=key(Math.floor(s.x/cell),Math.floor(s.y/cell),Math.floor(s.z/cell));
+  let arr=grid.get(k);if(!arr){arr=[];grid.set(k,arr)}arr.push(s);
+ }
+ const maxR=Math.ceil(Math.hypot(maxX-minX,maxY-minY,maxZ-minZ)/cell)+1;
+ for(const entry of entries){
+  if(!entry.bad.length)continue;
+  const {mesh,pos,sw,si,bones,bad}=entry,idxByName=new Map();
+  bones.forEach((b,i)=>{if(!idxByName.has(b.name))idxByName.set(b.name,i)});
+  for(const i of bad){
+   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+   const px=p.x,py=p.y,pz=p.z,ci=Math.floor(px/cell),cj=Math.floor(py/cell),ck=Math.floor(pz/cell);
+   const best=[];let worst=Infinity;
+   for(let r=0;r<=maxR;r++){
+    for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++){
+     if(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))!==r)continue;
+     const arr=grid.get(key(ci+dx,cj+dy,ck+dz));if(!arr)continue;
+     for(const s of arr){
+      const ex=s.x-px,ey=s.y-py,ez=s.z-pz,d2=ex*ex+ey*ey+ez*ez;
+      if(best.length<4||d2<worst){
+       best.push({d2,s});best.sort((a,b)=>a.d2-b.d2);if(best.length>4)best.pop();worst=best[best.length-1].d2;
+      }
+     }
+    }
+    if(best.length&&r*cell>=Math.sqrt(worst))break;
+   }
+   if(!best.length)continue;
+   const acc=new Map();
+   for(const b of best){const fw=1/(b.d2+1e-5);for(const [name,w] of b.s.item)acc.set(name,(acc.get(name)||0)+fw*w)}
+   const top=[...acc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4)
+    .map(([name,w])=>[idxByName.get(name),w]).filter(([idx])=>idx!==undefined);
+   const total=top.reduce((sum,e)=>sum+e[1],0)||1;
+   for(let j=0;j<4;j++){
+    const pick=top[j];
+    sw.setComponent(i,j,pick?pick[1]/total:0);
+    si.setComponent(i,j,pick?pick[0]:0);
+   }
+  }
+  sw.needsUpdate=true;si.needsUpdate=true;
+ }
+}
+
+function prepareEnemyModel(gltf){
+ const sceneRoot=gltf.scene;sceneRoot.updateMatrixWorld(true);
+ const isVrm=!!(gltf.parser&&gltf.parser.json&&gltf.parser.json.extensions&&gltf.parser.json.extensions.VRM)||!!(gltf.userData&&gltf.userData.vrm);
+ if(isVrm){sceneRoot.rotation.y=Math.PI;sceneRoot.updateMatrixWorld(true)}
+ const skinnedMeshes=[],staticMeshes=[];
+ sceneRoot.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o);else if(o.isMesh)staticMeshes.push(o)});
+ repairSkinnedWeights(skinnedMeshes);
+ const _v=new THREE.Vector3(),_base=new THREE.Vector3();
+ const min=new THREE.Vector3(Infinity,Infinity,Infinity),max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+ for(const mesh of skinnedMeshes){
+  const pos=mesh.geometry.attributes.position,count=pos.count;
+  for(let i=0;i<count;i++){
+   _v.fromBufferAttribute(pos,i);_base.copy(_v);mesh.applyBoneTransform(i,_v);
+   if(!isFinite(_v.x)||!isFinite(_v.y)||!isFinite(_v.z))_v.copy(_base);
+   _v.applyMatrix4(mesh.matrixWorld);min.min(_v);max.max(_v);
+  }
+ }
+ for(const mesh of staticMeshes){
+  const pos=mesh.geometry.attributes.position,count=pos.count;
+  for(let i=0;i<count;i++){_v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);min.min(_v);max.max(_v)}
+ }
+ const rawHeight=Math.max(.001,max.y-min.y),scale=ENEMY_RIG_HEIGHT/rawHeight;
+ const cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,minY=min.y;
+ const normPos=(x,y,z)=>new THREE.Vector3((x-cx)*scale,(y-minY)*scale,(z-cz)*scale);
+ const bones={};sceneRoot.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
+ const boneByKey=new Map();for(const [name,b] of Object.entries(bones)){const k=boneKey(name);if(!boneByKey.has(k))boneByKey.set(k,b)}
+ const rawPivot=(...names)=>{let b=null;for(const name of names){b=boneByKey.get(boneKey(name));if(b)break}if(!b)return null;const p=new THREE.Vector3();b.getWorldPosition(p);return normPos(p.x,p.y,p.z)};
+ const rawNames={
+  leftLeg:['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg','Right leg'],rightLeg:['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg','Left leg'],
+  leftKnee:['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg','Right knee'],rightKnee:['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg','Left knee'],
+  leftArm:['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm','Right arm'],rightArm:['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm','Left arm'],
+  leftElbow:['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm','Right elbow'],rightElbow:['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm','Left elbow'],
+  neck:['Neck','Bip001 Neck','J_Bip_C_Neck'],head:['Head','Bip001 Head','J_Bip_C_Head']
+ };
+ const raw={};for(const [k,names] of Object.entries(rawNames)){const p=rawPivot(...names);if(p)raw[k]=p}
+ const pivots={
+  leftLeg:raw.leftLeg||new THREE.Vector3(-.105,1.02,0),rightLeg:raw.rightLeg||new THREE.Vector3(.105,1.02,0),
+  leftKnee:raw.leftKnee||new THREE.Vector3(-.105,.56,.01),rightKnee:raw.rightKnee||new THREE.Vector3(.105,.56,.01),
+  leftArm:raw.leftArm||new THREE.Vector3(-.115,1.43,0),rightArm:raw.rightArm||new THREE.Vector3(.115,1.43,0),
+  neck:raw.neck||new THREE.Vector3(0,1.5,0),head:raw.head||new THREE.Vector3(0,1.57,0)
+ };
+ const zAxis=new THREE.Vector3(0,0,1);
+ const restArmAngle=(arm,elbow)=>elbow&&arm?Math.atan2(-(elbow.x-arm.x),-(elbow.y-arm.y)):0;
+ const armRot={
+  left:new THREE.Quaternion().setFromAxisAngle(zAxis,raw.leftArm&&raw.leftElbow?restArmAngle(raw.leftArm,raw.leftElbow):Math.PI/2),
+  right:new THREE.Quaternion().setFromAxisAngle(zAxis,raw.rightArm&&raw.rightElbow?restArmAngle(raw.rightArm,raw.rightElbow):-Math.PI/2)
+ };
+ pivots.leftElbow=(raw.leftElbow||new THREE.Vector3(-.115,1.22,0)).clone().sub(pivots.leftArm).applyQuaternion(armRot.left).add(pivots.leftArm);
+ pivots.rightElbow=(raw.rightElbow||new THREE.Vector3(.115,1.22,0)).clone().sub(pivots.rightArm).applyQuaternion(armRot.right).add(pivots.rightArm);
+ return {scene:sceneRoot,scale,cx,cz,minY,pivots,armRot};
+}
+
+const hairTintTexCache=new Map(),hairLumaCache=new Map();
+function hairTextureLuma(img){
+ let v=hairLumaCache.get(img);if(v!==undefined)return v;
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+ const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+ const d=ctx.getImageData(0,0,img.width,img.height).data;
+ let sum=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<64)continue;sum+=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;n++}
+ v=n?sum/n:1;hairLumaCache.set(img,v);return v;
+}
+function tintHairMaterial(mat,tintHex){
+ const tint=new THREE.Color(tintHex);
+ if(!mat.map||!mat.map.image){mat.color.setHex(tintHex);return}
+ const img=mat.map.image;
+ if(hairTextureLuma(img)>=.55){mat.color.setHex(tintHex);return}
+ const key=img.uuid+'|'+tintHex;
+ let tex=hairTintTexCache.get(key);
+ if(!tex){
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+  const id=ctx.getImageData(0,0,img.width,img.height),d=id.data;
+  for(let i=0;i<d.length;i+=4){
+   if(d[i+3]<8)continue;
+   const l=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255,shade=.78+.22*Math.min(1,l/.6);
+   d[i]=Math.min(255,Math.round(tint.r*255*shade));
+   d[i+1]=Math.min(255,Math.round(tint.g*255*shade));
+   d[i+2]=Math.min(255,Math.round(tint.b*255*shade));
+  }
+  ctx.putImageData(id,0,0);
+  tex=new THREE.CanvasTexture(c);
+  tex.flipY=mat.map.flipY;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
+  tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+  hairTintTexCache.set(key,tex);
+ }
+ mat.map=tex;mat.color.setHex(0xffffff);
+}
+
+const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion(),_syncAcc=new THREE.Quaternion();
+function buildEnemy(type,model){
+ const g=new THREE.Group();
+ const p=model.pivots;
+ const legL=new THREE.Group(),legR=new THREE.Group(),kneeL=new THREE.Group(),kneeR=new THREE.Group();
+ const armL=new THREE.Group(),armR=new THREE.Group(),elbowL=new THREE.Group(),elbowR=new THREE.Group(),neck=new THREE.Group();
+ legL.position.copy(p.leftLeg);legR.position.copy(p.rightLeg);
+ kneeL.position.copy(p.leftKnee).sub(p.leftLeg);kneeR.position.copy(p.rightKnee).sub(p.rightLeg);
+ armL.position.copy(p.leftArm);armR.position.copy(p.rightArm);
+ elbowL.position.copy(p.leftElbow).sub(p.leftArm);elbowR.position.copy(p.rightElbow).sub(p.rightArm);
+ neck.position.copy(p.neck);
+ legL.add(kneeL);legR.add(kneeR);armL.add(elbowL);armR.add(elbowR);
+ g.add(legL,legR,armL,armR,neck);
+ legL.rotation.set(-.06,-.035,0);legR.rotation.set(.06,.035,0);
+ kneeL.rotation.x=.08;kneeR.rotation.x=.14;
+
+ const skm=cloneSkinned(model.scene);
+ const armMat=new Map();
+ skm.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;
+  const srcMats=Array.isArray(o.material)?o.material:[o.material];
+  const cloned=srcMats.map(src=>{
+   let mat=armMat.get(src);
+   if(!mat){
+    mat=src.clone();armMat.set(src,mat);
+    if(mat.isMeshStandardMaterial&&mat.metalness>.6&&!mat.metalnessMap){mat.metalness=.04;mat.roughness=Math.max(mat.roughness||.6,.65)}
+    const matName=mat.name||'';
+    const softAlpha=/hair|eye|brow|lash|line|mouth/i.test(matName);
+    const skin=/skin|face|body|head/i.test(matName);
+    if(!softAlpha){mat.transparent=false;mat.opacity=1;mat.alphaTest=mat.alphaTest||1/255;mat.depthWrite=true}
+    if(skin&&mat.alphaTest<1/255&&!softAlpha){mat.alphaTest=1/255}
+    if(ENEMY_HAIR_TINT[type]!==undefined&&/hair/i.test(matName))tintHairMaterial(mat,ENEMY_HAIR_TINT[type]);
+    mat.needsUpdate=true;
+   }
+   return mat;
+  });
+  o.material=Array.isArray(o.material)?cloned:cloned[0];
+ });
+ const modelRoot=new THREE.Group();
+ modelRoot.scale.setScalar(model.scale);
+ modelRoot.position.set(-model.cx*model.scale,-model.minY*model.scale,-model.cz*model.scale);
+ modelRoot.add(skm);
+ g.add(modelRoot);
+
+ // Rig proxies so the game's two-handed idle pose can be posed directly onto
+ // the true skeleton bones for each exported model type.
+ g.updateMatrixWorld(true);
+ const bones={};skm.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o});
+ const boneByKey=new Map();for(const [name,b] of Object.entries(bones)){const k=boneKey(name);if(!boneByKey.has(k))boneByKey.set(k,b)}
+ const findBone=(...names)=>{for(const name of names){const b=boneByKey.get(boneKey(name));if(b)return b}return null};
+ const rigByBone=new Map(),rig=[];
+ const addRig=(kind,proxy,boneNames,armRot)=>{
+  const bone=findBone(...boneNames);if(!bone)return;
+  let grp=rigByBone.get(bone);
+  if(!grp){
+   const P0=new THREE.Quaternion();if(bone.parent)bone.parent.getWorldQuaternion(P0);
+   grp={bone,P0,P0Inv:P0.clone().invert(),L0:bone.quaternion.clone(),parts:[]};
+   rigByBone.set(bone,grp);rig.push(grp);
+  }
+  const part={kind,proxy};
+  if(armRot){part.armRot=armRot;part.armRotInv=armRot.clone().invert()}
+  grp.parts.push(part);
+ };
+ addRig('plain',legL,['UpperLegR','Bip001 R Thigh','J_Bip_R_UpperLeg','Right leg']);
+ addRig('plain',legR,['UpperLegL','Bip001 L Thigh','J_Bip_L_UpperLeg','Left leg']);
+ addRig('plain',kneeL,['LowerLegR','Bip001 R Calf','J_Bip_R_LowerLeg','Right knee']);
+ addRig('plain',kneeR,['LowerLegL','Bip001 L Calf','J_Bip_L_LowerLeg','Left knee']);
+ addRig('shoulder',armL,['UpperArmR','Bip001 R UpperArm','J_Bip_R_UpperArm','Right arm'],model.armRot.left);
+ addRig('elbow',elbowL,['LowerArmR','Bip001 R Forearm','J_Bip_R_LowerArm','Right elbow'],model.armRot.left);
+ addRig('shoulder',armR,['UpperArmL','Bip001 L UpperArm','J_Bip_L_UpperArm','Left arm'],model.armRot.right);
+ addRig('elbow',elbowR,['LowerArmL','Bip001 L Forearm','J_Bip_L_LowerArm','Left elbow'],model.armRot.right);
+ addRig('plain',neck,['Neck','Bip001 Neck','J_Bip_C_Neck']);
+
+ armL.rotation.set(RIFLE_IDLE[0],RIFLE_IDLE[1],RIFLE_IDLE[2]);
+ elbowL.rotation.set(RIFLE_IDLE[3],RIFLE_IDLE[4],RIFLE_IDLE[5]);
+ armR.rotation.set(RIFLE_IDLE[6],RIFLE_IDLE[7],RIFLE_IDLE[8]);
+ elbowR.rotation.set(RIFLE_IDLE[9],RIFLE_IDLE[10],RIFLE_IDLE[11]);
+ for(const grp of rig){
+  _syncAcc.identity();
+  for(const part of grp.parts){
+   _syncD.setFromEuler(part.proxy.rotation);
+   if(part.kind==='shoulder')_syncD.multiply(part.armRot);
+   else if(part.kind==='elbow'){_syncT.copy(part.armRotInv).multiply(_syncD).multiply(part.armRot);_syncD.copy(_syncT)}
+   _syncAcc.multiply(_syncD);
+  }
+  grp.bone.quaternion.copy(grp.P0Inv).multiply(_syncAcc).multiply(grp.P0).multiply(grp.L0);
+ }
+ g.updateMatrixWorld(true);
+ return g;
+}
+
+// ---------- dedicated archive studio set ----------
+const canvas=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);
+renderer.setSize(WIDTH,HEIGHT,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x060d0c);
+scene.fog=new THREE.FogExp2(0x060d0c,.045);
+const camera=new THREE.PerspectiveCamera(26,WIDTH/HEIGHT,.1,30);
+camera.position.set(.46,1.1,4.72);
+camera.lookAt(0,.97,0);
+
+const backdropCanvas=document.createElement('canvas');
+backdropCanvas.width=1024;backdropCanvas.height=1280;
+const backdropTex=new THREE.CanvasTexture(backdropCanvas);
+backdropTex.colorSpace=THREE.SRGBColorSpace;
+const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(3.15,3.94),new THREE.MeshBasicMaterial({map:backdropTex,toneMapped:false}));
+backdrop.position.set(0,1.32,-1.62);
+scene.add(backdrop);
+
+const haloTex=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const ctx=c.getContext('2d');
+ const g=ctx.createRadialGradient(128,128,0,128,128,128);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+ return new THREE.CanvasTexture(c);
+})();
+const haloMat=new THREE.MeshBasicMaterial({map:haloTex,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(3.5,3.5),haloMat);
+halo.position.set(0,1.25,-1.56);scene.add(halo);
+
+const ringMat=new THREE.MeshBasicMaterial({color:0x3ef0d0,toneMapped:false});
+const ringA=new THREE.Mesh(new THREE.TorusGeometry(1.03,.011,8,96),ringMat);
+ringA.position.set(0,1.23,-1.5);scene.add(ringA);
+const ringBMat=new THREE.MeshBasicMaterial({color:0x3ef0d0,transparent:true,opacity:.28,toneMapped:false});
+const ringB=new THREE.Mesh(new THREE.TorusGeometry(1.26,.004,6,96),ringBMat);
+ringB.position.set(0,1.23,-1.51);scene.add(ringB);
+const tickGeo=new THREE.BoxGeometry(.028,.006,.004);
+const ticks=new THREE.Group();
+for(let i=0;i<48;i++){
+ if(i%4===0)continue;
+ const t=new THREE.Mesh(tickGeo,ringBMat);
+ const a=(i/48)*Math.PI*2;
+ t.position.set(Math.cos(a)*1.32,1.23+Math.sin(a)*1.32,-1.52);
+ t.rotation.z=a+Math.PI/2;
+ ticks.add(t);
+}
+scene.add(ticks);
+for(const dir of [-1,1]){
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(.018,2.6,.03),new THREE.MeshBasicMaterial({color:0x3ef0d0,toneMapped:false}));
+ bar.position.set(dir*1.58,1.34,-1.4);
+ bar.material.color.multiplyScalar(.55);
+ scene.add(bar);
+}
+
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:0x081110,roughness:.48,metalness:.35}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.055;floor.receiveShadow=true;scene.add(floor);
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.56,.11,64),new THREE.MeshStandardMaterial({color:0x111d1b,roughness:.32,metalness:.55}));
+platform.position.y=.015;platform.receiveShadow=true;platform.castShadow=true;scene.add(platform);
+const platformRing=new THREE.Mesh(new THREE.TorusGeometry(1.47,.011,8,96),ringMat);
+platformRing.rotation.x=Math.PI/2;platformRing.position.y=.073;scene.add(platformRing);
+const platformInner=new THREE.Mesh(new THREE.TorusGeometry(.84,.004,6,80),ringBMat);
+platformInner.rotation.x=Math.PI/2;platformInner.position.y=.073;scene.add(platformInner);
+
+const contactTex=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const ctx=c.getContext('2d');
+ const g=ctx.createRadialGradient(128,128,8,128,128,128);
+ g.addColorStop(0,'rgba(0,0,0,.82)');g.addColorStop(.5,'rgba(0,0,0,.42)');g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+ return new THREE.CanvasTexture(c);
+})();
+const contact=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.15),new THREE.MeshBasicMaterial({map:contactTex,transparent:true,opacity:.78,depthWrite:false,toneMapped:false}));
+contact.rotation.x=-Math.PI/2;contact.position.set(0,.076,.02);scene.add(contact);
+
+scene.add(new THREE.HemisphereLight(0xd9fff6,0x07100e,1.15));
+scene.add(new THREE.AmbientLight(0x9dc7c0,.24));
+const key=new THREE.DirectionalLight(0xfff1d6,2.9);
+key.position.set(2.4,3.8,3.6);key.target.position.set(0,1.05,0);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2.1;key.shadow.camera.right=2.1;key.shadow.camera.top=2.6;key.shadow.camera.bottom=-.3;key.shadow.camera.near=1;key.shadow.camera.far=10;key.shadow.bias=-.0005;
+scene.add(key,key.target);
+const fill=new THREE.DirectionalLight(0x9bd9d1,.85);
+fill.position.set(-2.2,1.9,2.6);scene.add(fill);
+const rimA=new THREE.DirectionalLight(0x3ef0d0,3.4);
+rimA.position.set(-1.9,2.5,-2.4);scene.add(rimA);
+const rimB=new THREE.DirectionalLight(0xffffff,2.1);
+rimB.position.set(2.1,1.9,-2.2);scene.add(rimB);
+
+function drawBackdrop(type,index){
+ const accent=ACCENTS[type]||'#baff65';
+ const ctx=backdropCanvas.getContext('2d'),w=backdropCanvas.width,h=backdropCanvas.height;
+ ctx.clearRect(0,0,w,h);
+ const bg=ctx.createLinearGradient(0,0,0,h);
+ bg.addColorStop(0,'#132320');bg.addColorStop(.48,'#0a1514');bg.addColorStop(1,'#040908');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ // Fine technical grid, faded toward the edges.
+ ctx.strokeStyle='rgba(186,255,101,.055)';ctx.lineWidth=1;
+ for(let x=0;x<w;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ for(let y=0;y<h;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ // Diagonal hazard cuts along the upper corners.
+ ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle=accent;ctx.lineWidth=10;
+ for(let i=0;i<6;i++){
+  ctx.beginPath();ctx.moveTo(w-360+i*46,-50);ctx.lineTo(w+60+i*46,330);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-40,-60+i*38);ctx.lineTo(330-i*18,250);ctx.stroke();
+ }
+ ctx.restore();
+ ctx.save();ctx.globalAlpha=.30;ctx.fillStyle=accent;
+ ctx.fillRect(64,325,5,680);
+ ctx.restore();
+ // Oversized index numeral as a background archive stamp.
+ ctx.save();
+ ctx.font='900 520px Impact, Arial Black, sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';
+ ctx.fillStyle='rgba(255,255,255,.045)';ctx.fillText(String(index+1).padStart(2,'0'),w-40,1180);
+ ctx.restore();
+ // Archive labels sit inside the camera crop, above the subject's shoulder
+ // line, so the portrait reads as a studio record rather than a poster.
+ ctx.save();
+ ctx.font='800 19px Arial, sans-serif';ctx.fillStyle=accent;ctx.textBaseline='top';
+ if('letterSpacing' in ctx)ctx.letterSpacing='5px';
+ ctx.fillText('SECTOR 9 // HOSTILE ARCHIVE',92,338);
+ ctx.font='900 54px Impact, Arial Black, sans-serif';
+ if('letterSpacing' in ctx)ctx.letterSpacing='2px';
+ ctx.fillStyle='#ecf7f3';
+ ctx.fillText(type.toUpperCase(),92,368);
+ ctx.font='700 16px Arial, sans-serif';
+ if('letterSpacing' in ctx)ctx.letterSpacing='3px';
+ ctx.fillStyle='rgba(214,235,228,.62)';
+ ctx.fillText('ARCHIVE FILE  ·  '+String(index+1).padStart(2,'0')+' / 10',92,440);
+ ctx.textAlign='right';
+ ctx.font='900 74px Impact, Arial Black, sans-serif';
+ if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+ ctx.fillStyle=accent;ctx.globalAlpha=.8;
+ ctx.fillText(String(index+1).padStart(2,'0'),w-64,350);
+ ctx.restore();
+ backdropTex.needsUpdate=true;
+ haloMat.color.set(accent);
+ haloMat.needsUpdate=true;
+ ringMat.color.set(accent);
+ ringBMat.color.set(accent);
+ platformRing.material.color.set(accent);
+ rimA.color.set(accent);
+}
+
+let current=null;
+let assets={};
+function show(type){
+ if(!assets[type])throw new Error('Unknown studio subject: '+type);
+ const index=ORDER.indexOf(type);
+ if(current){scene.remove(current);current.traverse(o=>{if(o.isMesh&&o.material&&o.material.dispose&&!Array.isArray(o.material)&&o.material!==ringMat&&o.material!==ringBMat)o.material.dispose()});current=null}
+ drawBackdrop(type,index);
+ const enemy=buildEnemy(type,assets[type]);
+ enemy.position.y=.075;
+ enemy.rotation.y=.12;
+ current=enemy;
+ scene.add(enemy);
+ renderer.render(scene,camera);
+ return new Promise(resolve=>requestAnimationFrame(()=>{renderer.render(scene,camera);requestAnimationFrame(()=>{renderer.render(scene,camera);resolve(true)})}));
+}
+window.studioShow=show;
+
+async function boot(){
+ const loader=new GLTFLoader();
+ const entries=await Promise.all(ORDER.map(async type=>[type,prepareEnemyModel(await loader.loadAsync(MODELS[type]))]));
+ assets=Object.fromEntries(entries);
+ document.getElementById('veil').remove();
+ await show(ORDER[0]);
+ window.__studioReady=true;
+}
+boot().catch(error=>{
+ console.error(error);
+ document.getElementById('veil').textContent='STUDIO FAILED: '+error.message;
+});
+</script>
+</body>
+</html>
