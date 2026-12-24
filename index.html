@@ -18,9 +18,9 @@
 .field select[data-level="4"]{border-color:#d92626;color:#ff6b6b}
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
-.menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn,.menu-actions #extrasBtn,.menu-actions #shopBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #shopBtn{background:#213524;color:#d9ff9a;border-color:#baff65aa}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
+.menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn,.menu-actions #extrasBtn,.menu-actions #shopBtn,.menu-actions #wikiBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #shopBtn{background:#213524;color:#d9ff9a;border-color:#baff65aa}.menu-actions #wikiBtn{background:#142d2b;color:#c9fff6;border-color:#5ce8d3aa}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
  #pauseOverlay{position:absolute;z-index:30;inset:0;display:none;align-items:center;justify-content:center;background:#07100fbb;pointer-events:auto}.pause-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b;color:#fff}.pause-panel h2{margin:0 0 14px;font-size:34px;letter-spacing:3px}.pause-panel h2 span{color:#baff65}.pause-actions{display:flex;gap:10px;flex-wrap:wrap}.pause-actions button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 18px;pointer-events:auto}.pause-actions #pauseMenu{background:#1a2927;color:#d3ddda;border:1px solid #baff6588}.pauseStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}.pauseStats div{border-top:1px solid #baff6533;padding-top:7px}.pauseStats small{display:block;font:800 9px Arial;letter-spacing:1.5px;color:#a7bab3}.pauseStats b{display:block;margin-top:3px;font-size:18px}.pausePauseBtn{position:absolute;z-index:12;right:16px;top:max(12px,env(safe-area-inset-top));border:1px solid #baff6588;background:#0d1a18cc;color:#dfffe0;width:40px;height:40px;border-radius:50%;font:900 11px Arial;pointer-events:auto;display:none}.pausePauseBtn.show{display:block}
- #optionsModal,#extrasModal,#shopModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}#shopModal{z-index:22;background:#07100fbb}
+ #optionsModal,#extrasModal,#shopModal,#wikiModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}#shopModal{z-index:22;background:#07100fbb}#wikiModal{z-index:26;background:#040b0bd9}
 .options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}
 .shop-panel{width:min(560px,92vw);max-height:88vh;overflow:auto;padding:22px;border:1px solid #baff6577;background:#0d1a18f7;box-shadow:0 20px 60px #000b}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.shop-panel h2{margin:0;font-size:28px;letter-spacing:2px}.shop-panel h2 span{color:#baff65}
@@ -42,6 +42,95 @@
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
 .radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#b44bff;color:#b44bff;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}
+.wiki-panel{width:min(1080px,95vw);height:min(660px,92vh);display:flex;flex-direction:column;border:1px solid #baff6577;background:linear-gradient(145deg,#0d201ef7 0%,#091513fa 55%,#07110ff8 100%);box-shadow:0 24px 70px #000c;overflow:hidden;color:#fff;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.wiki-head{display:flex;align-items:center;gap:22px;padding:18px 24px;border-bottom:1px solid #baff6533;background:#0a1816b8;flex:none}
+.wiki-titleblock{min-width:190px}
+.wiki-kicker{font:800 9px Arial;letter-spacing:3px;color:#5ce8d3}
+.wiki-head h2{margin:4px 0 0;font-size:30px;letter-spacing:2px;line-height:1}
+.wiki-head h2 span{color:#baff65}
+.wiki-tabs{display:flex;gap:6px;padding:4px;border:1px solid #baff6533;background:#07110f;margin-left:12px}
+.wiki-tab{border:0;background:transparent;color:#9fb5ae;font:900 11px Arial;letter-spacing:2px;padding:11px 18px;cursor:pointer;pointer-events:auto}
+.wiki-tab.active{background:#baff65;color:#101717}
+.wiki-tab:hover:not(.active){color:#e9fff0}
+.wiki-close{margin-left:auto;border:0;background:#baff65;color:#101717;font:900 11px Arial;letter-spacing:2px;padding:12px 22px;cursor:pointer;pointer-events:auto}
+.wiki-body{flex:1;min-height:0;overflow:hidden}
+.wiki-section{height:100%;min-height:0}
+.wiki-section[hidden]{display:none!important}
+#wikiEnemies{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.wiki-roster{overflow-y:auto;padding:12px;border-right:1px solid #baff6526;background:#06100f;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:#2c4b44 transparent}
+.wiki-roster-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;border-left:3px solid transparent;background:#0b1917;color:#d7e4e0;padding:10px 10px;cursor:pointer;pointer-events:auto;font-family:Arial,sans-serif}
+.wiki-roster-btn:hover{background:#10231f;border-color:#baff6533}
+.wiki-roster-btn.active{background:#132b26;border-color:#baff6555;border-left-color:var(--accent,#baff65)}
+.wiki-roster-num{font:900 11px Impact,"Arial Narrow",sans-serif;color:var(--accent,#baff65);letter-spacing:1px;min-width:19px}
+.wiki-roster-name{display:block;font:900 13px Arial;letter-spacing:1.4px;color:#f1fbf8;text-transform:uppercase}
+.wiki-roster-role{display:block;font:700 9px Arial;letter-spacing:.3px;color:#8fa8a1;margin-top:2px}
+.wiki-roster-btn.active .wiki-roster-role{color:#c5d9d3}
+.wiki-detail{overflow-y:auto;padding:20px 24px 24px;scrollbar-width:thin;scrollbar-color:#2c4b44 transparent}
+.enemy-sheet{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start;animation:wikiIn .18s ease-out}
+@keyframes wikiIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.enemy-portrait{position:relative;border:1px solid #baff6544;background:#07110f;box-shadow:0 12px 34px #0007;overflow:hidden}
+.enemy-portrait:before{content:'';position:absolute;inset:0;border-top:3px solid var(--accent,#baff65);z-index:2;pointer-events:none}
+.enemy-portrait img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.enemy-file{position:absolute;left:0;bottom:0;right:0;background:linear-gradient(transparent,#040b0bd9);padding:26px 11px 8px;font:800 8px Arial;letter-spacing:2px;color:#dcece8;z-index:2}
+.enemy-copy{min-width:0}
+.enemy-heading{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;border-bottom:1px solid #baff6533;padding-bottom:10px;margin-bottom:11px}
+.enemy-heading h3{margin:0;font-size:42px;line-height:.9;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.enemy-role{font:800 9px Arial;letter-spacing:2px;text-transform:uppercase;color:#08110f;background:var(--accent,#baff65);padding:5px 8px}
+.enemy-desc{margin:0 0 14px;font:600 12px Arial;line-height:1.62;color:#c9d9d4}
+.enemy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:13px}
+.enemy-stat{border:1px solid #baff652b;background:#0a1816;padding:9px 10px 10px}
+.enemy-stat small{display:block;font:800 8px Arial;letter-spacing:2px;color:#8fa8a1;margin-bottom:4px}
+.enemy-stat b{display:block;font:900 15px Arial;letter-spacing:.7px;color:#effaf6;white-space:nowrap}
+.enemy-meter{display:flex;gap:3px;margin-top:8px}
+.enemy-meter i{display:block;height:3px;flex:1;background:#22332f}
+.enemy-meter i.on{background:var(--accent,#baff65)}
+.enemy-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.enemy-list{border:1px solid #baff6521;background:#091614;padding:10px 11px 11px}
+.enemy-list h4{margin:0 0 7px;font:800 9px Arial;letter-spacing:2px}
+.enemy-list.strengths h4{color:#ffb77a}
+.enemy-list.weaknesses h4{color:#78e6ff}
+.enemy-list ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.enemy-list li{position:relative;padding-left:12px;font:600 10.5px Arial;line-height:1.5;color:#c5d5d0}
+.enemy-list li:before{content:'';position:absolute;left:0;top:6px;width:4px;height:4px}
+.enemy-list.strengths li:before{background:#ffb77a}
+.enemy-list.weaknesses li:before{background:#78e6ff}
+.enemy-approach{border-left:3px solid var(--accent,#baff65);background:linear-gradient(90deg,#baff6514,transparent);padding:10px 13px 11px}
+.enemy-approach small{display:block;font:800 8px Arial;letter-spacing:2px;color:var(--accent,#baff65);margin-bottom:4px}
+.enemy-approach p{margin:0;font:600 11px Arial;line-height:1.55;color:#dcebe6}
+.enemy-legend{margin:14px 0 0;padding-top:10px;border-top:1px solid #baff6522;font:700 9px Arial;line-height:1.5;letter-spacing:.3px;color:#829b94}
+.wiki-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 44%,#122a26 0,#07110f 62%)}
+.wiki-empty-mark{font:900 90px Impact,"Arial Narrow",sans-serif;color:#baff6514;line-height:.8;margin-bottom:12px}
+.wiki-empty h3{margin:8px 0;font-size:44px;letter-spacing:2px}
+.wiki-empty h3 span{color:#baff65}
+.wiki-empty p{max-width:430px;margin:0;font:600 12px Arial;line-height:1.65;color:#adc2bc}
+@media(max-width:820px){
+ .wiki-panel{width:96vw;height:94vh}
+ .wiki-head{flex-wrap:wrap;gap:10px 14px;padding:14px 16px}
+ .wiki-titleblock{min-width:0;margin-right:auto}
+ .wiki-head h2{font-size:25px}
+ .wiki-tabs{order:3;width:100%;margin-left:0}
+ .wiki-tab{flex:1;padding:10px 12px}
+ .wiki-close{padding:10px 16px}
+ #wikiEnemies{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .wiki-roster{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid #baff6533;padding:9px 10px}
+ .wiki-roster-btn{width:172px;min-width:172px;flex:0 0 172px;padding:8px 10px}
+ .wiki-detail{padding:15px 15px 20px}
+ .enemy-sheet{grid-template-columns:190px minmax(0,1fr);gap:15px}
+ .enemy-heading h3{font-size:32px}
+}
+@media(max-width:620px){
+ .enemy-sheet{grid-template-columns:1fr}
+ .enemy-portrait{max-width:225px;margin:0 auto}
+ .enemy-copy{width:100%}
+ .enemy-heading h3{font-size:36px}
+ .enemy-stats{grid-template-columns:1fr;gap:6px}
+ .enemy-stat{display:grid;grid-template-columns:76px 1fr;align-items:center;column-gap:10px;padding:8px 10px}
+ .enemy-stat small{margin:0}
+ .enemy-stat b{font-size:14px}
+ .enemy-meter{grid-column:1/-1;margin-top:5px}
+ .enemy-pair{grid-template-columns:1fr}
+ .wiki-empty h3{font-size:34px}
+}
 .cheat-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .cheat-btn{display:block;width:100%;text-align:left;border:1px solid #ff8a4a88;background:#1c1512;color:#ffc49a;font:900 12px Arial;letter-spacing:1.5px;padding:13px 14px;cursor:pointer;pointer-events:auto}
 .cheat-btn:hover{border-color:#ffb07a;background:#281b15}.cheat-btn:active{transform:translateY(1px)}
@@ -63,9 +152,10 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
+<div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="wiki-empty"><div class="wiki-empty-mark">02</div><div class="wiki-kicker">ARMORY DOSSIER</div><h3>WEAPONS <span>COMING SOON</span></h3><p>Weapon files are still being compiled. Enemy dossiers are ready now; weapon profiles will be added to the archive in a later update.</p></div></section></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -4741,6 +4831,161 @@ if(enemyHurtSelect){
 document.getElementById('optionsBtn').addEventListener('click',()=>{optionsModal.style.display='flex'});
 document.getElementById('closeOptions').addEventListener('click',()=>{optionsModal.style.display='none'});
 optionsModal.addEventListener('click',event=>{if(event.target===optionsModal)optionsModal.style.display='none'});
+// ---------- Field Wiki ----------
+// Local field manual opened from the main menu. Enemy dossiers use
+// qualitative ratings (not raw stats), studio portraits and practical advice.
+const WIKI_ENEMIES=[
+ {
+  id:'Scout',name:'Scout',role:'Speed skirmisher',accent:'#3ef0d0',image:'assets/wiki/enemies/scout.jpg',
+  description:`The Scout is the fastest hostile on the field, a lightly equipped skirmisher who relies on long sightlines and speed to find you first. She carries a sidearm or a light era-specific weapon and looks to flank or rush before heavier allies arrive.`,
+  stats:{health:{label:'Low',level:2},speed:{label:'Very Fast',level:5},detection:{label:'Long',level:4}},
+  strengths:[`Fastest movement in the roster; closes gaps and flanks quickly.`,`Long detection range finds you before most allies can.`],
+  weaknesses:[`Low health; a short focused burst drops her.`,`Light weapon damage and a short preferred engagement range.`],
+  approach:`Check flanks and wide sightlines first, then eliminate the Scout before she can circle behind you. Fight from cover at medium range and avoid getting pulled into a footrace.`
+ },
+ {
+  id:'Ranger',name:'Ranger',role:'Rifle skirmisher',accent:'#e0a63c',image:'assets/wiki/enemies/ranger.jpg',
+  description:`A patient mid-to-long-range rifleman with a heavier punch than her light frame suggests. The Ranger holds a sightline, fires measured shots and watches approaches from farther out than most of the squad.`,
+  stats:{health:{label:'Low',level:2},speed:{label:'Measured',level:3},detection:{label:'Standard',level:3}},
+  strengths:[`Strong single-shot damage at medium and long range.`,`Longer engagement range than most riflemen; holds angles well.`],
+  weaknesses:[`Slow follow-up shots after each round.`,`Low health and vulnerable once pressured up close.`],
+  approach:`Break line of sight and move between shots rather than trading in the open. Close the distance through cover and finish her before she can settle back onto an angle.`
+ },
+ {
+  id:'Sapper',name:'Sapper',role:'Breach gunner',accent:'#ffb02e',image:'assets/wiki/enemies/sapper.jpg',
+  description:`A tough close-range gunner built to win short, ugly fights. The Sapper has the poorest detection range in the roster, but once you step inside her reach she answers with tight bursts or a heavy melee weapon depending on the era.`,
+  stats:{health:{label:'High',level:4},speed:{label:'Slow',level:2},detection:{label:'Short',level:1}},
+  strengths:[`High health for a close-range fighter; takes several hits to put down.`,`Tight bursts or heavy melee strikes punish anyone inside her short reach.`],
+  weaknesses:[`Shortest detection range in the roster; easy to ambush at distance.`,`Slow movement and a very short engagement range.`],
+  approach:`Start the fight well outside her detection radius and keep a long sightline between you. Use cover, grenades and steady mid-range fire, and never let her walk into arm's reach.`
+ },
+ {
+  id:'Assault',name:'Assault',role:'Shock trooper',accent:'#9dff3d',image:'assets/wiki/enemies/assault.jpg',
+  description:`An aggressive shock trooper who trades protection for speed and relentless pressure. The Assault closes ground quickly and chews through nearby targets with rapid bursts or aggressive melee attacks depending on the era, making her dangerous whenever a fight starts at close quarters.`,
+  stats:{health:{label:'Low',level:2},speed:{label:'Quick',level:4},detection:{label:'Long',level:4}},
+  strengths:[`Fast and aggressive; closes distance and flanks quickly.`,`Rapid bursts or relentless melee pressure punish nearby targets.`],
+  weaknesses:[`No protection beyond a light frame; loses straight trades against focused fire.`,`Closing power drops off outside close range.`],
+  approach:`Hold a medium-range angle with cover and break her rush with concentrated bursts. Aim for the head as she turns the corner, and fall back rather than dueling her in a tight room.`
+ },
+ {
+  id:'Heavy',name:'Heavy',role:'Juggernaut',accent:'#ff5a2b',image:'assets/wiki/enemies/heavy.jpg',
+  description:`The armored anchor of a hostile squad. Slow but extremely durable, the Heavy lays down long, punishing strings of fire or heavy blows in earlier eras and forces you to respect open lanes while she stays standing.`,
+  stats:{health:{label:'Very High',level:5},speed:{label:'Sluggish',level:1},detection:{label:'Modest',level:2}},
+  strengths:[`Very high health; absorbs more punishment than any other hostile.`,`Long, punishing fire strings or crushing melee blows control open lanes.`],
+  weaknesses:[`Slowest hostile in the roster; late to turn and easy to kite.`,`Large, exposed frame and limited mobility around cover.`],
+  approach:`Never trade shots in the open. Break line of sight, use grenades and cover to wear her down, and attack from the flank while she is still turning. In melee eras, keep moving and strike after she commits to a swing.`
+ },
+ {
+  id:'Breacher',name:'Breacher',role:'Close-range specialist',accent:'#4fd8ff',image:'assets/wiki/enemies/breacher.jpg',
+  description:`A short-range specialist built around one devastating close burst, or a heavy melee strike in earlier eras. The Breacher is sturdy enough to survive a careless trade and accurate at close range, but loses effectiveness past her short engagement distance.`,
+  stats:{health:{label:'High',level:4},speed:{label:'Measured',level:3},detection:{label:'Standard',level:3}},
+  strengths:[`Devastating close-range burst or heavy strike that can end a careless push instantly.`,`Sturdy enough to survive a quick trade and keep pressing.`],
+  weaknesses:[`Short engagement range; damage drops off sharply at distance.`,`Slow recovery between shots or swings and a predictable push toward close range.`],
+  approach:`Keep at least a room's length between you and watch corners before entering. Use cover to absorb the first burst, then punish the long recovery before her next attack with focused fire.`
+ },
+ {
+  id:'Infantry',name:'Infantry',role:'Line rifleman',accent:'#d8e36a',image:'assets/wiki/enemies/infantry.jpg',
+  description:`The dependable line soldier of the roster. Good awareness, steady speed and disciplined attacks make the Infantry a flexible threat that has no glaring hole, but no single overwhelming advantage either.`,
+  stats:{health:{label:'Moderate',level:3},speed:{label:'Quick',level:4},detection:{label:'Long',level:4}},
+  strengths:[`Balanced health, speed and awareness with no obvious weak stat.`,`Disciplined fire or steady melee pressure makes her reliable at medium range.`],
+  weaknesses:[`No standout strength; loses to specialists who control the engagement.`,`Predictable attack rhythm leaves openings between strings.`],
+  approach:`Treat her as the benchmark firefight: use cover, wait out a burst or swing and return accurate fire during the pause. Focus her down early so she cannot pressure you while you deal with specialists.`
+ },
+ {
+  id:'Sniper',name:'Sniper',role:'Long-range marksman',accent:'#9ccf6a',image:'assets/wiki/enemies/sniper.jpg',
+  description:`A long-range executioner with the sharpest detection and longest reach in the game. She fires slow, high-damage shots from well outside most engagement ranges and punishes any moment spent in the open.`,
+  stats:{health:{label:'Fragile',level:1},speed:{label:'Measured',level:3},detection:{label:'Exceptional',level:5}},
+  strengths:[`Longest detection and engagement range in the roster.`,`Very high single-shot damage and accuracy; punishes crossing open ground.`],
+  weaknesses:[`Lowest health of any hostile; falls to very little return fire.`,`Very slow bolt cycle and poor close-range defense.`],
+  approach:`Break her sightline and move through covered routes; never cross an open lane she is watching. Once close, pressure her immediately during the long pause after her shot and finish her quickly.`
+ },
+ {
+  id:'Medic',name:'Medic',role:'Mobile harasser',accent:'#ff6b6b',image:'assets/wiki/enemies/medic.jpg',
+  description:`A fast, lightly protected harasser. The field medic relies on mobility and a rapid rate of attack—sidearms, compact automatics or quick melee strikes depending on the era—rather than raw stopping power, and is easy to underestimate in a prolonged exchange.`,
+  stats:{health:{label:'Moderate',level:3},speed:{label:'Quick',level:4},detection:{label:'Standard',level:3}},
+  strengths:[`Fast movement and rapid attacks keep your health chipping away.`,`Quick follow-up attacks make her annoying in a sustained exchange.`],
+  weaknesses:[`Weak stopping power; low damage per hit and modest reach.`,`Moderate health and no heavy weapon to anchor a fight.`],
+  approach:`Do not let her whittle you down from an angle. Use cover, take a confident trade at medium range and eliminate her early; she folds quickly once you commit focused fire.`
+ },
+ {
+  id:'Officer',name:'Officer',role:'Command gunfighter',accent:'#e0c46a',image:'assets/wiki/enemies/officer.jpg',
+  description:`A high-threat commander who leads from the front with a heavy sidearm—or a commanding melee weapon in earlier eras—and uncommon speed. She is tough, accurate at medium range and dangerous in one-on-one duels, especially when other hostiles are drawing your attention.`,
+  stats:{health:{label:'High',level:4},speed:{label:'Very Fast',level:5},detection:{label:'Long',level:4}},
+  strengths:[`High health, very high speed and heavy hitting power in one package.`,`Strong accuracy and medium-range reach make her dangerous in duels.`],
+  weaknesses:[`Single-attack cadence between powerful rounds or strikes leaves short openings.`,`Less durable than the Heavy and less long-ranged than the Sniper.`],
+  approach:`Make her the priority target: break her line of sight and force her to come through cover. Trade only between her attacks, use grenades to deny her preferred angle, and focus her down before she can flank.`
+ }
+];
+const wikiModal=document.getElementById('wikiModal');
+const wikiRosterEl=document.getElementById('wikiRoster');
+const wikiEnemyDetailEl=document.getElementById('wikiEnemyDetail');
+const wikiTabEnemies=document.getElementById('wikiTabEnemies');
+const wikiTabWeapons=document.getElementById('wikiTabWeapons');
+const wikiEnemiesSection=document.getElementById('wikiEnemies');
+const wikiWeaponsSection=document.getElementById('wikiWeapons');
+let wikiEnemyId='Scout';
+function wikiMeter(level){let out='';for(let i=1;i<=5;i++)out+=`<i${i<=level?' class="on"':''}></i>`;return out}
+function renderWikiRoster(){
+ if(!wikiRosterEl)return;
+ wikiRosterEl.innerHTML=WIKI_ENEMIES.map((enemy,index)=>{
+  const active=enemy.id===wikiEnemyId;
+  return `<button class="wiki-roster-btn${active?' active':''}" type="button" data-enemy="${enemy.id}" style="--accent:${enemy.accent}" aria-pressed="${active}"><span class="wiki-roster-num">${String(index+1).padStart(2,'0')}</span><span><span class="wiki-roster-name">${enemy.name}</span><span class="wiki-roster-role">${enemy.role}</span></span></button>`;
+ }).join('');
+}
+function renderWikiEnemy(){
+ if(!wikiEnemyDetailEl)return;
+ const index=WIKI_ENEMIES.findIndex(enemy=>enemy.id===wikiEnemyId);
+ const enemy=WIKI_ENEMIES[index]||WIKI_ENEMIES[0];
+ const number=String(index+1).padStart(2,'0');
+ const stats=[['HEALTH',enemy.stats.health],['SPEED',enemy.stats.speed],['DETECTION',enemy.stats.detection]];
+ wikiEnemyDetailEl.innerHTML=`<article class="enemy-sheet" style="--accent:${enemy.accent}">
+  <div class="enemy-portrait"><img src="${enemy.image}" width="640" height="800" alt="Archive studio portrait of the ${enemy.name} hostile" decoding="async"><span class="enemy-file">DOSSIER ${number} / ${String(WIKI_ENEMIES.length).padStart(2,'0')}</span></div>
+  <div class="enemy-copy">
+   <div class="enemy-heading"><span class="enemy-role">${enemy.role}</span><h3>${enemy.name}</h3></div>
+   <p class="enemy-desc">${enemy.description}</p>
+   <div class="enemy-stats" aria-label="Qualitative threat ratings">${stats.map(([label,stat])=>`<div class="enemy-stat"><small>${label}</small><b>${stat.label}</b><div class="enemy-meter" aria-hidden="true">${wikiMeter(stat.level)}</div></div>`).join('')}</div>
+   <div class="enemy-pair">
+    <div class="enemy-list strengths"><h4>STRENGTHS</h4><ul>${enemy.strengths.map(item=>`<li>${item}</li>`).join('')}</ul></div>
+    <div class="enemy-list weaknesses"><h4>WEAKNESSES</h4><ul>${enemy.weaknesses.map(item=>`<li>${item}</li>`).join('')}</ul></div>
+   </div>
+   <div class="enemy-approach"><small>RECOMMENDED APPROACH</small><p>${enemy.approach}</p></div>
+  </div>
+ </article>
+ <p class="enemy-legend">Ratings are qualitative comparisons across the hostile roster, not fixed point values. Loadouts and weapons vary by era and mode.</p>`;
+}
+function setWikiSection(section){
+ const enemies=section!=='weapons';
+ if(wikiTabEnemies){wikiTabEnemies.classList.toggle('active',enemies);wikiTabEnemies.setAttribute('aria-selected',String(enemies))}
+ if(wikiTabWeapons){wikiTabWeapons.classList.toggle('active',!enemies);wikiTabWeapons.setAttribute('aria-selected',String(!enemies))}
+ if(wikiEnemiesSection)wikiEnemiesSection.hidden=!enemies;
+ if(wikiWeaponsSection)wikiWeaponsSection.hidden=enemies;
+}
+function setWikiOpen(open){
+ if(!wikiModal)return;
+ wikiModal.style.display=open?'flex':'none';
+ if(open){
+  optionsModal.style.display='none';
+  extrasModal.style.display='none';
+  const shopEl=document.getElementById('shopModal');if(shopEl)shopEl.style.display='none';
+  const closeBtn=document.getElementById('closeWiki');if(closeBtn)closeBtn.focus();
+ }
+}
+if(wikiRosterEl)wikiRosterEl.addEventListener('click',event=>{
+ const button=event.target.closest('.wiki-roster-btn');if(!button)return;
+ wikiEnemyId=button.dataset.enemy;
+ renderWikiRoster();renderWikiEnemy();
+ const detail=document.getElementById('wikiEnemyDetail');if(detail)detail.scrollTop=0;
+});
+if(wikiTabEnemies)wikiTabEnemies.addEventListener('click',()=>setWikiSection('enemies'));
+if(wikiTabWeapons)wikiTabWeapons.addEventListener('click',()=>setWikiSection('weapons'));
+const wikiBtn=document.getElementById('wikiBtn');
+if(wikiBtn){wikiBtn.addEventListener('click',()=>{setWikiSection('enemies');setWikiOpen(true)})}
+const closeWikiBtn=document.getElementById('closeWiki');
+if(closeWikiBtn)closeWikiBtn.addEventListener('click',()=>setWikiOpen(false));
+if(wikiModal)wikiModal.addEventListener('click',event=>{if(event.target===wikiModal)setWikiOpen(false)});
+renderWikiRoster();
+renderWikiEnemy();
+setWikiSection('enemies');
 // Extras modal stays in the menu for future extras; grenade loadouts now live in the Shop.
 const extrasModal=document.getElementById('extrasModal');
 let grenadeHudEl=document.getElementById('grenadeHud');
@@ -4756,7 +5001,8 @@ document.getElementById('closeExtras').addEventListener('click',()=>{extrasModal
 extrasModal.addEventListener('click',event=>{if(event.target===extrasModal)extrasModal.style.display='none'});
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- if(shopModal&&shopModal.style.display==='flex')shopModal.style.display='none';
+ if(wikiModal&&wikiModal.style.display==='flex')setWikiOpen(false);
+ else if(shopModal&&shopModal.style.display==='flex')shopModal.style.display='none';
  else if(optionsModal.style.display==='flex')optionsModal.style.display='none';
  else if(extrasModal.style.display==='flex')extrasModal.style.display='none';
  else if(paused)resumeGame();
