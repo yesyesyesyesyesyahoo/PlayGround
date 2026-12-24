@@ -491,6 +491,37 @@ function prepareEnemyModel(gltf){
   chest:['Chest','Bip001 Spine2','Bip001 Spine1','J_Bip_C_UpperChest']
  };
  const raw={};for(const [k,names] of Object.entries(rawNames)){const p=rawPivot(...names);if(p)raw[k]=p}
+ // Hair that hangs well past the skull (ponytails, long back/side locks) is
+ // decoration, not a head hitbox. Keep only hair faces whose rest-pose centroid
+ // lies in a modest ellipsoid around the head; bangs, crown and capped hair on
+ // the skull stay solid, while shots pass through the loose length behind it.
+ const hairCenter=(raw.head||new THREE.Vector3(0,1.57,0)).clone().add(new THREE.Vector3(0,.127,.003));
+ const HAIR_RX=.18,HAIR_RY=.16,HAIR_RZ=.185;
+ const hairV=new THREE.Vector3();
+ for(const mesh of skinnedMeshes){
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  if(!mats.some(m=>m&&/hair/i.test(m.name||'')))continue;
+  const geo=mesh.geometry,pos=geo&&geo.attributes&&geo.attributes.position;
+  if(!pos)continue;
+  const norm=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+   hairV.fromBufferAttribute(pos,i);
+   mesh.applyBoneTransform(i,hairV);
+   hairV.applyMatrix4(mesh.matrixWorld);
+   const nx=(hairV.x-cx)*scale,ny=(hairV.y-minY)*scale,nz=(hairV.z-cz)*scale;
+   norm[i*3]=nx;norm[i*3+1]=ny;norm[i*3+2]=nz;
+  }
+  const index=geo.index,tris=index?Math.floor(index.count/3):Math.floor(pos.count/3);
+  const skip=new Uint8Array(tris);
+  for(let t=0;t<tris;t++){
+   const a=index?index.getX(t*3):t*3,b=index?index.getX(t*3+1):t*3+1,c=index?index.getX(t*3+2):t*3+2;
+   const mx=(norm[a*3]+norm[b*3]+norm[c*3])/3-hairCenter.x;
+   const my=(norm[a*3+1]+norm[b*3+1]+norm[c*3+1])/3-hairCenter.y;
+   const mz=(norm[a*3+2]+norm[b*3+2]+norm[c*3+2])/3-hairCenter.z;
+   if((mx/HAIR_RX)**2+(my/HAIR_RY)**2+(mz/HAIR_RZ)**2>1)skip[t]=1;
+  }
+  geo.userData.extraHairFaces=skip;
+ }
  const pivots={
   root:new THREE.Vector3(),
   leftLeg:raw.leftLeg||new THREE.Vector3(-.105,1.02,0),
@@ -2153,10 +2184,15 @@ function enemyRootOf(o){
  }
  return null;
 }
+function isExtraHairHit(hit){
+ const mask=hit&&hit.object&&hit.object.geometry&&hit.object.geometry.userData&&hit.object.geometry.userData.extraHairFaces;
+ return !!(mask&&hit.faceIndex!==undefined&&mask[hit.faceIndex]);
+}
 function firstBodyHit(hits){
  for(const h of hits){
   const enemy=enemyRootOf(h.object);
-  if(!enemy||enemy.userData.alive===false||!livingEnemies.includes(enemy))continue;
+  if(!enemy)return h;
+  if(enemy.userData.alive===false||!livingEnemies.includes(enemy))continue;
   // Held weapons and melee/axe props are decoration, not body hits.  Skip
   // the whole rifle subtree before accepting a ray hit.
   let part=h.object;
@@ -2166,7 +2202,7 @@ function firstBodyHit(hits){
    if(part===enemy)break;
    part=part.parent;
   }
-  if(heldProp)continue;
+  if(heldProp||isExtraHairHit(h))continue;
   h.enemy=enemy;
   return h;
  }
@@ -10492,9 +10528,12 @@ function fireFragFragment(origin,dir,range,baseDamage){
  let enemyHit=null;
  if(candidate){
   fragRaycaster.set(origin,dir);fragRaycaster.near=0;fragRaycaster.far=bestDist;
-  const body=firstBodyHit(fragRaycaster.intersectObject(candidate,true));
+  const bodyHits=fragRaycaster.intersectObject(candidate,true);
+  const body=firstBodyHit(bodyHits);
+  let hairBlocked=false;
+  if(!body)for(const h of bodyHits){if(isExtraHairHit(h)){hairBlocked=true;break}}
   if(body&&body.distance<=bestDist){enemyTarget=candidate;enemyHit=body;bestDist=body.distance;wallHit=null}
-  else if(!body&&candEntry<bestDist){enemyTarget=candidate;bestDist=candEntry;wallHit=null}
+  else if(!body&&!hairBlocked&&candEntry<bestDist){enemyTarget=candidate;bestDist=candEntry;wallHit=null}
  }
  const corpse=ragdollRayHit(origin,dir,bestDist);
  if(corpse){
