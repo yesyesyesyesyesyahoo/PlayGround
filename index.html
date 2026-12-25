@@ -1583,6 +1583,15 @@ function heldPropTemplate(kind,gearHex){
   const htHead=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.13),dark);htHead.position.set(0,.4,.32);root.add(htHead);
   const htEdge=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.1),metalMat);htEdge.position.set(.025,.4,.35);root.add(htEdge);
   const htLash=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.05,6),gear);htLash.position.set(0,.345,.29);htLash.rotation.x=.44;root.add(htLash);
+ }else if(kind==='slingshot'){
+  const hsHandle=new THREE.Mesh(new THREE.CylinderGeometry(.02,.026,.34,6),gear);hsHandle.position.set(0,.08,.2);hsHandle.rotation.x=.24;root.add(hsHandle);
+  const hsForkL=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,.26,6),gear);hsForkL.position.set(-.05,.31,.15);hsForkL.rotation.set(.2,0,.42);root.add(hsForkL);
+  const hsForkR=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,.26,6),gear);hsForkR.position.set(.05,.31,.15);hsForkR.rotation.set(.2,0,-.42);root.add(hsForkR);
+  const hsWrap=new THREE.Mesh(new THREE.CylinderGeometry(.023,.027,.1,6),dark);hsWrap.position.set(0,-.02,.25);hsWrap.rotation.x=.24;root.add(hsWrap);
+  const hsBandL=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.22,5),dark);hsBandL.position.set(-.04,.35,.25);hsBandL.rotation.set(1.05,0,.36);root.add(hsBandL);
+  const hsBandR=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.22,5),dark);hsBandR.position.set(.04,.35,.25);hsBandR.rotation.set(1.05,0,-.36);root.add(hsBandR);
+  const hsPouch=new THREE.Mesh(new THREE.BoxGeometry(.06,.085,.025),dark);hsPouch.position.set(0,.34,.34);root.add(hsPouch);
+  const hsStone=new THREE.Mesh(new THREE.DodecahedronGeometry(.03,0),metalMat);hsStone.position.set(0,.35,.35);root.add(hsStone);
  }
  const tpl=collectMergedTemplate(root);
  heldPropTemplates.set(key,tpl);
@@ -3381,10 +3390,10 @@ function buildEndlessWorld(){
 function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else if(gameMode===9||gameMode===10)equip('fists',0);else equip('knife',0)}
 // Mode 1 (Tundra): ice-age arms. Melee-armed types (melee:true) close in.
 const TUNDRA_LOADOUT={
- Scout:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
+ Scout:{weapon:'SLINGSHOT',drop:'slingshot',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
  Ranger:{weapon:'BLOWDART',drop:'blowdart',fire:{rate:.5,damage:4,burst:1,cooldown:1.6,accuracy:.65}},
- Breacher:{weapon:'BAT',drop:'bat',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
- Assault:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:9,burst:1,cooldown:1.5,accuracy:1,melee:true}},
+ Breacher:{weapon:'SPEAR',drop:'spear',fire:{rate:.5,damage:10,burst:1,cooldown:1.4,accuracy:1,melee:true}},
+ Assault:{weapon:'TOMAHAWK',drop:'tomahawk',fire:{rate:.5,damage:9,burst:1,cooldown:1.5,accuracy:.62}},
  Heavy:{weapon:'ROCK',drop:'rock',fire:{rate:.5,damage:16,burst:1,cooldown:2,accuracy:1,melee:true}},
  Sapper:{weapon:'HAND AXE',drop:'handaxe',fire:{rate:.5,damage:12,burst:1,cooldown:1.6,accuracy:1,melee:true}},
  Infantry:{weapon:'CLUB',drop:'club',fire:{rate:.5,damage:8,burst:1,cooldown:1.3,accuracy:1,melee:true}},
@@ -3476,7 +3485,7 @@ const DESERT_LOADOUT={
 // Which held prop an archetype carries, keyed by its dropped weapon.
 const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',pike:'polearm',javelin:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow',
  // Tundra arms reuse the closest primitive prop.
- dart:'club',blowdart:'polearm',bat:'club',rock:'rock',handaxe:'axe',club:'club',shortbow:'bow',tomahawk:'tomahawk',woodensword:'sword'};
+ dart:'club',blowdart:'polearm',bat:'club',rock:'rock',handaxe:'axe',club:'club',shortbow:'bow',slingshot:'slingshot',tomahawk:'tomahawk',woodensword:'sword'};
 const MODE_LOADOUTS={1:TUNDRA_LOADOUT,2:DUNGEON_LOADOUT,3:FIELDS_LOADOUT,4:DESERT_LOADOUT,5:TRENCHES_LOADOUT,6:ISLAND_LOADOUT,7:BUILDING_LOADOUT,8:SPACE_LOADOUT};
 function modeLoadoutTable(mode){return MODE_LOADOUTS[mode]||ISLAND_LOADOUT}
 // Every weapon a class may possibly hold, gathered across all era loadouts.
@@ -3542,7 +3551,7 @@ function applyWeaponSet(mode){
  }
 }
 const MENU_TEXTS={
- 1:'The ice age. Start with a Stick, take the primitive arms dropped by the fallen - a dart, blowdart, bat, spear, rock, hand axe, club, shortbow, tomahawk and wooden sword - and survive the frozen tundra.',
+ 1:'The ice age. Start with a Stick, take the primitive arms dropped by the fallen - a dart, blowdart, slingshot, spear, rock, hand axe, club, shortbow, tomahawk and wooden sword - and survive the frozen tundra.',
  2:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, javelin, pike, greatsword, battleaxe, sword, dagger, royal halberd, crossbow and longbow - and cut every hostile down.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  4:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
@@ -5236,6 +5245,21 @@ fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.13,.14,.06),primalStone,.06,.02
 fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.045,.24,.045),primalStone,-.065,.02,-.72);
 fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.07,.075,.075),primalStone,.14,.02,-.72);
 fpMedievalPart(fpTomahawk,new THREE.BoxGeometry(.05,.19,.05),primalBone,.06,.02,-.72);
+// Y-frame slingshot with a wrapped grip, bone bands, leather pouch and a
+// loaded river stone.
+const fpSlingshot=fpMedieval();
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.019,.025,.34,7),primalWood,.1,-.22,-.34,-.28);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.029,.031,.09,7),primalBone,.1,-.28,-.323,-.28);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.025,.027,.025,7),primalBone,.1,-.195,-.347,-.28);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.013,.017,.26,6),primalWood,.05,.07,-.38,0,0,.4);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.013,.017,.26,6),primalWood,.15,.07,-.38,0,0,-.4);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.018,.018,.02,7),primalBone,.005,.165,-.38,0,0,.4);
+fpMedievalPart(fpSlingshot,new THREE.CylinderGeometry(.018,.018,.02,7),primalBone,.195,.165,-.38,0,0,-.4);
+fpMedievalPart(fpSlingshot,new THREE.BoxGeometry(.072,.1,.024),primalBone,.1,.075,-.475,.12,.12,0);
+fpMedievalPart(fpSlingshot,new THREE.DodecahedronGeometry(.031,0),primalStone,.1,.082,-.492,.3,.5,0);
+fpSlingshot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+ new THREE.Vector3(0,.18,-.38),new THREE.Vector3(.1,.075,-.475),new THREE.Vector3(.2,.18,-.38)
+]),new THREE.LineBasicMaterial({color:0xd8d2c0})));
 
 // First-person models for weapons dropped by the fallen.
 const fpMetal=new THREE.MeshStandardMaterial({color:0x3a4245,metalness:.62,roughness:.36});
@@ -5713,7 +5737,7 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={fists,knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+const fpModels={fists,knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,slingshot:fpSlingshot,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
 // Build a compact third-person/dropped template from a first-person model:
 // hands, muzzle flashes and hidden add-on groups are stripped, and all parts
 // are baked per material into merged geometry shared by every clone.
@@ -5848,8 +5872,8 @@ const weaponSpecs={
  battleaxe:{name:'BATTLEAXE',mag:0,damage:45,interval:700,model:'axe',fireType:'knife'},
  briquet:{name:'SABRE BRIQUET',mag:0,damage:28,interval:420,model:'sabre',fireType:'knife'},
  // Mode 1 (Tundra) loadout. Primitive arms of wood, stone and bone: the
- // blowdart is a semi-auto shooter, the dart, shortbow and tomahawk use the
- // hold-and-release throwable fire type, and the rest swing at close range.
+ // blowdart is a semi-auto shooter, the dart, shortbow, slingshot and tomahawk
+ // use the hold-and-release throwable fire type, and the rest swing at close range.
  dart:{name:'DART',mag:8,damage:26,interval:300,model:'dart',fireType:'throwable',chargeTime:280,spread:.02,decal:'dart'},
  blowdart:{name:'BLOWDART',mag:5,damage:20,interval:560,model:'blowgun',fireType:'semi',spread:.012,decal:'blowdart'},
  bat:{name:'BAT',mag:0,damage:32,interval:560,model:'bat',fireType:'knife',reach:2.35},
@@ -5857,6 +5881,7 @@ const weaponSpecs={
  handaxe:{name:'HAND AXE',mag:0,damage:30,interval:520,model:'axe',fireType:'knife',reach:2.15},
  club:{name:'CLUB',mag:0,damage:28,interval:540,model:'club',fireType:'knife',reach:2.3},
  shortbow:{name:'SHORTBOW',mag:4,damage:52,interval:850,model:'longbow',fireType:'throwable',chargeTime:560,spread:.018,decal:'arrow'},
+ slingshot:{name:'SLINGSHOT',mag:6,damage:34,interval:480,model:'slingshot',fireType:'throwable',chargeTime:360,spread:.022,decal:'pellet'},
  tomahawk:{name:'TOMAHAWK',mag:4,damage:54,interval:680,model:'tomahawk',fireType:'throwable',chargeTime:400,spread:.02,decal:'tomahawk'},
  woodensword:{name:'WOODEN SWORD',mag:0,damage:24,interval:470,model:'sword',fireType:'knife',reach:2.25},
  // Mode 2 (Dungeon) loadout. Mostly melee, with reach varying by haft length;
@@ -5888,7 +5913,8 @@ const weaponSpecs={
  c96:{name:'MAUSER C96',mag:10,damage:28,interval:280,model:'glock',fireType:'semi',spread:.032},
  adams:{name:'ADAMS MK III',mag:6,damage:40,interval:460,model:'revolver',fireType:'bolt',spread:.028,boltTime:260},
  // Mode 8 (Space) arms. The light pistol's solar charger is lost once looted,
- // so it behaves as a plain magazine pistol for the player.
+ // so it behaves as a plain magazine pistol for the player. The railgun's
+ // single round is a hold-to-charge throwable: release at full charge to fire.
  lightpistol:{name:'LIGHT PISTOL',mag:14,damage:40,interval:230,model:'lightpistol',fireType:'semi',spread:.03},
  technosniper:{name:'TECHNO-SNIPER',mag:6,damage:92,interval:850,model:'technosniper',fireType:'semi',spread:.006},
  pulsemachine:{name:'PULSE GUN',mag:40,damage:11,interval:85,model:'pulsemachine',fireType:'full',spread:.09,pellets:5},
@@ -5896,7 +5922,7 @@ const weaponSpecs={
  plasmacannon:{name:'PLASMA CANNON',mag:24,damage:66,interval:240,model:'plasmacannon',fireType:'full',spread:.07},
  steelgun:{name:'STEEL SHOOTER',mag:20,damage:38,interval:105,model:'steelgun',fireType:'full',spread:.035},
  laserrifle:{name:'LASER RIFLE',mag:30,damage:32,interval:95,model:'laserrifle',fireType:'full',spread:.02},
- railgun:{name:'RAILGUN',mag:1,damage:420,interval:1400,model:'railgun',fireType:'bolt',spread:.002,boltTime:500,decal:'tungsten'},
+ railgun:{name:'RAILGUN',mag:1,damage:420,interval:1400,model:'railgun',fireType:'throwable',chargeTime:500,spread:.002,decal:'tungsten'},
  syringegun:{name:'SYRINGE GUN',mag:24,damage:12,interval:65,model:'syringegun',fireType:'full',spread:.05,decal:'syringe'},
  goldenrevolver:{name:'GOLDEN REVOLVER',mag:6,damage:80,interval:440,model:'goldenrevolver',fireType:'semi',spread:.02}
 };
@@ -9965,6 +9991,7 @@ const syringeNeedleGeo=new THREE.ConeGeometry(.004,.14,5);
 const dartShaftGeo=new THREE.CylinderGeometry(.004,.006,.18,7);
 const dartHeadGeo=new THREE.ConeGeometry(.008,.045,7);
 const dartTailGeo=new THREE.ConeGeometry(.012,.025,6);
+const slingPelletGeo=new THREE.SphereGeometry(.017,6,5);
 const tomahawkEmbedHaftGeo=new THREE.CylinderGeometry(.018,.024,.52,6);
 const tomahawkEmbedHeadGeo=new THREE.BoxGeometry(.10,.12,.09);
 const tomahawkEmbedEdgeGeo=new THREE.BoxGeometry(.035,.20,.09);
@@ -9986,6 +10013,9 @@ function buildEmbedProp(kind){
   const shaft=new THREE.Mesh(dartShaftGeo,arrowWoodMat);shaft.position.y=.10;g.add(shaft);
   const head=new THREE.Mesh(dartHeadGeo,arrowHeadMat);head.position.y=.20;g.add(head);
   const tail=new THREE.Mesh(dartTailGeo,arrowFeatherMat);tail.position.y=.005;tail.rotation.z=Math.PI;g.add(tail);
+ }else if(kind==='pellet'){
+  // A slingshot stone: one blunt river pebble pressed partway into the surface.
+  const stone=new THREE.Mesh(slingPelletGeo,primalStone);stone.position.y=.028;stone.scale.set(1,.86,.92);stone.rotation.set(.3,.5,.2);g.add(stone);
  }else if(kind==='tungsten'){
   // A solid slug: tapered shaft, pointed tip, rounded base - no fletching.
   const shaft=new THREE.Mesh(boltShaftGeo,tungstenMat);shaft.position.y=.23;g.add(shaft);
