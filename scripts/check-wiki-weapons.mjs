@@ -33,6 +33,59 @@ vm.runInContext(wikiData, context)
 vm.runInContext(actionFn, context)
 vm.runInContext(statFns, context)
 
+const enemyBlock = source.match(/const WIKI_ENEMIES=\[([\s\S]*?)\n\];/)?.[1]
+if (!enemyBlock) throw new Error('WIKI_ENEMIES table not found')
+const enemyIds = [...enemyBlock.matchAll(/^\s*id:'([^']+)'/gm)].map(match => match[1])
+
+// Run the live catalog ordering against the extracted era loadouts and the
+// WIKI_ENEMIES sequence so the roster order cannot drift from either table.
+const orderContext = vm.createContext({})
+const archetypes = source.match(/const archetypes=\{([\s\S]*?)\n\};/)?.[1]
+if (!archetypes) throw new Error('archetypes table not found')
+vm.runInContext(`const archetypes={${archetypes}\n};`, orderContext)
+for (const name of ['TUNDRA', 'DUNGEON', 'FIELDS', 'DESERT', 'TRENCHES', 'BUILDING', 'SPACE']) {
+  const body = source.match(new RegExp(`const ${name}_LOADOUT=\\{([\\s\\S]*?)\\n\\};`))?.[1]
+  if (!body) throw new Error(`${name}_LOADOUT table not found`)
+  vm.runInContext(`const ${name}_LOADOUT={${body}\n};`, orderContext)
+}
+vm.runInContext(`
+  const ISLAND_LOADOUT = Object.fromEntries(Object.keys(archetypes).map(type => [type, { drop: archetypes[type].drop }]));
+  const MODE_LOADOUTS = { 1: TUNDRA_LOADOUT, 2: DUNGEON_LOADOUT, 3: FIELDS_LOADOUT, 4: DESERT_LOADOUT, 5: TRENCHES_LOADOUT, 6: ISLAND_LOADOUT, 7: BUILDING_LOADOUT, 8: SPACE_LOADOUT };
+  const WIKI_MODE_LABELS = { 1: 'TUNDRA', 2: 'DUNGEON', 3: 'FIELDS', 4: 'DESERT', 5: 'TRENCHES', 6: 'ISLAND', 7: 'BUILDING', 8: 'SPACE' };
+  const WIKI_ENEMIES = ${JSON.stringify(enemyIds.map(id => ({ id })))};
+  const WEAPON_SPECIALS = {};
+  let wikiWeaponCatalogCache = null;
+`, orderContext)
+vm.runInContext(`const weaponSpecs={${specs}\n};`, orderContext)
+vm.runInContext(knifeDamage, orderContext)
+vm.runInContext(wikiData, orderContext)
+vm.runInContext(between('const WIKI_WEAPON_ERA_ORDER=', 'function wikiWeaponAction(type){'), orderContext)
+vm.runInContext(actionFn, orderContext)
+vm.runInContext(between('function wikiWeaponFoundIn(type){', 'function wikiWeaponSpread(spec){'), orderContext)
+const orderedIds = vm.runInContext(`wikiWeaponCatalog().map(item => item.id)`, orderContext)
+
+const EXPECTED_WEAPON_GROUPS = [
+  // Tundra: starter, then Scout, Ranger, Sapper, Assault, Heavy, Breacher, Infantry, Sniper, Medic, Officer.
+  ['knife', 'slingshot', 'blowdart', 'handaxe', 'tomahawk', 'rock', 'spear', 'club', 'shortbow', 'dart', 'woodensword'],
+  ['falchion', 'crossbow', 'battleaxe', 'pike', 'longsword', 'javelin', 'sword', 'longbow', 'dagger', 'halberd'],
+  ['carbine', 'musket', 'axe', 'musketoon', 'nockgun', 'blunderbuss', 'musketbayonet', 'rifle', 'briquet', 'flintlock'],
+  ['derringer', 'coltcarbine', 'winchester', 'tabatiere', 'steyr1912', 'madsen', 'dbwild', 'martini', 'sharps', 'c96', 'adams'],
+  ['m1911', 'rsc1917', 'trenchgun', 'm1a1', 'mg34', 'dbshotgun', 'springfield', 'kar98k', 'smle', 'webley'],
+  ['deserteagle', 'sks', 'famas', 'mp5', 'm60', 'm1014', 'ak47', 'steyrscout', 'uzi', 'python'],
+  ['glock', 'dragunov', 'ump45', 'p90', 'm249', 'aa12', 'm4', 'awm', 'mac10', 'sw500'],
+  ['lightpistol', 'technosniper', 'steelgun', 'electrozapper', 'plasmacannon', 'pulsemachine', 'laserrifle', 'railgun', 'syringegun', 'goldenrevolver'],
+  ['fists', 'bat', 'rapier', 'revolver']
+]
+const expectedOrder = EXPECTED_WEAPON_GROUPS.flat()
+const orderIssues = []
+if (orderedIds.length !== expectedOrder.length) orderIssues.push(`expected ${expectedOrder.length} ordered weapons, got ${orderedIds.length}`)
+for (let i = 0; i < Math.max(orderedIds.length, expectedOrder.length); i++) {
+  if (orderedIds[i] !== expectedOrder[i]) {
+    orderIssues.push(`position ${i + 1}: got ${orderedIds[i] ?? '(none)'}, expected ${expectedOrder[i] ?? '(none)'}`)
+    if (orderIssues.length >= 5) break
+  }
+}
+
 const report = vm.runInContext(`(() => {
   const ids = Object.keys(weaponSpecs);
   const items = ids.map(id => {
@@ -83,7 +136,7 @@ const EXPECTED = {
   knife: ['Melee', 'Close-range swing']
 }
 
-const issues = []
+const issues = [...orderIssues]
 const fail = message => issues.push(message)
 const byId = new Map(report.items.map(item => [item.id, item]))
 
@@ -144,5 +197,5 @@ if (issues.length) {
   process.exit(1)
 }
 
-console.log(`Field Wiki weapon catalog OK: ${report.items.length} weapons across ${ALLOWED_LABELS.length} player-facing fire modes`)
+console.log(`Field Wiki weapon catalog OK: ${report.items.length} weapons across ${ALLOWED_LABELS.length} player-facing fire modes, ordered by era then WIKI_ENEMIES carrier`)
 console.log(Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([label, count]) => `${label}: ${count}`).join(' | '))

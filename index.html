@@ -5128,6 +5128,37 @@ const WIKI_MODE_LABELS={1:'TUNDRA',2:'DUNGEON',3:'FIELDS',4:'DESERT',5:'TRENCHES
 let wikiEnemyId='Scout';
 let wikiWeaponId=null,wikiWeaponFilter='all',wikiWeaponQuery='',wikiWeaponCatalogCache=null;
 function wikiMeter(level){let out='';for(let i=1;i<=5;i++)out+=`<i${i<=level?' class="on"':''}></i>`;return out}
+// Armory order: era (mode) first, then carrier in the Field Wiki enemy order.
+// The player's default arm leads each era; shared starters are anchored once,
+// to their first era. Unissued archive arms and the campaign fallback follow.
+const WIKI_WEAPON_ERA_ORDER=[1,2,3,4,5,6,7,8];
+const WIKI_WEAPON_NON_ERA=9;
+const WIKI_WEAPON_CARRIER_RANK=Object.fromEntries(WIKI_ENEMIES.map((enemy,index)=>[enemy.id,index+1]));
+const WIKI_WEAPON_PLACEMENT={
+ knife:{era:1,carrier:'player'},
+ derringer:{era:4,carrier:'player'},
+ fists:{era:WIKI_WEAPON_NON_ERA,carrier:'player'},
+ bat:{era:WIKI_WEAPON_NON_ERA,carrier:'archive'},
+ rapier:{era:WIKI_WEAPON_NON_ERA,carrier:'archive'},
+ revolver:{era:WIKI_WEAPON_NON_ERA,carrier:'archive'}
+};
+function wikiWeaponPlacement(type){
+ const fixed=WIKI_WEAPON_PLACEMENT[type];
+ if(fixed)return fixed;
+ for(const mode of WIKI_WEAPON_ERA_ORDER){
+  const table=MODE_LOADOUTS[mode];if(!table)continue;
+  for(const [carrier,entry] of Object.entries(table)){
+   if(!Object.hasOwn(WIKI_WEAPON_CARRIER_RANK,carrier))continue;
+   const choices=Array.isArray(entry)?entry:[entry];
+   if(choices.some(choice=>choice&&!choice.pool&&choice.drop===type))return {era:mode,carrier};
+  }
+ }
+ return {era:WIKI_WEAPON_NON_ERA,carrier:'archive'};
+}
+function wikiWeaponPlacementRank(placement){
+ const rank=placement.carrier==='player'?0:placement.carrier==='archive'?WIKI_ENEMIES.length+1:(WIKI_WEAPON_CARRIER_RANK[placement.carrier]??WIKI_ENEMIES.length+1);
+ return placement.era*100+rank;
+}
 function wikiWeaponAction(type){
  const spec=weaponSpecs[type]||{},override=WIKI_WEAPON_OVERRIDES[type]||{};
  let key=override.action;
@@ -5170,11 +5201,11 @@ function wikiWeaponCatalog(){
   const spec=weaponSpecs[id],meta=WIKI_WEAPON_FILES[id]||{};
   const action=wikiWeaponAction(id),special=WEAPON_SPECIALS[id]||null;
   const name=meta.name||spec.name,kind=meta.kind||'Armory file',note=meta.note||'Archive file pending.';
-  const foundIn=wikiWeaponFoundIn(id);
+  const foundIn=wikiWeaponFoundIn(id),placement=wikiWeaponPlacement(id);
   const search=[name,kind,action.label,action.detail,note,foundIn.join(' '),special?special.name+' '+special.desc:''].join(' ').toLowerCase();
-  return {id,name,kind,action,note,variants:meta.variants||'',special,foundIn,search};
+  return {id,name,kind,action,note,variants:meta.variants||'',special,foundIn,placement,search};
  });
- items.sort((a,b)=>a.name.localeCompare(b.name));
+ items.sort((a,b)=>wikiWeaponPlacementRank(a.placement)-wikiWeaponPlacementRank(b.placement)||a.name.localeCompare(b.name));
  items.forEach((item,index)=>{item.number=String(index+1).padStart(2,'0')});
  wikiWeaponCatalogCache=items;
  return items;
@@ -5254,7 +5285,8 @@ function renderWikiWeapons(resetRosterScroll){
  const query=wikiWeaponQuery.trim().toLowerCase();
  const visible=all.filter(item=>(wikiWeaponFilter==='all'||item.action.key===wikiWeaponFilter)&&(!query||item.search.includes(query)));
  const previousId=wikiWeaponId;
- if(visible.length&&!visible.some(item=>item.id===wikiWeaponId))wikiWeaponId=visible[0].id;
+ if(resetRosterScroll)wikiWeaponId=visible.length?visible[0].id:null;
+ else if(visible.length&&!visible.some(item=>item.id===wikiWeaponId))wikiWeaponId=visible[0].id;
  if(!visible.length)wikiWeaponId=null;
  if(resetRosterScroll&&wikiWeaponRosterEl){wikiWeaponRosterEl.scrollTop=0;wikiWeaponRosterEl.scrollLeft=0}
  renderWikiWeaponFilters();
