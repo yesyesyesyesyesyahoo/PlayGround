@@ -105,6 +105,49 @@
 .enemy-approach small{display:block;font:800 8px Arial;letter-spacing:2px;color:var(--accent,#baff65);margin-bottom:4px}
 .enemy-approach p{margin:0;font:600 11px Arial;line-height:1.55;color:#dcebe6}
 .enemy-legend{margin:14px 0 0;padding-top:10px;border-top:1px solid #baff6522;font:700 9px Arial;line-height:1.5;letter-spacing:.3px;color:#829b94}
+#wikiWeapons{display:flex;flex-direction:column;min-height:0}
+.weapon-toolbar{display:flex;align-items:center;gap:8px 10px;padding:10px 14px;border-bottom:1px solid #baff6526;background:#07110f;flex:none}
+.weapon-search{display:flex;align-items:center;gap:8px;height:34px;min-width:210px;flex:0 1 250px;border:1px solid #baff6544;background:#0b1917;padding:0 10px}
+.weapon-search span{font:800 8px Arial;letter-spacing:1.5px;color:#5ce8d3;white-space:nowrap}
+.weapon-search input{flex:1;min-width:0;width:100%;border:0;outline:0;background:transparent;color:#effaf6;font:700 11px Arial;letter-spacing:.4px}
+.weapon-search input::placeholder{color:#6f8880}
+.weapon-search:focus-within{border-color:#baff65aa;box-shadow:0 0 0 1px #baff6533}
+.weapon-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+.weapon-filter{border:1px solid #baff6533;background:#0a1816;color:#9fb5ae;font:800 8px Arial;letter-spacing:1px;padding:8px 9px;cursor:pointer;pointer-events:auto;white-space:nowrap}
+.weapon-filter:hover{color:#e9fff0;border-color:#baff6566}
+.weapon-filter.active{background:var(--accent,#baff65);border-color:transparent;color:#07110f}
+.weapon-count{margin-left:auto;font:800 9px Arial;letter-spacing:1.5px;color:#8fa8a1;white-space:nowrap}
+.weapon-browser{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.weapon-sheet{animation:wikiIn .18s ease-out}
+.weapon-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid #baff6533;padding-bottom:10px;margin-bottom:12px}
+.weapon-heading-main{min-width:0}
+.weapon-role{display:inline-block;margin-bottom:7px;padding:5px 8px;background:var(--accent,#baff65);color:#08110f;font:800 9px Arial;letter-spacing:2px;text-transform:uppercase}
+.weapon-heading h3{margin:0;font-size:40px;line-height:.92;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.weapon-index{padding-bottom:3px;font:800 8px Arial;letter-spacing:1.5px;color:#829b94;white-space:nowrap}
+.weapon-action{margin-bottom:11px;padding:12px 14px 13px;border:1px solid #baff6533;border-left:3px solid var(--accent,#baff65);background:linear-gradient(90deg,#baff6512,transparent)}
+.weapon-action small,.weapon-field-notes small,.weapon-special small,.weapon-found small{display:block;margin-bottom:5px;font:800 8px Arial;letter-spacing:2px;color:#8fa8a1}
+.weapon-action b{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font:900 20px Arial;letter-spacing:.8px;text-transform:uppercase;color:#fff}
+.weapon-action b span{padding:4px 7px;background:var(--accent,#baff65);color:#08110f;font:800 8px Arial;letter-spacing:1.5px;text-transform:uppercase}
+.weapon-action p{margin:7px 0 0;font:600 11px Arial;line-height:1.55;color:#d3e3de}
+.weapon-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.weapon-stat{border:1px solid #baff652b;background:#0a1816;padding:9px 10px 10px}
+.weapon-stat small{display:block;margin-bottom:4px;font:800 8px Arial;letter-spacing:1.6px;color:#8fa8a1}
+.weapon-stat b{display:block;font:900 15px Arial;letter-spacing:.5px;color:#effaf6;white-space:nowrap}
+.weapon-info-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:9px;margin-bottom:11px}
+.weapon-field-notes{border:1px solid #baff6521;background:#091614;padding:11px 12px 12px}
+.weapon-field-notes p{margin:0 0 10px;font:600 11px Arial;line-height:1.58;color:#c5d5d0}
+.weapon-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.weapon-chip{padding:4px 6px;border:1px solid #baff6533;background:#0b1d19;color:#bfe8d8;font:800 8px Arial;letter-spacing:1px}
+.weapon-chip.archive{color:#829b94;border-color:#ffffff1c}
+.weapon-special{padding:11px 12px 12px;border:1px solid #baff6521;border-left:3px solid var(--accent,#baff65);background:linear-gradient(180deg,#baff650c,transparent),#091614}
+.weapon-special b{display:block;margin-bottom:5px;font:900 13px Arial;letter-spacing:1px;color:var(--accent,#baff65)}
+.weapon-special p{margin:0;font:600 10.5px Arial;line-height:1.55;color:#c5d5d0}
+.weapon-special.empty{border-left-color:#3c4d49;background:#091513}
+.weapon-special.empty b{color:#91a7a1}
+.weapon-mode-note{margin-top:10px;padding:9px 12px;border-left:3px solid #ffb77a;background:#ffb77a12;font:600 10px Arial;line-height:1.5;color:#e5cdb9}
+.weapon-mode-note b{display:block;margin-bottom:3px;font:800 8px Arial;letter-spacing:1px;color:#ffb77a}
+.weapon-legend{margin:12px 0 0;padding-top:10px;border-top:1px solid #baff6522;font:700 9px Arial;line-height:1.5;letter-spacing:.3px;color:#829b94}
+.weapon-empty{height:100%}
 .wiki-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 44%,#122a26 0,#07110f 62%)}
 .wiki-empty-mark{font:900 90px Impact,"Arial Narrow",sans-serif;color:#baff6514;line-height:.8;margin-bottom:12px}
 .wiki-empty h3{margin:8px 0;font-size:44px;letter-spacing:2px}
@@ -119,6 +162,12 @@
  .wiki-tab{flex:1;padding:10px 12px}
  .wiki-close{padding:10px 16px}
  #wikiEnemies{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .weapon-browser{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .weapon-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:9px 10px}
+ .weapon-search{grid-column:1;grid-row:1;min-width:0;flex:none;height:32px}
+ .weapon-count{grid-column:2;grid-row:1;align-self:center;margin-left:0}
+ .weapon-filters{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;padding-bottom:1px;scrollbar-width:none}
+ .weapon-filters::-webkit-scrollbar{display:none}
  .wiki-roster{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid #baff6533;padding:9px 10px}
  .wiki-roster-btn{width:172px;min-width:172px;flex:0 0 172px;padding:8px 10px}
  .wiki-detail{padding:15px 15px 20px}
@@ -136,6 +185,12 @@
  .enemy-stat b{font-size:14px}
  .enemy-meter{grid-column:1/-1;margin-top:5px}
  .enemy-pair{grid-template-columns:1fr}
+ .weapon-heading{flex-direction:column;align-items:flex-start;gap:6px}
+ .weapon-heading h3{font-size:34px}
+ .weapon-index{white-space:normal}
+ .weapon-action b{font-size:17px}
+ .weapon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .weapon-info-grid{grid-template-columns:1fr}
  .wiki-empty h3{font-size:34px}
 }
 .cheat-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
@@ -162,7 +217,7 @@
 <div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
-<div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="wiki-empty"><div class="wiki-empty-mark">02</div><div class="wiki-kicker">ARMORY DOSSIER</div><h3>WEAPONS <span>COMING SOON</span></h3><p>Weapon files are still being compiled. Enemy dossiers are ready now; weapon profiles will be added to the archive in a later update.</p></div></section></div></div></div>
+<div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -4932,6 +4987,131 @@ const WIKI_ENEMIES=[
   approach:`Make her the priority target: break her line of sight and force her to come through cover. Trade only between her attacks, use grenades to deny her preferred angle, and focus her down before she can flank.`
  }
 ];
+// Weapons are documented by how they play in the player's hands, not by the
+// engine's raw fireType values. The engine reuses 'knife' for melee, 'bolt'
+// for any manual cycle and 'throwable' for both thrown arms and the railgun's
+// charged shot, so wiki labels come from the presentation layer below.
+const WIKI_WEAPON_ACTIONS={
+ melee:{label:'Melee',color:'#ffb36b',blurb:`Tap fire to swing or strike. Melee arms use reach instead of a magazine and never run out of ammunition.`},
+ semi:{label:'Semi-auto',color:'#7bd8ff',blurb:`Tap fire for one shot. Holding the trigger does not keep firing; each shot spends one round from the magazine.`},
+ full:{label:'Full-auto',color:'#ff7b6b',blurb:`Hold fire to shoot continuously. Releasing the trigger stops the burst; each round feeds from the magazine.`},
+ single:{label:'Single-shot',color:'#e6c76b',blurb:`One round per arm. Each trigger press fires the only round, then the empty weapon drops away and your starter returns.`},
+ manual:{label:'Manual action',color:'#c9a6ff',blurb:`Fire once, then manually work the action before the weapon is ready for the next shot. The action takes its own short cycle time.`},
+ charge:{label:'Charge & release',color:'#9dff3d',blurb:`Hold fire to charge, then release at full charge to fire. Releasing early cancels the shot without spending ammunition, and every shot needs a fresh hold.`}
+};
+const WIKI_WEAPON_ACTION_ORDER=['melee','semi','single','full','manual','charge'];
+const WIKI_WEAPON_OVERRIDES={
+ railgun:{action:'charge',detail:'Charged shot'},
+ awm:{action:'manual',detail:'Bolt-action'},
+ steyrscout:{action:'manual',detail:'Bolt-action'},
+ springfield:{action:'manual',detail:'Bolt-action'},
+ kar98k:{action:'manual',detail:'Bolt-action'},
+ smle:{action:'manual',detail:'Bolt-action'},
+ trenchgun:{action:'manual',detail:'Pump-action'},
+ crossbow:{action:'manual',detail:'Crossbow'},
+ coltcarbine:{action:'manual',detail:'Revolving cylinder'},
+ winchester:{action:'manual',detail:'Lever-action'},
+ tabatiere:{action:'manual',detail:'Breech-loading'},
+ martini:{action:'manual',detail:'Falling-block'},
+ sharps:{action:'manual',detail:'Falling-block'},
+ adams:{action:'manual',detail:'Single-action revolver'},
+ dart:{action:'charge',detail:'Thrown dart'},
+ tomahawk:{action:'charge',detail:'Thrown axe'},
+ slingshot:{action:'charge',detail:'Sling shot'},
+ shortbow:{action:'charge',detail:'Drawn bow'},
+ longbow:{action:'charge',detail:'Drawn bow'},
+ javelin:{action:'charge',detail:'Thrown spear'},
+ blowdart:{detail:'One dart per puff'},
+ derringer:{detail:'Self-reloading double barrel'}
+};
+const WIKI_WEAPON_FILES={
+ fists:{kind:'Last resort',note:`Bare-knuckle fallback. Always available when a run begins without a weapon or an empty arm drops from your hands.`},
+ knife:{name:'Starter Blade',kind:'Era starter',note:`The fallback blade for most eras, changing appearance and damage by mode: Stick, Pitchfork, Sabre, Trench Knife, Machete, Combat Knife or Energy Sword. Damage varies from 14 to 30 by era.`},
+ glock:{kind:'Service pistol',note:`A dependable high-capacity sidearm. Armour Piercing rewards deliberate torso and limb shots.`},
+ sks:{kind:'Semi-auto rifle',note:`A hard-hitting magazine rifle whose Powerful Shots make hostiles flinch for longer.`},
+ mp5:{kind:'Submachine gun',note:`A fast, controllable stream of fire. Run and Gun boosts fire rate and damage while you keep moving.`},
+ m249:{kind:'Light machine gun',note:`Sustained belt-fed pressure. The Bipod halves spread and recoil while you stand your ground.`},
+ m1014:{kind:'Combat shotgun',note:`An eight-pellet semi-auto breacher. Best for Last makes later shells in the magazine hit harder.`},
+ aa12:{kind:'Automatic shotgun',note:`Close-range eight-pellet automatic fire. Adrenaline speeds it up when you are hurt; Building runs instead give it Best for Last.`,variants:`In Building loadouts the AA-12 carries Best for Last instead of Adrenaline.`},
+ m4:{kind:'Assault rifle',note:`A balanced carbine with Burst Fire: the first round of every burst is perfectly accurate and recoil resets immediately.`},
+ awm:{kind:'Bolt-action sniper',note:`A heavy precision rifle. Marksman grants 5x headshots and extra damage at long range.`},
+ uzi:{kind:'Compact SMG',note:`Very fast close-range fire. Regeneration heals up to 3 HP with each hit that lands.`},
+ revolver:{kind:'Revolver',note:`Six heavy rounds with Bullseye: close headshots kill outright and incoming damage drops by 30% while it is held.`},
+ deserteagle:{kind:'Heavy pistol',note:`A high-calibre sidearm with Armour Penetrating hits: torso shots deal double damage and limb hits deal 1.5x.`},
+ m60:{kind:'General-purpose machine gun',note:`A large-belt automatic weapon. The Bipod steadies spread and recoil while stationary.`},
+ ak47:{kind:'Assault rifle',note:`A hard-hitting rifle with Burst Fire: an accurate opening round and instant recoil recovery.`},
+ steyrscout:{kind:'Scout sniper rifle',note:`The M40 bolt-action marksman rifle. Marksman scales up headshots and long-range damage.`},
+ python:{kind:'Magnum revolver',note:`A Colt Python wheelgun with Bullseye: lethal close-range headshots and reduced incoming damage while held.`},
+ famas:{kind:'Bullpup rifle',note:`A 25-round burst rifle. Burst Fire makes the opening round exact and resets recoil instantly.`},
+ dragunov:{kind:'Marksman rifle',note:`A semi-auto marksman rifle whose Powerful Shots extend enemy flinch after every hit.`},
+ p90:{kind:'Personal defense weapon',note:`A 50-round close-quarters stream. Run and Gun boosts fire rate and damage while moving.`},
+ ump45:{kind:'Tactical SMG',note:`Punchy bursts with Adrenaline: faster fire, less recoil and shakier enemy aim when you are at low health.`},
+ mac10:{kind:'Machine pistol',note:`A blistering compact spray. Regeneration turns hits into up to 3 HP healed each.`},
+ sw500:{kind:'Hand cannon',note:`A massive five-round revolver. Bullseye kills on close headshots and reduces incoming damage while held.`},
+ m1911:{kind:'Service pistol',note:`A WWI .45 sidearm with Armour Penetrating torso and limb hits.`},
+ rsc1917:{kind:'Semi-auto rifle',note:`A French semi-auto rifle with Powerful Shots that make enemies flinch longer.`},
+ dbshotgun:{kind:'Double-barrel shotgun',note:`Two ten-pellet barrels. Adrenaline speeds follow-up fire and steadies aim at low health.`},
+ m1a1:{kind:'Submachine gun',note:`A WWI-era automatic with Run and Gun, rewarding fire on the move.`},
+ mg34:{kind:'Machine gun',note:`A belt-fed automatic weapon. The Bipod halves spread and recoil while stationary.`},
+ trenchgun:{kind:'Trench shotgun',note:`A pump shotgun firing eight pellets per shell. Best for Last boosts later shells in the magazine.`},
+ springfield:{kind:'Bolt-action rifle',note:`The M1903 marksman rifle. Marksman plus a Bayonet that auto-stabs while active and cuts incoming damage.`},
+ kar98k:{kind:'Bolt-action sniper',note:`A scoped Mauser with Marksman: 5x headshots and increased long-range damage.`},
+ smle:{kind:'Bolt-action rifle',note:`A 10-round bolt rifle with Regeneration, healing up to 3 HP per hit.`},
+ webley:{kind:'Revolver',note:`A British top-break revolver with Bullseye: close-range headshot execution and 30% damage reduction.`},
+ carbine:{kind:'Cavalry carbine',note:`A single-shot black-powder carbine. Powerful Shots extend enemy flinch after a hit.`},
+ musket:{kind:'Musket',note:`A single-round smoothbore. Powerful Shots lengthen enemy flinch after a hit.`},
+ musketbayonet:{kind:'Musket and bayonet',note:`A single-shot musket with a Bayonet special: auto-stabs while active and makes you harder to hit while moving or in range.`},
+ blunderbuss:{kind:'Blunderbuss',note:`A single-shot 12-pellet blast. Powerful Shots make survivors flinch longer.`},
+ nockgun:{kind:'Volley gun',note:`A seven-barrel volley gun modeled as an eight-pellet blast. Powerful Shots extend flinch.`},
+ rifle:{kind:'Napoleonic rifle',note:`A single-shot marksman arm with Marksman: 5x headshots and extra damage at long range.`},
+ flintlock:{kind:'Flintlock pistol',note:`A single-shot pistol with Bullseye: lethal close headshots and reduced incoming damage while held.`},
+ musketoon:{kind:'Musketoon',note:`A single-shot three-ball cluster. Powerful Shots make targets flinch for longer.`},
+ axe:{kind:'Big axe',note:`A heavy two-handed swing. Regeneration heals up to 3 HP on every hit that lands.`},
+ battleaxe:{kind:'Battleaxe',note:`A heavy medieval melee arm with plenty of stopping power and no unique special.`},
+ briquet:{kind:'Sabre briquet',note:`A fast light sabre. Regeneration restores up to 3 HP with each hit.`},
+ dart:{kind:'Primitive throwing arm',note:`A balanced throwing dart. Hold to wind up, then release at full charge to throw; an early release spends nothing.`},
+ blowdart:{kind:'Blowgun',note:`A five-dart tube. Tap fire to puff one dart at a time; each shot is a single deliberate breath.`},
+ bat:{kind:'Legacy club',note:`An older primitive club kept in the archive. It is no longer issued in the current Tundra loadout.`},
+ rock:{kind:'Primitive melee arm',note:`A heavy close-range swing despite its name; in the current Tundra loadout the Rock is a melee arm, not a thrown projectile.`},
+ handaxe:{kind:'Primitive axe',note:`A one-handed melee swing with slightly longer reach than a club.`},
+ club:{kind:'Primitive club',note:`A simple close-range club for steady melee pressure.`},
+ shortbow:{kind:'Primitive bow',note:`A four-arrow shortbow. Hold to draw, release at full charge to loose an arrow; impacts embed arrows in surfaces.`},
+ slingshot:{kind:'Primitive slingshot',note:`A six-stone slingshot. Hold to tension the bands, release at full charge to launch a stone.`},
+ tomahawk:{kind:'Primitive throwing axe',note:`A four-use throwing tomahawk. Hold to wind up, release at full charge to throw; it leaves an axe embedded on impact.`},
+ woodensword:{kind:'Primitive sword',note:`A light wooden sword for quick close-range melee swings.`},
+ falchion:{kind:'Medieval cleaver',note:`A one-handed cleaver with a broad, forgiving swing.`},
+ longsword:{kind:'Greatsword',note:`A heavy two-handed sword with longer reach and a slower swing.`},
+ spear:{kind:'Medieval polearm',note:`A long-reach melee polearm. Strike from beyond the range of shorter blades.`},
+ pike:{kind:'Medieval polearm',note:`A long-reach pike sharing the spear's 2.9 m melee reach.`},
+ javelin:{kind:'Thrown spear',note:`A four-javelin throwing arm. Hold to charge, release at full charge to hurl; early release is free.`},
+ halberd:{kind:'Royal polearm',note:`The longest melee reach in the armory at 3 m, balanced by a slower heavy swing.`},
+ sword:{kind:'Medieval sword',note:`A balanced one-handed sword with dependable reach and swing speed.`},
+ dagger:{kind:'Medieval dagger',note:`A fast short blade with the shortest reach of the medieval swords.`},
+ rapier:{kind:'Dueling sword',note:`A quick dueling blade in the archive. It is not issued in the current Dungeon loadout.`},
+ crossbow:{kind:'Crossbow',note:`A five-bolt crossbow. Fire one bolt, then manually cock the action before the next shot; bolts embed in surfaces.`},
+ longbow:{kind:'Longbow',note:`A six-arrow longbow with the longest draw in the armory. Hold to charge at full draw, then release to loose; impacts embed arrows.`},
+ derringer:{kind:'Pocket pistol',note:`A two-round pocket pistol. Both barrels fire on separate trigger presses, then the break action reloads itself automatically.`},
+ coltcarbine:{kind:'Revolving carbine',note:`A six-round revolving carbine. Each shot is followed by a short hand-cycled cylinder action; Armour Penetrating torso and limb hits.`},
+ winchester:{kind:'Lever-action rifle',note:`A twelve-round lever rifle. Work the lever after each shot; Powerful Shots extend enemy flinch.`},
+ dbwild:{kind:'Sawed-off shotgun',note:`A two-shell sawed-off shotgun firing 14 pellets. Adrenaline speeds fire and steadies aim at low health.`},
+ steyr1912:{kind:'Semi-auto pistol',note:`A 16-round semi-auto pistol. Run and Gun improves fire rate and damage while moving.`},
+ madsen:{kind:'Light machine gun',note:`An early light machine gun. The Bipod steadies spread and recoil while stationary.`},
+ tabatiere:{kind:'Breech-loading shotgun',note:`A single-shell 12-pellet shotgun with a breech-loading cycle. Adrenaline boosts low-health fire.`},
+ martini:{kind:'Falling-block rifle',note:`A single-shot falling-block rifle that also carries a Bayonet special.`},
+ sharps:{kind:'Falling-block sniper',note:`A single-shot long-range rifle with Marksman: 5x headshots and extra long-range damage.`},
+ c96:{kind:'Machine pistol',note:`A 10-round Mauser C96 semi-auto. Regeneration heals up to 3 HP per hit.`},
+ adams:{kind:'Single-action revolver',note:`The Adams Mk III is a six-round single-action revolver: fire once, then manually cock the hammer before the next shot. Bullseye grants close-range headshot kills and 30% damage reduction while held.`},
+ lightpistol:{kind:'Energy sidearm',note:`A 14-round light pistol. Its solar charger does not survive looting, so it behaves as a plain magazine pistol in your hands; Adrenaline boosts low-health fire.`},
+ technosniper:{kind:'Energy sniper',note:`A semi-auto marksman rifle with Marksman: 5x headshots and additional damage at long range.`},
+ pulsemachine:{kind:'Pulse scattergun',note:`A five-pellet pulse weapon. Best for Last makes later shots in the magazine hit harder.`},
+ electrozapper:{kind:'Energy automatic',note:`A rapid automatic zapper. Run and Gun boosts fire and damage while moving.`},
+ plasmacannon:{kind:'Plasma automatic',note:`A four-round plasma automatic. The Bipod halves spread and recoil while standing still.`},
+ steelgun:{kind:'Ballistic automatic',note:`A 20-round automatic with Burst Fire: an exact opening round and instant recoil recovery.`},
+ laserrifle:{kind:'Laser rifle',note:`A rapid laser automatic with Armour Penetrating torso and limb hits.`},
+ railgun:{kind:'Rail cannon',note:`A single-round railgun. Hold fire to charge the capacitor, then release at full charge to fire one tungsten slug; an early release cancels without spending the round. Powerful Shots extend enemy flinch.`},
+ syringegun:{kind:'Syringe automatic',note:`A fast automatic syringe gun whose projectiles embed on impact. Regeneration heals up to 3 HP per hit.`},
+ goldenrevolver:{kind:'Golden revolver',note:`A six-round golden revolver. Bullseye guarantees close-range headshot kills and reduces incoming damage by 30% while held.`}
+};
 const wikiModal=document.getElementById('wikiModal');
 const wikiRosterEl=document.getElementById('wikiRoster');
 const wikiEnemyDetailEl=document.getElementById('wikiEnemyDetail');
@@ -4939,8 +5119,149 @@ const wikiTabEnemies=document.getElementById('wikiTabEnemies');
 const wikiTabWeapons=document.getElementById('wikiTabWeapons');
 const wikiEnemiesSection=document.getElementById('wikiEnemies');
 const wikiWeaponsSection=document.getElementById('wikiWeapons');
+const wikiWeaponRosterEl=document.getElementById('wikiWeaponRoster');
+const wikiWeaponDetailEl=document.getElementById('wikiWeaponDetail');
+const wikiWeaponFiltersEl=document.getElementById('wikiWeaponFilters');
+const wikiWeaponSearchEl=document.getElementById('wikiWeaponSearch');
+const wikiWeaponCountEl=document.getElementById('wikiWeaponCount');
+const WIKI_MODE_LABELS={1:'TUNDRA',2:'DUNGEON',3:'FIELDS',4:'DESERT',5:'TRENCHES',6:'ISLAND',7:'BUILDING',8:'SPACE'};
 let wikiEnemyId='Scout';
+let wikiWeaponId=null,wikiWeaponFilter='all',wikiWeaponQuery='',wikiWeaponCatalogCache=null;
 function wikiMeter(level){let out='';for(let i=1;i<=5;i++)out+=`<i${i<=level?' class="on"':''}></i>`;return out}
+function wikiWeaponAction(type){
+ const spec=weaponSpecs[type]||{},override=WIKI_WEAPON_OVERRIDES[type]||{};
+ let key=override.action;
+ if(!key){
+  switch(spec.fireType){
+   case 'knife':key='melee';break;
+   case 'full':key='full';break;
+   case 'throwable':key='charge';break;
+   case 'bolt':key='manual';break;
+   case 'semi':key=(spec.mag||0)===1?'single':'semi';break;
+   default:key='semi';
+  }
+ }
+ const def=WIKI_WEAPON_ACTIONS[key]||WIKI_WEAPON_ACTIONS.semi;
+ let detail=override.detail;
+ if(!detail){
+  if(key==='melee')detail='Close-range swing';
+  else if(key==='semi')detail='One shot per press';
+  else if(key==='full')detail='Hold to keep firing';
+  else if(key==='single')detail='Single-round feed';
+  else if(key==='manual')detail='Manual cycle';
+  else detail='Hold, then release';
+ }
+ return {key,label:def.label,color:def.color,blurb:def.blurb,detail};
+}
+function wikiWeaponFoundIn(type){
+ if(type==='knife')return ['STARTER · MODES 1–3, 5–8'];
+ if(type==='fists')return ['MISSION','ENDLESS'];
+ if(type==='derringer')return ['DESERT · STARTER'];
+ const modes=[];
+ for(let mode=1;mode<=8;mode++){
+  const table=MODE_LOADOUTS[mode];
+  if(table&&Object.values(table).some(entry=>entry&&entry.drop===type))modes.push(WIKI_MODE_LABELS[mode]);
+ }
+ return modes.length?[...modes,'MISSION','ENDLESS']:['ARCHIVE ONLY'];
+}
+function wikiWeaponCatalog(){
+ if(wikiWeaponCatalogCache)return wikiWeaponCatalogCache;
+ const items=Object.keys(weaponSpecs).map(id=>{
+  const spec=weaponSpecs[id],meta=WIKI_WEAPON_FILES[id]||{};
+  const action=wikiWeaponAction(id),special=WEAPON_SPECIALS[id]||null;
+  const name=meta.name||spec.name,kind=meta.kind||'Armory file',note=meta.note||'Archive file pending.';
+  const foundIn=wikiWeaponFoundIn(id);
+  const search=[name,kind,action.label,action.detail,note,foundIn.join(' '),special?special.name+' '+special.desc:''].join(' ').toLowerCase();
+  return {id,name,kind,action,note,variants:meta.variants||'',special,foundIn,search};
+ });
+ items.sort((a,b)=>a.name.localeCompare(b.name));
+ items.forEach((item,index)=>{item.number=String(index+1).padStart(2,'0')});
+ wikiWeaponCatalogCache=items;
+ return items;
+}
+function wikiWeaponSpread(spec){
+ const value=spec.spread;
+ if(value===undefined)return '—';
+ if(value<=.006)return 'Pinpoint';
+ if(value<=.016)return 'Tight';
+ if(value<=.032)return 'Steady';
+ if(value<=.07)return 'Loose';
+ return 'Wide';
+}
+function wikiWeaponStats(item){
+ const spec=weaponSpecs[item.id]||{};
+ let damage=String(Math.round(spec.damage||0));
+ if(item.id==='knife'){
+  const values=Object.values(KNIFE_DAMAGE);
+  damage=Math.min(...values)+'–'+Math.max(...values);
+ }
+ const capacity=(spec.mag||0)>0?String(spec.mag):'Melee';
+ const actionKey=item.action.key;
+ let time;
+ if(actionKey==='charge')time={label:'Charge',value:(spec.chargeTime??0)+' ms'};
+ else if(actionKey==='manual')time={label:'Cycle',value:(spec.boltTime??180)+' ms'};
+ else if(actionKey==='melee')time={label:'Swing',value:(spec.interval??0)+' ms'};
+ else time={label:'Interval',value:(spec.interval??0)+' ms'};
+ let fourth;
+ if(actionKey==='melee')fourth={label:'Reach',value:(spec.reach??2.25).toFixed(2)+' m'};
+ else if((spec.pellets||1)>1)fourth={label:'Pellets',value:String(spec.pellets)};
+ else fourth={label:'Spread',value:wikiWeaponSpread(spec)};
+ return [{label:'Damage',value:damage},{label:'Capacity',value:capacity},time,fourth];
+}
+function renderWikiWeaponFilters(){
+ if(!wikiWeaponFiltersEl)return;
+ const scroll=wikiWeaponFiltersEl.scrollLeft;
+ const defs=[{key:'all',label:'All',color:'#baff65'},...WIKI_WEAPON_ACTION_ORDER.map(key=>({key,label:WIKI_WEAPON_ACTIONS[key].label,color:WIKI_WEAPON_ACTIONS[key].color}))];
+ wikiWeaponFiltersEl.innerHTML=defs.map(def=>{
+  const active=def.key===wikiWeaponFilter;
+  return `<button class="weapon-filter${active?' active':''}" type="button" data-filter="${def.key}" aria-pressed="${active}" style="--accent:${def.color}">${def.label.toUpperCase()}</button>`;
+ }).join('');
+ wikiWeaponFiltersEl.scrollLeft=scroll;
+}
+function renderWikiWeaponRoster(visible,all){
+ if(!wikiWeaponRosterEl)return;
+ const scrollTop=wikiWeaponRosterEl.scrollTop,scrollLeft=wikiWeaponRosterEl.scrollLeft;
+ wikiWeaponRosterEl.innerHTML=visible.map(item=>{
+  const active=item.id===wikiWeaponId;
+  return `<button class="wiki-roster-btn${active?' active':''}" type="button" data-weapon="${item.id}" style="--accent:${item.action.color}" aria-pressed="${active}"><span class="wiki-roster-num">${item.number}</span><span><span class="wiki-roster-name">${item.name}</span><span class="wiki-roster-role">${item.kind}</span></span></button>`;
+ }).join('');
+ wikiWeaponRosterEl.scrollTop=scrollTop;wikiWeaponRosterEl.scrollLeft=scrollLeft;
+ if(wikiWeaponCountEl)wikiWeaponCountEl.textContent=visible.length===all.length?`${all.length} ARMS`:`${visible.length} / ${all.length}`;
+}
+function renderWikiWeaponDetail(item,all){
+ if(!wikiWeaponDetailEl)return;
+ if(!item){
+  wikiWeaponDetailEl.innerHTML=`<div class="wiki-empty weapon-empty"><div class="wiki-empty-mark">00</div><div class="wiki-kicker">ARMORY SEARCH</div><h3>NO <span>MATCH</span></h3><p>No weapon files match this search and fire-mode filter. Clear the search or choose ALL to see the full armory.</p></div>`;
+  return;
+ }
+ const stats=wikiWeaponStats(item);
+ const specialHtml=item.special?`<b>${item.special.name}</b><p>${item.special.desc}</p>`:`<b>STANDARD ISSUE</b><p>No unique weapon special.</p>`;
+ const chips=item.foundIn.map(label=>`<span class="weapon-chip${label==='ARCHIVE ONLY'?' archive':''}">${label}</span>`).join('');
+ wikiWeaponDetailEl.innerHTML=`<article class="weapon-sheet" style="--accent:${item.action.color}">
+  <div class="weapon-heading"><div class="weapon-heading-main"><span class="weapon-role">${item.kind}</span><h3>${item.name}</h3></div><span class="weapon-index">WEAPON FILE ${item.number} / ${String(all.length).padStart(2,'0')}</span></div>
+  <div class="weapon-action"><small>FIRE MODE</small><b>${item.action.label}<span>${item.action.detail}</span></b><p>${item.action.blurb}</p></div>
+  <div class="weapon-stats" aria-label="Weapon specifications">${stats.map(stat=>`<div class="weapon-stat"><small>${stat.label.toUpperCase()}</small><b>${stat.value}</b></div>`).join('')}</div>
+  <div class="weapon-info-grid">
+   <div class="weapon-field-notes"><small>FIELD NOTES</small><p>${item.note}</p><div class="weapon-found"><small>FOUND IN</small><div class="weapon-chips">${chips}</div></div></div>
+   <div class="weapon-special${item.special?'':' empty'}"><small>WEAPON SPECIAL</small>${specialHtml}</div>
+  </div>
+  ${item.variants?`<div class="weapon-mode-note"><b>MODE VARIANT</b>${item.variants}</div>`:''}
+ </article>
+ <p class="weapon-legend">Stats list base damage per trigger pull (all pellets included) and raw cycle timings. Enemy hit zones, specials, mode rules and difficulty can change actual results. Except for self-reloading arms, an empty weapon drops away and returns your starter.</p>`;
+}
+function renderWikiWeapons(resetRosterScroll){
+ const all=wikiWeaponCatalog();
+ const query=wikiWeaponQuery.trim().toLowerCase();
+ const visible=all.filter(item=>(wikiWeaponFilter==='all'||item.action.key===wikiWeaponFilter)&&(!query||item.search.includes(query)));
+ const previousId=wikiWeaponId;
+ if(visible.length&&!visible.some(item=>item.id===wikiWeaponId))wikiWeaponId=visible[0].id;
+ if(!visible.length)wikiWeaponId=null;
+ if(resetRosterScroll&&wikiWeaponRosterEl){wikiWeaponRosterEl.scrollTop=0;wikiWeaponRosterEl.scrollLeft=0}
+ renderWikiWeaponFilters();
+ renderWikiWeaponRoster(visible,all);
+ renderWikiWeaponDetail(visible.find(item=>item.id===wikiWeaponId)||null,all);
+ if(wikiWeaponId!==previousId&&wikiWeaponDetailEl)wikiWeaponDetailEl.scrollTop=0;
+}
 function renderWikiRoster(){
  if(!wikiRosterEl)return;
  wikiRosterEl.innerHTML=WIKI_ENEMIES.map((enemy,index)=>{
@@ -4975,6 +5296,7 @@ function setWikiSection(section){
  if(wikiTabWeapons){wikiTabWeapons.classList.toggle('active',!enemies);wikiTabWeapons.setAttribute('aria-selected',String(!enemies))}
  if(wikiEnemiesSection)wikiEnemiesSection.hidden=!enemies;
  if(wikiWeaponsSection)wikiWeaponsSection.hidden=enemies;
+ if(!enemies)renderWikiWeapons();
 }
 function setWikiOpen(open){
  if(!wikiModal)return;
@@ -4991,6 +5313,21 @@ if(wikiRosterEl)wikiRosterEl.addEventListener('click',event=>{
  wikiEnemyId=button.dataset.enemy;
  renderWikiRoster();renderWikiEnemy();
  const detail=document.getElementById('wikiEnemyDetail');if(detail)detail.scrollTop=0;
+});
+if(wikiWeaponFiltersEl)wikiWeaponFiltersEl.addEventListener('click',event=>{
+ const button=event.target.closest('.weapon-filter');if(!button)return;
+ wikiWeaponFilter=button.dataset.filter||'all';
+ renderWikiWeapons(true);
+});
+if(wikiWeaponSearchEl)wikiWeaponSearchEl.addEventListener('input',()=>{
+ wikiWeaponQuery=wikiWeaponSearchEl.value||'';
+ renderWikiWeapons(true);
+});
+if(wikiWeaponRosterEl)wikiWeaponRosterEl.addEventListener('click',event=>{
+ const button=event.target.closest('.wiki-roster-btn');if(!button)return;
+ wikiWeaponId=button.dataset.weapon;
+ renderWikiWeapons();
+ if(wikiWeaponDetailEl)wikiWeaponDetailEl.scrollTop=0;
 });
 if(wikiTabEnemies)wikiTabEnemies.addEventListener('click',()=>setWikiSection('enemies'));
 if(wikiTabWeapons)wikiTabWeapons.addEventListener('click',()=>setWikiSection('weapons'));
