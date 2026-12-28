@@ -29,6 +29,12 @@ if (!knifeDamage) throw new Error('KNIFE_DAMAGE table not found')
 const context = vm.createContext({})
 vm.runInContext(`const weaponSpecs={${specs}\n};`, context)
 vm.runInContext(knifeDamage, context)
+const specialsBody = source.match(/const WEAPON_SPECIALS=\{([\s\S]*?)\n\};/)?.[1]
+if (!specialsBody) throw new Error('WEAPON_SPECIALS table not found')
+const overridesLine = source.match(/const MODE_SPECIAL_OVERRIDES=(\{[^\n]*\});/)?.[1]
+if (!overridesLine) throw new Error('MODE_SPECIAL_OVERRIDES table not found')
+vm.runInContext(`const WEAPON_SPECIALS={${specialsBody}\n};`, context)
+vm.runInContext(`const MODE_SPECIAL_OVERRIDES=${overridesLine};`, context)
 vm.runInContext(wikiData, context)
 vm.runInContext(actionFn, context)
 vm.runInContext(statFns, context)
@@ -53,16 +59,18 @@ vm.runInContext(`
   const MODE_LOADOUTS = { 1: TUNDRA_LOADOUT, 2: DUNGEON_LOADOUT, 3: FIELDS_LOADOUT, 4: DESERT_LOADOUT, 5: TRENCHES_LOADOUT, 6: ISLAND_LOADOUT, 7: BUILDING_LOADOUT, 8: SPACE_LOADOUT };
   const WIKI_MODE_LABELS = { 1: 'TUNDRA', 2: 'DUNGEON', 3: 'FIELDS', 4: 'DESERT', 5: 'TRENCHES', 6: 'ISLAND', 7: 'BUILDING', 8: 'SPACE' };
   const WIKI_ENEMIES = ${JSON.stringify(enemyIds.map(id => ({ id })))};
-  const WEAPON_SPECIALS = {};
   let wikiWeaponCatalogCache = null;
 `, orderContext)
+vm.runInContext(`const WEAPON_SPECIALS={${specialsBody}\n};`, orderContext)
+vm.runInContext(`const MODE_SPECIAL_OVERRIDES=${overridesLine};`, orderContext)
 vm.runInContext(`const weaponSpecs={${specs}\n};`, orderContext)
 vm.runInContext(knifeDamage, orderContext)
 vm.runInContext(wikiData, orderContext)
 vm.runInContext(between('const WIKI_WEAPON_ERA_ORDER=', 'function wikiWeaponAction(type){'), orderContext)
 vm.runInContext(actionFn, orderContext)
 vm.runInContext(between('function wikiWeaponFoundIn(type){', 'function wikiWeaponSpread(spec){'), orderContext)
-const orderedIds = vm.runInContext(`wikiWeaponCatalog().map(item => item.id)`, orderContext)
+const orderedCatalog = vm.runInContext(`wikiWeaponCatalog().map(item => ({ id: item.id, special: item.special }))`, orderContext)
+const orderedIds = orderedCatalog.map(item => item.id)
 
 const EXPECTED_WEAPON_GROUPS = [
   // Tundra: starter, then Scout, Ranger, Sapper, Assault, Heavy, Breacher, Infantry, Sniper, Medic, Officer.
@@ -172,6 +180,18 @@ for (const [id, [label, detail]] of Object.entries(EXPECTED)) {
   const action = byId.get(id)?.action
   if (!action) { fail(`expected weapon missing: ${id}`); continue }
   if (action.label !== label || action.detail !== detail) fail(`${id}: got ${action.label} / ${action.detail}; expected ${label} / ${detail}`)
+}
+
+const aa12 = byId.get('aa12')
+if (aa12) {
+  const aa12Special = orderedCatalog.find(item => item.id === 'aa12')?.special
+  if (aa12Special?.name !== 'BEST FOR LAST') fail(`AA-12 wiki special should be BEST FOR LAST, got ${aa12Special?.name || '(none)'}`)
+  if (aa12.meta.note.match(/island|adrenaline/i)) fail('AA-12 wiki note must not reference its former Island loadout or Adrenaline')
+  if (aa12.meta.variants) fail('AA-12 wiki entry should not carry a redundant mode-variant note')
+} else fail('expected weapon missing: aa12')
+for (const [id, word] of [['bat', /Tundra/i], ['rapier', /Dungeon/i], ['rock', /Tundra/i]]) {
+  const item = byId.get(id)
+  if (item && word.test(item.meta.note)) fail(`${id}: wiki note should not reference an unissued or redundant mode (${word})`)
 }
 
 const adams = byId.get('adams')

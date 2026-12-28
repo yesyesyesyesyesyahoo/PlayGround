@@ -144,8 +144,6 @@
 .weapon-special p{margin:0;font:600 10.5px Arial;line-height:1.55;color:#c5d5d0}
 .weapon-special.empty{border-left-color:#3c4d49;background:#091513}
 .weapon-special.empty b{color:#91a7a1}
-.weapon-mode-note{margin-top:10px;padding:9px 12px;border-left:3px solid #ffb77a;background:#ffb77a12;font:600 10px Arial;line-height:1.5;color:#e5cdb9}
-.weapon-mode-note b{display:block;margin-bottom:3px;font:800 8px Arial;letter-spacing:1px;color:#ffb77a}
 .weapon-legend{margin:12px 0 0;padding-top:10px;border-top:1px solid #baff6522;font:700 9px Arial;line-height:1.5;letter-spacing:.3px;color:#829b94}
 .weapon-empty{height:100%}
 .wiki-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 44%,#122a26 0,#07110f 62%)}
@@ -5032,7 +5030,7 @@ const WIKI_WEAPON_FILES={
  mp5:{kind:'Submachine gun',note:`A fast, controllable stream of fire. Run and Gun boosts fire rate and damage while you keep moving.`},
  m249:{kind:'Light machine gun',note:`Sustained belt-fed pressure. The Bipod halves spread and recoil while you stand your ground.`},
  m1014:{kind:'Combat shotgun',note:`An eight-pellet semi-auto breacher. Best for Last makes later shells in the magazine hit harder.`},
- aa12:{kind:'Automatic shotgun',note:`Close-range eight-pellet automatic fire. Adrenaline speeds it up when you are hurt; Building runs instead give it Best for Last.`,variants:`In Building loadouts the AA-12 carries Best for Last instead of Adrenaline.`},
+ aa12:{kind:'Automatic shotgun',note:`Close-range eight-pellet automatic fire. Best for Last makes later shells in the magazine hit harder.`},
  m4:{kind:'Assault rifle',note:`A balanced carbine with Burst Fire: the first round of every burst is perfectly accurate and recoil resets immediately.`},
  awm:{kind:'Bolt-action sniper',note:`A heavy precision rifle. Marksman grants 5x headshots and extra damage at long range.`},
  uzi:{kind:'Compact SMG',note:`Very fast close-range fire. Regeneration heals up to 3 HP with each hit that lands.`},
@@ -5071,8 +5069,8 @@ const WIKI_WEAPON_FILES={
  briquet:{kind:'Sabre briquet',note:`A fast light sabre. Regeneration restores up to 3 HP with each hit.`},
  dart:{kind:'Primitive throwing arm',note:`A balanced throwing dart. Hold to wind up, then release at full charge to throw; an early release spends nothing.`},
  blowdart:{kind:'Blowgun',note:`A five-dart tube. Tap fire to puff one dart at a time; each shot is a single deliberate breath.`},
- bat:{kind:'Legacy club',note:`An older primitive club kept in the archive. It is no longer issued in the current Tundra loadout.`},
- rock:{kind:'Primitive melee arm',note:`A heavy close-range swing despite its name; in the current Tundra loadout the Rock is a melee arm, not a thrown projectile.`},
+ bat:{kind:'Legacy club',note:`An older primitive club kept in the archive.`},
+ rock:{kind:'Primitive melee arm',note:`A heavy close-range melee swing despite its name.`},
  handaxe:{kind:'Primitive axe',note:`A one-handed melee swing with slightly longer reach than a club.`},
  club:{kind:'Primitive club',note:`A simple close-range club for steady melee pressure.`},
  shortbow:{kind:'Primitive bow',note:`A four-arrow shortbow. Hold to draw, release at full charge to loose an arrow; impacts embed arrows in surfaces.`},
@@ -5087,7 +5085,7 @@ const WIKI_WEAPON_FILES={
  halberd:{kind:'Royal polearm',note:`The longest melee reach in the armory at 3 m, balanced by a slower heavy swing.`},
  sword:{kind:'Medieval sword',note:`A balanced one-handed sword with dependable reach and swing speed.`},
  dagger:{kind:'Medieval dagger',note:`A fast short blade with the shortest reach of the medieval swords.`},
- rapier:{kind:'Dueling sword',note:`A quick dueling blade in the archive. It is not issued in the current Dungeon loadout.`},
+ rapier:{kind:'Dueling sword',note:`A quick dueling blade kept in the archive.`},
  crossbow:{kind:'Crossbow',note:`A five-bolt crossbow. Fire one bolt, then manually cock the action before the next shot; bolts embed in surfaces.`},
  longbow:{kind:'Longbow',note:`A six-arrow longbow with the longest draw in the armory. Hold to charge at full draw, then release to loose; impacts embed arrows.`},
  derringer:{kind:'Pocket pistol',note:`A two-round pocket pistol. Both barrels fire on separate trigger presses, then the break action reloads itself automatically.`},
@@ -5184,26 +5182,43 @@ function wikiWeaponAction(type){
  }
  return {key,label:def.label,color:def.color,blurb:def.blurb,detail};
 }
+function wikiWeaponModes(type){
+ const modes=[];
+ for(let mode=1;mode<=8;mode++){
+  const table=MODE_LOADOUTS[mode];
+  if(!table)continue;
+  const found=Object.values(table).some(entry=>{
+   if(!entry)return false;
+   const choices=Array.isArray(entry)?entry:[entry];
+   return choices.some(choice=>choice&&choice.drop===type);
+  });
+  if(found)modes.push(mode);
+ }
+ return modes;
+}
+function wikiWeaponSpecial(type){
+ for(const mode of wikiWeaponModes(type)){
+  const overrides=MODE_SPECIAL_OVERRIDES[mode];
+  if(overrides&&Object.hasOwn(overrides,type))return overrides[type]||null;
+ }
+ return WEAPON_SPECIALS[type]||null;
+}
 function wikiWeaponFoundIn(type){
  if(type==='knife')return ['STARTER · MODES 1–3, 5–8'];
  if(type==='fists')return ['MISSION','ENDLESS'];
  if(type==='derringer')return ['DESERT · STARTER'];
- const modes=[];
- for(let mode=1;mode<=8;mode++){
-  const table=MODE_LOADOUTS[mode];
-  if(table&&Object.values(table).some(entry=>entry&&entry.drop===type))modes.push(WIKI_MODE_LABELS[mode]);
- }
+ const modes=wikiWeaponModes(type).map(mode=>WIKI_MODE_LABELS[mode]);
  return modes.length?[...modes,'MISSION','ENDLESS']:['ARCHIVE ONLY'];
 }
 function wikiWeaponCatalog(){
  if(wikiWeaponCatalogCache)return wikiWeaponCatalogCache;
  const items=Object.keys(weaponSpecs).map(id=>{
   const spec=weaponSpecs[id],meta=WIKI_WEAPON_FILES[id]||{};
-  const action=wikiWeaponAction(id),special=WEAPON_SPECIALS[id]||null;
+  const action=wikiWeaponAction(id),special=wikiWeaponSpecial(id);
   const name=meta.name||spec.name,kind=meta.kind||'Armory file',note=meta.note||'Archive file pending.';
   const foundIn=wikiWeaponFoundIn(id),placement=wikiWeaponPlacement(id);
   const search=[name,kind,action.label,action.detail,note,foundIn.join(' '),special?special.name+' '+special.desc:''].join(' ').toLowerCase();
-  return {id,name,kind,action,note,variants:meta.variants||'',special,foundIn,placement,search};
+  return {id,name,kind,action,note,special,foundIn,placement,search};
  });
  items.sort((a,b)=>wikiWeaponPlacementRank(a.placement)-wikiWeaponPlacementRank(b.placement)||a.name.localeCompare(b.name));
  items.forEach((item,index)=>{item.number=String(index+1).padStart(2,'0')});
@@ -5276,7 +5291,6 @@ function renderWikiWeaponDetail(item,all){
    <div class="weapon-field-notes"><small>FIELD NOTES</small><p>${item.note}</p><div class="weapon-found"><small>FOUND IN</small><div class="weapon-chips">${chips}</div></div></div>
    <div class="weapon-special${item.special?'':' empty'}"><small>WEAPON SPECIAL</small>${specialHtml}</div>
   </div>
-  ${item.variants?`<div class="weapon-mode-note"><b>MODE VARIANT</b>${item.variants}</div>`:''}
  </article>
  <p class="weapon-legend">Stats list base damage per trigger pull (all pellets included) and raw cycle timings. Enemy hit zones, specials, mode rules and difficulty can change actual results. Except for self-reloading arms, an empty weapon drops away and returns your starter.</p>`;
 }
@@ -6383,10 +6397,9 @@ const WEAPON_SPECIALS={
  c96:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'}
 };
-// A few weapons change specials by loadout. In the Dungeon the Axe is a plain
-// medieval drop, so it loses the Regenerating special it carries in the Desert.
-// In the Building the AA-12 is a pellet weapon instead of the island's
-// Adrenaline gun.
+// A few weapons change specials by mode. In the Dungeon the Battleaxe is a
+// plain medieval drop with no special; in the Building the AA-12 carries
+// Best for Last.
 // Space weapon colours for tracers; arms without a defining colour keep the
 // default warm tracer.
 const TRACER_COLORS={lightpistol:0xff9a2e,technosniper:0x54ff8a,pulsemachine:0xff3ce0,electrozapper:0xffe64a,plasmacannon:0xb44bff,laserrifle:0xff3b3b,railgun:0x4aa8ff,syringegun:0x4affea,goldenrevolver:0xffd24a};
