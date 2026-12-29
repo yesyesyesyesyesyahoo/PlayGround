@@ -3839,7 +3839,7 @@ const ISLAND_LOADOUT={
  Breacher:{weapon:'WINCHESTER 1912',drop:'winchester1912',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.52,pellets:8}},
  Infantry:{weapon:'M1 GARAND + BAYONET',drop:'m1garand',fire:{rate:.5,damage:15,burst:1,cooldown:2.2,accuracy:.72}},
  Sniper:{weapon:'KAR98K',drop:'kar98k',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
- Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
+ Medic:{weapon:'DE LISLE CARBINE',drop:'delisle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
  Officer:{weapon:'LUGER P08',drop:'luger',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
 };
 // The former Island table is still used by the original eight-era Mission
@@ -3971,7 +3971,7 @@ const MENU_TEXTS={
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  4:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
  5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - an M1911, an RSC 1917, a double-barrel shotgun, an MP-18, a Chauchat, a trench gun, a Lebel 1886, a scoped M1903 Springfield, an SMLE and a Webley Mk VI - and clear the trench line.',
- 6:'A tropical island held by trench-era troops. Start with the Rusted Knife, which stealth-kills enemies who have not spotted you, take the weapons dropped by the fallen - a TT-33, SVT-40, MP40, M1A1, MG 34, Winchester 1912, M1 Garand, Kar98K, SMLE and Luger P08 - and eliminate every hostile.',
+ 6:'A tropical island held by trench-era troops. Start with the Rusted Knife, which stealth-kills enemies who have not spotted you, take the weapons dropped by the fallen - a TT-33, SVT-40, MP40, M1A1, MG 34, Winchester 1912, M1 Garand, Kar98K, De Lisle Carbine and Luger P08 - and eliminate every hostile.',
  7:'Deep rainforest ruins. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and clear the jungle.',
  8:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
  9:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
@@ -5307,6 +5307,7 @@ const WIKI_WEAPON_OVERRIDES={
  lebel:{action:'manual',detail:'Bolt-action'},
  kar98k:{action:'manual',detail:'Bolt-action'},
  smle:{action:'manual',detail:'Bolt-action'},
+ delisle:{action:'manual',detail:'Bolt-action'},
  trenchgun:{action:'manual',detail:'Pump-action'},
  winchester1912:{action:'manual',detail:'Pump-action'},
  crossbow:{action:'manual',detail:'Crossbow'},
@@ -5361,6 +5362,7 @@ const WIKI_WEAPON_FILES={
  springfield:{kind:'Bolt-action sniper',note:`The scoped M1903 Springfield. Marksman grants 5x headshots and extra damage at long range.`},
  kar98k:{kind:'Bolt-action sniper',note:`A scoped Mauser with Marksman: 5x headshots and increased long-range damage.`},
  smle:{kind:'Bolt-action rifle',note:`A 10-round bolt rifle with Regeneration, healing up to 3 HP per hit.`},
+ delisle:{kind:'Suppressed carbine',note:`A seven-round integrally suppressed .45 carbine. Its Regeneration special heals up to 3 HP per hit.`},
  luger:{kind:'Service pistol',note:`An eight-round Luger P08 with Bullseye: close-range headshot kills and 30% damage reduction while held.`},
  webley:{kind:'Revolver',note:`A British top-break revolver with Bullseye: close-range headshot execution and 30% damage reduction.`},
  // Island class swaps, sharing the Trenches period roster.
@@ -5996,6 +5998,26 @@ const fpSks=fpBuild([
  [new THREE.TorusGeometry(.03,.006,5,10,Math.PI),fpMetal,0,-.075,-.02,0,0,Math.PI],
  [new THREE.BoxGeometry(.02,.03,.025),fpDark,0,-.075,-.06]
 ],-1.38);
+// De Lisle-style bolt-action carbine: short wood-stocked receiver with a
+// thick integral suppressor replacing the exposed rifle barrel.
+const fpDelisle=fpBuild([
+ [new THREE.BoxGeometry(.12,.14,.5),fpWood,0,0,-.02],
+ [new THREE.BoxGeometry(.075,.09,.46),fpMetal,0,.01,-.5],
+ [new THREE.CylinderGeometry(.018,.018,.44,8),fpMetal,0,.03,-.84,Math.PI/2],
+ [new THREE.CylinderGeometry(.058,.058,.48,12),fpDark,0,.03,-1.12,Math.PI/2],
+ [new THREE.CylinderGeometry(.063,.063,.035,12),fpMetal,0,.03,-.9,Math.PI/2],
+ [new THREE.CylinderGeometry(.063,.063,.025,12),fpMetal,0,.03,-1.36,Math.PI/2],
+ [new THREE.BoxGeometry(.07,.16,.11),fpWood,0,-.13,.12,.24],
+ [new THREE.BoxGeometry(.05,.035,.28),fpWood,0,.065,-.58],
+ [new THREE.BoxGeometry(.14,.16,.06),fpWood,0,-.01,.26,.04],
+ [new THREE.CylinderGeometry(.01,.01,.07,6),fpMetal,.055,.02,-.14,0,0,Math.PI/2],
+ [new THREE.SphereGeometry(.014,6,5),fpMetal,.095,.02,-.14],
+ [new THREE.BoxGeometry(.04,.1,.08),fpMetal,0,-.085,-.24],
+ [new THREE.TorusGeometry(.03,.006,5,10,Math.PI),fpMetal,0,-.075,-.02,0,0,Math.PI],
+ [new THREE.BoxGeometry(.02,.03,.025),fpDark,0,-.075,-.06],
+ [new THREE.BoxGeometry(.016,.04,.025),fpMetal,0,.09,-.88],
+ [new THREE.BoxGeometry(.072,.012,.1),fpDark,0,.055,-.48]
+],-1.4);
 const fpMp5=fpBuild([
  [new THREE.BoxGeometry(.1,.12,.34),fpMetal,0,0,-.14],
  [new THREE.BoxGeometry(.08,.1,.22),fpDark,0,0,-.4],
@@ -6433,7 +6455,7 @@ const fpDerringer=new THREE.Group();
  fpDerringer.userData.baseY=-.43;fpDerringer.userData.baseZ=-1.16;fpDerringer.userData.baseRZ=.02;
  fpDerringer.position.set(.52,-.43,-1.16);fpDerringer.rotation.set(.03,.06,.02);fpDerringer.scale.setScalar(.68);fpDerringer.visible=false;camera.add(fpDerringer);
 })();
-const fpModels={fists,knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,slingshot:fpSlingshot,derringer:fpDerringer,glock:pistol,sks:fpSks,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
+const fpModels={fists,knife,machete,sabre,energysword,axe,pitchfork,falchion,longsword,sword,dagger,rapier,spear,javelin,halberd,crossbow,longbow,stick:fpStick,dart:fpDart,blowgun:fpBlowgun,bat:fpBat,rock:fpRock,club:fpClub,tomahawk:fpTomahawk,slingshot:fpSlingshot,derringer:fpDerringer,glock:pistol,sks:fpSks,delisle:fpDelisle,mp5:fpMp5,m249:fpM249,m1014:fpM1014,aa12:fpAA12,m4:fpM4,awm:fpAWM,uzi:fpUzi,revolver:fpRevolver,lightpistol:fpLightPistol,technosniper:fpTechnoSniper,pulsemachine:fpPulseMachine,electrozapper:fpElectroZapper,plasmacannon:fpPlasmaCannon,steelgun:fpSteelGun,laserrifle:fpLaserRifle,railgun:fpRailgun,syringegun:fpSyringeGun,goldenrevolver:fpGoldenRevolver};
 // Build a compact third-person/dropped template from a first-person model:
 // hands, muzzle flashes and hidden add-on groups are stripped, and all parts
 // are baked per material into merged geometry shared by every clone.
@@ -6564,6 +6586,7 @@ const weaponSpecs={
  mp40:{name:'MP40',mag:32,damage:11,interval:92,model:'mp5',fireType:'full',spread:.05},
  winchester1912:{name:'WINCHESTER 1912',mag:6,damage:75,interval:820,model:'m1014',fireType:'bolt',spread:.125,pellets:8,boltTime:340},
  m1garand:{name:'M1 GARAND + BAYONET',mag:8,damage:55,interval:430,model:'awm',fireType:'semi',spread:.012},
+ delisle:{name:'DE LISLE CARBINE',mag:7,damage:50,interval:800,model:'delisle',fireType:'bolt',spread:.012,boltTime:300},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
  // (Mode 3 ranged damage is tripled below, after the table is complete.)
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
@@ -6636,7 +6659,7 @@ const weaponSpecs={
 // Mode 3 (Fields) ranged arms deal triple damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
 // Mode 5 (Trenches) and Mode 6 (Island) ranged arms deal 50% more damage.
-for(const type of ['m1911','rsc1917','dbshotgun','mp18','chauchat','m1a1','mg34','trenchgun','lebel','springfield','kar98k','smle','luger','webley','tt33','svt40','mp40','winchester1912','m1garand'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
+for(const type of ['m1911','rsc1917','dbshotgun','mp18','chauchat','m1a1','mg34','trenchgun','lebel','springfield','kar98k','smle','delisle','luger','webley','tt33','svt40','mp40','winchester1912','m1garand'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
@@ -6698,6 +6721,7 @@ const WEAPON_SPECIALS={
  springfield:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ delisle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  luger:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  // Island class swaps.

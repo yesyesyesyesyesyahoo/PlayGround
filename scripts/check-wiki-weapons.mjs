@@ -81,7 +81,7 @@ const EXPECTED_WEAPON_GROUPS = [
   ['derringer', 'coltcarbine', 'winchester', 'tabatiere', 'steyr1912', 'madsen', 'dbwild', 'martini', 'sharps', 'c96', 'adams'],
   ['m1911', 'rsc1917', 'trenchgun', 'mp18', 'chauchat', 'dbshotgun', 'lebel', 'springfield', 'smle', 'webley'],
   // Island shares the Trenches roster and swaps in its own period arms.
-  ['tt33', 'svt40', 'mp40', 'm1a1', 'mg34', 'winchester1912', 'm1garand', 'kar98k', 'luger'],
+  ['tt33', 'svt40', 'mp40', 'm1a1', 'mg34', 'winchester1912', 'm1garand', 'kar98k', 'delisle', 'luger'],
   // Jungle carries the former Island roster.
   ['deserteagle', 'sks', 'famas', 'mp5', 'm60', 'm1014', 'ak47', 'steyrscout', 'uzi', 'python'],
   ['glock', 'dragunov', 'ump45', 'p90', 'm249', 'aa12', 'm4', 'awm', 'mac10', 'sw500'],
@@ -135,6 +135,7 @@ const EXPECTED = {
   lebel: ['Manual action', 'Bolt-action'],
   kar98k: ['Manual action', 'Bolt-action'],
   smle: ['Manual action', 'Bolt-action'],
+  delisle: ['Manual action', 'Bolt-action'],
   trenchgun: ['Manual action', 'Pump-action'],
   winchester1912: ['Manual action', 'Pump-action'],
   coltcarbine: ['Manual action', 'Revolving cylinder'],
@@ -209,7 +210,8 @@ expectFoundIn('mp18', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', '
 expectFoundIn('chauchat', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('lebel', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('springfield', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('smle', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('smle', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('delisle', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('luger', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('webley', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('tt33', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
