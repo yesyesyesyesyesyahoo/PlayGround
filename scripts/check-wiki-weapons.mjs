@@ -79,14 +79,14 @@ const EXPECTED_WEAPON_GROUPS = [
   ['falchion', 'crossbow', 'battleaxe', 'pike', 'longsword', 'javelin', 'sword', 'longbow', 'dagger', 'halberd'],
   ['carbine', 'musket', 'axe', 'musketoon', 'nockgun', 'blunderbuss', 'musketbayonet', 'rifle', 'briquet', 'flintlock'],
   ['derringer', 'coltcarbine', 'winchester', 'tabatiere', 'steyr1912', 'madsen', 'dbwild', 'martini', 'sharps', 'c96', 'adams'],
-  ['m1911', 'rsc1917', 'trenchgun', 'mp18', 'chauchat', 'dbshotgun', 'lebel', 'springfield', 'smle', 'luger'],
+  ['m1911', 'rsc1917', 'trenchgun', 'mp18', 'chauchat', 'dbshotgun', 'lebel', 'springfield', 'smle', 'webley'],
   // Island shares the Trenches roster and swaps in its own period arms.
-  ['tt33', 'svt40', 'mp40', 'winchester1912', 'm1garand'],
+  ['tt33', 'svt40', 'mp40', 'm1a1', 'mg34', 'winchester1912', 'm1garand', 'kar98k', 'luger'],
   // Jungle carries the former Island roster.
   ['deserteagle', 'sks', 'famas', 'mp5', 'm60', 'm1014', 'ak47', 'steyrscout', 'uzi', 'python'],
   ['glock', 'dragunov', 'ump45', 'p90', 'm249', 'aa12', 'm4', 'awm', 'mac10', 'sw500'],
   ['lightpistol', 'technosniper', 'steelgun', 'electrozapper', 'plasmacannon', 'pulsemachine', 'laserrifle', 'railgun', 'syringegun', 'goldenrevolver'],
-  ['fists', 'bat', 'kar98k', 'm1a1', 'mg34', 'rapier', 'revolver', 'webley']
+  ['fists', 'bat', 'rapier', 'revolver']
 ]
 const expectedOrder = EXPECTED_WEAPON_GROUPS.flat()
 const orderIssues = []
@@ -205,20 +205,21 @@ expectFoundIn('glock', ['BUILDING', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 
 expectFoundIn('lightpistol', ['SPACE', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING'])
 expectFoundIn('deserteagle', ['JUNGLE', 'MISSION', 'ENDLESS'], ['ISLAND', 'BUILDING', 'SPACE'])
 expectFoundIn('m1911', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('mp18', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('chauchat', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('mp18', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('chauchat', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('lebel', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('springfield', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('luger', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('springfield', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('smle', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('luger', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('webley', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('tt33', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('svt40', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('mp40', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('winchester1912', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('m1garand', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('m1a1', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
-expectFoundIn('mg34', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
-expectFoundIn('kar98k', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
-expectFoundIn('webley', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
+expectFoundIn('m1a1', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('mg34', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('kar98k', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('knife', ['STARTER · MODES 1–3, 5–9'], ['BUILDING', 'SPACE'])
 for (const [id, word] of [['bat', /Tundra/i], ['rapier', /Dungeon/i], ['rock', /Tundra/i]]) {
   const item = byId.get(id)
