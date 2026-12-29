@@ -1012,15 +1012,19 @@ function flushUnderlaySwaps(g){
  swaps.clear();
 }
 // Find the left/right breast apex UVs on the body mesh so skimpy level 3 can
-// add small brownish-pink chest dots only where the top undergarment sits.
+// add detailed areolae only where the top undergarment sits.
 const _chestDotV=new THREE.Vector3(),_chestEye=new THREE.Vector3(),_chestHead=new THREE.Vector3();
-// Chest dots and the pelvic line share one accent per enemy: a warm brown at
+// Chest dots and the pelvic crease share one accent per enemy: a warm brown at
 // one end of the range, a soft pink at the other, picked deterministically
 // from the archetype so a body keeps the same colour across deaths/revives.
-function undergarmentAccent(archetype){
+function undergarmentSeed(archetype){
  let hash=0;
  const name=archetype||'';
  for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))>>>0;
+ return hash>>>0;
+}
+function undergarmentAccent(archetype){
+ const hash=undergarmentSeed(archetype);
  const t=(hash%1000)/999;
  const brown=[168,104,92],pink=[224,132,154];
  return [
@@ -1062,7 +1066,7 @@ function chestDotUVs(g,o,pos,uv){
   arr.sort((a,b)=>b.p-a.p);
   const top=arr.slice(0,6);let su=0,sv=0;
   for(const t of top){su+=t.u;sv+=t.v}
-  dots.push({u:su/top.length,v:sv/top.length});
+  dots.push({u:su/top.length,v:sv/top.length,side:k});
  }
  return dots;
 }
@@ -1100,7 +1104,7 @@ function lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb){
   if(md[k*4+3]<16)continue;
   const r=data[k*4],gg=data[k*4+1],b=data[k*4+2];
   if(data[k*4+3]<64||isSkinRgb(r,gg,b))continue;
-  pts.push({u,v});
+  pts.push({u,v,y:_lowerV.y});
  }
  if(pts.length<2)return null;
  const us=pts.map(p=>p.u).sort((a,b)=>a-b);
@@ -1111,8 +1115,41 @@ function lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb){
  for(const p of linePts){minV=Math.min(minV,p.v);maxV=Math.max(maxV,p.v);su+=p.u}
  const len=maxV-minV;
  if(len<.02)return null;
+ // Remember which UV end is the waist and which is the gusset from the mesh
+ // height, so fold accents can be placed toward the correct end regardless
+ // of the atlas orientation.
+ const byY=linePts.slice().sort((a,b)=>b.y-a.y);
+ const endN=Math.max(1,Math.ceil(byY.length*.2));
+ let waistV=0,crotchV=0;
+ for(let i=0;i<endN;i++){waistV+=byY[i].v;crotchV+=byY[byY.length-1-i].v}
+ waistV/=endN;crotchV/=endN;
+ // Sample the centreline in UV-height bands and smooth it, so a slightly
+ // curved pelvis island gets a curved crease instead of one fixed u.
+ const bandCount=9,bandPts=Array.from({length:bandCount},()=>[]);
+ for(const p of linePts){
+  const bi=Math.max(0,Math.min(bandCount-1,Math.floor((p.v-minV)/len*bandCount)));
+  bandPts[bi].push(p);
+ }
+ let centers=bandPts.map(arr=>{
+  if(!arr.length)return null;
+  let sum=0;for(const p of arr)sum+=p.u;return sum/arr.length;
+ });
+ for(let i=0;i<bandCount;i++){
+  if(centers[i]!=null)continue;
+  let a=i-1,b=i+1;
+  while(a>=0&&centers[a]==null)a--;
+  while(b<bandCount&&centers[b]==null)b++;
+  centers[i]=a>=0&&b<bandCount?(centers[a]+centers[b])/2:a>=0?centers[a]:b<bandCount?centers[b]:uMed;
+ }
+ for(let pass=0;pass<2;pass++){
+  const prev=centers;
+  centers=prev.map((u,i)=>i===0||i===bandCount-1?u:prev[i-1]*.25+u*.5+prev[i+1]*.25);
+ }
+ const path=[{v:minV,u:centers[0]}];
+ for(let i=0;i<bandCount;i++)path.push({v:minV+len*(i+.5)/bandCount,u:centers[i]});
+ path.push({v:maxV,u:centers[bandCount-1]});
  // Keep the line just inside the waistband and gusset edges.
- return {u:su/linePts.length,v0:minV+len*.08,v1:maxV-len*.08};
+ return {u:su/linePts.length,v0:minV+len*.08,v1:maxV-len*.08,path,waistV,crotchV};
 }
 // VRoid underwear is painted into the body texture (often black or blue).
 // Build a class-coloured copy of those texels while leaving skin and shading
@@ -1134,6 +1171,37 @@ function decorateUndergarments(g,archetype){
   const c=hsv(r,gg,b);
   let dh=Math.abs(c.h-skinHsv.h);if(dh>180)dh=360-dh;
   return c.v>.35&&c.s>.05&&c.s<.6&&dh<16;
+ };
+ // Skin-detail palette: keep the shared accent hue but pull value toward each
+ // enemy's skin tone so the same dots read naturally on pale and dark bodies.
+ const detailSeed=undergarmentSeed(archetype);
+ const detailRand=key=>{
+  let x=(detailSeed^Math.imul((key|0)+1,0x9e3779b1))>>>0;
+  x=Math.imul(x^(x>>>16),0x7feb352d)>>>0;
+  x=Math.imul(x^(x>>>15),0x846ca68b)>>>0;
+  return ((x^(x>>>16))>>>0)/4294967296;
+ };
+ const ditherAt=(x,y)=>{
+  let h=(Math.imul(x+1,374761393)^Math.imul(y+1,668265263)^detailSeed)>>>0;
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;
+  return ((h^(h>>>16))>>>0)/4294967296-.5;
+ };
+ const clampRgb=rgb=>rgb.map(v=>Math.max(0,Math.min(255,v)));
+ const blendRgb=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ const scaleRgb=(rgb,f)=>[rgb[0]*f,rgb[1]*f,rgb[2]*f];
+ const lumRgb=rgb=>rgb[0]*.299+rgb[1]*.587+rgb[2]*.114;
+ const withLum=(rgb,lum)=>clampRgb(scaleRgb(rgb,lum/Math.max(1,lumRgb(rgb))));
+ const skinRgb=clampRgb([tone.r*255,tone.g*255,tone.b*255]);
+ const skinLum=lumRgb(skinRgb),darkSkin=scaleRgb(skinRgb,.62);
+ const detailPalette={
+  outer:withLum(blendRgb(accent,skinRgb,.68),Math.min(245,skinLum*.92)),
+  areola:withLum(blendRgb(accent,darkSkin,.42),Math.min(240,skinLum*.78)),
+  core:withLum(blendRgb(scaleRgb(accent,.66),[84,42,42],.30),Math.min(225,skinLum*.55)),
+  papilla:withLum(blendRgb(scaleRgb(accent,.50),[54,26,30],.38),Math.min(210,skinLum*.42)),
+  light:withLum(blendRgb(skinRgb,[255,240,232],.42),Math.min(248,skinLum*1.22)),
+  crease:withLum(blendRgb(accent,darkSkin,.62),Math.min(238,skinLum*.74)),
+  creaseCore:withLum(blendRgb(scaleRgb(accent,.55),[58,28,32],.34),Math.min(215,skinLum*.50)),
+  fold:withLum(blendRgb(accent,scaleRgb(skinRgb,.80),.64),Math.min(242,skinLum*.84))
  };
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -1304,52 +1372,162 @@ function decorateUndergarments(g,archetype){
        if(!isSkinRgb(orig[i*4],orig[i*4+1],orig[i*4+2]))clothMask[i]=1;
       }
      }
-     // Draw the lower-garment front crease (brownish-pink, matching the chest
-     // dots). `blocked(i)` skips texels covered by remaining cloth/garments.
+     // Draw the lower-garment front crease along the mesh-derived centreline:
+     // a tapered soft halo, faint flanking sheen, a skin-blended mid shadow, a
+     // narrow dark core, and subtle folds at the gusset end. `blocked(i)` skips
+     // texels covered by remaining cloth/garments.
      const paintLowerLine=blocked=>{
       if(!lowerLine)return;
-      const [dotR,dotG,dotB]=accent;
-      const cx=lowerLine.u*w;
+      const strength=exact?1:.86;
+      const baseHalf=Math.max(1.6,w*.0032);
+      const rawPath=lowerLine.path&&lowerLine.path.length?lowerLine.path:[{v:lowerLine.v0,u:lowerLine.u},{v:lowerLine.v1,u:lowerLine.u}];
+      const path=rawPath.slice().sort((a,b)=>a.v-b.v);
+      const uAtV=v=>{
+       if(v<=path[0].v)return path[0].u;
+       const last=path[path.length-1];if(v>=last.v)return last.u;
+       let lo=0,hi=path.length-1;
+       while(hi-lo>1){const mid=(lo+hi)>>1;if(path[mid].v<=v)lo=mid;else hi=mid}
+       const a=path[lo],b=path[hi],t=(v-a.v)/Math.max(1e-6,b.v-a.v);
+       return a.u+(b.u-a.u)*t;
+      };
+      const centerAtY=y=>uAtV(flip?1-y/h:y/h)*w;
       const yA=(flip?1-lowerLine.v0:lowerLine.v0)*h;
       const yB=(flip?1-lowerLine.v1:lowerLine.v1)*h;
       const yMin=Math.min(yA,yB),yMax=Math.max(yA,yB),span=Math.max(1,yMax-yMin);
-      const half=Math.max(1.6,w*.0032),fade=Math.max(1,span*.16);
+      const yWaist=(flip?1-lowerLine.waistV:lowerLine.waistV)*h;
+      const yCrotch=(flip?1-lowerLine.crotchV:lowerLine.crotchV)*h;
+      const yDir=Math.sign(yWaist-yCrotch)||1;
+      const spanFull=Math.max(1,Math.abs(yWaist-yCrotch));
+      const tinted=(x,y,color,a)=>{
+       if(a<=0)return;
+       const i=(y*w+x)*4;
+       px[i]=px[i]*(1-a)+color[0]*a;
+       px[i+1]=px[i+1]*(1-a)+color[1]*a;
+       px[i+2]=px[i+2]*(1-a)+color[2]*a;
+      };
+      const softStroke=(x0,y0,x1,y1,rad,maxA,color)=>{
+       const dx=x1-x0,dy=y1-y0,len2=dx*dx+dy*dy;
+       if(len2<1e-4)return;
+       const pad=rad+1.5;
+       const xa=Math.max(0,Math.floor(Math.min(x0,x1)-pad)),xb=Math.min(w-1,Math.ceil(Math.max(x0,x1)+pad));
+       const ya=Math.max(0,Math.floor(Math.min(y0,y1)-pad)),yb=Math.min(h-1,Math.ceil(Math.max(y0,y1)+pad));
+       for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+        const qx=x+.5-x0,qy=y+.5-y0;
+        const t=Math.max(0,Math.min(1,(qx*dx+qy*dy)/len2));
+        const ex=qx-dx*t,ey=qy-dy*t,dist=Math.hypot(ex,ey);
+        if(dist>=rad)continue;
+        const i0=y*w+x;if(blocked&&blocked(i0))continue;
+        const across=1-(dist/rad)*(dist/rad);
+        const taper=Math.pow(Math.sin(Math.PI*t),.65);
+        tinted(x,y,color,maxA*strength*across*across*taper);
+       }
+      };
+      // Soft mons highlight and paired inguinal fold hints, kept below the
+      // crease so they read as skin relief rather than extra lines.
+      if(spanFull>16){
+       const yM=yWaist-yDir*spanFull*.24,xM=centerAtY(yM);
+       const rx=Math.max(3,baseHalf*2.3),ry=Math.max(6,baseHalf*5.4);
+       for(let y=Math.max(0,Math.floor(yM-ry));y<=Math.min(h-1,Math.ceil(yM+ry));y++){
+        for(let x=Math.max(0,Math.floor(xM-rx));x<=Math.min(w-1,Math.ceil(xM+rx));x++){
+         const ex=(x+.5-xM)/rx,ey=(y+.5-yM)/ry,rr=ex*ex+ey*ey;
+         if(rr>=1)continue;
+         const i0=y*w+x;if(blocked&&blocked(i0))continue;
+         const a=(1-rr)*(1-rr)*.11*strength;
+         tinted(x,y,detailPalette.light,a);
+        }
+       }
+      }
+      if(spanFull>24){
+       const yF=yCrotch+yDir*spanFull*.12,xF=centerAtY(yF);
+       const reach=Math.max(8,w*.022),rise=spanFull*.24,foldRad=Math.max(1.1,w*.0017);
+       softStroke(xF,yF,xF-reach,yF+yDir*rise,foldRad,.15,detailPalette.fold);
+       softStroke(xF,yF,xF+reach,yF+yDir*rise,foldRad,.15,detailPalette.fold);
+      }
+      const widthSeed=.92+detailRand(101)*.16;
       for(let y=Math.floor(yMin);y<=Math.ceil(yMax);y++){
        if(y<0||y>=h)continue;
-       const edge=Math.min(1,(y-yMin)/fade,(yMax-y)/fade);
+       const t=Math.max(0,Math.min(1,(y+.5-yMin)/span));
+       const edgeRaw=Math.min(1,t/.18,(1-t)/.18);
+       const edge=edgeRaw*edgeRaw*(3-2*edgeRaw);
        if(edge<=0)continue;
-       const rowAlpha=.8*edge;
-       for(let x=Math.floor(cx-half);x<=Math.ceil(cx+half);x++){
-        if(x<0||x>=w)continue;
-        const dx=Math.abs(x-cx);if(dx>=half)continue;
-        const i=y*w+x;if(blocked&&blocked(i))continue;
-        const a=rowAlpha*Math.cos(dx/half*Math.PI/2);
-        px[i*4]=px[i*4]*(1-a)+dotR*a;
-        px[i*4+1]=px[i*4+1]*(1-a)+dotG*a;
-        px[i*4+2]=px[i*4+2]*(1-a)+dotB*a;
+       const cx=centerAtY(y+.5);
+       const widthT=(.55+.45*Math.sin(Math.PI*t))*widthSeed;
+       const haloHalf=baseHalf*2.15*widthT,ridgeHalf=baseHalf*1.75*widthT;
+       const midHalf=baseHalf*1.0*widthT,coreHalf=Math.max(.7,baseHalf*.30*widthT);
+       const x0=Math.max(0,Math.floor(cx-haloHalf-1)),x1=Math.min(w-1,Math.ceil(cx+haloHalf+1));
+       for(let x=x0;x<=x1;x++){
+        const d=Math.abs(x+.5-cx);if(d>=haloHalf)continue;
+        const i0=y*w+x;if(blocked&&blocked(i0))continue;
+        const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
+        const apply=(col,a)=>{
+         if(a<=0)return;
+         cr=cr*(1-a)+col[0]*a;cg=cg*(1-a)+col[1]*a;cb=cb*(1-a)+col[2]*a;
+        };
+        const th=d/haloHalf;
+        apply(detailPalette.crease,.16*strength*edge*Math.pow(1-th*th,1.6));
+        if(d<ridgeHalf){
+         const band=Math.max(0,1-Math.abs(d/ridgeHalf-.72)/.28);
+         apply(detailPalette.light,.06*strength*edge*band*band);
+        }
+        if(d<midHalf){
+         const tm=d/midHalf;
+         apply(detailPalette.crease,.34*strength*edge*Math.pow(1-tm*tm,1.3));
+        }
+        if(d<coreHalf){
+         const tc=d/coreHalf;
+         apply(detailPalette.creaseCore,.58*strength*edge*Math.pow(1-tc*tc,1.1));
+        }
+        const dth=ditherAt(x,y);
+        px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
        }
       }
      };
-     // Two soft brownish-pink chest dots at the breast apex UVs, skipped where
-     // an undergarment still covers them (levels 1-2); painted fully at level 3.
+     // Layered areolae at the breast apex UVs: soft outer halo, feathered disc,
+     // darker central zone, tiny papilla core and off-centre relief highlight.
+     // The geometry-derived UV anchor and deterministic size/shape variation per
+     // side/archetype keep the pair natural. Skipped where an undergarment still
+     // covers them (levels 1-2); painted fully at level 3.
      const paintChestDots=blocked=>{
       if(!dots||!dots.length)return;
-      const [dotR,dotG,dotB]=accent;
-      for(const d of dots){
-       const cx=d.u*w,cy=(flip?1-d.v:d.v)*h,rad=Math.max(3,w*.0085);
-       const x0=Math.max(0,Math.floor(cx-rad-1)),x1=Math.min(w-1,Math.ceil(cx+rad+1));
-       const y0=Math.max(0,Math.floor(cy-rad-1)),y1=Math.min(h-1,Math.ceil(cy+rad+1));
+      const strength=exact?1:.86;
+      dots.forEach((d,index)=>{
+       const key=(d.side==='R'?53:17)+index*7;
+       const baseRad=Math.max(3,w*.0084)*(.9+detailRand(key)*.24);
+       const rx=baseRad*(.94+detailRand(key+1)*.14),ry=baseRad*(.94+detailRand(key+2)*.14);
+       const rot=(detailRand(key+3)-.5)*.7,cosR=Math.cos(rot),sinR=Math.sin(rot);
+       const cx=d.u*w+(detailRand(key+4)-.5)*baseRad*.18;
+       const cy=(flip?1-d.v:d.v)*h+(detailRand(key+5)-.5)*baseRad*.18;
+       const haloRx=rx*1.55,haloRy=ry*1.55,reach=Math.max(haloRx,haloRy)+1;
+       const x0=Math.max(0,Math.floor(cx-reach)),x1=Math.min(w-1,Math.ceil(cx+reach));
+       const y0=Math.max(0,Math.floor(cy-reach)),y1=Math.min(h-1,Math.ceil(cy+reach));
+       const coreR=Math.max(1.25,baseRad*.24);
        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-        const dx=x-cx,dy=y-cy,dist=Math.sqrt(dx*dx+dy*dy);
-        if(dist>rad)continue;
+        const dx=x+.5-cx,dy=y+.5-cy;
+        const ux=dx*cosR+dy*sinR,uy=-dx*sinR+dy*cosR;
+        const tH=Math.hypot(ux/haloRx,uy/haloRy);
+        if(tH>=1)continue;
         const i0=y*w+x;if(blocked&&blocked(i0))continue;
-        const t=dist/rad,a=.86*(1-t*t);
-        const i=i0*4;
-        px[i]=px[i]*(1-a)+dotR*a;
-        px[i+1]=px[i+1]*(1-a)+dotG*a;
-        px[i+2]=px[i+2]*(1-a)+dotB*a;
+        const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
+        const apply=(col,a)=>{
+         if(a<=0)return;
+         cr=cr*(1-a)+col[0]*a;cg=cg*(1-a)+col[1]*a;cb=cb*(1-a)+col[2]*a;
+        };
+        apply(detailPalette.outer,.17*strength*Math.pow(1-tH*tH,1.6));
+        const t=Math.hypot(ux/rx,uy/ry);
+        if(t<1){
+         apply(detailPalette.areola,.60*strength*Math.pow(1-t*t,.9));
+         const t2=t/.58;
+         if(t2<1)apply(detailPalette.core,.26*strength*Math.pow(1-t2*t2,1.2));
+        }
+        const pr=Math.hypot(ux,uy)/coreR;
+        if(pr<1)apply(detailPalette.papilla,.44*strength*Math.pow(1-pr*pr,1.2));
+        const hlR=Math.max(1,coreR*.46);
+        const ht=Math.hypot((dx+coreR*.32)/hlR,(dy+coreR*.32)/hlR);
+        if(ht<1)apply(detailPalette.light,.20*strength*Math.pow(1-ht*ht,1.5));
+        const dth=ditherAt(x,y);
+        px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
        }
-      }
+      });
      };
      if(exact){
       // Skin level: flood the undergarment region inward from its outline,
@@ -1498,9 +1676,9 @@ function decorateUndergarments(g,archetype){
        px[i*4+1]=Math.max(0,Math.min(255,px[i*4+1]+dl));
        px[i*4+2]=Math.max(0,Math.min(255,px[i*4+2]+dl));
       }
-      // A soft vertical crease along the front centre of the lower
-      // undergarment, in the same brownish-pink as the chest dots.
-      paintLowerLine(i=>state[i]===0);
+      // A tapered skin crease along the front centre of the lower
+      // undergarment, with soft flanking relief and gusset folds.
+      paintLowerLine(null);
      }else if(!alive){
       // THREE.Color(hex) stores working-linear components, while the canvas
       // pixels are authored in sRGB. Convert once so the level-2 class colour
