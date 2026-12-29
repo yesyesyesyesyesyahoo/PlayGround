@@ -144,8 +144,6 @@
 .weapon-special p{margin:0;font:600 10.5px Arial;line-height:1.55;color:#c5d5d0}
 .weapon-special.empty{border-left-color:#3c4d49;background:#091513}
 .weapon-special.empty b{color:#91a7a1}
-.weapon-mode-note{margin-top:10px;padding:9px 12px;border-left:3px solid #ffb77a;background:#ffb77a12;font:600 10px Arial;line-height:1.5;color:#e5cdb9}
-.weapon-mode-note b{display:block;margin-bottom:3px;font:800 8px Arial;letter-spacing:1px;color:#ffb77a}
 .weapon-legend{margin:12px 0 0;padding-top:10px;border-top:1px solid #baff6522;font:700 9px Arial;line-height:1.5;letter-spacing:.3px;color:#829b94}
 .weapon-empty{height:100%}
 .wiki-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 44%,#122a26 0,#07110f 62%)}
@@ -214,7 +212,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · BUILDING</option><option value="8">MODE 8 · SPACE</option><option value="9">MODE 9 · MISSION</option><option value="10">MODE 10 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>BLOOD</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -2372,14 +2370,14 @@ function firstBodyHit(hits){
 // ---------- Game modes ----------
 // Mode 1 is the ice-age tundra, 2 the medieval dungeon, 3 the Napoleonic
 // fields, 4 the desert, 5 the WW1 trenches, 6 the tropical island, 7 the
-// office tower and 8 space. Switching modes swaps world objects, collision,
-// cover and the weapons carried by every archetype.
+// rainforest jungle, 8 the office tower and 9 space. Switching modes swaps
+// world objects, collision, cover and the weapons carried by every archetype.
 let gameMode=6,selectedMode=6;
 let activeSpots=spots,activeStart={x:-8,z:-4,angle:-.2};
-// ---------- Mode 10: endless waves ----------
-// Reuses the island arena and the first ten enemy slots as a recycled squad.
-// Each wave grows larger, tougher and faster, and cycles through all eight era
-// loadout tables so the enemy weapons change as the run goes on.
+// ---------- Mode 11: endless waves ----------
+// Recycles the first ten enemy slots as a squad. Each wave grows larger,
+// tougher and faster, and cycles through the original eight era loadout tables
+// so the enemy weapons change as the run goes on.
 const ENDLESS_SLOT_COUNT=10;
 const ENDLESS_INTERMISSION=3.5;
 const endlessSlots=enemies.slice(0,ENDLESS_SLOT_COUNT);
@@ -2387,7 +2385,7 @@ let endlessWave=0,endlessWaveSize=0,endlessWaveKills=0,endlessSpawned=0,
     endlessState='idle',endlessIntermission=0,endlessSpawnCd=0,endlessEra=1,
     endlessHpScale=1,endlessDamageScale=1,endlessKills=0;
 let endlessBest=(()=>{try{return Math.max(0,+(localStorage.getItem('lastStand.bestWave')||0))}catch{return 0}})();
-// ---------- Mode 9: continuous mission ----------
+// ---------- Mode 10: continuous mission ----------
 // A winding single-campaign route: frozen tundra, a multi-room castle, a
 // verdant camp field turning yellow, a desert of shacks, flooded WWI trench
 // lines, a jungle opening onto a coast, an enterable city block and finally
@@ -2447,7 +2445,7 @@ const MISSION_STAGE_SPOTS=[
 const missionMedkitPositions=[[-24,65],[45.5,6],[10.5,-118],[-71,-214],[-59,-308]];
 let missionStageEnv=null;
 function applyMissionStageEnvironment(stage){
- if(gameMode!==9)return;
+ if(gameMode!==10)return;
  if(!missionStageEnv)missionStageEnv=[
   {bg:tundraSkyTex,fog:0xdfe9f2,near:55,far:185},
   {bg:dungeonSkyTex,fog:0x1a1712,near:20,far:105},
@@ -2463,7 +2461,7 @@ function applyMissionStageEnvironment(stage){
  renderer.shadowMap.needsUpdate=true;
 }
 function missionStageComplete(){return missionStageKills>=10}
-function missionUnlocked(){if(gameMode===10)return false;return gameMode===9?missionStage>=8&&missionStageKills>=10:kills>=Math.min(10,enemies.length)}
+function missionUnlocked(){if(gameMode===11)return false;return gameMode===10?missionStage>=8&&missionStageKills>=10:kills>=Math.min(10,enemies.length)}
 function missionGateOpen(stage){return stage<missionStage}
 function missionWalkable(x,z){
  for(let i=0;i<MISSION_ZONES.length;i++){const r=MISSION_ZONES[i];if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return true}
@@ -3161,6 +3159,159 @@ function buildSpaceWorld(){
  }
  return objects;
 }
+// ---------- Jungle ----------
+// A dense rainforest clearing: mossy earth, a winding creek, giant buttressed
+// trees, ferns, moss-covered ruins and an old expedition camp. Its own sky,
+// bounds, cover, obstacles and spawn ring keep it distinct from the Island.
+function jungleSky(){
+ const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,256);
+ g.addColorStop(0,'#123a35');g.addColorStop(.42,'#2f6650');g.addColorStop(.74,'#89b56f');g.addColorStop(1,'#d8e2a8');
+ x.fillStyle=g;x.fillRect(0,0,2,256);
+ const glow=x.createRadialGradient(1,102,0,1,102,92);
+ glow.addColorStop(0,'rgba(255,244,180,.52)');glow.addColorStop(1,'rgba(255,244,180,0)');
+ x.fillStyle=glow;x.fillRect(0,0,2,256);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const jungleSkyTex=jungleSky();
+const JUNGLE_BOUNDS=[-34,34,-38,28];
+const JUNGLE_SPAWN={x:0,z:22,angle:0};
+let jungleObjects=null;
+const jungleCover=[],jungleObstacles=[];
+// Spawns stay well beyond the 19-unit max detection radius of the deploy point.
+const jungleSpots=[[-24,-30],[24,-28],[-6,-35],[8,-33],[-29,-10],[29,-8],[-17,-16],[17,-17],[-9,1],[10,0]];
+function buildJungleWorld(){
+ if(jungleObjects)return jungleObjects;
+ const objects=[];jungleObjects=objects;
+ const add=o=>{scene.add(o);objects.push(o);return o};
+ const cov=o=>{jungleCover.push(o);return o};
+ const obs=(x0,z0,x1,z1)=>jungleObstacles.push(new THREE.Vector4(Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)));
+ const floorTex=speckleTexture('#3c4f2f',['#2d3e26','#4d6238','#273521','#5a6e3e'],3400);floorTex.repeat.set(.15,.15);
+ const floorMat=new THREE.MeshStandardMaterial({map:floorTex,roughness:1});
+ const dirtTex=speckleTexture('#6f5b39',['#5a482c','#826b43','#4b3b24','#927b50'],1600);dirtTex.repeat.set(.45,.45);
+ const dirtMat=new THREE.MeshStandardMaterial({map:dirtTex,roughness:1,side:THREE.DoubleSide});
+ const waterMat=new THREE.MeshStandardMaterial({color:0x2d6c63,roughness:.12,metalness:.25,transparent:true,opacity:.78,depthWrite:false,side:THREE.DoubleSide});
+ const pondMat=new THREE.MeshStandardMaterial({color:0x1f5650,roughness:.08,metalness:.28,transparent:true,opacity:.84,depthWrite:false});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),floorMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;add(ground);cov(ground);
+ const box=(w,h,d,mat,x,y,z,ry=0,cast=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=cast;m.receiveShadow=true;add(m);return m};
+ const cyl=(rt,rb,h,seg,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;add(m);return m};
+ function ribbon(points,width,mat,y){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.4);
+  const N=90,pos=new Float32Array((N+1)*2*3),idx=[];
+  for(let i=0;i<=N;i++){
+   const t=i/N,p=curve.getPoint(t),tan=curve.getTangent(t),nx=tan.z,nz=-tan.x,len=Math.hypot(nx,nz)||1,ox=nx/len*width*.5,oz=nz/len*width*.5,k=i*6;
+   pos[k]=p.x-ox;pos[k+1]=y;pos[k+2]=p.z-oz;pos[k+3]=p.x+ox;pos[k+4]=y;pos[k+5]=p.z+oz;
+   if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;add(mesh);return mesh;
+ }
+ // Muddy trail from the deploy point into the ruins, and a shallow creek
+ // winding across the northern half of the clearing.
+ ribbon([[0,27],[0,18],[-3,10],[2,2],[-1,-7],[-4,-15],[1,-23],[-4,-31],[-7,-40]],2.1,dirtMat,.008);
+ ribbon([[-42,-14],[-31,-19],[-20,-23],[-8,-25],[4,-22],[16,-18],[28,-21],[42,-17]],3.1,waterMat,.018);
+ // Stepping planks where the trail crosses the creek.
+ for(let i=0;i<5;i++)box(1.15,.08,.46,new THREE.MeshStandardMaterial({color:0x5b4229,roughness:.95}),-1.6+i*.1,.09,-20.6-i*.72,0,false);
+ // Small forest pool with lily pads.
+ const pond=new THREE.Mesh(new THREE.CircleGeometry(2.7,24),pondMat);pond.rotation.x=-Math.PI/2;pond.position.set(-18,.022,5);pond.receiveShadow=true;add(pond);
+ const padMat=new THREE.MeshStandardMaterial({color:0x4d7a3d,roughness:.9,side:THREE.DoubleSide});
+ for(const [px,pz,pr] of [[-19.2,4.3,.42],[-17.1,5.7,.35],[-18.4,6.2,.3]]){
+  const pad=new THREE.Mesh(new THREE.CircleGeometry(pr,12,0.3,Math.PI*1.65),padMat);pad.rotation.x=-Math.PI/2;pad.position.set(px,.036,pz);add(pad);
+ }
+ // Shared jungle foliage and masonry materials.
+ const barkJ=new THREE.MeshStandardMaterial({color:0x483524,roughness:.98});
+ const mossJ=new THREE.MeshStandardMaterial({color:0x4f7138,roughness:.96});
+ const canopyJ=new THREE.MeshStandardMaterial({color:0x214b2f,roughness:.92});
+ const canopyJLight=new THREE.MeshStandardMaterial({color:0x35623a,roughness:.92});
+ const vineJ=new THREE.MeshStandardMaterial({color:0x355d31,roughness:.95});
+ const rockJ=new THREE.MeshStandardMaterial({color:0x667064,roughness:.96});
+ const ruinJ=new THREE.MeshStandardMaterial({color:0x777d6d,roughness:.96});
+ const ruinDarkJ=new THREE.MeshStandardMaterial({color:0x4d5348,roughness:.98});
+ const crateJ=new THREE.MeshStandardMaterial({color:0x765f3d,roughness:.92});
+ const crateTrimJ=new THREE.MeshStandardMaterial({color:0x4e3f29,roughness:.96});
+ // Giant buttressed rainforest trees. Interior trunks block movement and give
+ // cover; the outer ring frames the clearing beyond the playable bounds.
+ function giantTree(x,z,s=1,blocking=true){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.4*s,.68*s,7*s,8),barkJ);trunk.position.y=3.5*s;trunk.castShadow=trunk.receiveShadow=true;g.add(trunk);
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2+.45,root=new THREE.Mesh(new THREE.ConeGeometry(.3*s,1.7*s,5),barkJ);
+   root.position.set(Math.cos(a)*.62*s,.62*s,Math.sin(a)*.62*s);root.rotation.z=Math.cos(a)*.55;root.rotation.x=-Math.sin(a)*.55;root.castShadow=true;g.add(root);
+  }
+  const crown=new THREE.Group();crown.position.y=7.1*s;g.add(crown);
+  for(const [cx,cy,cz,cr,mat] of [[0,.25,0,1.75,canopyJ],[1.15,-.05,.45,1.15,canopyJLight],[-1.05,.05,-.35,1.2,canopyJ]]){
+   const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(cr*s,1),mat);blob.position.set(cx*s,cy*s,cz*s);blob.scale.set(1.15,.72,1.1);blob.rotation.set(.2,cx,cz);blob.castShadow=true;g.add(blob);
+  }
+  for(let i=0;i<3;i++){
+   const a=i*2.1+.4,vi=new THREE.Mesh(new THREE.CylinderGeometry(.022*s,.032*s,2.6*s,4),vineJ);
+   vi.position.set(Math.cos(a)*1.1*s,5.55*s,Math.sin(a)*1.05*s);vi.rotation.z=(Math.random()-.5)*.12;g.add(vi);
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(.17*s,6,4),mossJ);leaf.position.set(vi.position.x,4.3*s+((i*3)%4)*.18*s,vi.position.z);leaf.scale.set(.7,1.1,.7);g.add(leaf);
+  }
+  add(g);
+  if(blocking){obs(x-.65*s,z-.65*s,x+.65*s,z+.65*s);cov(trunk)}
+ }
+ [[-31,-36,1.5,false],[-8,-39,1.35,false],[14,-40,1.4,false],[33,-32,1.25,false],[-36,-10,1.4,false],[36,-6,1.3,false],[-36,12,1.25,false],[36,14,1.35,false],[-28,24,1.1,false],[30,23,1.15,false],[-18,30,1.2,false],[18,31,1.2,false]].forEach(t=>giantTree(t[0],t[1],t[2],false));
+ [[-13,-4,1.12],[14,-6,1.18],[-26,-18,1.05],[26,-22,1.0],[-2,-25,1.12],[3,-14,1.05],[-20,10,1.0],[21,9,1.05]].forEach(t=>giantTree(t[0],t[1],t[2],true));
+ // Mossy boulders.
+ function boulder(x,z,s){
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,1),rockJ);m.position.set(x,s*.48,z);m.scale.set(1.12,.7,1);m.rotation.set(.2,x+z,Math.random()*.5);m.castShadow=m.receiveShadow=true;add(m);
+  const moss=new THREE.Mesh(new THREE.SphereGeometry(s*.78,8,5,0,Math.PI*2,0,Math.PI*.36),mossJ);moss.position.set(x,s*.86,z);moss.scale.set(1.08,.36,.95);moss.receiveShadow=true;add(moss);
+  if(s>=.8){obs(x-s*.82,z-s*.78,x+s*.82,z+s*.78);cov(m)}
+ }
+ [[-11,5,1.1],[19,-2,1.0],[-23,-13,1.15],[8,-10,1.0],[28,-16,.95],[-8,-29,1.0],[13,-25,1.05],[29,4,1.0]].forEach(b=>boulder(b[0],b[1],b[2]));
+ // Broken temple walls and stone pillars, waist-high so they work as cover.
+ function ruinWall(x,z,w,d,h=1.3){
+  const m=box(w,h,d,ruinJ,x,h/2,z);cov(m);
+  box(w+.08,.14,d+.08,mossJ,x,h+.02,z,0,false);
+  box(w*.34,.16,d+.2,ruinDarkJ,x-w*.22,h+.14,z,.03,false);
+  obs(x-w/2,z-d/2,x+w/2,z+d/2);
+ }
+ ruinWall(-4,7,5,.9,1.35);ruinWall(6,-5,.9,4.5,1.25);ruinWall(-19,-22,4,.9,1.25);ruinWall(20,-25,.9,4,1.25);
+ function ruinPillar(x,z,h=2.4){
+  cov(cyl(.5,.62,h,8,ruinJ,x,h/2,z));
+  cov(box(1.35,.32,1.35,ruinDarkJ,x,.16,z));
+  box(1.25,.22,1.25,mossJ,x,h+.04,z,0,false);
+  obs(x-.68,z-.68,x+.68,z+.68);
+ }
+ ruinPillar(-16,-8,2.5);ruinPillar(11,-20,1.8);
+ // Abandoned expedition camp: strapped wooden crates and a fallen log.
+ function crateStack(x,z){
+  const a=box(1.15,1.0,1.15,crateJ,x,.5,z);cov(a);
+  box(1.22,.12,1.22,crateTrimJ,x,.98,z,0,false);
+  box(.88,.78,.88,crateJ,x-.92,.39,z+.16,.28);
+  const b=box(.78,.66,.78,crateJ,x+.18,1.33,z-.04,-.18);cov(b);
+  obs(x-1.5,z-.72,x+1.05,z+.72);
+ }
+ crateStack(-27,4);crateStack(28,13);
+ function fallenLog(x,z,len,axis){
+  const horizontal=axis==='x',m=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,len,9),barkJ);
+  m.position.set(x,.36,z);if(horizontal)m.rotation.z=Math.PI/2;else m.rotation.x=Math.PI/2;m.castShadow=m.receiveShadow=true;add(m);cov(m);
+  const moss=new THREE.Mesh(new THREE.BoxGeometry(horizontal?len*.7:.36,.08,horizontal?.36:len*.7),mossJ);moss.position.set(x,.7,z);moss.receiveShadow=true;add(moss);
+  if(horizontal)obs(x-len/2,z-.42,x+len/2,z+.42);else obs(x-.42,z-len/2,x+.42,z+len/2);
+ }
+ fallenLog(10,4,3.6,'z');fallenLog(-14,-27,3.8,'x');fallenLog(25,1,3.2,'x');
+ // Instanced ferns and broad-leaf ground cover keep the forest floor lush
+ // without adding draw-call weight.
+ const fernGeo=new THREE.ConeGeometry(.15,.85,4);fernGeo.translate(0,.42,0);
+ const fernMat=new THREE.MeshStandardMaterial({color:0x517d3e,roughness:.94});
+ const ferns=new THREE.InstancedMesh(fernGeo,fernMat,180);
+ const fm=new THREE.Matrix4(),fq=new THREE.Quaternion(),fv=new THREE.Vector3(),fs=new THREE.Vector3(),fu=new THREE.Vector3(0,1,0);
+ let fi=0,guard=0;
+ while(fi<180&&guard++<3000){
+  const x=(Math.random()-.5)*68,z=-37+Math.random()*62;
+  if(Math.hypot(x-JUNGLE_SPAWN.x,z-JUNGLE_SPAWN.z)<4.5)continue;
+  fq.setFromAxisAngle(fu,Math.random()*6.28);fs.set(.8+Math.random()*.6,.55+Math.random()*1.1,.8+Math.random()*.6);fv.set(x,0,z);
+  fm.compose(fv,fq,fs);ferns.setMatrixAt(fi++,fm);
+ }
+ ferns.receiveShadow=true;add(ferns);
+ // Firefly glints give the understory a little bioluminescent life.
+ const glowMat=new THREE.MeshBasicMaterial({color:0xd8ff9a});
+ for(let i=0;i<22;i++){
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.035,5,4),glowMat);
+  dot.position.set((Math.random()-.5)*62,.55+Math.random()*1.6,-33+Math.random()*54);add(dot);
+ }
+ return objects;
+}
 // ---------- Building ----------
 function buildingSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#18213a');g.addColorStop(.5,'#434a60');g.addColorStop(.8,'#a8654a');g.addColorStop(1,'#e0a06a');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const buildingSkyTex=buildingSky();
@@ -3442,7 +3593,7 @@ function buildEndlessWorld(){
  }
  return objects;
 }
-function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else if(gameMode===9||gameMode===10)equip('fists',0);else equip('knife',0)}
+function equipFallback(){if(gameMode===4)equip('derringer',weaponSpecs.derringer.mag);else if(gameMode===10||gameMode===11)equip('fists',0);else equip('knife',0)}
 // Mode 1 (Tundra): ice-age arms. Melee-armed types (melee:true) close in.
 const TUNDRA_LOADOUT={
  Scout:{weapon:'SLINGSHOT',drop:'slingshot',fire:{rate:.5,damage:8,burst:1,cooldown:1.4,accuracy:.62}},
@@ -3456,11 +3607,13 @@ const TUNDRA_LOADOUT={
  Medic:{weapon:'DART',drop:'dart',fire:{rate:.5,damage:5,burst:1,cooldown:1.1,accuracy:.55}},
  Officer:{weapon:'WOODEN SWORD',drop:'woodensword',fire:{rate:.5,damage:8,burst:1,cooldown:1.2,accuracy:1,melee:true}}
 };
-const ISLAND_LOADOUT={};
-for(const t of enemyTypes){const a=archetypes[t];ISLAND_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
-// Mode 7 (Building) has its own roster, independent of the island table: the base guns it
-// launched with plus the Building-specific class swaps. Island changes must not
-// leak in here (or vice versa).
+// Mode 7 (Jungle) takes over the former Island roster: the base class guns
+// plus the modern class upgrades that were previously issued on the Island.
+const JUNGLE_LOADOUT={};
+for(const t of enemyTypes){const a=archetypes[t];JUNGLE_LOADOUT[t]={weapon:a.weapon,drop:a.drop,fire:{...a.fire}}}
+// Mode 8 (Building) has its own roster, independent of the Jungle table: the
+// base guns it launched with plus the Building-specific class swaps. Jungle
+// changes must not leak in here (or vice versa).
 const BUILDING_LOADOUT={
  Scout:{weapon:'GLOCK-17',drop:'glock',fire:{rate:.5,damage:4,burst:1,cooldown:1,accuracy:.48}},
  Ranger:{weapon:'DRAGUNOV',drop:'dragunov',fire:{rate:.5,damage:13,burst:1,cooldown:2.6,accuracy:.7}},
@@ -3489,14 +3642,31 @@ const TRENCHES_LOADOUT={
  Scout:{weapon:'M1911',drop:'m1911',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
  Ranger:{weapon:'RSC M1917',drop:'rsc1917',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
  Breacher:{weapon:'DOUBLE BARREL SHOTGUN',drop:'dbshotgun',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
- Assault:{weapon:'M1A1 SMG',drop:'m1a1',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
- Heavy:{weapon:'MG 34',drop:'mg34',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Assault:{weapon:'MP-18',drop:'mp18',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{weapon:'CHAUCHAT',drop:'chauchat',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
  Sapper:{weapon:'TRENCH GUN',drop:'trenchgun',fire:{rate:.5,damage:4,burst:1,cooldown:2.2,accuracy:.5,pellets:6}},
- Infantry:{weapon:'M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:15,burst:1,cooldown:2.6,accuracy:.72}},
- Sniper:{weapon:'KAR98K SCOPE',drop:'kar98k',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
+ Infantry:{weapon:'LEBEL 1886 + BAYONET',drop:'lebel',fire:{rate:.5,damage:15,burst:1,cooldown:2.6,accuracy:.72}},
+ Sniper:{weapon:'SCOPED M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
  Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
- Officer:{weapon:'WEBLEY MK VI',drop:'webley',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
+ Officer:{weapon:'LUGER P08',drop:'luger',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
 };
+// Mode 6 (Island) shares the Trenches period roster with its own class swaps,
+// a Rusted Knife starter and Island-specific firearms.
+const ISLAND_LOADOUT={
+ Scout:{weapon:'TT-33',drop:'tt33',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
+ Ranger:{weapon:'SVT-40',drop:'svt40',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
+ Sapper:{weapon:'MP40',drop:'mp40',fire:{rate:9,damage:2,burst:4,cooldown:1,accuracy:.48}},
+ Assault:{weapon:'MP-18',drop:'mp18',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{weapon:'CHAUCHAT',drop:'chauchat',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Breacher:{weapon:'WINCHESTER 1912',drop:'winchester1912',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.52,pellets:8}},
+ Infantry:{weapon:'M1 GARAND + BAYONET',drop:'m1garand',fire:{rate:.5,damage:15,burst:1,cooldown:2.2,accuracy:.72}},
+ Sniper:{weapon:'SCOPED M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
+ Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
+ Officer:{weapon:'LUGER P08',drop:'luger',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
+};
+// The former Island table is still used by the original eight-era Mission
+// route and Endless rotation; it now belongs to the standalone Jungle mode.
+const LEGACY_ISLAND_LOADOUT=JUNGLE_LOADOUT;
 // Mode 3 (Fields): Napoleonic arms. Melee-armed types (melee:true) close in and strike.
 const FIELDS_LOADOUT={
  Scout:{weapon:'CARBINE',drop:'carbine',fire:{rate:.5,damage:5,burst:1,cooldown:1.2,accuracy:.5}},
@@ -3541,8 +3711,17 @@ const DESERT_LOADOUT={
 const HELD_WEAPON_KINDS={axe:'axe',battleaxe:'axe',falchion:'sword',longsword:'sword',sword:'sword',dagger:'sword',rapier:'sword',spear:'polearm',pike:'polearm',javelin:'polearm',halberd:'polearm',musketbayonet:'polearm',crossbow:'crossbow',longbow:'bow',
  // Tundra arms reuse the closest primitive prop.
  dart:'club',blowdart:'polearm',bat:'club',rock:'rock',handaxe:'axe',club:'club',shortbow:'bow',slingshot:'slingshot',tomahawk:'tomahawk',woodensword:'sword'};
-const MODE_LOADOUTS={1:TUNDRA_LOADOUT,2:DUNGEON_LOADOUT,3:FIELDS_LOADOUT,4:DESERT_LOADOUT,5:TRENCHES_LOADOUT,6:ISLAND_LOADOUT,7:BUILDING_LOADOUT,8:SPACE_LOADOUT};
-function modeLoadoutTable(mode){return MODE_LOADOUTS[mode]||ISLAND_LOADOUT}
+const MODE_LOADOUTS={1:TUNDRA_LOADOUT,2:DUNGEON_LOADOUT,3:FIELDS_LOADOUT,4:DESERT_LOADOUT,5:TRENCHES_LOADOUT,6:ISLAND_LOADOUT,7:JUNGLE_LOADOUT,8:BUILDING_LOADOUT,9:SPACE_LOADOUT};
+function modeLoadoutTable(mode){return MODE_LOADOUTS[mode]||JUNGLE_LOADOUT}
+// Mission routes and Endless waves preserve the original eight-era sequence:
+// the former Island table is the sixth era, even though it now belongs to
+// Jungle, and the newly duplicated Island table is not a separate era.
+const MISSION_STAGE_LOADOUTS=[TUNDRA_LOADOUT,DUNGEON_LOADOUT,FIELDS_LOADOUT,DESERT_LOADOUT,TRENCHES_LOADOUT,LEGACY_ISLAND_LOADOUT,BUILDING_LOADOUT,SPACE_LOADOUT];
+const ENDLESS_ERA_COUNT=8;
+const ENDLESS_ERA_LOADOUTS=[TUNDRA_LOADOUT,DUNGEON_LOADOUT,FIELDS_LOADOUT,DESERT_LOADOUT,TRENCHES_LOADOUT,LEGACY_ISLAND_LOADOUT,BUILDING_LOADOUT,SPACE_LOADOUT];
+// The standalone mode ID each Mission stage / Endless era corresponds to.
+const ERA_SEQUENCE_MODES=[1,2,3,4,5,7,8,9];
+function eraLoadoutTable(era){return ENDLESS_ERA_LOADOUTS[Math.max(0,Math.min(ENDLESS_ERA_COUNT-1,(era|0)-1))]}
 // Every weapon a class may possibly hold, gathered across all era loadouts.
 // Built from the mode tables so adding a new era automatically extends the
 // pools of the classes it uses without giving any class unrelated weapons.
@@ -3570,13 +3749,16 @@ function loadoutChoices(type,entry){
  if(Array.isArray(entry))return entry.filter(v=>v&&!v.pool);
  return entry?[entry]:[];
 }
-function pickEnemyLoadout(type,mode,slot=0){
- const table=modeLoadoutTable(mode),entry=table&&table[type];
+function pickLoadoutFromTable(table,type,slot=0){
+ const entry=table&&table[type];
  let choices=loadoutChoices(type,entry);
  if(!choices.length)choices=CLASS_WEAPON_POOLS[type]||[];
  if(!choices.length)return null;
  const src=choices[Math.abs(slot|0)%choices.length];
  return {weapon:src.weapon,drop:src.drop,fire:{...(src.fire||{})}};
+}
+function pickEnemyLoadout(type,mode,slot=0){
+ return pickLoadoutFromTable(modeLoadoutTable(mode),type,slot);
 }
 function setEnemyLoadout(e,loadout){
  if(!e||!loadout)return;
@@ -3586,23 +3768,23 @@ function setEnemyLoadout(e,loadout){
  applyHeldWeapon(e);
 }
 function applyMissionStageLoadouts(stage){
- const mode=stage+1,slots={};
+ const table=MISSION_STAGE_LOADOUTS[stage]||LEGACY_ISLAND_LOADOUT,slots={};
  for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
   const e=enemies[i],type=e.userData.type,slot=slots[type]||0;slots[type]=slot+1;
-  setEnemyLoadout(e,pickEnemyLoadout(type,mode,slot));
+  setEnemyLoadout(e,pickLoadoutFromTable(table,type,slot));
  }
 }
 function applyWeaponSet(mode){
  // Each Mission stage draws from the loadout of its corresponding region.
- if(mode===9){for(let stage=0;stage<8;stage++)applyMissionStageLoadouts(stage);return}
- const table=modeLoadoutTable(mode);
+ if(mode===10){for(let stage=0;stage<8;stage++)applyMissionStageLoadouts(stage);return}
+ const table=mode===11?ENDLESS_ERA_LOADOUTS[0]:modeLoadoutTable(mode);
  // Keep the class default in sync for legacy callers.
- for(const t of enemyTypes){const a=archetypes[t],src=table&&table[t];if(!a||!src)continue;const base=pickEnemyLoadout(t,mode,0);if(!base)continue;a.weapon=base.weapon;a.drop=base.drop;a.fire={...base.fire}}
+ for(const t of enemyTypes){const a=archetypes[t],src=table&&table[t];if(!a||!src)continue;const base=pickLoadoutFromTable(table,t,0);if(!base)continue;a.weapon=base.weapon;a.drop=base.drop;a.fire={...base.fire}}
  // Each enemy gets its own loadout and held prop variant.
  const slots={};
  for(const e of enemies){
   const type=e.userData.type,slot=slots[type]||0;slots[type]=slot+1;
-  setEnemyLoadout(e,pickEnemyLoadout(type,mode,slot));
+  setEnemyLoadout(e,pickLoadoutFromTable(table,type,slot));
  }
 }
 const MENU_TEXTS={
@@ -3610,23 +3792,24 @@ const MENU_TEXTS={
  2:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, javelin, pike, greatsword, battleaxe, sword, dagger, royal halberd, crossbow and longbow - and cut every hostile down.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  4:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
- 5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
- 6:'Sector 9 is occupied. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and eliminate every hostile.',
- 7:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
- 8:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
- 9:'One continuous campaign. Start with your bare fists, fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship. Turn on randomized spawns to arm each hostile from every era its class can carry.',
- 10:'Endless waves in the Ironhold arena. Start with your fists as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Turn on randomized spawns to arm each hostile from every era its class can carry. Loot the fallen, survive and beat your best wave.'
+ 5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - an M1911, an RSC 1917, a double-barrel shotgun, an MP-18, a Chauchat, a trench gun, a Lebel 1886, a scoped M1903 Springfield, an SMLE and a Luger P08 - and clear the trench line.',
+ 6:'A tropical island held by trench-era troops. Start with the Rusted Knife, which stealth-kills enemies who have not spotted you, take the weapons dropped by the fallen - a TT-33, SVT-40, MP40, MP-18, Chauchat, Winchester 1912, M1 Garand, scoped M1903 Springfield, SMLE and Luger P08 - and eliminate every hostile.',
+ 7:'Deep rainforest ruins. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and clear the jungle.',
+ 8:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
+ 9:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
+ 10:'One continuous campaign. Start with your bare fists, fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship. Turn on randomized spawns to arm each hostile from every era its class can carry.',
+ 11:'Endless waves in the Ironhold arena. Start with your fists as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Turn on randomized spawns to arm each hostile from every era its class can carry. Loot the fallen, survive and beat your best wave.'
 };
-const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'MACHETE',7:'COMBAT KNIFE',8:'ENERGY SWORD',9:'COMBAT KNIFE',10:'COMBAT KNIFE'};
+const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'RUSTED KNIFE',7:'MACHETE',8:'COMBAT KNIFE',9:'ENERGY SWORD',10:'COMBAT KNIFE',11:'COMBAT KNIFE'};
 // The starting melee arm per mode. The Stick, Sabre, Pitchfork and Energy
 // Sword have their own reach and feel; only the modes in STEALTH_KNIFE_MODES
 // get the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
-const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:30,9:15,10:15};
-const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'machete',7:'knife',8:'energysword',9:'knife',10:'knife'};
-// Modes whose starting melee arm (the Machete, Trench Knife and Combat Knife)
-// instantly kills an enemy that has not detected the player yet.
-const STEALTH_KNIFE_MODES=new Set([5,6,7]);
+const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:15,9:30,10:15,11:15};
+const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'knife',7:'machete',8:'knife',9:'energysword',10:'knife',11:'knife'};
+// Modes whose starting melee arm (the Trench Knife, Rusted Knife, Machete and
+// Combat Knife) instantly kills an enemy that has not detected the player yet.
+const STEALTH_KNIFE_MODES=new Set([5,6,7,8]);
 const menuTextEl=document.getElementById('menuText');
 let missionObstacles=[],missionCover=[];
 let missionBuilt=false;
@@ -4596,7 +4779,7 @@ function syncMissionGateObstacles(){
   const open=gate.userData.stage<missionStage;gate.visible=!open;
   if(!open){const gx=gate.userData.x,gz=gate.userData.z,gw=gate.userData.w,gd=gate.userData.d;const blocker=new THREE.Vector4(gx-gw/2,gz-gd/2,gx+gw/2,gz+gd/2);blocker.userDataGate=true;missionObstacles.push(blocker)}
  }
- if(gameMode===9){obstacles.length=0;for(const obstacle of missionObstacles)obstacles.push(obstacle)}
+ if(gameMode===10){obstacles.length=0;for(const obstacle of missionObstacles)obstacles.push(obstacle)}
 }
 function activateMissionStage(stage){
  applyMissionStageLoadouts(stage);
@@ -4615,39 +4798,26 @@ function activateMissionStage(stage){
 }
 function applyMode(mode){
  gameMode=mode;
- if(mode!==9)for(const o of missionObjects)o.visible=false;
- if(endlessWorldObjects)for(const o of endlessWorldObjects)o.visible=false;
- // Modes 1-8 keep the shared "knife" starter slot remapped to that era's melee
+ // Start each switch from every world hidden, then reveal only the active one.
+ for(const list of [tundraObjects,islandObjects,jungleObjects,ww1Objects,fieldsObjects,dungeonObjects,desertObjects,buildingObjects,spaceObjects,missionObjects,endlessWorldObjects]){
+  if(list)for(const o of list)o.visible=false;
+ }
+ // Modes 1-9 keep the shared "knife" starter slot remapped to that era's melee
  // weapon. Mission and Endless use the true default: bare fists.
  weaponSpecs.knife.name=KNIFE_NAMES[mode]||KNIFE_NAMES[1];
  weaponSpecs.knife.damage=KNIFE_DAMAGE[mode]||KNIFE_DAMAGE[1];
  weaponSpecs.knife.model=KNIFE_MODELS[mode]||KNIFE_MODELS[1];
- const starter=(mode===9||mode===10)?'fists':'knife';
+ const starter=(mode===10||mode===11)?'fists':'knife';
  if(player.weapon==='knife'||player.weapon==='fists'){weaponLabelEl.textContent=weaponSpecs[starter].name;equip(starter,0)}
- if(mode===9){
-   buildMissionWorld();
-   for(const o of tundraObjects||[])o.visible=false;
-   for(const o of islandObjects||[])o.visible=false;
-   if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-   if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-   if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-   if(desertObjects)for(const o of desertObjects)o.visible=false;
-   if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-   if(spaceObjects)for(const o of spaceObjects)o.visible=false;
-   for(const o of missionObjects)o.visible=true;
-   obstacles.length=0;for(const o of missionObstacles)obstacles.push(o);
-   coverMeshes.length=0;for(const o of missionCover)coverMeshes.push(o);
-   activeSpots=MISSION_STAGE_SPOTS.slice(0,10);activeStart={...MISSION_SPAWN};
-   applyMissionStageEnvironment(0);
-  }else if(mode===1){
+ if(mode===10){
+  buildMissionWorld();
+  for(const o of missionObjects)o.visible=true;
+  obstacles.length=0;for(const o of missionObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of missionCover)coverMeshes.push(o);
+  activeSpots=MISSION_STAGE_SPOTS.slice(0,10);activeStart={...MISSION_SPAWN};
+  applyMissionStageEnvironment(0);
+ }else if(mode===1){
   buildTundraWorld();
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of tundraObjects)o.visible=true;
   obstacles.length=0;for(const o of tundraObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of tundraCover)coverMeshes.push(o);
@@ -4655,13 +4825,6 @@ function applyMode(mode){
   scene.background=tundraSkyTex;scene.fog.color.setHex(0xdfe9f2);scene.fog.near=55;scene.fog.far=185;
  }else if(mode===5){
   buildWW1World();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of ww1Objects)o.visible=true;
   obstacles.length=0;for(const o of ww1Obstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of ww1Cover)coverMeshes.push(o);
@@ -4669,13 +4832,6 @@ function applyMode(mode){
   scene.background=ww1Sky;scene.fog.color.setHex(0xb3b0a2);scene.fog.near=46;scene.fog.far=170;
  }else if(mode===3){
   buildFieldsWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of fieldsObjects)o.visible=true;
   obstacles.length=0;for(const o of fieldsObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of fieldsCover)coverMeshes.push(o);
@@ -4683,13 +4839,6 @@ function applyMode(mode){
   scene.background=fieldsSky;scene.fog.color.setHex(0xd9e3c4);scene.fog.near=60;scene.fog.far=195;
  }else if(mode===2){
   buildDungeonWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of dungeonObjects)o.visible=true;
   obstacles.length=0;for(const o of dungeonObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of dungeonCover)coverMeshes.push(o);
@@ -4697,69 +4846,41 @@ function applyMode(mode){
   scene.background=dungeonSkyTex;scene.fog.color.setHex(0x14161a);scene.fog.near=18;scene.fog.far=95;
  }else if(mode===4){
   buildDesertWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of desertObjects)o.visible=true;
   obstacles.length=0;for(const o of desertObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of desertCover)coverMeshes.push(o);
   activeSpots=desertSpots;activeStart={x:0,z:24,angle:0};
   scene.background=desertSkyTex;scene.fog.color.setHex(0xe3cfa4);scene.fog.near=50;scene.fog.far=175;
  }else if(mode===7){
+  buildJungleWorld();
+  for(const o of jungleObjects)o.visible=true;
+  obstacles.length=0;for(const o of jungleObstacles)obstacles.push(o);
+  coverMeshes.length=0;for(const o of jungleCover)coverMeshes.push(o);
+  activeSpots=jungleSpots;activeStart={...JUNGLE_SPAWN};
+  scene.background=jungleSkyTex;scene.fog.color.setHex(0x4a6f4d);scene.fog.near=38;scene.fog.far=150;
+ }else if(mode===8){
   buildBuildingWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of buildingObjects)o.visible=true;
   obstacles.length=0;for(const o of buildingObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of buildingCover)coverMeshes.push(o);
   activeSpots=buildingSpots;activeStart={x:0,z:18,angle:0};
   scene.background=buildingSkyTex;scene.fog.color.setHex(0x3b4048);scene.fog.near=42;scene.fog.far=160;
- }else if(mode===8){
+ }else if(mode===9){
   buildSpaceWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
   for(const o of spaceObjects)o.visible=true;
   obstacles.length=0;for(const o of spaceObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of spaceCover)coverMeshes.push(o);
   activeSpots=spaceSpots;activeStart={x:0,z:22,angle:0};
   scene.background=spaceSkyTex;scene.fog.color.setHex(0x1a1030);scene.fog.near=40;scene.fog.far=170;
- }else if(mode===10){
+ }else if(mode===11){
   buildEndlessWorld();
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  for(const o of islandObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
   for(const o of endlessWorldObjects)o.visible=true;
   obstacles.length=0;for(const o of endlessWorldObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of endlessWorldCover)coverMeshes.push(o);
   activeSpots=endlessSpots;activeStart={...ENDLESS_SPAWN};
   scene.background=endlessSkyTex;scene.fog.color.setHex(0x5c3f4c);scene.fog.near=46;scene.fog.far=155;
  }else{
-  if(tundraObjects)for(const o of tundraObjects)o.visible=false;
-  if(ww1Objects)for(const o of ww1Objects)o.visible=false;
-  if(fieldsObjects)for(const o of fieldsObjects)o.visible=false;
-  if(dungeonObjects)for(const o of dungeonObjects)o.visible=false;
-  if(desertObjects)for(const o of desertObjects)o.visible=false;
-  if(buildingObjects)for(const o of buildingObjects)o.visible=false;
-  if(spaceObjects)for(const o of spaceObjects)o.visible=false;
+  // Mode 6: Island keeps the tropical coast with the Trenches roster.
   for(const o of islandObjects)o.visible=true;
   obstacles.length=0;for(const o of islandObstacles)obstacles.push(o);
   coverMeshes.length=0;for(const o of islandCover)coverMeshes.push(o);
@@ -4770,11 +4891,11 @@ function applyMode(mode){
  applyWeaponSet(mode);
  if(menuTextEl){
   let text=MENU_TEXTS[mode]||'';
-  if(mode===10&&endlessBest>0)text+=' Personal best: wave '+endlessBest+'.';
+  if(mode===11&&endlessBest>0)text+=' Personal best: wave '+endlessBest+'.';
   menuTextEl.textContent=text;
  }
  const brandEl=document.querySelector('.brand b');
- if(brandEl)brandEl.textContent=mode===10?'ENDLESS':'SECTOR 9';
+ if(brandEl)brandEl.textContent=mode===11?'ENDLESS':'SECTOR 9';
 }
 const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
@@ -4853,12 +4974,12 @@ let missionCheckpoint=loadMissionCheckpoint(),pendingMissionResume=null;
 function updateMissionContinue(){
  if(!missionContinueBtn)return;
  const cp=missionCheckpoint;
- const show=!!cp&&selectedMode===9&&cp.difficulty===selectedDifficulty&&cp.stage>=1&&cp.stage<=7;
+ const show=!!cp&&selectedMode===10&&cp.difficulty===selectedDifficulty&&cp.stage>=1&&cp.stage<=7;
  missionContinueBtn.style.display=show?'':'none';
  if(show)missionContinueBtn.textContent='CONTINUE · '+(MISSION_NAMES[cp.stage]||('STAGE '+(cp.stage+1)));
 }
 function saveMissionCheckpoint(){
- if(gameMode!==9||missionStage<1||missionStage>7)return;
+ if(gameMode!==10||missionStage<1||missionStage>7)return;
  const prev=missionCheckpoint;
  if(prev&&prev.stage>missionStage)return;
  missionCheckpoint={stage:missionStage,difficulty:selectedDifficulty,maxHp:playerMaxHp,medkits:missionMedkits.map(k=>!!k.userData.collected)};
@@ -5005,9 +5126,11 @@ const WIKI_WEAPON_OVERRIDES={
  awm:{action:'manual',detail:'Bolt-action'},
  steyrscout:{action:'manual',detail:'Bolt-action'},
  springfield:{action:'manual',detail:'Bolt-action'},
+ lebel:{action:'manual',detail:'Bolt-action'},
  kar98k:{action:'manual',detail:'Bolt-action'},
  smle:{action:'manual',detail:'Bolt-action'},
  trenchgun:{action:'manual',detail:'Pump-action'},
+ winchester1912:{action:'manual',detail:'Pump-action'},
  crossbow:{action:'manual',detail:'Crossbow'},
  coltcarbine:{action:'manual',detail:'Revolving cylinder'},
  winchester:{action:'manual',detail:'Lever-action'},
@@ -5026,13 +5149,13 @@ const WIKI_WEAPON_OVERRIDES={
 };
 const WIKI_WEAPON_FILES={
  fists:{kind:'Last resort',note:`Bare-knuckle fallback. Always available when a run begins without a weapon or an empty arm drops from your hands.`},
- knife:{name:'Starter Blade',kind:'Era starter',note:`The fallback blade for most eras, changing appearance and damage by mode: Stick, Pitchfork, Sabre, Trench Knife, Machete, Combat Knife or Energy Sword. Damage varies from 14 to 30 by era.`},
+ knife:{name:'Starter Blade',kind:'Era starter',note:`The fallback blade for most eras, changing appearance and damage by mode: Stick, Pitchfork, Sabre, Trench Knife, Rusted Knife, Machete, Combat Knife or Energy Sword. Damage varies from 14 to 30 by era.`},
  glock:{kind:'Service pistol',note:`A dependable high-capacity sidearm. Armour Piercing rewards deliberate torso and limb shots.`},
  sks:{kind:'Semi-auto rifle',note:`A hard-hitting magazine rifle whose Powerful Shots make hostiles flinch for longer.`},
  mp5:{kind:'Submachine gun',note:`A fast, controllable stream of fire. Run and Gun boosts fire rate and damage while you keep moving.`},
  m249:{kind:'Light machine gun',note:`Sustained belt-fed pressure. The Bipod halves spread and recoil while you stand your ground.`},
  m1014:{kind:'Combat shotgun',note:`An eight-pellet semi-auto breacher. Best for Last makes later shells in the magazine hit harder.`},
- aa12:{kind:'Automatic shotgun',note:`Close-range eight-pellet automatic fire. Adrenaline speeds it up when you are hurt; Building runs instead give it Best for Last.`,variants:`In Building loadouts the AA-12 carries Best for Last instead of Adrenaline.`},
+ aa12:{kind:'Automatic shotgun',note:`Close-range eight-pellet automatic fire. Best for Last makes later shells in the magazine hit harder.`},
  m4:{kind:'Assault rifle',note:`A balanced carbine with Burst Fire: the first round of every burst is perfectly accurate and recoil resets immediately.`},
  awm:{kind:'Bolt-action sniper',note:`A heavy precision rifle. Marksman grants 5x headshots and extra damage at long range.`},
  uzi:{kind:'Compact SMG',note:`Very fast close-range fire. Regeneration heals up to 3 HP with each hit that lands.`},
@@ -5051,13 +5174,23 @@ const WIKI_WEAPON_FILES={
  m1911:{kind:'Service pistol',note:`A WWI .45 sidearm with Armour Penetrating torso and limb hits.`},
  rsc1917:{kind:'Semi-auto rifle',note:`A French semi-auto rifle with Powerful Shots that make enemies flinch longer.`},
  dbshotgun:{kind:'Double-barrel shotgun',note:`Two ten-pellet barrels. Adrenaline speeds follow-up fire and steadies aim at low health.`},
+ mp18:{kind:'Submachine gun',note:`A 32-round trench submachine gun with Run and Gun, rewarding fire while moving.`},
+ chauchat:{kind:'Light machine gun',note:`A 20-round automatic rifle. The Bipod halves spread and recoil while standing still.`},
  m1a1:{kind:'Submachine gun',note:`A WWI-era automatic with Run and Gun, rewarding fire on the move.`},
  mg34:{kind:'Machine gun',note:`A belt-fed automatic weapon. The Bipod halves spread and recoil while stationary.`},
  trenchgun:{kind:'Trench shotgun',note:`A pump shotgun firing eight pellets per shell. Best for Last boosts later shells in the magazine.`},
- springfield:{kind:'Bolt-action rifle',note:`The M1903 marksman rifle. Marksman plus a Bayonet that auto-stabs while active and cuts incoming damage.`},
+ lebel:{kind:'Bolt-action rifle',note:`An eight-round Lebel 1886 with a Bayonet that auto-stabs while active and cuts incoming damage.`},
+ springfield:{kind:'Bolt-action sniper',note:`The scoped M1903 Springfield. Marksman grants 5x headshots and extra damage at long range.`},
  kar98k:{kind:'Bolt-action sniper',note:`A scoped Mauser with Marksman: 5x headshots and increased long-range damage.`},
  smle:{kind:'Bolt-action rifle',note:`A 10-round bolt rifle with Regeneration, healing up to 3 HP per hit.`},
+ luger:{kind:'Service pistol',note:`An eight-round Luger P08 with Bullseye: close-range headshot kills and 30% damage reduction while held.`},
  webley:{kind:'Revolver',note:`A British top-break revolver with Bullseye: close-range headshot execution and 30% damage reduction.`},
+ // Island class swaps, sharing the Trenches period roster.
+ tt33:{kind:'Service pistol',note:`An eight-round TT-33 with Armour Piercing torso and limb hits.`},
+ svt40:{kind:'Semi-auto rifle',note:`A ten-round SVT-40 with Powerful Shots that make enemies flinch longer.`},
+ mp40:{kind:'Submachine gun',note:`A 32-round MP40 with Best for Last, boosting later rounds in the magazine.`},
+ winchester1912:{kind:'Pump-action shotgun',note:`A six-shell Winchester 1912 firing eight pellets per shot. Adrenaline speeds fire and steadies aim at low health.`},
+ m1garand:{kind:'Semi-auto rifle',note:`An eight-round M1 Garand with a Bayonet that auto-stabs while active and cuts incoming damage.`},
  carbine:{kind:'Cavalry carbine',note:`A single-shot black-powder carbine. Powerful Shots extend enemy flinch after a hit.`},
  musket:{kind:'Musket',note:`A single-round smoothbore. Powerful Shots lengthen enemy flinch after a hit.`},
  musketbayonet:{kind:'Musket and bayonet',note:`A single-shot musket with a Bayonet special: auto-stabs while active and makes you harder to hit while moving or in range.`},
@@ -5071,8 +5204,8 @@ const WIKI_WEAPON_FILES={
  briquet:{kind:'Sabre briquet',note:`A fast light sabre. Regeneration restores up to 3 HP with each hit.`},
  dart:{kind:'Primitive throwing arm',note:`A balanced throwing dart. Hold to wind up, then release at full charge to throw; an early release spends nothing.`},
  blowdart:{kind:'Blowgun',note:`A five-dart tube. Tap fire to puff one dart at a time; each shot is a single deliberate breath.`},
- bat:{kind:'Legacy club',note:`An older primitive club kept in the archive. It is no longer issued in the current Tundra loadout.`},
- rock:{kind:'Primitive melee arm',note:`A heavy close-range swing despite its name; in the current Tundra loadout the Rock is a melee arm, not a thrown projectile.`},
+ bat:{kind:'Legacy club',note:`An older primitive club kept in the archive.`},
+ rock:{kind:'Primitive melee arm',note:`A heavy close-range melee swing despite its name.`},
  handaxe:{kind:'Primitive axe',note:`A one-handed melee swing with slightly longer reach than a club.`},
  club:{kind:'Primitive club',note:`A simple close-range club for steady melee pressure.`},
  shortbow:{kind:'Primitive bow',note:`A four-arrow shortbow. Hold to draw, release at full charge to loose an arrow; impacts embed arrows in surfaces.`},
@@ -5087,7 +5220,7 @@ const WIKI_WEAPON_FILES={
  halberd:{kind:'Royal polearm',note:`The longest melee reach in the armory at 3 m, balanced by a slower heavy swing.`},
  sword:{kind:'Medieval sword',note:`A balanced one-handed sword with dependable reach and swing speed.`},
  dagger:{kind:'Medieval dagger',note:`A fast short blade with the shortest reach of the medieval swords.`},
- rapier:{kind:'Dueling sword',note:`A quick dueling blade in the archive. It is not issued in the current Dungeon loadout.`},
+ rapier:{kind:'Dueling sword',note:`A quick dueling blade kept in the archive.`},
  crossbow:{kind:'Crossbow',note:`A five-bolt crossbow. Fire one bolt, then manually cock the action before the next shot; bolts embed in surfaces.`},
  longbow:{kind:'Longbow',note:`A six-arrow longbow with the longest draw in the armory. Hold to charge at full draw, then release to loose; impacts embed arrows.`},
  derringer:{kind:'Pocket pistol',note:`A two-round pocket pistol. Both barrels fire on separate trigger presses, then the break action reloads itself automatically.`},
@@ -5124,15 +5257,15 @@ const wikiWeaponDetailEl=document.getElementById('wikiWeaponDetail');
 const wikiWeaponFiltersEl=document.getElementById('wikiWeaponFilters');
 const wikiWeaponSearchEl=document.getElementById('wikiWeaponSearch');
 const wikiWeaponCountEl=document.getElementById('wikiWeaponCount');
-const WIKI_MODE_LABELS={1:'TUNDRA',2:'DUNGEON',3:'FIELDS',4:'DESERT',5:'TRENCHES',6:'ISLAND',7:'BUILDING',8:'SPACE'};
+const WIKI_MODE_LABELS={1:'TUNDRA',2:'DUNGEON',3:'FIELDS',4:'DESERT',5:'TRENCHES',6:'ISLAND',7:'JUNGLE',8:'BUILDING',9:'SPACE'};
 let wikiEnemyId='Scout';
 let wikiWeaponId=null,wikiWeaponFilter='all',wikiWeaponQuery='',wikiWeaponCatalogCache=null;
 function wikiMeter(level){let out='';for(let i=1;i<=5;i++)out+=`<i${i<=level?' class="on"':''}></i>`;return out}
 // Armory order: era (mode) first, then carrier in the Field Wiki enemy order.
 // The player's default arm leads each era; shared starters are anchored once,
 // to their first era. Unissued archive arms and the campaign fallback follow.
-const WIKI_WEAPON_ERA_ORDER=[1,2,3,4,5,6,7,8];
-const WIKI_WEAPON_NON_ERA=9;
+const WIKI_WEAPON_ERA_ORDER=[1,2,3,4,5,6,7,8,9];
+const WIKI_WEAPON_NON_ERA=10;
 const WIKI_WEAPON_CARRIER_RANK=Object.fromEntries(WIKI_ENEMIES.map((enemy,index)=>[enemy.id,index+1]));
 const WIKI_WEAPON_PLACEMENT={
  knife:{era:1,carrier:'player'},
@@ -5184,26 +5317,43 @@ function wikiWeaponAction(type){
  }
  return {key,label:def.label,color:def.color,blurb:def.blurb,detail};
 }
+function wikiWeaponModes(type){
+ const modes=[];
+ for(const mode of WIKI_WEAPON_ERA_ORDER){
+  const table=MODE_LOADOUTS[mode];
+  if(!table)continue;
+  const found=Object.values(table).some(entry=>{
+   if(!entry)return false;
+   const choices=Array.isArray(entry)?entry:[entry];
+   return choices.some(choice=>choice&&choice.drop===type);
+  });
+  if(found)modes.push(mode);
+ }
+ return modes;
+}
+function wikiWeaponSpecial(type){
+ for(const mode of wikiWeaponModes(type)){
+  const overrides=MODE_SPECIAL_OVERRIDES[mode];
+  if(overrides&&Object.hasOwn(overrides,type))return overrides[type]||null;
+ }
+ return WEAPON_SPECIALS[type]||null;
+}
 function wikiWeaponFoundIn(type){
- if(type==='knife')return ['STARTER · MODES 1–3, 5–8'];
+ if(type==='knife')return ['STARTER · MODES 1–3, 5–9'];
  if(type==='fists')return ['MISSION','ENDLESS'];
  if(type==='derringer')return ['DESERT · STARTER'];
- const modes=[];
- for(let mode=1;mode<=8;mode++){
-  const table=MODE_LOADOUTS[mode];
-  if(table&&Object.values(table).some(entry=>entry&&entry.drop===type))modes.push(WIKI_MODE_LABELS[mode]);
- }
+ const modes=wikiWeaponModes(type).map(mode=>WIKI_MODE_LABELS[mode]);
  return modes.length?[...modes,'MISSION','ENDLESS']:['ARCHIVE ONLY'];
 }
 function wikiWeaponCatalog(){
  if(wikiWeaponCatalogCache)return wikiWeaponCatalogCache;
  const items=Object.keys(weaponSpecs).map(id=>{
   const spec=weaponSpecs[id],meta=WIKI_WEAPON_FILES[id]||{};
-  const action=wikiWeaponAction(id),special=WEAPON_SPECIALS[id]||null;
+  const action=wikiWeaponAction(id),special=wikiWeaponSpecial(id);
   const name=meta.name||spec.name,kind=meta.kind||'Armory file',note=meta.note||'Archive file pending.';
   const foundIn=wikiWeaponFoundIn(id),placement=wikiWeaponPlacement(id);
   const search=[name,kind,action.label,action.detail,note,foundIn.join(' '),special?special.name+' '+special.desc:''].join(' ').toLowerCase();
-  return {id,name,kind,action,note,variants:meta.variants||'',special,foundIn,placement,search};
+  return {id,name,kind,action,note,special,foundIn,placement,search};
  });
  items.sort((a,b)=>wikiWeaponPlacementRank(a.placement)-wikiWeaponPlacementRank(b.placement)||a.name.localeCompare(b.name));
  items.forEach((item,index)=>{item.number=String(index+1).padStart(2,'0')});
@@ -5276,7 +5426,6 @@ function renderWikiWeaponDetail(item,all){
    <div class="weapon-field-notes"><small>FIELD NOTES</small><p>${item.note}</p><div class="weapon-found"><small>FOUND IN</small><div class="weapon-chips">${chips}</div></div></div>
    <div class="weapon-special${item.special?'':' empty'}"><small>WEAPON SPECIAL</small>${specialHtml}</div>
   </div>
-  ${item.variants?`<div class="weapon-mode-note"><b>MODE VARIANT</b>${item.variants}</div>`:''}
  </article>
  <p class="weapon-legend">Stats list base damage per trigger pull (all pellets included) and raw cycle timings. Enemy hit zones, specials, mode rules and difficulty can change actual results. Except for self-reloading arms, an empty weapon drops away and returns your starter.</p>`;
 }
@@ -5465,7 +5614,7 @@ const fists=new THREE.Group();
 }
 fists.position.set(.14,-.32,-.82);fists.rotation.set(.06,-.08,-.12);fists.scale.setScalar(.9);fists.visible=false;camera.add(fists);
 
-// Machete first-person model (Island starting arm): a longer, broader blade.
+// Machete first-person model (Jungle starting arm): a longer, broader blade.
 const machete=new THREE.Group();
 const macheteBlade=new THREE.Mesh(new THREE.BoxGeometry(.085,.02,.62),bladeMat);macheteBlade.position.set(.1,-.06,-.3);macheteBlade.rotation.z=-.06;machete.add(macheteBlade);
 const macheteTip=new THREE.Mesh(new THREE.ConeGeometry(.042,.14,4),bladeMat);macheteTip.position.set(.1,-.06,-.68);macheteTip.rotation.x=-Math.PI/2;machete.add(macheteTip);
@@ -6215,17 +6364,28 @@ const weaponSpecs={
  ump45:{name:'UMP45',mag:25,damage:30,interval:130,model:'mp5',fireType:'full',spread:.04},
  mac10:{name:'MAC-10',mag:30,damage:18,interval:75,model:'uzi',fireType:'full',spread:.06},
  sw500:{name:'S&W 500',mag:5,damage:90,interval:700,model:'revolver',fireType:'semi',spread:.03},
- // Mode 5 (WW1) loadout. Same spec shape as the modern guns, no specials.
+ // Mode 5 (WW1) loadout and Mode 6 (Island) period arms. Same spec shape as
+ // the modern guns, each class keeping its era-specific special.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
  dbshotgun:{name:'DOUBLE BARREL SHOTGUN',mag:2,damage:119,interval:700,model:'m1014',fireType:'semi',spread:.115,pellets:10},
+ mp18:{name:'MP-18',mag:32,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
+ chauchat:{name:'CHAUCHAT',mag:20,damage:16,interval:96,model:'m249',fireType:'full',spread:.055},
  m1a1:{name:'M1A1',mag:30,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
  mg34:{name:'MG 34',mag:50,damage:14,interval:88,model:'m249',fireType:'full',spread:.055},
  trenchgun:{name:'TRENCH GUN',mag:6,damage:75,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8,boltTime:360},
- springfield:{name:'M1903 SPRINGFIELD',mag:5,damage:65,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
+ lebel:{name:'LEBEL 1886 + BAYONET',mag:8,damage:68,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
+ springfield:{name:'SCOPED M1903 SPRINGFIELD',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  kar98k:{name:'KAR98K',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
+ luger:{name:'LUGER P08',mag:8,damage:22,interval:280,model:'glock',fireType:'semi',spread:.03},
  webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
+ // Mode 6 (Island) class swaps.
+ tt33:{name:'TT-33',mag:8,damage:22,interval:270,model:'glock',fireType:'semi',spread:.03},
+ svt40:{name:'SVT-40',mag:10,damage:52,interval:380,model:'sks',fireType:'semi',spread:.014},
+ mp40:{name:'MP40',mag:32,damage:11,interval:92,model:'mp5',fireType:'full',spread:.05},
+ winchester1912:{name:'WINCHESTER 1912',mag:6,damage:75,interval:820,model:'m1014',fireType:'bolt',spread:.125,pellets:8,boltTime:340},
+ m1garand:{name:'M1 GARAND + BAYONET',mag:8,damage:55,interval:430,model:'awm',fireType:'semi',spread:.012},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
  // (Mode 3 ranged damage is tripled below, after the table is complete.)
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
@@ -6281,7 +6441,7 @@ const weaponSpecs={
  sharps:{name:'SHARPS RIFLE',mag:1,damage:130,interval:1150,model:'awm',fireType:'bolt',spread:.003,boltTime:520},
  c96:{name:'MAUSER C96',mag:10,damage:28,interval:280,model:'glock',fireType:'semi',spread:.032},
  adams:{name:'ADAMS MK III',mag:6,damage:40,interval:460,model:'revolver',fireType:'bolt',spread:.028,boltTime:260},
- // Mode 8 (Space) arms. The light pistol's solar charger is lost once looted,
+ // Mode 9 (Space) arms. The light pistol's solar charger is lost once looted,
  // so it behaves as a plain magazine pistol for the player. The railgun's
  // single round is a hold-to-charge throwable: release at full charge to fire.
  lightpistol:{name:'LIGHT PISTOL',mag:14,damage:40,interval:230,model:'lightpistol',fireType:'semi',spread:.03},
@@ -6297,8 +6457,8 @@ const weaponSpecs={
 };
 // Mode 3 (Fields) ranged arms deal triple damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
-// Mode 5 (WW1) ranged arms deal 50% more damage.
-for(const type of ['m1911','rsc1917','dbshotgun','m1a1','mg34','trenchgun','springfield','kar98k','smle','webley'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
+// Mode 5 (Trenches) and Mode 6 (Island) ranged arms deal 50% more damage.
+for(const type of ['m1911','rsc1917','dbshotgun','mp18','chauchat','m1a1','mg34','trenchgun','lebel','springfield','kar98k','smle','luger','webley','tt33','svt40','mp40','winchester1912','m1garand'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
@@ -6347,18 +6507,27 @@ const WEAPON_SPECIALS={
  railgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  syringegun:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  goldenrevolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
- // Trenches mostly inherits the special of the Island weapon of the same class;
- // the Springfield infantry rifle instead carries a bayonet.
+ // Trenches and Island period arms keep one signature special per class.
  m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
+ mp18:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ chauchat:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
  trenchgun:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
- springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
+ lebel:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
+ springfield:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ luger:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
+ // Island class swaps.
+ tt33:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
+ svt40:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ mp40:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
+ winchester1912:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
+ m1garand:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  // Fields melee drops and the Infantry musket.
  axe:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  briquet:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
@@ -6383,23 +6552,29 @@ const WEAPON_SPECIALS={
  c96:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  adams:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'}
 };
-// A few weapons change specials by loadout. In the Dungeon the Axe is a plain
-// medieval drop, so it loses the Regenerating special it carries in the Desert.
-// In the Building the AA-12 is a pellet weapon instead of the island's
-// Adrenaline gun.
+// A few weapons change specials by mode. In the Dungeon the Battleaxe is a
+// plain medieval drop with no special; in the Building the AA-12 carries
+// Best for Last.
 // Space weapon colours for tracers; arms without a defining colour keep the
 // default warm tracer.
 const TRACER_COLORS={lightpistol:0xff9a2e,technosniper:0x54ff8a,pulsemachine:0xff3ce0,electrozapper:0xffe64a,plasmacannon:0xb44bff,laserrifle:0xff3b3b,railgun:0x4aa8ff,syringegun:0x4affea,goldenrevolver:0xffd24a};
-const MODE_SPECIAL_OVERRIDES={2:{battleaxe:null},7:{aa12:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'}}};
+const MODE_SPECIAL_OVERRIDES={2:{battleaxe:null},8:{aa12:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'}}};
+// Mission and Endless carry dedicated mode IDs; resolve specials against the
+// standalone era they are currently playing, not against 10 or 11.
+function specialRuleMode(){
+ if(gameMode===10)return ERA_SEQUENCE_MODES[Math.max(0,Math.min(7,missionStage))]||gameMode;
+ if(gameMode===11)return ERA_SEQUENCE_MODES[Math.max(0,Math.min(ENDLESS_ERA_COUNT-1,(endlessEra|0)-1))]||gameMode;
+ return gameMode;
+}
 function weaponSpecial(type){
- const overrides=MODE_SPECIAL_OVERRIDES[gameMode];
+ const overrides=MODE_SPECIAL_OVERRIDES[specialRuleMode()];
  if(overrides&&type in overrides)return overrides[type];
  return WEAPON_SPECIALS[type];
 }
 const specialId=weapon=>{const special=weaponSpecial(weapon);return special?special.id:null};
 // Bullseye also braces the player: incoming damage is cut while it is held.
 // A bayonet special braces too, and keeps doing so after the blade breaks.
-const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)*(gameMode===10?endlessDamageScale:1)};
+const playerDamageScale=()=>{const s=specialId(player.weapon);const base=s==='bullseye'?.7:(bayonetPerksActive()?.8:1);return base*(heldCorpse?(heldCarry?heldCarry.stats.damage:CARRY_SHIELD):1)*(gameMode===11?endlessDamageScale:1)};
 const player={x:-8,z:-4,angle:-.2,hp:100,weapon:'fists',ammo:0,alive:true};
 const KILL_HEAL=12;
 let playing=false,kills=0,keys={x:0,y:0};const keyMove={x:0,y:0};let last=0;
@@ -6962,16 +7137,16 @@ function styleExtraction(unlocked,now){
  }
 }
 function positionExtraction(){
- const inMission=gameMode===9;
+ const inMission=gameMode===10;
  const px=inMission?MISSION_EXTRACT.x:activeStart.x,pz=inMission?MISSION_EXTRACT.z:activeStart.z;
  extractGroup.position.set(px,0,pz);
- extractGroup.visible=gameMode===10?false:(!inMission||missionStage>=7);
+ extractGroup.visible=gameMode===11?false:(!inMission||missionStage>=7);
  extractT=0;
  styleExtraction(false,0);
 }
 function updateExtraction(now,dt){
- if(gameMode===10){updateEndless(dt);updateHud();return}
- const inMission=gameMode===9,unlocked=missionUnlocked();
+ if(gameMode===11){updateEndless(dt);updateHud();return}
+ const inMission=gameMode===10,unlocked=missionUnlocked();
  if(inMission){
   extractGroup.visible=missionStage>=7;
   if(!extractGroup.visible)extractT=0;
@@ -6988,13 +7163,13 @@ function updateExtraction(now,dt){
  updateHud();
 }
 function updateHud(){
- const endless=gameMode===10;
- const shownKills=endless?endlessWaveKills:gameMode===9?(missionStage>=8?10:missionStageKills):kills;
+ const endless=gameMode===11;
+ const shownKills=endless?endlessWaveKills:gameMode===10?(missionStage>=8?10:missionStageKills):kills;
  if(hudCache.kills!==shownKills){hudCache.kills=shownKills;killsEl.textContent=shownKills}
  if(endless&&hudCache.total!==endlessWaveSize){hudCache.total=endlessWaveSize;totalEl.textContent=endlessWaveSize}
  const allDown=missionUnlocked();
  const waveBreak=endless&&endlessState==='intermission';
- const label=endless?(waveBreak?'WAVE CLEAR':'WAVE '+endlessWave):gameMode===9?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
+ const label=endless?(waveBreak?'WAVE CLEAR':'WAVE '+endlessWave):gameMode===10?(allDown?'EXTRACTION':'MISSION'):(allDown?'EXTRACTION':'ELIMINATION');
  const altView=allDown||waveBreak;
  if(hudCache.objectiveLabel!==label){
   hudCache.objectiveLabel=label;objectiveLabelEl.textContent=label;objectiveEl.classList.toggle('extract',altView);
@@ -7113,7 +7288,7 @@ function updateRadar(){
   }
   add(enemy.position.x,enemy.position.z,'enemy',opts);
  }
- if(lvl>=3&&gameMode===9){
+ if(lvl>=3&&gameMode===10){
   for(const kit of missionMedkits){
    if(!kit.visible||kit.userData.collected)continue;
    add(kit.position.x,kit.position.z,'medkit');
@@ -7380,20 +7555,21 @@ function arenaBounds(){
  if(arenaBoundsCacheMode===gameMode)return arenaBoundsCache;
  arenaBoundsCacheMode=gameMode;
  let b=null;
- if(gameMode===9)b=MISSION_BOUNDS;
- else if(gameMode===10)b=ENDLESS_BOUNDS;
+ if(gameMode===10)b=MISSION_BOUNDS;
+ else if(gameMode===11)b=ENDLESS_BOUNDS;
  else if(gameMode===5)b=[-32,32,-46,30];
  else if(gameMode===3)b=[-38,38,-44,28];
  else if(gameMode===2)b=[-33,33,-39,29];
  else if(gameMode===4)b=[-36,36,-40,27];
- else if(gameMode===7)b=[-29,29,-21,23];
- else if(gameMode===8)b=[-38,38,-42,28];
+ else if(gameMode===7)b=JUNGLE_BOUNDS;
+ else if(gameMode===8)b=[-29,29,-21,23];
+ else if(gameMode===9)b=[-38,38,-42,28];
  else if(gameMode===1)b=[-32,32,-40,28];
  arenaBoundsCache=b;
  return b;
 }
 function blocked(x,z){
- if(gameMode===9){
+ if(gameMode===10){
   if(x<MISSION_BOUNDS[0]||x>MISSION_BOUNDS[1]||z<MISSION_BOUNDS[2]||z>MISSION_BOUNDS[3])return true;
   if(!missionWalkable(x,z))return true;
  }else{
@@ -7479,7 +7655,7 @@ function generateMissionRandomSpots(){
   missionRandomSpots.push(generateRandomSpots(10,entry,fallback,[zone.x0,zone.x1,zone.z0,zone.z1]));
  }
 }
-// ---------- Endless wave helpers (mode 10) ----------
+// ---------- Endless wave helpers (mode 11) ----------
 function endlessConcurrentCap(){return Math.min(ENDLESS_SLOT_COUNT,4+Math.floor((endlessWave-1)/2))}
 function endlessAliveCount(){return Math.max(0,endlessSpawned-endlessWaveKills)}
 function clearEndlessPickups(){
@@ -7530,7 +7706,7 @@ function endlessSpawnPoint(){
 // each hostile's weapon uniformly from every loadout its class can ever carry.
 function endlessRandomLoadout(type){
  const pool=CLASS_WEAPON_POOLS[type]||[];
- if(!pool.length)return pickEnemyLoadout(type,endlessEra,endlessSpawned);
+ if(!pool.length)return pickLoadoutFromTable(eraLoadoutTable(endlessEra),type,endlessSpawned);
  const src=pool[(Math.random()*pool.length)|0];
  return {weapon:src.weapon,drop:src.drop,fire:{...(src.fire||{})}};
 }
@@ -7539,7 +7715,7 @@ function endlessSpawnEnemy(){
  resetEndlessSlot(e);
  const u=e.userData,type=u.type;
  u.hp=archetypes[type].hp*activeDifficulty.enemyHp*endlessHpScale;
- setEnemyLoadout(e,randomizedSpawns?endlessRandomLoadout(type):pickEnemyLoadout(type,endlessEra,endlessSpawned));
+ setEnemyLoadout(e,randomizedSpawns?endlessRandomLoadout(type):pickLoadoutFromTable(eraLoadoutTable(endlessEra),type,endlessSpawned));
  const p=endlessSpawnPoint();
  e.position.set(p[0],0,p[1]);
  e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
@@ -7555,7 +7731,7 @@ function endlessBeginWave(wave){
  endlessWave=wave;
  endlessWaveKills=0;endlessSpawned=0;
  endlessWaveSize=Math.min(30,4+wave*2);
- endlessEra=((wave-1)%8)+1;
+ endlessEra=((wave-1)%ENDLESS_ERA_COUNT)+1;
  endlessHpScale=Math.min(3.5,1+(wave-1)*.1);
  endlessDamageScale=Math.min(2.5,1+(wave-1)*.06);
  endlessState='active';endlessIntermission=0;endlessSpawnCd=.4;
@@ -7574,7 +7750,7 @@ function endlessWaveComplete(){
  updateHud();
 }
 function updateEndless(dt){
- if(gameMode!==10||!playing)return;
+ if(gameMode!==11||!playing)return;
  if(endlessState==='intermission'){
   endlessIntermission-=dt;
   if(endlessIntermission<=0)endlessBeginWave(endlessWave+1);
@@ -7604,7 +7780,7 @@ function start(){
  missionRandomSpots=null;
  // Endless uses its own fixed spawn ring; with randomized spawns enabled it
  // randomizes each hostile's weapon instead of the spawn points.
- if(randomizedSpawns&&selectedMode!==9&&selectedMode!==10)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
+ if(randomizedSpawns&&selectedMode!==10&&selectedMode!==11)activeSpots=generateRandomSpots(10,activeStart,activeSpots);
  activeDifficulty=DIFFICULTY_SPECS[selectedDifficulty]||DIFFICULTY_SPECS[1];
  playing=true;paused=false;runElapsedMs=0;runStartedAt=performance.now();Object.assign(runStats,{shotsFired:0,shotsHit:0,damageDealt:0,kills:0,spared:0,grenadesThrown:0,damageTaken:0});pauseOverlay.style.display='none';pausePauseBtn.classList.add('show');
  player.x=activeStart.x;player.z=activeStart.z;player.angle=activeStart.angle;
@@ -7622,7 +7798,7 @@ function start(){
  missionStage=0;missionStageKills=0;
  // A queued Continue resumes from its checkpoint; Deploy always starts over.
  let missionResume=null;
- if(selectedMode===9&&pendingMissionResume){missionResume=pendingMissionResume;pendingMissionResume=null}
+ if(selectedMode===10&&pendingMissionResume){missionResume=pendingMissionResume;pendingMissionResume=null}
  if(missionResume){
   missionStage=Math.max(1,Math.min(7,missionResume.stage));
   // Base max HP comes from the shop's Body Armour; medkits collected in the
@@ -7631,13 +7807,13 @@ function start(){
   playerMaxHp=bodyArmourMaxHp()+medkitBonus;
  }
  for(const kit of missionMedkits){kit.visible=false;kit.userData.collected=false}
- if(selectedMode===9){
-  for(const kit of missionMedkits){if(gameMode===9)kit.visible=true}
+ if(selectedMode===10){
+  for(const kit of missionMedkits){if(gameMode===10)kit.visible=true}
   if(missionResume)missionMedkits.forEach((kit,i)=>{if(missionResume.medkits&&missionResume.medkits[i]){kit.userData.collected=true;kit.visible=false}});
  }
  player.hp=playerMaxHp;
  syncMissionGateObstacles();
- if(selectedMode===9&&randomizedSpawns)generateMissionRandomSpots();
+ if(selectedMode===10&&randomizedSpawns)generateMissionRandomSpots();
  positionExtraction();
  enemies.forEach((e,i)=>{
   e.userData.hp=archetypes[e.userData.type||enemyTypes[i]].hp*activeDifficulty.enemyHp;
@@ -7647,7 +7823,7 @@ function start(){
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
   resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
  });
- if(selectedMode===9){
+ if(selectedMode===10){
   if(missionRandomSpots){
    for(let st=0;st<missionRandomSpots.length;st++)for(let i=0;i<missionRandomSpots[st].length;i++){
     const p=missionRandomSpots[st][i];enemies[st*10+i].position.set(p[0],0,p[1]);
@@ -7660,7 +7836,7 @@ function start(){
    const entry=missionStageEntry(missionStage);
    player.x=entry.x;player.z=entry.z;player.angle=entry.angle;player.hp=playerMaxHp;
   }
- }else if(selectedMode===10){
+ }else if(selectedMode===11){
   startEndlessRun();
  }else{
   for(let i=0;i<10;i++){
@@ -7672,7 +7848,7 @@ function start(){
  // Equip after the living set is rebuilt: equipping updates the HUD, and the
  // radar must not see the pre-game roster (every enemy still flagged alive).
  equipFallback();
- if(selectedMode===9)equip('fists',0);
+ if(selectedMode===10)equip('fists',0);
  menuEl.style.display='none';document.querySelector('.controls').classList.remove('hidden');document.querySelector('.hud').classList.remove('hidden');updateHud();
 }
 document.getElementById('start').onclick=start;
@@ -9190,8 +9366,8 @@ if(carryHintEl)carryHintEl.addEventListener('pointerdown',e=>{
 });
 function advanceEnemyProgress(e){
  kills++;
- if(gameMode===10){endlessWaveKills++;endlessKills++}
- if(gameMode===9&&e.userData.missionStage===missionStage){
+ if(gameMode===11){endlessWaveKills++;endlessKills++}
+ if(gameMode===10&&e.userData.missionStage===missionStage){
   missionStageKills++;
   if(missionStageKills>=10&&missionStage<7){
    missionStage++;
@@ -9276,7 +9452,7 @@ function releaseReviversOf(e){
 }
 function enemyMaxHp(e){
  const u=e&&e.userData;if(!u)return 100;
- return Math.max(1,(archetypes[u.type]?.hp||100)*(activeDifficulty.enemyHp||1)*(gameMode===10?(endlessHpScale||1):1));
+ return Math.max(1,(archetypes[u.type]?.hp||100)*(activeDifficulty.enemyHp||1)*(gameMode===11?(endlessHpScale||1):1));
 }
 function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
@@ -9928,7 +10104,7 @@ function shoot(){
  const effectiveSpread=currentSpread(spec,special,m4FirstShot,moving());
  for(let i=0;i<pelletCount;i++){
   const direction=shotDirection(effectiveSpread);sharedRaycaster.set(camera.position,direction);
-  const tracerColor=gameMode===8?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
+  const tracerColor=gameMode===9?(TRACER_COLORS[player.weapon]||0xffcf58):0xffcf58;
   // Start the tracer at the muzzle, not the eye: a line that begins at the
   // camera projects to a dot at the crosshair, which made slow-firing arms
   // such as the plasma cannon look like they had no tracer at all.
@@ -10077,7 +10253,7 @@ function collectPickups(now,dt){
    const type=p.userData.type;if(p.userData.owner&&p.userData.owner.userData.dropPickup===p)p.userData.owner.userData.dropPickup=null;scene.remove(p);pickups.splice(i,1);equip(type,weaponSpecs[type].mag);sfx('pickup');
   }
  }
- if(gameMode===9)for(let i=missionMedkits.length-1;i>=0;i--){
+ if(gameMode===10)for(let i=missionMedkits.length-1;i>=0;i--){
   const kit=missionMedkits[i];if(!kit.visible||kit.userData.collected)continue;
   kit.rotation.y+=dt*1.3;kit.position.y=.45+Math.sin(now*.003+i)*.06;
   const dx=player.x-kit.position.x,dz=player.z-kit.position.z;
@@ -11653,11 +11829,11 @@ function end(win){
  if(!playing)return;
  runElapsedMs=currentRunTime();
  const payout=awardRunMoney(win);
- const newlyUnlocked=win&&gameMode!==10?recordDifficultyWin(selectedDifficulty):0;
+ const newlyUnlocked=win&&gameMode!==11?recordDifficultyWin(selectedDifficulty):0;
  const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+hurtBehaviourPayoutTag()+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
  sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;resetThrowState();updateFireHud();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();
- if(gameMode===10){
+ if(gameMode===11){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
   endlessState='idle';
  }
@@ -11668,19 +11844,19 @@ function end(win){
  document.querySelector('.controls').classList.add('hidden');
  document.querySelector('.hud').classList.add('hidden');
  const m=menuEl;m.style.display='flex';
- if(gameMode===10){
+ if(gameMode===11){
   m.querySelector('.kicker').textContent='ENDLESS REPORT';
   m.querySelector('h1').innerHTML='WAVE <span>'+endlessWave+'</span>';
   m.querySelector('p').innerHTML='You held '+endlessWave+' wave'+(endlessWave===1?'':'s')+' and neutralized '+endlessKills+' hostile'+(endlessKills===1?'':'s')+'. Best wave: '+endlessBest+'.<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine+unlockLine;
   m.querySelector('button').textContent='DEPLOY AGAIN';
   return;
  }
- if(gameMode===9&&win)clearMissionCheckpoint();
- m.querySelector('.kicker').textContent=gameMode===9?'MISSION REPORT':'SECTOR REPORT';
+ if(gameMode===10&&win)clearMissionCheckpoint();
+ m.querySelector('.kicker').textContent=gameMode===10?'MISSION REPORT':'SECTOR REPORT';
  m.querySelector('h1').innerHTML=win?'SECTOR <span>SECURED</span>':'MISSION <span>FAILED</span>';
- const total=gameMode===9?enemies.length:Math.min(10,enemies.length);
+ const total=gameMode===10?enemies.length:Math.min(10,enemies.length);
  m.querySelector('p').innerHTML=(win?`All ${total} hostiles neutralized. Extraction zone secured.`:'You were overwhelmed. Deploy again.')+'<br><br><b>RUN STATISTICS</b><br>Time '+formatRunTime(currentRunTime())+' · Kills '+runStats.kills+' · Spared '+runStats.spared+' · Shots '+runStats.shotsFired+' · Hits '+runStats.shotsHit+' · Accuracy '+(runStats.shotsFired?Math.round(runStats.shotsHit/runStats.shotsFired*100):0)+'%<br>Damage dealt '+Math.round(runStats.damageDealt)+' · Damage taken '+Math.round(runStats.damageTaken)+' · Grenades '+runStats.grenadesThrown+payoutLine+unlockLine;
- m.querySelector('button').textContent=gameMode===9&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
+ m.querySelector('button').textContent=gameMode===10&&missionCheckpoint?'NEW RUN':'DEPLOY AGAIN';
  updateMissionContinue();
 }
 let firing=false,fireId=null,lastKnifeAttack=-Infinity,meleeSwingUntil=0;
@@ -11958,7 +12134,7 @@ const CURATED_PATROLS={
   [[-3,-50,0.6],[14,14,1.05],[8.35,4.1],[-5.6,-11.2],[-12,-14,1.617],[-10,-44,0.9],[4.0,-22.85,4.6,-3.142,0.22],[25.0,-24.7],[28,-30,1.2],[24.1,-23.8],[21.85,-23.35],[12,-10,0.9],[19.6,-34.6],[20.05,-35.05],[24,-46,1.05]],
   [[22,-13,0.6],[-10,-44,1.772],[12,-10,1.922],[-12,-14,1.622],[9.15,-8.0,4.6,-1.571,0.22],[-9.2,-10.75],[-22,-8,1.2],[-7.4,-10.75],[24.1,-4.0],[24,-4,0.9],[14,14,1.05]]
  ],
- "7":[
+ "8":[
   [[-23,-9,0.6],[-24,-5,1.728],[-6.5,-0.3],[2,8,2.111],[-6.05,-9.75],[-12,-18,1.578],[0.0,-6.15,4.5,0.0,0.22],[17.8,-0.3],[24,6,1.2],[-6.95,10.05],[-11.0,13.2],[-12.35,13.2],[-14,16,2.45],[-11.9,13.2],[-10.55,13.2],[4,-4,1.05],[-17.75,-5.7]],
   [[-5,-15,0.6],[4,-4,1.378],[4,-19,1.545],[-25,-18,1.228],[-11.9,-10.2],[-6.5,-10.2],[5.2,1.05],[5.65,3.3],[8.8,6.0],[12.85,8.0,4.5,1.571,0.22],[17.8,4.2],[18.7,1.95],[20,-12,1.233],[21,18,1.583],[24,6,1.083],[11.5,-5.7],[6.55,-5.7]],
   [[0,-12,0.6],[12,-18,1.05],[-4,-4,1.2],[7.0,6.45],[8,7,0.9],[0.25,-3.9],[-12.0,-17.15,4.5,0.0,0.22],[4,-4,1.217],[5.65,-9.3],[8,-12,0.934],[-25,-18,1.067]],
@@ -11970,7 +12146,7 @@ const CURATED_PATROLS={
   [[-24,3,0.6],[-24,-5,1.05],[-24,-12,1.2],[-18.2,3.3],[-17.75,4.2],[-8,7,0.9],[-5.15,1.95],[4,-19,1.05],[-6.05,3.75],[-9.65,6.45],[-12.85,8.0,4.5,-1.571,0.22],[-6.5,4.2],[-5.15,1.95],[-5.6,-9.3],[-8,-12,0.9],[-5.15,-8.4],[-4,-4,1.05],[12,-18,1.2],[-6.5,-5.7]],
   [[23,-6,0.6],[6.55,-0.3],[2,8,1.05],[-6.05,-9.75],[-12,-18,1.2],[4,-4,0.9],[0.0,-3.85,4.5,-3.142,0.22],[-8,-12,1.258],[18.25,0.15],[24,6,0.958],[20,-12,1.125],[18.25,7.35],[14,16,1.258]]
  ],
- "8":[
+ "9":[
   [[-26,-22,0.6],[1.15,-17.25],[10.6,-8.25],[22,-4,1.05],[-9.2,-6.9],[-34,-22,1.984],[-32,-34,0.9],[0.0,-25.15,4.6,0.0,0.22],[-4,6,1.2],[-32,-6,0.9],[-30,4,1.05]],
   [[26,-20,0.6],[-8,-10,1.294],[23.2,8.4],[30,14,2.411],[26.35,9.3],[16.45,-18.6],[12,-24,1.144],[-12.0,-11.15,4.6,0.0,0.22],[-4,6,1.628],[-10,20,1.761],[-32,-6,1.478]],
   [[-32,2,0.6],[-1.1,2.1],[30,14,1.128],[12,20,1.295],[34,-8,0.978],[10.85,0.0,4.6,1.571,0.22],[22,-4,1.2],[32.2,-32.1],[32,-32,0.9],[14.2,-15.45],[10.15,-15.45],[1.15,-5.1],[-4,6,1.05]],
@@ -12123,7 +12299,7 @@ function patrolPointValid(x,z,route){
  const cl=.32;
  if(blocked(x+cl,z)||blocked(x-cl,z)||blocked(x,z+cl)||blocked(x,z-cl))return false;
  if(activeStart&&Math.hypot(x-activeStart.x,z-activeStart.z)<7)return false;
- if(gameMode===9){
+ if(gameMode===10){
   const zone=MISSION_ZONES[Math.min(7,missionStage)];
   if(x<zone.x0+1||x>zone.x1-1||z<zone.z0+1||z>zone.z1-1)return false;
  }
@@ -12163,7 +12339,7 @@ function makePatrolRoute(x,z,seed=0){
  return route.length>1?route:null;
 }
 function curatedPatrolFor(e,seed=0){
- const key=gameMode===9?'m'+Math.max(0,Math.min(7,e.userData.missionStage??missionStage)):String(gameMode);
+ const key=gameMode===10?'m'+Math.max(0,Math.min(7,e.userData.missionStage??missionStage)):String(gameMode);
  const list=CURATED_PATROLS[key];if(!list)return null;
  const route=list[((seed%10)+10)%10];if(!route||route.length<2)return null;
  // Curated loops are anchored to the fixed map/stage spawn roster. Any
