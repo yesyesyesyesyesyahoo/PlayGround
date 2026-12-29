@@ -3642,18 +3642,28 @@ const TRENCHES_LOADOUT={
  Scout:{weapon:'M1911',drop:'m1911',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
  Ranger:{weapon:'RSC M1917',drop:'rsc1917',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
  Breacher:{weapon:'DOUBLE BARREL SHOTGUN',drop:'dbshotgun',fire:{rate:.5,damage:3,burst:1,cooldown:2.4,accuracy:.55,pellets:8}},
- Assault:{weapon:'M1A1 SMG',drop:'m1a1',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
- Heavy:{weapon:'MG 34',drop:'mg34',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Assault:{weapon:'MP-18',drop:'mp18',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{weapon:'CHAUCHAT',drop:'chauchat',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
  Sapper:{weapon:'TRENCH GUN',drop:'trenchgun',fire:{rate:.5,damage:4,burst:1,cooldown:2.2,accuracy:.5,pellets:6}},
- Infantry:{weapon:'M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:15,burst:1,cooldown:2.6,accuracy:.72}},
- Sniper:{weapon:'KAR98K SCOPE',drop:'kar98k',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
+ Infantry:{weapon:'LEBEL 1886 + BAYONET',drop:'lebel',fire:{rate:.5,damage:15,burst:1,cooldown:2.6,accuracy:.72}},
+ Sniper:{weapon:'SCOPED M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
  Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
- Officer:{weapon:'WEBLEY MK VI',drop:'webley',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
+ Officer:{weapon:'LUGER P08',drop:'luger',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
 };
-// Mode 6 (Island) temporarily copies the Trenches roster and equipment until
-// it receives its own dedicated loadout.
-const ISLAND_LOADOUT={};
-for(const t of enemyTypes){const src=TRENCHES_LOADOUT[t];ISLAND_LOADOUT[t]={weapon:src.weapon,drop:src.drop,fire:{...src.fire}}}
+// Mode 6 (Island) shares the Trenches period roster with its own class swaps,
+// a Rusted Knife starter and Island-specific firearms.
+const ISLAND_LOADOUT={
+ Scout:{weapon:'TT-33',drop:'tt33',fire:{rate:.5,damage:6,burst:1,cooldown:1,accuracy:.5}},
+ Ranger:{weapon:'SVT-40',drop:'svt40',fire:{rate:.5,damage:9,burst:1,cooldown:2,accuracy:.7}},
+ Sapper:{weapon:'MP40',drop:'mp40',fire:{rate:9,damage:2,burst:4,cooldown:1,accuracy:.48}},
+ Assault:{weapon:'MP-18',drop:'mp18',fire:{rate:9,damage:2,burst:5,cooldown:1,accuracy:.42}},
+ Heavy:{weapon:'CHAUCHAT',drop:'chauchat',fire:{rate:.5,damage:3,burst:1,cooldown:.2,accuracy:.4}},
+ Breacher:{weapon:'WINCHESTER 1912',drop:'winchester1912',fire:{rate:.5,damage:3,burst:1,cooldown:2.2,accuracy:.52,pellets:8}},
+ Infantry:{weapon:'M1 GARAND + BAYONET',drop:'m1garand',fire:{rate:.5,damage:15,burst:1,cooldown:2.2,accuracy:.72}},
+ Sniper:{weapon:'SCOPED M1903 SPRINGFIELD',drop:'springfield',fire:{rate:.5,damage:18,burst:1,cooldown:3.4,accuracy:.82}},
+ Medic:{weapon:'SMLE MKIII',drop:'smle',fire:{rate:.5,damage:10,burst:1,cooldown:1.6,accuracy:.6}},
+ Officer:{weapon:'LUGER P08',drop:'luger',fire:{rate:.5,damage:10,burst:1,cooldown:1.2,accuracy:.64}}
+};
 // The former Island table is still used by the original eight-era Mission
 // route and Endless rotation; it now belongs to the standalone Jungle mode.
 const LEGACY_ISLAND_LOADOUT=JUNGLE_LOADOUT;
@@ -3782,23 +3792,23 @@ const MENU_TEXTS={
  2:'Torchlit halls deep underground. Start with the Pitchfork, take the medieval arms dropped by the fallen - a falchion, javelin, pike, greatsword, battleaxe, sword, dagger, royal halberd, crossbow and longbow - and cut every hostile down.',
  3:'A Napoleonic field in the late afternoon. Start with the Sabre, take the black powder arms dropped by the fallen - a carbine, muskets, a musketoon, a blunderbuss, a Nock gun, a flintlock pistol, an axe and a sabre briquet - and drive the enemy from the field.',
  4:'The Wild West. You carry a Derringer that reloads itself. Take proper guns from the fallen - a revolving carbine, a lever rifle, a sawed-off shotgun, repeating pistols, a machine gun, a shotgun, single-shot rifles and a revolver - and clear the desert.',
- 5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and clear the trench line.',
- 6:'A tropical island held by trench-era troops. Start with the Trench Knife, take the period weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.',
+ 5:'No man\'s land. Start with the Trench Knife, take the period weapons dropped by the fallen - an M1911, an RSC 1917, a double-barrel shotgun, an MP-18, a Chauchat, a trench gun, a Lebel 1886, a scoped M1903 Springfield, an SMLE and a Luger P08 - and clear the trench line.',
+ 6:'A tropical island held by trench-era troops. Start with the Rusted Knife, which stealth-kills enemies who have not spotted you, take the weapons dropped by the fallen - a TT-33, SVT-40, MP40, MP-18, Chauchat, Winchester 1912, M1 Garand, scoped M1903 Springfield, SMLE and Luger P08 - and eliminate every hostile.',
  7:'Deep rainforest ruins. Start with the Machete, take the class weapons dropped by the fallen - a Desert Eagle, SKS, FAMAS, MP5, M60, M1014, AK47, M40, UZI and Colt Python - and clear the jungle.',
  8:'A gutted office tower, high above the city. Start with the Combat Knife, take the class weapons dropped by the fallen - a Glock-17, Dragunov, UMP45, P90, M249, AA-12, M4A1, AWM, MAC-10 and S&W 500 - and clear the cubicles, the reception and the break room.',
  9:'An alien world beneath a ringed planet. Start with the Energy Sword, take the futuristic arms dropped by the fallen - a light pistol, techno-sniper, pulse gun, electro-zapper, plasma cannon, steel shooter, laser rifle, railgun, syringe gun and golden revolver - and clear the surface.',
  10:'One continuous campaign. Start with your bare fists, fight across eight sectors, break each kill gate, uncover five hidden medkits and reach final extraction in the landed ship. Turn on randomized spawns to arm each hostile from every era its class can carry.',
  11:'Endless waves in the Ironhold arena. Start with your fists as every wave grows larger, tougher and faster, cycling through all eight eras of enemy loadouts. Turn on randomized spawns to arm each hostile from every era its class can carry. Loot the fallen, survive and beat your best wave.'
 };
-const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'TRENCH KNIFE',7:'MACHETE',8:'COMBAT KNIFE',9:'ENERGY SWORD',10:'COMBAT KNIFE',11:'COMBAT KNIFE'};
+const KNIFE_NAMES={1:'STICK',2:'PITCHFORK',3:'SABRE',4:'COMBAT KNIFE',5:'TRENCH KNIFE',6:'RUSTED KNIFE',7:'MACHETE',8:'COMBAT KNIFE',9:'ENERGY SWORD',10:'COMBAT KNIFE',11:'COMBAT KNIFE'};
 // The starting melee arm per mode. The Stick, Sabre, Pitchfork and Energy
 // Sword have their own reach and feel; only the modes in STEALTH_KNIFE_MODES
 // get the stealth kill.
 // These already include the 0.75x multiplier that used to apply on hit.
 const KNIFE_DAMAGE={1:14,2:20,3:30,4:15,5:15,6:15,7:15,8:15,9:30,10:15,11:15};
 const KNIFE_MODELS={1:'stick',2:'pitchfork',3:'sabre',4:'knife',5:'knife',6:'knife',7:'machete',8:'knife',9:'energysword',10:'knife',11:'knife'};
-// Modes whose starting melee arm (the Trench Knife, Machete and Combat Knife)
-// instantly kills an enemy that has not detected the player yet.
+// Modes whose starting melee arm (the Trench Knife, Rusted Knife, Machete and
+// Combat Knife) instantly kills an enemy that has not detected the player yet.
 const STEALTH_KNIFE_MODES=new Set([5,6,7,8]);
 const menuTextEl=document.getElementById('menuText');
 let missionObstacles=[],missionCover=[];
@@ -5116,9 +5126,11 @@ const WIKI_WEAPON_OVERRIDES={
  awm:{action:'manual',detail:'Bolt-action'},
  steyrscout:{action:'manual',detail:'Bolt-action'},
  springfield:{action:'manual',detail:'Bolt-action'},
+ lebel:{action:'manual',detail:'Bolt-action'},
  kar98k:{action:'manual',detail:'Bolt-action'},
  smle:{action:'manual',detail:'Bolt-action'},
  trenchgun:{action:'manual',detail:'Pump-action'},
+ winchester1912:{action:'manual',detail:'Pump-action'},
  crossbow:{action:'manual',detail:'Crossbow'},
  coltcarbine:{action:'manual',detail:'Revolving cylinder'},
  winchester:{action:'manual',detail:'Lever-action'},
@@ -5137,7 +5149,7 @@ const WIKI_WEAPON_OVERRIDES={
 };
 const WIKI_WEAPON_FILES={
  fists:{kind:'Last resort',note:`Bare-knuckle fallback. Always available when a run begins without a weapon or an empty arm drops from your hands.`},
- knife:{name:'Starter Blade',kind:'Era starter',note:`The fallback blade for most eras, changing appearance and damage by mode: Stick, Pitchfork, Sabre, Trench Knife, Machete, Combat Knife or Energy Sword. Damage varies from 14 to 30 by era.`},
+ knife:{name:'Starter Blade',kind:'Era starter',note:`The fallback blade for most eras, changing appearance and damage by mode: Stick, Pitchfork, Sabre, Trench Knife, Rusted Knife, Machete, Combat Knife or Energy Sword. Damage varies from 14 to 30 by era.`},
  glock:{kind:'Service pistol',note:`A dependable high-capacity sidearm. Armour Piercing rewards deliberate torso and limb shots.`},
  sks:{kind:'Semi-auto rifle',note:`A hard-hitting magazine rifle whose Powerful Shots make hostiles flinch for longer.`},
  mp5:{kind:'Submachine gun',note:`A fast, controllable stream of fire. Run and Gun boosts fire rate and damage while you keep moving.`},
@@ -5162,13 +5174,23 @@ const WIKI_WEAPON_FILES={
  m1911:{kind:'Service pistol',note:`A WWI .45 sidearm with Armour Penetrating torso and limb hits.`},
  rsc1917:{kind:'Semi-auto rifle',note:`A French semi-auto rifle with Powerful Shots that make enemies flinch longer.`},
  dbshotgun:{kind:'Double-barrel shotgun',note:`Two ten-pellet barrels. Adrenaline speeds follow-up fire and steadies aim at low health.`},
+ mp18:{kind:'Submachine gun',note:`A 32-round trench submachine gun with Run and Gun, rewarding fire while moving.`},
+ chauchat:{kind:'Light machine gun',note:`A 20-round automatic rifle. The Bipod halves spread and recoil while standing still.`},
  m1a1:{kind:'Submachine gun',note:`A WWI-era automatic with Run and Gun, rewarding fire on the move.`},
  mg34:{kind:'Machine gun',note:`A belt-fed automatic weapon. The Bipod halves spread and recoil while stationary.`},
  trenchgun:{kind:'Trench shotgun',note:`A pump shotgun firing eight pellets per shell. Best for Last boosts later shells in the magazine.`},
- springfield:{kind:'Bolt-action rifle',note:`The M1903 marksman rifle. Marksman plus a Bayonet that auto-stabs while active and cuts incoming damage.`},
+ lebel:{kind:'Bolt-action rifle',note:`An eight-round Lebel 1886 with a Bayonet that auto-stabs while active and cuts incoming damage.`},
+ springfield:{kind:'Bolt-action sniper',note:`The scoped M1903 Springfield. Marksman grants 5x headshots and extra damage at long range.`},
  kar98k:{kind:'Bolt-action sniper',note:`A scoped Mauser with Marksman: 5x headshots and increased long-range damage.`},
  smle:{kind:'Bolt-action rifle',note:`A 10-round bolt rifle with Regeneration, healing up to 3 HP per hit.`},
+ luger:{kind:'Service pistol',note:`An eight-round Luger P08 with Bullseye: close-range headshot kills and 30% damage reduction while held.`},
  webley:{kind:'Revolver',note:`A British top-break revolver with Bullseye: close-range headshot execution and 30% damage reduction.`},
+ // Island class swaps, sharing the Trenches period roster.
+ tt33:{kind:'Service pistol',note:`An eight-round TT-33 with Armour Piercing torso and limb hits.`},
+ svt40:{kind:'Semi-auto rifle',note:`A ten-round SVT-40 with Powerful Shots that make enemies flinch longer.`},
+ mp40:{kind:'Submachine gun',note:`A 32-round MP40 with Best for Last, boosting later rounds in the magazine.`},
+ winchester1912:{kind:'Pump-action shotgun',note:`A six-shell Winchester 1912 firing eight pellets per shot. Adrenaline speeds fire and steadies aim at low health.`},
+ m1garand:{kind:'Semi-auto rifle',note:`An eight-round M1 Garand with a Bayonet that auto-stabs while active and cuts incoming damage.`},
  carbine:{kind:'Cavalry carbine',note:`A single-shot black-powder carbine. Powerful Shots extend enemy flinch after a hit.`},
  musket:{kind:'Musket',note:`A single-round smoothbore. Powerful Shots lengthen enemy flinch after a hit.`},
  musketbayonet:{kind:'Musket and bayonet',note:`A single-shot musket with a Bayonet special: auto-stabs while active and makes you harder to hit while moving or in range.`},
@@ -5592,7 +5614,7 @@ const fists=new THREE.Group();
 }
 fists.position.set(.14,-.32,-.82);fists.rotation.set(.06,-.08,-.12);fists.scale.setScalar(.9);fists.visible=false;camera.add(fists);
 
-// Machete first-person model (Island starting arm): a longer, broader blade.
+// Machete first-person model (Jungle starting arm): a longer, broader blade.
 const machete=new THREE.Group();
 const macheteBlade=new THREE.Mesh(new THREE.BoxGeometry(.085,.02,.62),bladeMat);macheteBlade.position.set(.1,-.06,-.3);macheteBlade.rotation.z=-.06;machete.add(macheteBlade);
 const macheteTip=new THREE.Mesh(new THREE.ConeGeometry(.042,.14,4),bladeMat);macheteTip.position.set(.1,-.06,-.68);macheteTip.rotation.x=-Math.PI/2;machete.add(macheteTip);
@@ -6342,17 +6364,28 @@ const weaponSpecs={
  ump45:{name:'UMP45',mag:25,damage:30,interval:130,model:'mp5',fireType:'full',spread:.04},
  mac10:{name:'MAC-10',mag:30,damage:18,interval:75,model:'uzi',fireType:'full',spread:.06},
  sw500:{name:'S&W 500',mag:5,damage:90,interval:700,model:'revolver',fireType:'semi',spread:.03},
- // Mode 5 (WW1) loadout. Same spec shape as the modern guns, no specials.
+ // Mode 5 (WW1) loadout and Mode 6 (Island) period arms. Same spec shape as
+ // the modern guns, each class keeping its era-specific special.
  m1911:{name:'M1911',mag:7,damage:23,interval:300,model:'glock',fireType:'semi',spread:.032},
  rsc1917:{name:'RSC M1917',mag:5,damage:33,interval:380,model:'sks',fireType:'semi',spread:.016},
  dbshotgun:{name:'DOUBLE BARREL SHOTGUN',mag:2,damage:119,interval:700,model:'m1014',fireType:'semi',spread:.115,pellets:10},
+ mp18:{name:'MP-18',mag:32,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
+ chauchat:{name:'CHAUCHAT',mag:20,damage:16,interval:96,model:'m249',fireType:'full',spread:.055},
  m1a1:{name:'M1A1',mag:30,damage:10,interval:90,model:'mp5',fireType:'full',spread:.05},
  mg34:{name:'MG 34',mag:50,damage:14,interval:88,model:'m249',fireType:'full',spread:.055},
  trenchgun:{name:'TRENCH GUN',mag:6,damage:75,interval:900,model:'m1014',fireType:'bolt',spread:.13,pellets:8,boltTime:360},
- springfield:{name:'M1903 SPRINGFIELD',mag:5,damage:65,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
+ lebel:{name:'LEBEL 1886 + BAYONET',mag:8,damage:68,interval:1200,model:'awm',fireType:'bolt',spread:.006,boltTime:420},
+ springfield:{name:'SCOPED M1903 SPRINGFIELD',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  kar98k:{name:'KAR98K',mag:5,damage:75,interval:1300,model:'awm',fireType:'bolt',spread:.003,boltTime:460},
  smle:{name:'SMLE MKIII',mag:10,damage:50,interval:850,model:'sks',fireType:'bolt',spread:.012},
+ luger:{name:'LUGER P08',mag:8,damage:22,interval:280,model:'glock',fireType:'semi',spread:.03},
  webley:{name:'WEBLEY MK VI',mag:6,damage:31,interval:480,model:'revolver',fireType:'semi',spread:.03},
+ // Mode 6 (Island) class swaps.
+ tt33:{name:'TT-33',mag:8,damage:22,interval:270,model:'glock',fireType:'semi',spread:.03},
+ svt40:{name:'SVT-40',mag:10,damage:52,interval:380,model:'sks',fireType:'semi',spread:.014},
+ mp40:{name:'MP40',mag:32,damage:11,interval:92,model:'mp5',fireType:'full',spread:.05},
+ winchester1912:{name:'WINCHESTER 1912',mag:6,damage:75,interval:820,model:'m1014',fireType:'bolt',spread:.125,pellets:8,boltTime:340},
+ m1garand:{name:'M1 GARAND + BAYONET',mag:8,damage:55,interval:430,model:'awm',fireType:'semi',spread:.012},
  // Mode 3 (Napoleonic) loadout. Every ranged arm carries a single round.
  // (Mode 3 ranged damage is tripled below, after the table is complete.)
  carbine:{name:'CARBINE',mag:1,damage:34,interval:700,model:'sks',fireType:'semi',spread:.02},
@@ -6408,7 +6441,7 @@ const weaponSpecs={
  sharps:{name:'SHARPS RIFLE',mag:1,damage:130,interval:1150,model:'awm',fireType:'bolt',spread:.003,boltTime:520},
  c96:{name:'MAUSER C96',mag:10,damage:28,interval:280,model:'glock',fireType:'semi',spread:.032},
  adams:{name:'ADAMS MK III',mag:6,damage:40,interval:460,model:'revolver',fireType:'bolt',spread:.028,boltTime:260},
- // Mode 8 (Space) arms. The light pistol's solar charger is lost once looted,
+ // Mode 9 (Space) arms. The light pistol's solar charger is lost once looted,
  // so it behaves as a plain magazine pistol for the player. The railgun's
  // single round is a hold-to-charge throwable: release at full charge to fire.
  lightpistol:{name:'LIGHT PISTOL',mag:14,damage:40,interval:230,model:'lightpistol',fireType:'semi',spread:.03},
@@ -6424,8 +6457,8 @@ const weaponSpecs={
 };
 // Mode 3 (Fields) ranged arms deal triple damage. Other modes and all melee keep their values.
 for(const type of ['carbine','musket','musketbayonet','blunderbuss','nockgun','rifle','flintlock','musketoon'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*3);
-// Mode 5 (WW1) ranged arms deal 50% more damage.
-for(const type of ['m1911','rsc1917','dbshotgun','m1a1','mg34','trenchgun','springfield','kar98k','smle','webley'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
+// Mode 5 (Trenches) and Mode 6 (Island) ranged arms deal 50% more damage.
+for(const type of ['m1911','rsc1917','dbshotgun','mp18','chauchat','m1a1','mg34','trenchgun','lebel','springfield','kar98k','smle','luger','webley','tt33','svt40','mp40','winchester1912','m1garand'])weaponSpecs[type].damage=Math.round(weaponSpecs[type].damage*1.5);
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
@@ -6474,18 +6507,27 @@ const WEAPON_SPECIALS={
  railgun:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  syringegun:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  goldenrevolver:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
- // Trenches mostly inherits the special of the Island weapon of the same class;
- // the Springfield infantry rifle instead carries a bayonet.
+ // Trenches and Island period arms keep one signature special per class.
  m1911:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
  rsc1917:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
  dbshotgun:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
+ mp18:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
+ chauchat:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
  m1a1:{id:'run',name:'RUN AND GUN',desc:'Faster fire and +25% damage while moving'},
  mg34:{id:'bipod',name:'BIPOD',desc:'Half spread and recoil while standing still'},
  trenchgun:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
- springfield:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
+ lebel:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
+ springfield:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  kar98k:{id:'marksman',name:'MARKSMAN',desc:'5x headshots and more damage at long range'},
  smle:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
+ luger:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
  webley:{id:'bullseye',name:'BULLSEYE',desc:'Headshots kill up close; takes 30% less damage'},
+ // Island class swaps.
+ tt33:{id:'ap',name:'ARMOUR PENETRATING',desc:'Torso hits 2x, limb hits 1.5x damage'},
+ svt40:{id:'flinch',name:'POWERFUL SHOTS',desc:'Enemies flinch for longer'},
+ mp40:{id:'last',name:'BEST FOR LAST',desc:'Later rounds in the magazine deal more damage'},
+ winchester1912:{id:'adrenaline',name:'ADRENALINE',desc:'Faster fire, less recoil and shakier enemy aim at low HP'},
+ m1garand:{id:'bayonet',name:'BAYONET',desc:'Auto-stabs until broken; less damage taken, harder to hit while moving or in range'},
  // Fields melee drops and the Infantry musket.
  axe:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},
  briquet:{id:'regen',name:'REGENERATION',desc:'Each hit heals up to 3 HP'},

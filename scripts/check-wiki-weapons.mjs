@@ -49,15 +49,15 @@ const orderContext = vm.createContext({})
 const archetypes = source.match(/const archetypes=\{([\s\S]*?)\n\};/)?.[1]
 if (!archetypes) throw new Error('archetypes table not found')
 vm.runInContext(`const archetypes={${archetypes}\n};`, orderContext)
-for (const name of ['TUNDRA', 'DUNGEON', 'FIELDS', 'DESERT', 'TRENCHES', 'BUILDING', 'SPACE']) {
+for (const name of ['TUNDRA', 'DUNGEON', 'FIELDS', 'DESERT', 'TRENCHES', 'ISLAND', 'BUILDING', 'SPACE']) {
   const body = source.match(new RegExp(`const ${name}_LOADOUT=\\{([\\s\\S]*?)\\n\\};`))?.[1]
   if (!body) throw new Error(`${name}_LOADOUT table not found`)
   vm.runInContext(`const ${name}_LOADOUT={${body}\n};`, orderContext)
 }
 vm.runInContext(`
-  const ISLAND_LOADOUT = Object.fromEntries(Object.keys(archetypes).map(type => [type, { drop: archetypes[type].drop }]));
-  const MODE_LOADOUTS = { 1: TUNDRA_LOADOUT, 2: DUNGEON_LOADOUT, 3: FIELDS_LOADOUT, 4: DESERT_LOADOUT, 5: TRENCHES_LOADOUT, 6: ISLAND_LOADOUT, 7: BUILDING_LOADOUT, 8: SPACE_LOADOUT };
-  const WIKI_MODE_LABELS = { 1: 'TUNDRA', 2: 'DUNGEON', 3: 'FIELDS', 4: 'DESERT', 5: 'TRENCHES', 6: 'ISLAND', 7: 'BUILDING', 8: 'SPACE' };
+  const JUNGLE_LOADOUT = Object.fromEntries(Object.keys(archetypes).map(type => [type, { drop: archetypes[type].drop }]));
+  const MODE_LOADOUTS = { 1: TUNDRA_LOADOUT, 2: DUNGEON_LOADOUT, 3: FIELDS_LOADOUT, 4: DESERT_LOADOUT, 5: TRENCHES_LOADOUT, 6: ISLAND_LOADOUT, 7: JUNGLE_LOADOUT, 8: BUILDING_LOADOUT, 9: SPACE_LOADOUT };
+  const WIKI_MODE_LABELS = { 1: 'TUNDRA', 2: 'DUNGEON', 3: 'FIELDS', 4: 'DESERT', 5: 'TRENCHES', 6: 'ISLAND', 7: 'JUNGLE', 8: 'BUILDING', 9: 'SPACE' };
   const WIKI_ENEMIES = ${JSON.stringify(enemyIds.map(id => ({ id })))};
   let wikiWeaponCatalogCache = null;
 `, orderContext)
@@ -69,8 +69,9 @@ vm.runInContext(wikiData, orderContext)
 vm.runInContext(between('const WIKI_WEAPON_ERA_ORDER=', 'function wikiWeaponAction(type){'), orderContext)
 vm.runInContext(actionFn, orderContext)
 vm.runInContext(between('function wikiWeaponFoundIn(type){', 'function wikiWeaponSpread(spec){'), orderContext)
-const orderedCatalog = vm.runInContext(`wikiWeaponCatalog().map(item => ({ id: item.id, special: item.special }))`, orderContext)
+const orderedCatalog = vm.runInContext(`wikiWeaponCatalog().map(item => ({ id: item.id, special: item.special, foundIn: item.foundIn }))`, orderContext)
 const orderedIds = orderedCatalog.map(item => item.id)
+const orderedById = new Map(orderedCatalog.map(item => [item.id, item]))
 
 const EXPECTED_WEAPON_GROUPS = [
   // Tundra: starter, then Scout, Ranger, Sapper, Assault, Heavy, Breacher, Infantry, Sniper, Medic, Officer.
@@ -78,11 +79,14 @@ const EXPECTED_WEAPON_GROUPS = [
   ['falchion', 'crossbow', 'battleaxe', 'pike', 'longsword', 'javelin', 'sword', 'longbow', 'dagger', 'halberd'],
   ['carbine', 'musket', 'axe', 'musketoon', 'nockgun', 'blunderbuss', 'musketbayonet', 'rifle', 'briquet', 'flintlock'],
   ['derringer', 'coltcarbine', 'winchester', 'tabatiere', 'steyr1912', 'madsen', 'dbwild', 'martini', 'sharps', 'c96', 'adams'],
-  ['m1911', 'rsc1917', 'trenchgun', 'm1a1', 'mg34', 'dbshotgun', 'springfield', 'kar98k', 'smle', 'webley'],
+  ['m1911', 'rsc1917', 'trenchgun', 'mp18', 'chauchat', 'dbshotgun', 'lebel', 'springfield', 'smle', 'luger'],
+  // Island shares the Trenches roster and swaps in its own period arms.
+  ['tt33', 'svt40', 'mp40', 'winchester1912', 'm1garand'],
+  // Jungle carries the former Island roster.
   ['deserteagle', 'sks', 'famas', 'mp5', 'm60', 'm1014', 'ak47', 'steyrscout', 'uzi', 'python'],
   ['glock', 'dragunov', 'ump45', 'p90', 'm249', 'aa12', 'm4', 'awm', 'mac10', 'sw500'],
   ['lightpistol', 'technosniper', 'steelgun', 'electrozapper', 'plasmacannon', 'pulsemachine', 'laserrifle', 'railgun', 'syringegun', 'goldenrevolver'],
-  ['fists', 'bat', 'rapier', 'revolver']
+  ['fists', 'bat', 'kar98k', 'm1a1', 'mg34', 'rapier', 'revolver', 'webley']
 ]
 const expectedOrder = EXPECTED_WEAPON_GROUPS.flat()
 const orderIssues = []
@@ -128,9 +132,11 @@ const EXPECTED = {
   awm: ['Manual action', 'Bolt-action'],
   steyrscout: ['Manual action', 'Bolt-action'],
   springfield: ['Manual action', 'Bolt-action'],
+  lebel: ['Manual action', 'Bolt-action'],
   kar98k: ['Manual action', 'Bolt-action'],
   smle: ['Manual action', 'Bolt-action'],
   trenchgun: ['Manual action', 'Pump-action'],
+  winchester1912: ['Manual action', 'Pump-action'],
   coltcarbine: ['Manual action', 'Revolving cylinder'],
   winchester: ['Manual action', 'Lever-action'],
   tabatiere: ['Manual action', 'Breech-loading'],
@@ -184,11 +190,36 @@ for (const [id, [label, detail]] of Object.entries(EXPECTED)) {
 
 const aa12 = byId.get('aa12')
 if (aa12) {
-  const aa12Special = orderedCatalog.find(item => item.id === 'aa12')?.special
+  const aa12Special = orderedById.get('aa12')?.special
   if (aa12Special?.name !== 'BEST FOR LAST') fail(`AA-12 wiki special should be BEST FOR LAST, got ${aa12Special?.name || '(none)'}`)
   if (aa12.meta.note.match(/island|adrenaline/i)) fail('AA-12 wiki note must not reference its former Island loadout or Adrenaline')
   if (aa12.meta.variants) fail('AA-12 wiki entry should not carry a redundant mode-variant note')
 } else fail('expected weapon missing: aa12')
+const expectFoundIn = (id, required, forbidden = []) => {
+  const found = orderedById.get(id)?.foundIn || []
+  for (const label of required) if (!found.includes(label)) fail(`${id}: found-in labels missing ${label} (got ${found.join(', ')})`)
+  for (const label of forbidden) if (found.includes(label)) fail(`${id}: found-in labels should not include ${label} (got ${found.join(', ')})`)
+}
+expectFoundIn('aa12', ['BUILDING', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'SPACE'])
+expectFoundIn('glock', ['BUILDING', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'SPACE'])
+expectFoundIn('lightpistol', ['SPACE', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING'])
+expectFoundIn('deserteagle', ['JUNGLE', 'MISSION', 'ENDLESS'], ['ISLAND', 'BUILDING', 'SPACE'])
+expectFoundIn('m1911', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('mp18', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('chauchat', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('lebel', ['TRENCHES', 'MISSION', 'ENDLESS'], ['ISLAND', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('springfield', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('luger', ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'], ['JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('tt33', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('svt40', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('mp40', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('winchester1912', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('m1garand', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
+expectFoundIn('m1a1', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
+expectFoundIn('mg34', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
+expectFoundIn('kar98k', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
+expectFoundIn('webley', ['ARCHIVE ONLY'], ['TRENCHES', 'ISLAND', 'MISSION', 'ENDLESS'])
+expectFoundIn('knife', ['STARTER · MODES 1–3, 5–9'], ['BUILDING', 'SPACE'])
 for (const [id, word] of [['bat', /Tundra/i], ['rapier', /Dungeon/i], ['rock', /Tundra/i]]) {
   const item = byId.get(id)
   if (item && word.test(item.meta.note)) fail(`${id}: wiki note should not reference an unissued or redundant mode (${word})`)
