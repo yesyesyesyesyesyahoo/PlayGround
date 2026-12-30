@@ -212,7 +212,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>CHEST &amp; PELVIC COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -1002,7 +1002,7 @@ const LOWER_LEG_BONE_RE=/lowerleg|calf|knee|ankle|foot|toe|shin/i;
 function pushDeathSwap(g,mat,deadTex,skinTex){
  if(!g.userData.legwearSwap)g.userData.legwearSwap=[];
  const existing=g.userData.legwearSwap.find(sw=>sw.mat===mat);
- if(existing){existing.deadTex=deadTex;if(skinTex)existing.skinTex=skinTex;return}
+ if(existing){existing.aliveMap=mat.map;existing.deadTex=deadTex;if(skinTex)existing.skinTex=skinTex;return}
  g.userData.legwearSwap.push({mat,aliveMap:mat.map,aliveColor:mat.color.clone(),aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex,skinTex});
 }
 function flushUnderlaySwaps(g){
@@ -1023,14 +1023,54 @@ function undergarmentSeed(archetype){
  for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))>>>0;
  return hash>>>0;
 }
+const SKIN_DETAIL_COLOURS=['preset','dark','brown','pink','red','random'];
+let skinDetailColour=(()=>{try{const v=localStorage.getItem('lastStand.detailColour');return SKIN_DETAIL_COLOURS.includes(v)?v:'preset'}catch{return 'preset'}})();
+const SKIN_DETAIL_BASES={
+ dark:[78,44,48],
+ brown:[162,99,84],
+ pink:[228,134,160],
+ red:[214,58,66]
+};
+const SKIN_DETAIL_RANDOM_STOPS=[
+ [78,44,48],
+ [154,92,78],
+ [226,132,158],
+ [214,58,66]
+];
+function detailColourUnit(seed,salt){
+ let x=(seed^Math.imul((salt|0)+1,0x9e3779b1))>>>0;
+ x=Math.imul(x^(x>>>16),0x7feb352d)>>>0;
+ x=Math.imul(x^(x>>>15),0x846ca68b)>>>0;
+ return ((x^(x>>>16))>>>0)/4294967296;
+}
 function undergarmentAccent(archetype){
  const hash=undergarmentSeed(archetype);
  const t=(hash%1000)/999;
- const brown=[168,104,92],pink=[224,132,154];
+ if(skinDetailColour==='preset'){
+  const brown=[168,104,92],pink=[224,132,154];
+  return [
+   Math.round(brown[0]+(pink[0]-brown[0])*t),
+   Math.round(brown[1]+(pink[1]-brown[1])*t),
+   Math.round(brown[2]+(pink[2]-brown[2])*t)
+  ];
+ }
+ let base;
+ if(skinDetailColour==='random'){
+  const pos=detailColourUnit(hash,301)*(SKIN_DETAIL_RANDOM_STOPS.length-1);
+  const i=Math.min(SKIN_DETAIL_RANDOM_STOPS.length-2,Math.floor(pos)),f=pos-i;
+  const a=SKIN_DETAIL_RANDOM_STOPS[i],b=SKIN_DETAIL_RANDOM_STOPS[i+1];
+  base=a.map((v,c)=>v+(b[c]-v)*f);
+ }else base=SKIN_DETAIL_BASES[skinDetailColour]||SKIN_DETAIL_BASES.brown;
+ // Small deterministic variation around the chosen family keeps each
+ // archetype slightly distinct without drifting away from its colour.
+ const salt=SKIN_DETAIL_COLOURS.indexOf(skinDetailColour)*17;
+ const shade=.92+detailColourUnit(hash,401+salt)*.16;
+ const warm=(detailColourUnit(hash,402+salt)-.5)*12;
+ const cool=(detailColourUnit(hash,403+salt)-.5)*8;
  return [
-  Math.round(brown[0]+(pink[0]-brown[0])*t),
-  Math.round(brown[1]+(pink[1]-brown[1])*t),
-  Math.round(brown[2]+(pink[2]-brown[2])*t)
+  Math.max(0,Math.min(255,Math.round(base[0]*shade+warm))),
+  Math.max(0,Math.min(255,Math.round(base[1]*shade+(warm+cool)*.25))),
+  Math.max(0,Math.min(255,Math.round(base[2]*shade-warm*.35+cool)))
  ];
 }
 function bodyFrontVector(g){
@@ -2147,6 +2187,16 @@ function makeEnemy(archetype='Scout'){
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
+function storedBloodToggle(key){
+ try{const v=localStorage.getItem(key);return v===null?true:v!=='off'}catch{return true}
+}
+let bloodSplatter=storedBloodToggle('lastStand.bloodSplatter');
+let bloodParticles=storedBloodToggle('lastStand.bloodParticles');
+let bloodHoles=storedBloodToggle('lastStand.bloodHoles');
+const bloodColourEnabled=()=>bloodMode!=='none';
+const bloodSplatterEnabled=()=>bloodColourEnabled()&&bloodSplatter;
+const bloodParticlesEnabled=()=>bloodColourEnabled()&&bloodParticles;
+const bulletHolesEnabled=()=>bloodColourEnabled()&&bloodHoles;
 // Enemy Hurt Behaviour is a single mode: DEATH kills normally, WOUND opens the
 // extra wounded pool, SURRENDER makes badly hurt enemies kneel and allows
 // sparing them for bonus cash. Wounded bodies sit one Skimpy step below the
@@ -2230,6 +2280,22 @@ function refreshEnemySkimpy(){
   applyEnemySkimpyState(e);
  }
  updateEnemyHoles();
+}
+// Rebuild the cached body/undergarment textures after the chest-dot and
+// pelvic-line colour option changes, then reapply each body's current Skimpy
+// state and wound decals.
+function refreshEnemyDetailColour(){
+ if(!enemyRosterReady)return;
+ undergarmentCache.clear();
+ legwearCache.clear();
+ for(const e of enemies){
+  if(!e||!e.userData)continue;
+  const archetype=e.userData.type;
+  decorateUndergarments(e,archetype);
+  skinLegwear(e,archetype);
+  flushUnderlaySwaps(e);
+ }
+ refreshEnemySkimpy();
 }
 
 const _syncD=new THREE.Quaternion(),_syncT=new THREE.Quaternion(),_syncAcc=new THREE.Quaternion();
@@ -5307,6 +5373,44 @@ let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpaw
 const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
+const bloodSplatterSelect=document.getElementById('bloodSplatterSelect');
+if(bloodSplatterSelect){
+ bloodSplatterSelect.value=bloodSplatter?'on':'off';
+ bloodSplatterSelect.addEventListener('change',()=>{
+  bloodSplatter=bloodSplatterSelect.value==='on';
+  try{localStorage.setItem('lastStand.bloodSplatter',bloodSplatter?'on':'off')}catch{}
+  syncBloodVisuals();
+ });
+}
+const bloodParticlesSelect=document.getElementById('bloodParticlesSelect');
+if(bloodParticlesSelect){
+ bloodParticlesSelect.value=bloodParticles?'on':'off';
+ bloodParticlesSelect.addEventListener('change',()=>{
+  bloodParticles=bloodParticlesSelect.value==='on';
+  try{localStorage.setItem('lastStand.bloodParticles',bloodParticles?'on':'off')}catch{}
+  syncBloodVisuals();
+ });
+}
+const bloodHolesSelect=document.getElementById('bloodHolesSelect');
+if(bloodHolesSelect){
+ bloodHolesSelect.value=bloodHoles?'on':'off';
+ bloodHolesSelect.addEventListener('change',()=>{
+  bloodHoles=bloodHolesSelect.value==='on';
+  try{localStorage.setItem('lastStand.bloodHoles',bloodHoles?'on':'off')}catch{}
+  syncBloodVisuals();
+ });
+}
+const detailColourSelect=document.getElementById('detailColourSelect');
+if(detailColourSelect){
+ detailColourSelect.value=skinDetailColour;
+ detailColourSelect.addEventListener('change',()=>{
+  const value=detailColourSelect.value;
+  skinDetailColour=SKIN_DETAIL_COLOURS.includes(value)?value:'preset';
+  detailColourSelect.value=skinDetailColour;
+  try{localStorage.setItem('lastStand.detailColour',skinDetailColour)}catch{}
+  refreshEnemyDetailColour();
+ });
+}
 if(randomSpawnsSelect){randomSpawnsSelect.value=randomizedSpawns?'on':'off';randomSpawnsSelect.addEventListener('change',()=>{randomizedSpawns=randomSpawnsSelect.value==='on';try{localStorage.setItem('lastStand.randomSpawns',randomizedSpawns?'on':'off')}catch{}})}
 const enemyHurtSelect=document.getElementById('enemyHurtSelect');
 if(enemyHurtSelect){
@@ -9925,7 +10029,7 @@ function nearestWoundCrawlTarget(e){
 // Wounded movement leaves a readable drag trail so crawling bodies can be
 // tracked without relying on voice callouts.
 function spawnWoundedBloodTrail(e){
- if(bloodMode==='none'||!e)return;
+ if(!bloodSplatterEnabled()||!e)return;
  for(let i=0;i<2;i++){
   const a=(e.userData.phase||0)+(Math.random()-.5)*2.2;
   const r=.06+Math.random()*.2;
@@ -10636,7 +10740,7 @@ const bloodSplatScratch={normal:new THREE.Vector3(),quat:new THREE.Quaternion(),
 const bloodUp=new THREE.Vector3(0,1,0),bloodGroundPoint=new THREE.Vector3();
 let bloodSplatCount=0,bloodSplatNext=0;
 function placeBloodSplat(point,normal,size=.12,stretch=1){
- if(bloodMode==='none'||!point)return;
+ if(!bloodSplatterEnabled()||!point)return;
  const n=bloodSplatScratch.normal.copy(normal||bloodSplatScratch.z);
  if(n.lengthSq()<1e-8)n.copy(bloodSplatScratch.z);else n.normalize();
  const q=bloodSplatScratch.quat.setFromUnitVectors(bloodSplatScratch.z,n);
@@ -10654,9 +10758,15 @@ function placeBloodSplat(point,normal,size=.12,stretch=1){
  if(bloodSplatMesh.instanceColor)bloodSplatMesh.instanceColor.needsUpdate=true;
  bloodSplatMesh.visible=true;
 }
-function clearBloodEffects(){
+function clearBloodParticles(){
  bloodDrops.length=0;bloodMesh.count=0;bloodMesh.visible=false;
+}
+function clearBloodSplats(){
  bloodSplatCount=0;bloodSplatNext=0;bloodSplatMesh.count=0;bloodSplatMesh.visible=false;
+}
+function clearBloodEffects(){
+ clearBloodParticles();
+ clearBloodSplats();
 }
 // ---------- bullet holes ----------
 // Procedural impact decals are generated once into a 2x2 atlas each. White
@@ -10839,7 +10949,7 @@ function holeColorForObject(obj){
  return holeColorScratch.setRGB((base.r*.014+.005)*j,(base.g*.014+.005)*j,(base.b*.014+.005)*j).getHex();
 }
 function spawnBulletHole(point,normal,color=0x161616,size=.085,stretch=1){
- if(bloodMode==='none'||!point)return;
+ if(!bulletHolesEnabled()||!point)return;
  const s=bulletHoleScratch;
  const n=s.normal.copy(normal||s.z);
  if(n.lengthSq()<1e-8)n.copy(s.z);else n.normalize();
@@ -11234,7 +11344,7 @@ function spawnEnemyEmbedArrow(enemy,bone,worldPos,worldNormal,kind){
  spawnEnemyArrow(arrowBone,lp,ld,kind);
 }
 function placeEnemyHole(enemy,target,sx=.085,sy=.085,outerLift=0,outerObject=null,embed=null,arrowBone=null,clothLift=false){
- if(bloodMode==='none'||!enemy||!target)return;
+ if(!bulletHolesEnabled()||!enemy||!target)return;
  const f=target.face;
  const mesh=acquireEnemyHoleMesh();
  mesh.material=enemyHoleMats[(Math.random()*enemyHoleMats.length)|0];
@@ -11256,7 +11366,7 @@ function placeEnemyHole(enemy,target,sx=.085,sy=.085,outerLift=0,outerObject=nul
 // Legacy bone-parented placement only for hits that do not land on a skinned
 // skin mesh (procedural fallback models or rigid decorations).
 function placeEnemyHoleOnBone(bone,point,normal,sx=.085,sy=.085,embed=null){
- if(bloodMode==='none'||!bone||!point)return;
+ if(!bulletHolesEnabled()||!bone||!point)return;
  const mesh=acquireEnemyHoleMesh();
  mesh.material=enemyHoleMats[(Math.random()*enemyHoleMats.length)|0];
  bone.add(mesh);
@@ -11284,7 +11394,7 @@ function nearestEnemyBone(root,point){
  return best;
 }
 function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null,skinHit=null){
- if(!hit||!hit.point||bloodMode==='none')return;
+ if(!hit||!hit.point||!bulletHolesEnabled())return;
  const enemy=enemyRootOf(hit.object);if(!enemy)return;
  enemy.updateMatrixWorld(true);
  let target=targetFromSkinHit(skinHit,enemy)||targetFromSkinHit(hit,enemy);
@@ -11321,7 +11431,7 @@ function spawnEnemyHole(hit,bone,sx=.085,sy=.085,embed=null,skinHit=null){
 // Corpse hits arrive as ragdoll collision points. Find the closest deformed
 // skin triangle and anchor the wound there so it rides the ragdoll exactly.
 function spawnCorpseHole(d,point,shotDir,sx=.085,sy=.085,embed=null){
- if(!d||d.fallback||!point)return;
+ if(!bulletHolesEnabled()||!d||d.fallback||!point)return;
  const enemy=d.enemy;
  const target=enemy?closestEnemySkinSurface(enemy,point):null;
  if(target){
@@ -11358,17 +11468,25 @@ function clearEnemyBloodHoles(){
  enemyHoleLive.clear();
  enemyHoleNext=0;
 }
-function setBloodMode(mode){
- bloodMode=['regular','dark','none'].includes(mode)?mode:'regular';
- const dark=bloodMode==='dark',on=bloodMode!=='none';
+function syncBloodVisuals(){
+ const dark=bloodMode==='dark';
+ const particlesOn=bloodParticlesEnabled(),splatterOn=bloodSplatterEnabled(),holesOn=bulletHolesEnabled();
  bloodMaterial.color.setHex(dark?0x800811:0xb91824);
  bloodMaterial.emissive.setHex(dark?0x160002:0x260004);
+ bloodMaterial.visible=particlesOn;
  bloodSplatMat.color.setHex(dark?0x56060c:0x9c121a);
- for(const mat of enemyHoleMats){mat.color.setHex(dark?0x8a7c7c:0xffffff);mat.visible=on}
- for(const mat of holeMats)mat.visible=on;
+ bloodSplatMat.visible=splatterOn;
+ if(!particlesOn)clearBloodParticles();
+ if(!splatterOn)clearBloodSplats();
+ for(const mat of enemyHoleMats){mat.color.setHex(dark?0x8a7c7c:0xffffff);mat.visible=holesOn}
+ for(const mat of holeMats)mat.visible=holesOn;
+ if(!holesOn)clearBulletHoles();
+}
+function setBloodMode(mode){
+ bloodMode=['regular','dark','none'].includes(mode)?mode:'regular';
  clearBloodEffects();
- clearEnemyBloodHoles();
  clearBulletHoles();
+ syncBloodVisuals();
 }
 const holeNormalMatrix=new THREE.Matrix3();
 function hitWorldNormal(hit){
@@ -11380,7 +11498,7 @@ function hitWorldNormal(hit){
 // splash the nearest wall or floor with a larger blood decal.
 const splatRaycaster=new THREE.Raycaster();
 function sprayWallSplatter(point,direction){
- if(bloodMode==='none'||!point||!direction)return;
+ if(!bloodSplatterEnabled()||!point||!direction)return;
  splatRaycaster.set(point,direction);splatRaycaster.near=.12;splatRaycaster.far=4.2;
  const hits=splatRaycaster.intersectObjects(coverMeshes,false);
  if(!hits.length)return;
@@ -11422,7 +11540,8 @@ function spawnTracer(origin,direction,maxDistance=100,color=0xffcf58,rayOrigin=o
 }
 function updateTracers(dt){for(let i=tracers.length-1;i>=0;i--){const line=tracers[i];line.userData.life-=dt;line.material.opacity=Math.max(0,line.userData.life/.14);if(line.userData.life<=0){line.visible=false;tracers.splice(i,1);if(tracerPool.length<64)tracerPool.push(line); else {scene.remove(line);line.geometry.dispose();line.material.dispose();}}}}
 function spawnBlood(point,direction,amount=.75){
- if(bloodMode==='none'||!point)return;
+ if(!point||(!bloodParticlesEnabled()&&!bloodSplatterEnabled()))return;
+ const particlesOn=bloodParticlesEnabled();
  const count=Math.min(38,Math.round(15+amount*26));
  let dx=direction?direction.x:0,dy=direction?direction.y:-.15,dz=direction?direction.z:0;
  const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
@@ -11431,7 +11550,7 @@ function spawnBlood(point,direction,amount=.75){
  // same scalar to x and z used to push diagonal shots straight forward).
  const hl=Math.hypot(dx,dz);
  const px=hl>1e-4?-dz/hl:1,pz=hl>1e-4?dx/hl:0;
- for(let i=0;i<count;i++){
+ if(particlesOn)for(let i=0;i<count;i++){
   if(bloodDrops.length>=MAX_BLOOD)bloodDrops.shift();
   const back=.18+Math.random()*.75;
   const lateral=(Math.random()-.5)*2*(1.55+amount*1.15)*(.55+Math.random()*.8);
@@ -11450,10 +11569,12 @@ function spawnBlood(point,direction,amount=.75){
    splatStretch:.7+Math.random()*1.6
   });
  }
- // Kills and heavy hits leave a larger splash on a nearby wall or floor.
- if(amount>=.45||Math.random()<.4)sprayWallSplatter(point,direction);
+ // Kills and heavy hits leave a larger splash on a nearby wall or floor, even
+ // when the flying droplet layer itself is disabled.
+ if(bloodSplatterEnabled()&&(amount>=.45||Math.random()<.4))sprayWallSplatter(point,direction);
 }
 function updateBlood(dt){
+ if(!bloodParticlesEnabled()){if(bloodDrops.length)clearBloodParticles();return}
  const n=bloodDrops.length;if(!n)return;
  const shrink=1-Math.min(.5,dt*.72),drag=1-Math.min(.65,dt*1.15);
  let alive=0;
@@ -11723,7 +11844,7 @@ function fireFragFragment(origin,dir,range,baseDamage){
   const d=corpse.enemy.userData.death;
   if(d&&!d.fallback){
    spawnCorpseHole(d,corpse.point,dir,.055,.055,'frag');
-   if(bloodMode==='none'){
+   if(!bulletHolesEnabled()){
     const n=dir.clone().negate();
     const bone=nearestEnemyBone(corpse.enemy,corpse.point);
     spawnEnemyEmbedArrow(corpse.enemy,bone,corpse.point,n,'frag');
@@ -11740,7 +11861,7 @@ function fireFragFragment(origin,dir,range,baseDamage){
    const rigGroup=enemyHit.object.userData.rigGroup||hitRigGroup(enemyHit);
    const zone=rigGroupToZone(rigGroup)||'torso';
    const mult=zone==='head'?1.55:zone==='torso'?1:.72;
-   if(bloodMode==='none'){
+   if(!bulletHolesEnabled()){
     const n=hitWorldNormal(enemyHit)||dir.clone().negate();
     spawnEnemyEmbedArrow(e,hitDominantBone(enemyHit),enemyHit.point,n,'frag');
    }else spawnEnemyHole(enemyHit,hitDominantBone(enemyHit),.055,.055,'frag');
