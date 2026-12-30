@@ -212,7 +212,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>CHEST &amp; PELVIC COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>CHEST &amp; PELVIC COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>PELVIC STIPPLE</span><select id="stippleSelect"><option value="off">OFF</option><option value="on">ON</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -728,6 +728,7 @@ async function loadEnemyModels(){
 // shading). Only leg-weighted UVs are touched, so the outfit above the hips
 // and the shoes stay exactly as authored.
 const legwearCache=new Map();
+const legwearToneCache=new WeakMap();
 const LEG_BONE_RE=/thigh|calf|leg|foot|toe|knee|shin|ankle/i;
 const legwearMaterialSkip=/shoe|boot|sock|hair|eye|face|skin|mouth|brow|lash|line/i;
 function legwearDominantBone(mesh,i){
@@ -738,6 +739,8 @@ function legwearDominantBone(mesh,i){
  return mesh.skeleton.bones[bi]||null;
 }
 function legwearSkinTone(g){
+ const cachedTone=legwearToneCache.get(g);
+ if(cachedTone)return cachedTone;
  let tone=null;
  g.traverse(o=>{
   if(tone||!o.isSkinnedMesh)return;
@@ -760,10 +763,12 @@ function legwearSkinTone(g){
     if(data[k+3]<64)continue;
     r+=data[k];gg+=data[k+1];b+=data[k+2];n++;
    }
-   if(n>8){tone=new THREE.Color(r/n/255,gg/n/255,b/n/255);return}
+   if(n>8){tone=new THREE.Color(r/n/255,gg/n/255,b/n/255);break}
   }
  });
- return tone||new THREE.Color(0xe2ab8e);
+ const result=tone||new THREE.Color(0xe2ab8e);
+ legwearToneCache.set(g,result);
+ return result;
 }
 function skinLegwear(g,archetype){
  // Heavy and Scout keep their authored bodysuits and legwear.
@@ -993,6 +998,8 @@ const ENEMY_UNDERWEAR_TINT={
  Officer:0xe0c46a
 };
 const undergarmentCache=new Map();
+const undergarmentBaseMaps=new WeakMap();
+const undergarmentLayouts=new WeakMap();
 const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|shoulder|clavicle|upperleg|thigh/i;
 // Upper-leg bones are named "Left_leg"/"UpperLegL" on some rigs, while the
 // lower leg is "Left_knee"/"LowerLeg". Treat the former as torso for the
@@ -1025,6 +1032,7 @@ function undergarmentSeed(archetype){
 }
 const SKIN_DETAIL_COLOURS=['preset','dark','brown','pink','red','random'];
 let skinDetailColour=(()=>{try{const v=localStorage.getItem('lastStand.detailColour');return SKIN_DETAIL_COLOURS.includes(v)?v:'preset'}catch{return 'preset'}})();
+let pelvicStipple=(()=>{try{return localStorage.getItem('lastStand.pelvicStipple')==='on'}catch{return false}})();
 const SKIN_DETAIL_BASES={
  dark:[78,44,48],
  brown:[162,99,84],
@@ -1090,23 +1098,87 @@ function bodyFrontVector(g){
  if(fl>1e-5){fx/=fl;fz/=fl}else{fx=0;fz=1}
  return [fx,fz];
 }
-function chestDotUVs(g,o,pos,uv){
+const _bodyUpHead=new THREE.Vector3(),_bodyUpHip=new THREE.Vector3();
+function bodyUpVector(g){
+ let hasHead=false,hasHip=false;
+ g.traverse(b=>{
+  if(!b.isBone)return;
+  const nm=b.name||'';
+  if(!hasHead&&/head/i.test(nm)&&!/eye|brow|hair|jaw|teeth|tongue/i.test(nm)){b.getWorldPosition(_bodyUpHead);hasHead=true}
+  else if(!hasHip&&/hips|pelvis/i.test(nm)){b.getWorldPosition(_bodyUpHip);hasHip=true}
+ });
+ if(hasHead&&hasHip){
+  const dx=_bodyUpHead.x-_bodyUpHip.x,dy=_bodyUpHead.y-_bodyUpHip.y,dz=_bodyUpHead.z-_bodyUpHip.z;
+  const l=Math.hypot(dx,dy,dz);
+  if(l>1e-5)return [dx/l,dy/l,dz/l];
+ }
+ return [0,1,0];
+}
+function chestDotUVs(g,o,pos,uv,imgW,imgH,flip){
  const [fx,fz]=bodyFrontVector(g);
+ const up=bodyUpVector(g);
  const sides={L:[],R:[]};
  for(let i=0;i<pos.count;i++){
   const bone=legwearDominantBone(o,i);if(!bone)continue;
   const bn=bone.name||'';if(!/breast/i.test(bn))continue;
   const side=/_l(?:_|\d|$)/i.test(bn)?'L':/_r(?:_|\d|$)/i.test(bn)?'R':(uv.getX(i)>=.5?'L':'R');
   _chestDotV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_chestDotV);o.localToWorld(_chestDotV);
-  sides[side].push({u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz});
+  sides[side].push({u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz,wx:_chestDotV.x,wy:_chestDotV.y,wz:_chestDotV.z});
  }
  const dots=[];
  for(const k of ['L','R']){
   const arr=sides[k];if(!arr.length)continue;
   arr.sort((a,b)=>b.p-a.p);
-  const top=arr.slice(0,6);let su=0,sv=0;
-  for(const t of top){su+=t.u;sv+=t.v}
-  dots.push({u:su/top.length,v:sv/top.length,side:k});
+  const top=arr.slice(0,6);let su=0,sv=0,swx=0,swy=0,swz=0;
+  for(const t of top){su+=t.u;sv+=t.v;swx+=t.wx;swy+=t.wy;swz+=t.wz}
+  const cu=su/top.length,cv=sv/top.length,cwx=swx/top.length,cwy=swy/top.length,cwz=swz/top.length;
+  // Fit the local UV->world tangent frame from nearby breast vertices and
+  // use the surface normal it defines to project the body's up axis back
+  // into texture space. The areola ellipse can then follow the breast
+  // meridian instead of a fixed random rotation.
+  let rot=null;
+  const near=arr.filter(q=>Math.abs(q.u-cu)<.11&&Math.abs(q.v-cv)<.11);
+  if(near.length>=4){
+   let suu=0,suv=0,svv=0;
+   const R=[[0,0],[0,0],[0,0]];
+   for(const q of near){
+    const du=q.u-cu,dv=q.v-cv,dx=q.wx-cwx,dy=q.wy-cwy,dz=q.wz-cwz;
+    suu+=du*du;suv+=du*dv;svv+=dv*dv;
+    R[0][0]+=dx*du;R[0][1]+=dx*dv;
+    R[1][0]+=dy*du;R[1][1]+=dy*dv;
+    R[2][0]+=dz*du;R[2][1]+=dz*dv;
+   }
+   const det=suu*svv-suv*suv;
+   if(det>1e-14){
+    const J=[[0,0],[0,0],[0,0]];
+    for(let a=0;a<3;a++){
+     J[a][0]=(R[a][0]*svv-R[a][1]*suv)/det;
+     J[a][1]=(R[a][1]*suu-R[a][0]*suv)/det;
+    }
+    const nx=J[1][0]*J[2][1]-J[2][0]*J[1][1];
+    const ny=J[2][0]*J[0][1]-J[0][0]*J[2][1];
+    const nz=J[0][0]*J[1][1]-J[1][0]*J[0][1];
+    const nl=Math.hypot(nx,ny,nz);
+    if(nl>1e-9){
+     const N=[nx/nl,ny/nl,nz/nl];
+     if(N[0]*fx+N[2]*fz<0){N[0]=-N[0];N[1]=-N[1];N[2]=-N[2]}
+     const un=up[0]*N[0]+up[1]*N[1]+up[2]*N[2];
+     const T=[up[0]-N[0]*un,up[1]-N[1]*un,up[2]-N[2]*un];
+     const a=J[0][0]*J[0][0]+J[1][0]*J[1][0]+J[2][0]*J[2][0];
+     const b=J[0][0]*J[0][1]+J[1][0]*J[1][1]+J[2][0]*J[2][1];
+     const c=J[0][1]*J[0][1]+J[1][1]*J[1][1]+J[2][1]*J[2][1];
+     const ru=J[0][0]*T[0]+J[1][0]*T[1]+J[2][0]*T[2];
+     const rv=J[0][1]*T[0]+J[1][1]*T[1]+J[2][1]*T[2];
+     const gd=a*c-b*b;
+     if(gd>1e-14){
+      const du=(ru*c-rv*b)/gd,dv=(a*rv-b*ru)/gd;
+      const gx=du*imgW,gy=dv*imgH*(flip?-1:1);
+      if(Math.hypot(gx,gy)>1e-6)rot=Math.atan2(-gx,gy);
+     }
+    }
+   }
+  }
+  dots.push({u:cu,v:cv,side:k,rot});
  }
  return dots;
 }
@@ -1247,7 +1319,8 @@ function decorateUndergarments(g,archetype){
   light:withLum(blendRgb(skinRgb,[255,240,232],.42),Math.min(248,skinLum*1.22)),
   crease:withLum(blendRgb(detailAccent,darkSkin,.62),Math.min(238,skinLum*.74)),
   creaseCore:withLum(blendRgb(scaleRgb(detailAccent,.55),[58,28,32],.34),Math.min(215,skinLum*.50)),
-  fold:withLum(blendRgb(detailAccent,scaleRgb(skinRgb,.80),.64),Math.min(242,skinLum*.84))
+  fold:withLum(blendRgb(detailAccent,scaleRgb(skinRgb,.80),.64),Math.min(242,skinLum*.84)),
+  hair:withLum(blendRgb(scaleRgb(detailAccent,.30),[30,19,20],.45),Math.min(180,skinLum*.36))
  };
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -1256,7 +1329,12 @@ function decorateUndergarments(g,archetype){
   const ms=Array.isArray(o.material)?o.material:[o.material];
   for(const mat of ms){
    if(!mat||!mat.map||!mat.map.image||!/body_.*skin/i.test(mat.name||''))continue;
-   const img=mat.map.image,flip=!!mat.map.flipY;
+   // Keep the authored base map across live option refreshes so repainting
+   // never stacks new details on top of the previous option's texture.
+   let baseMap=undergarmentBaseMaps.get(mat);
+   if(!baseMap){baseMap=mat.map;undergarmentBaseMaps.set(mat,baseMap)}
+   let layout=undergarmentLayouts.get(mat);
+   const img=baseMap.image,flip=!!baseMap.flipY;
    const key='under|'+archetype+'|'+img.uuid;
    let cached=undergarmentCache.get(key);
    if(cached===undefined){
@@ -1306,9 +1384,19 @@ function decorateUndergarments(g,archetype){
       md[i*4+3]=255;
      }
     }
-    const dots=chestDotUVs(g,o,pos,uv);
-    const lowerLine=lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb);
-    const details=bodyDetailUVs(g,o,pos,uv);
+    // Derive the body layout once at spawn so live option refreshes paint the
+    // same anchors even if the skeleton has moved since.
+    if(!layout){
+     layout={
+      dots:chestDotUVs(g,o,pos,uv,img.width,img.height,flip),
+      lowerLine:lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb),
+      details:bodyDetailUVs(g,o,pos,uv)
+     };
+     undergarmentLayouts.set(mat,layout);
+    }
+    const dots=layout.dots;
+    const lowerLine=layout.lowerLine;
+    const details=layout.details?{navel:layout.details.navel?{...layout.details.navel}:null,underBreast:layout.details.underBreast.map(d=>({...d}))}:null;
     // Snap the navel to the authored dimple in the original skin before the
     // undergarment region is repainted, so level 3 does not lose it.
     if(details&&details.navel){
@@ -1595,6 +1683,112 @@ function decorateUndergarments(g,archetype){
         px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
        }
       }
+      // Shorter inner crease nested in the upper/middle cleft, with a tiny
+      // hood fold arching over its forward end. Both follow the mesh-derived
+      // centreline and stay subtle enough to read as layered skin folds.
+      if(spanFull>24){
+       const pToY=p=>yCrotch+yDir*spanFull*p;
+       const innerY0=pToY(.28),innerY1=pToY(.68);
+       const innerMin=Math.min(innerY0,innerY1),innerMax=Math.max(innerY0,innerY1);
+       const innerCurve=(detailRand(221)-.5)*.25;
+       for(let y=Math.max(0,Math.floor(innerMin));y<=Math.min(h-1,Math.ceil(innerMax));y++){
+        const p=((y+.5-yCrotch)*yDir)/spanFull;
+        const t=(p-.28)/.40;
+        if(t<=0||t>=1)continue;
+        const edgeRaw=Math.min(1,t/.20,(1-t)/.24);
+        const edge=edgeRaw*edgeRaw*(3-2*edgeRaw);
+        if(edge<=0)continue;
+        const cx=centerAtY(y+.5)+baseHalf*innerCurve*Math.sin(Math.PI*t);
+        const depth=depthAtY(y+.5);
+        const half=Math.max(.85,baseHalf*(.34+.10*Math.sin(Math.PI*t)));
+        const xa=Math.max(0,Math.floor(cx-half*2.1)),xb=Math.min(w-1,Math.ceil(cx+half*2.1));
+        for(let x=xa;x<=xb;x++){
+         const dx=x+.5-cx,d=Math.abs(dx);
+         if(d>=half*2.1)continue;
+         const i0=y*w+x;if(blocked&&blocked(i0))continue;
+         const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
+         const sf=shadeFactor(i0);
+         const apply=(col,a)=>{
+          if(a<=0)return;
+          cr=cr*(1-a)+col[0]*sf*a;
+          cg=cg*(1-a)+col[1]*sf*a;
+          cb=cb*(1-a)+col[2]*sf*a;
+         };
+         const th=d/(half*2.1);
+         apply(detailPalette.crease,.14*strength*edge*depth*Math.pow(1-th*th,1.5));
+         if(d<half){
+          const tm=d/half;
+          apply(detailPalette.creaseCore,.30*strength*edge*depth*Math.pow(1-tm*tm,1.4));
+          // Small opposing highlight keeps the inner fold from reading flat.
+          if(dx>half*.35&&dx<half){
+           const ta=(dx-half*.35)/(half*.65);
+           apply(detailPalette.light,.045*strength*edge*depth*(1-Math.abs(ta*2-1)));
+          }
+         }
+         const dth=ditherAt(x,y);
+         px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
+        }
+       }
+       // Hood hint: a tiny downward-opening arch over the top of the inner
+       // crease, soft at the apex and fading into two short legs.
+       const hoodApexY=pToY(.71),hoodRise=Math.max(2.2,spanFull*.055);
+       const hoodSpread=Math.max(3.2,baseHalf*1.65);
+       const hx=centerAtY(hoodApexY),hoodRad=Math.max(.75,w*.0016);
+       const hxa=Math.max(0,Math.floor(hx-hoodSpread-hoodRad*2)),hxb=Math.min(w-1,Math.ceil(hx+hoodSpread+hoodRad*2));
+       const hoodEnd=hoodApexY-yDir*hoodRise;
+       const hya=Math.max(0,Math.floor(Math.min(hoodApexY,hoodEnd)-hoodRad*2));
+       const hyb=Math.min(h-1,Math.ceil(Math.max(hoodApexY,hoodEnd)+hoodRad*2));
+       for(let y=hya;y<=hyb;y++)for(let x=hxa;x<=hxb;x++){
+        const u=(x+.5-hx)/hoodSpread;
+        if(u<-1||u>1)continue;
+        const curveY=hoodApexY-yDir*hoodRise*u*u;
+        const slope=-2*yDir*hoodRise*u/hoodSpread;
+        const dperp=Math.abs(y+.5-curveY)/Math.sqrt(1+slope*slope);
+        if(dperp>=hoodRad*2.1)continue;
+        const i0=y*w+x;if(blocked&&blocked(i0))continue;
+        const fall=1-Math.pow(dperp/(hoodRad*2.1),2);
+        const taper=Math.pow(Math.max(0,1-u*u),.55);
+        const depth=depthAtY(y+.5);
+        const a1=.19*strength*fall*fall*taper*depth;
+        const a2=.08*strength*Math.pow(fall,2.5)*taper*depth;
+        const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
+        const sf=shadeFactor(i0);
+        const apply=(col,a)=>{
+         if(a<=0)return;
+         cr=cr*(1-a)+col[0]*sf*a;
+         cg=cg*(1-a)+col[1]*sf*a;
+         cb=cb*(1-a)+col[2]*sf*a;
+        };
+        apply(detailPalette.crease,a1);
+        apply(detailPalette.creaseCore,a2);
+        const dth=ditherAt(x,y);
+        px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
+       }
+       // Optional sparse pubic stipple: deterministic short hairs and tiny
+       // dots fanned around the upper crease, density varied per archetype.
+       if(pelvicStipple){
+        const density=.55+detailRand(310)*.45;
+        const count=Math.round((52+Math.floor(detailRand(311)*34))*density);
+        for(let i=0;i<count;i++){
+         const s=i*19+900;
+         const p=.26+detailRand(s)*.56;
+         const y=pToY(p);
+         const cx=centerAtY(y);
+         const side=detailRand(s+1)<.5?-1:1;
+         const lateral=baseHalf*(.55+detailRand(s+2)*3.1);
+         const x=cx+side*lateral;
+         const short=detailRand(s+3)<.36;
+         const len=short?baseHalf*(.16+detailRand(s+4)*.22):baseHalf*(.42+detailRand(s+4)*.72);
+         const out=.18+detailRand(s+5)*.45;
+         const dirLen=Math.hypot(out,1);
+         const x1=x+side*(out/dirLen)*len;
+         const y1=y-yDir*(1/dirLen)*len;
+         const rad=Math.max(.55,baseHalf*(short?.11:.15)+detailRand(s+6)*.25);
+         const maxA=(short?.16:.12)+detailRand(s+7)*.11;
+         softStroke(x,y,x1,y1,rad,maxA*strength,detailPalette.hair);
+        }
+       }
+      }
      };
      // Layered areolae at the breast apex UVs: skin-luminance-shaded halo,
      // irregular feathered disc, radial grain, darker central zone, papilla
@@ -1610,8 +1804,11 @@ function decorateUndergarments(g,archetype){
        const key=(d.side==='R'?53:17)+index*7;
        const sideBias=.92+detailRand(key+11)*.16;
        const baseRad=Math.max(3,w*.0084)*(.9+detailRand(key)*.20)*sideBias;
-       const rx=baseRad*(.94+detailRand(key+1)*.14),ry=baseRad*(.94+detailRand(key+2)*.14);
-       const rot=(detailRand(key+3)-.5)*.7,cosR=Math.cos(rot),sinR=Math.sin(rot);
+       // Slightly elongated along the breast meridian (local y), which is
+       // oriented to the body's up axis through the fitted surface normal.
+       const rx=baseRad*(.94+detailRand(key+1)*.08),ry=baseRad*(1.02+detailRand(key+2)*.10);
+       const rot=Number.isFinite(d.rot)?d.rot+(detailRand(key+3)-.5)*.24:(detailRand(key+3)-.5)*.7;
+       const cosR=Math.cos(rot),sinR=Math.sin(rot);
        const cx=d.u*w+(detailRand(key+4)-.5)*baseRad*.18;
        const cy=(flip?1-d.v:d.v)*h+(detailRand(key+5)-.5)*baseRad*.18;
        const haloRx=rx*1.55,haloRy=ry*1.55,reach=Math.max(haloRx,haloRy)+1;
@@ -1634,8 +1831,11 @@ function decorateUndergarments(g,archetype){
          r:Math.max(.85,baseRad*(.07+detailRand(key+60+j)*.045))
         });
        }
+       // Canvas upper-left light expressed in the rotated areola frame, so
+       // every gland bump carries its highlight and shadow the same way.
+       const lightU=(-cosR-sinR)*Math.SQRT1_2,lightV=(sinR-cosR)*Math.SQRT1_2;
        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-        const sum={outer:0,areola:0,core:0,grain:0,pap:0,shadow:0,hl:0,gland:0};
+        const sum={outer:0,areola:0,core:0,grain:0,pap:0,shadow:0,hl:0,gland:0,glandLight:0,glandShade:0};
         for(const off of subpixels){
          const sx=x+.5+off[0],sy=y+.5+off[1];
          const dx=sx-cx,dy=sy-cy;
@@ -1667,10 +1867,15 @@ function decorateUndergarments(g,archetype){
          if(ht<1)sum.hl+=.20*Math.pow(1-ht*ht,1.5);
          for(const g of glands){
           const gd=Math.hypot(ux-g.x,uy-g.y)/g.r;
-          if(gd<1)sum.gland+=.17*Math.pow(1-gd*gd,1.4);
+          if(gd<1)sum.gland+=.10*Math.pow(1-gd*gd,1.4);
+          const bump=g.r*.36;
+          const gdL=Math.hypot(ux-(g.x+lightU*bump),uy-(g.y+lightV*bump))/g.r;
+          if(gdL<1)sum.glandLight+=.11*Math.pow(1-gdL*gdL,1.5);
+          const gdS=Math.hypot(ux-(g.x-lightU*bump),uy-(g.y-lightV*bump))/g.r;
+          if(gdS<1)sum.glandShade+=.13*Math.pow(1-gdS*gdS,1.5);
          }
         }
-        if(sum.outer<=0&&sum.areola<=0&&sum.hl<=0)continue;
+        if(sum.outer<=0&&sum.areola<=0&&sum.hl<=0&&sum.glandShade<=0)continue;
         const i0=y*w+x;if(blocked&&blocked(i0))continue;
         const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
         const sf=shadeFactor(i0);
@@ -1688,6 +1893,8 @@ function decorateUndergarments(g,archetype){
         apply(detailPalette.creaseCore,sum.shadow);
         apply(detailPalette.light,sum.hl);
         apply(detailPalette.light,sum.gland);
+        apply(detailPalette.light,sum.glandLight);
+        apply(detailPalette.creaseCore,sum.glandShade);
         const dth=ditherAt(x,y);
         px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
        }
@@ -1871,8 +2078,8 @@ function decorateUndergarments(g,archetype){
      paintBodyDetails(px,w,h,flip,exact,exact?null:clothMask);
      sctx.putImageData(sd,0,0);
      const tex=new THREE.CanvasTexture(src);
-     tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
-     tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
+     tex.flipY=flip;tex.colorSpace=baseMap.colorSpace;tex.wrapS=baseMap.wrapS;tex.wrapT=baseMap.wrapT;
+     tex.minFilter=baseMap.minFilter;tex.magFilter=baseMap.magFilter;
      return tex;
     };
     // The class colour for level 2, the skin tone for level 3, and the
@@ -5408,6 +5615,15 @@ if(detailColourSelect){
   skinDetailColour=SKIN_DETAIL_COLOURS.includes(value)?value:'preset';
   detailColourSelect.value=skinDetailColour;
   try{localStorage.setItem('lastStand.detailColour',skinDetailColour)}catch{}
+  refreshEnemyDetailColour();
+ });
+}
+const stippleSelect=document.getElementById('stippleSelect');
+if(stippleSelect){
+ stippleSelect.value=pelvicStipple?'on':'off';
+ stippleSelect.addEventListener('change',()=>{
+  pelvicStipple=stippleSelect.value==='on';
+  try{localStorage.setItem('lastStand.pelvicStipple',pelvicStipple?'on':'off')}catch{}
   refreshEnemyDetailColour();
  });
 }
