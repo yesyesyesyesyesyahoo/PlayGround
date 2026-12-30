@@ -2126,6 +2126,69 @@ function decorateUndergarments(g,archetype){
       // matches its declared hex value instead of coming out double-darkened.
       const srgb=tintColor.clone().convertLinearToSRGB();
       const tr=srgb.r*255,tg=srgb.g*255,tb=srgb.b*255;
+      const mainRgb=[tr,tg,tb],mainLum=lumRgb(mainRgb);
+      // Tone-on-tone construction palette derived from the class colour.
+      // Dark suits lift the bands and panels a little so the seams still read
+      // against black; lighter colours shade them instead.
+      const lightRgb=clampRgb(blendRgb(mainRgb,[255,250,242],mainLum<120?.30:.36));
+      const darkRgb=clampRgb(blendRgb(scaleRgb(mainRgb,.72),mainLum>170?[34,36,40]:[8,10,14],mainLum>170?.16:.06));
+      const panelRgb=mainLum<70?clampRgb(blendRgb(mainRgb,lightRgb,.24)):clampRgb(blendRgb(mainRgb,darkRgb,.42));
+      const bandRgb=mainLum<70?clampRgb(blendRgb(mainRgb,lightRgb,.36)):clampRgb(blendRgb(mainRgb,darkRgb,.66));
+      const bindRgb=mainLum<70?clampRgb(blendRgb(mainRgb,lightRgb,.26)):clampRgb(blendRgb(mainRgb,darkRgb,.48));
+      const seamRgb=clampRgb(blendRgb(darkRgb,[0,0,0],.30));
+      const stitchRgb=mainLum>170?clampRgb(blendRgb(darkRgb,[16,18,22],.20)):clampRgb(blendRgb(lightRgb,[252,250,242],.20));
+      const foldDark=clampRgb(blendRgb(mainRgb,seamRgb,.74));
+      const baseS=w/1024,n=w*h;
+      // Separate the authored cloth into connected garment pieces. The two
+      // largest islands are the briefs (upper atlas island) and crop top
+      // (lower island); tiny trimmed bits below keep a flat class recolour.
+      const kind=new Uint8Array(n),seenC=new Uint8Array(n),comps=[];
+      for(let i=0;i<n;i++){
+       if(!clothMask[i]||seenC[i])continue;
+       const stack=[i];seenC[i]=1;
+       let area=0,minX=w,minY=h,maxX=0,maxY=0,sx=0,sy=0;
+       while(stack.length){
+        const p=stack.pop(),x=p%w,y=(p/w)|0;
+        area++;sx+=x;sy+=y;
+        if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+        if(x>0){const q=p-1;if(clothMask[q]&&!seenC[q]){seenC[q]=1;stack.push(q)}}
+        if(x<w-1){const q=p+1;if(clothMask[q]&&!seenC[q]){seenC[q]=1;stack.push(q)}}
+        if(y>0){const q=p-w;if(clothMask[q]&&!seenC[q]){seenC[q]=1;stack.push(q)}}
+        if(y<h-1){const q=p+w;if(clothMask[q]&&!seenC[q]){seenC[q]=1;stack.push(q)}}
+       }
+       if(area>=Math.max(120,Math.round(n*.004)))comps.push({area,minX,minY,maxX,maxY,cx:sx/area,cy:sy/area,seed:i});
+      }
+      comps.sort((a,b)=>b.area-a.area);
+      let briefs=null,top=null;
+      const mainComps=comps.slice(0,2);
+      if(mainComps.length===2){
+       if(mainComps[0].cy<mainComps[1].cy){briefs=mainComps[0];top=mainComps[1]}
+       else{top=mainComps[0];briefs=mainComps[1]}
+      }else if(mainComps.length===1){
+       if(mainComps[0].cy<h*.60)briefs=mainComps[0];else top=mainComps[0];
+      }
+      const paintKind=(comp,k)=>{
+       if(!comp)return;
+       const stack=[comp.seed];kind[comp.seed]=k;
+       while(stack.length){
+        const p=stack.pop(),x=p%w,y=(p/w)|0;
+        if(x>0){const q=p-1;if(clothMask[q]&&!kind[q]){kind[q]=k;stack.push(q)}}
+        if(x<w-1){const q=p+1;if(clothMask[q]&&!kind[q]){kind[q]=k;stack.push(q)}}
+        if(y>0){const q=p-w;if(clothMask[q]&&!kind[q]){kind[q]=k;stack.push(q)}}
+        if(y<h-1){const q=p+w;if(clothMask[q]&&!kind[q]){kind[q]=k;stack.push(q)}}
+       }
+      };
+      paintKind(briefs,1);paintKind(top,2);
+      // Learn the authored shading range of the cloth once, so its folds and
+      // highlights survive as 14-16% luminance swings instead of flattening to
+      // the old 9-10% value.
+      const lums=[];
+      for(let i=0;i<n;i+=3)if(kind[i]){const j=i*4;lums.push(orig[j]*.299+orig[j+1]*.587+orig[j+2]*.114)}
+      lums.sort((a,b)=>a-b);
+      const p15=lums.length?lums[Math.floor(lums.length*.15)]:0;
+      const p85=lums.length?lums[Math.floor(lums.length*.85)]:1;
+      const lumSpan=Math.max(8,p85-p15);
+      const clothShade=new Float32Array(n);
       for(let i=0;i<md.length;i+=4){
        if(md[i+3]<16)continue;
        const r=px[i],gg=px[i+1],b=px[i+2];
@@ -2135,10 +2198,334 @@ function decorateUndergarments(g,archetype){
        // blue, pink... and all get the selected colour.
        const isSkin=c.v>.35&&c.s>.05&&c.s<.6&&dh<16;
        if(isSkin)continue;
-       const shade=.9+.1*c.v;
-       px[i]=Math.min(255,Math.round(tr*shade));
-       px[i+1]=Math.min(255,Math.round(tg*shade));
-       px[i+2]=Math.min(255,Math.round(tb*shade));
+       const p=i>>2;
+       let shade=.9+.1*c.v;
+       if(kind[p]){
+        const lum=orig[i]*.299+orig[i+1]*.587+orig[i+2]*.114;
+        const nv=Math.max(-.35,Math.min(1.35,(lum-p15)/lumSpan));
+        shade=Math.max(.68,Math.min(1.12,.82+.30*nv));
+        clothShade[p]=shade;
+       }
+       px[i]=Math.min(255,Math.max(0,Math.round(tr*shade)));
+       px[i+1]=Math.min(255,Math.max(0,Math.round(tg*shade)));
+       px[i+2]=Math.min(255,Math.max(0,Math.round(tb*shade)));
+      }
+      const blendAt=(p,col,a)=>{
+       if(a<=0)return;
+       const j=p*4,sf=clothShade[p]||1;
+       px[j]=px[j]*(1-a)+Math.min(255,col[0]*sf)*a;
+       px[j+1]=px[j+1]*(1-a)+Math.min(255,col[1]*sf)*a;
+       px[j+2]=px[j+2]*(1-a)+Math.min(255,col[2]*sf)*a;
+      };
+      const garmentCfg=comp=>comp?{
+       comp,
+       wComp:comp.maxX-comp.minX+1,
+       panelStart:(comp.maxX-comp.minX+1)*(.60+(detailRand(710+(comp.cy>h*.55?2:1))-.5)*.05),
+       ribPeriod:Math.max(2.8,(4.05+detailRand(760+(comp.cy>h*.55?2:1))*.55)*baseS),
+       hemW:Math.max(5,Math.round(8*baseS)),
+       bindW:Math.max(2.2,3.1*baseS)
+      }:null;
+      const cfgBriefs=garmentCfg(briefs),cfgTop=garmentCfg(top);
+      // Per-column silhouette edges and inner waistband boundary.
+      const makeBoundary=(comp,k,down)=>{
+       if(!comp)return null;
+       const raw=new Int16Array(w).fill(-1),sm=new Float32Array(w).fill(-1);
+       for(let x=comp.minX;x<=comp.maxX;x++){
+        let y=down?comp.maxY:comp.minY;
+        const step=down?-1:1;
+        while(y>=comp.minY&&y<=comp.maxY&&kind[y*w+x]!==k)y+=step;
+        if(y>=comp.minY&&y<=comp.maxY)raw[x]=y;
+       }
+       for(let x=comp.minX;x<=comp.maxX;x++){
+        if(raw[x]<0)continue;
+        let sum=0,cnt=0;
+        for(let d=-2;d<=2;d++){const nx=x+d;if(nx<comp.minX||nx>comp.maxX)continue;const v=raw[nx];if(v>=0){sum+=v;cnt++}}
+        if(cnt)sm[x]=sum/cnt;
+       }
+       return sm;
+      };
+      const briefBottom=makeBoundary(briefs,1,true);
+      const topTop=makeBoundary(top,2,false);
+      let waistTop=null;
+      if(briefs){
+       const compW=briefs.maxX-briefs.minX+1;
+       let topY=briefs.maxY;
+       for(let y=briefs.maxY;y>=briefs.minY;y--){
+        let run=0,maxRun=0;
+        for(let x=briefs.minX;x<=briefs.maxX;x++){
+         if(kind[y*w+x]===1){run++;if(run>maxRun)maxRun=run}else run=0;
+        }
+        if(maxRun>=compW*.76)topY=y;else break;
+       }
+       const minBand=Math.max(6,Math.round(7*baseS));
+       if(briefs.maxY-topY<minBand)topY=Math.max(briefs.minY,briefs.maxY-minBand);
+       waistTop=topY;
+      }
+      // Distance-to-edge field for bindings and topstitching (two-pass chamfer).
+      const dist=new Float32Array(n);
+      let bx0=0,bx1=-1,by0=0,by1=-1;
+      if(briefs||top){
+       const xa=Math.min(briefs?briefs.minX:w,top?top.minX:w),xb=Math.max(briefs?briefs.maxX:-1,top?top.maxX:-1);
+       const ya=Math.min(briefs?briefs.minY:h,top?top.minY:h),yb=Math.max(briefs?briefs.maxY:-1,top?top.maxY:-1);
+       bx0=Math.max(0,xa-1);bx1=Math.min(w-1,xb+1);by0=Math.max(0,ya-1);by1=Math.min(h-1,yb+1);
+       const INF=1e5,D=Math.SQRT2;
+       for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){
+        const p=y*w+x;
+        if(!clothMask[p]){dist[p]=0;continue}
+        dist[p]=(x===0||y===0||x===w-1||y===h-1||!clothMask[p-1]||!clothMask[p+1]||!clothMask[p-w]||!clothMask[p+w])?.5:INF;
+       }
+       for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){
+        const p=y*w+x;if(!clothMask[p])continue;
+        let d=dist[p];
+        if(x>bx0&&dist[p-1]+1<d)d=dist[p-1]+1;
+        if(y>by0){
+         if(dist[p-w]+1<d)d=dist[p-w]+1;
+         if(x>bx0&&dist[p-w-1]+D<d)d=dist[p-w-1]+D;
+         if(x<bx1&&dist[p-w+1]+D<d)d=dist[p-w+1]+D;
+        }
+        dist[p]=d;
+       }
+       for(let y=by1;y>=by0;y--)for(let x=bx1;x>=bx0;x--){
+        const p=y*w+x;if(!clothMask[p])continue;
+        let d=dist[p];
+        if(x<bx1&&dist[p+1]+1<d)d=dist[p+1]+1;
+        if(y<by1){
+         if(dist[p+w]+1<d)d=dist[p+w]+1;
+         if(x<bx1&&dist[p+w+1]+D<d)d=dist[p+w+1]+D;
+         if(x>bx0&&dist[p+w-1]+D<d)d=dist[p+w-1]+D;
+        }
+        dist[p]=d;
+       }
+      }
+      // Fabric grain, tone-on-tone side panels and their vertical piping.
+      for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){
+       const p=y*w+x,k=kind[p];if(!k)continue;
+       const cfg=k===1?cfgBriefs:cfgTop;
+       const ad=Math.abs(x+.5-cfg.comp.cx);
+       const t=Math.max(0,Math.min(1,(ad-cfg.panelStart)/Math.max(2.5,4*baseS)));
+       if(t>0)blendAt(p,panelRgb,.36*t*t*(3-2*t));
+       const adLine=Math.abs(ad-cfg.panelStart);
+       if(adLine<.75*baseS)blendAt(p,seamRgb,.30);
+       else if(adLine<1.8*baseS)blendAt(p,lightRgb,.12);
+       const sf=clothShade[p]||1;
+       const weave=Math.sin((x*.92+y*.78)*(Math.PI*2/(3.8*baseS)));
+       const noise=(ditherAt(x,y)+ditherAt(x>>1,y>>1)*.6)/1.6;
+       const dl=(weave*1.25+noise*2.5)*sf,j=p*4;
+       px[j]=Math.max(0,Math.min(255,px[j]+dl));
+       px[j+1]=Math.max(0,Math.min(255,px[j+1]+dl));
+       px[j+2]=Math.max(0,Math.min(255,px[j+2]+dl));
+      }
+      // Gusset panel: the narrow centre run above the waistband.
+      if(cfgBriefs&&waistTop!=null){
+       const comp=briefs,cx0=Math.round((lowerLine?lowerLine.u:comp.cx/w)*w),compW=cfgBriefs.wComp;
+       for(let y=comp.minY;y<waistTop;y++){
+        let c=Math.max(comp.minX,Math.min(comp.maxX,cx0));
+        if(kind[y*w+c]!==1){
+         let found=-1;
+         for(let d=1;d<w*.08&&found<0;d++){
+          if(c-d>=comp.minX&&kind[y*w+c-d]===1)found=c-d;
+          else if(c+d<=comp.maxX&&kind[y*w+c+d]===1)found=c+d;
+         }
+         if(found<0)continue;
+         c=found;
+        }
+        let l=c,r=c;
+        while(l>comp.minX&&kind[y*w+l-1]===1)l--;
+        while(r<comp.maxX&&kind[y*w+r+1]===1)r++;
+        if(r-l+1<=compW*.58)for(let x=l;x<=r;x++)blendAt(y*w+x,panelRgb,.28);
+       }
+      }
+      // Embossed tension-fold strokes: short dark creases with a soft paired
+      // highlight. Anchors are deterministic per archetype and stay clear of
+      // the bands and bindings.
+      const clothCurve=(x0,y0,cx1,cy1,x1,y1,rad,alpha,col,k)=>{
+       const pts=[];
+       for(let i=0;i<=8;i++){
+        const t=i/8,mt=1-t;
+        pts.push([mt*mt*x0+2*mt*t*cx1+t*t*x1,mt*mt*y0+2*mt*t*cy1+t*t*y1]);
+       }
+       let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+       for(const q of pts){if(q[0]<minX)minX=q[0];if(q[0]>maxX)maxX=q[0];if(q[1]<minY)minY=q[1];if(q[1]>maxY)maxY=q[1]}
+       const xa=Math.max(bx0,Math.floor(minX-rad-1)),xb=Math.min(bx1,Math.ceil(maxX+rad+1));
+       const ya=Math.max(by0,Math.floor(minY-rad-1)),yb=Math.min(by1,Math.ceil(maxY+rad+1));
+       const segs=pts.length-1,rad2=rad*rad;
+       for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+        const p=y*w+x;if(kind[p]!==k)continue;
+        let best=1e9,bu=0;
+        for(let s=0;s<segs;s++){
+         const ax=pts[s][0],ay=pts[s][1],dx=pts[s+1][0]-ax,dy=pts[s+1][1]-ay,len2=dx*dx+dy*dy;
+         let t=len2>1e-9?((x+.5-ax)*dx+(y+.5-ay)*dy)/len2:0;
+         t=Math.max(0,Math.min(1,t));
+         const ex=x+.5-(ax+dx*t),ey=y+.5-(ay+dy*t),d2=ex*ex+ey*ey;
+         if(d2<best){best=d2;bu=(s+t)/segs}
+        }
+        if(best>=rad2)continue;
+        const across=1-best/rad2;
+        const taper=Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,bu))),.65);
+        blendAt(p,col,alpha*across*across*taper);
+       }
+      };
+      const paintFolds=(comp,cfg,k)=>{
+       if(!comp)return;
+       const valid=[];
+       for(let y=comp.minY;y<=comp.maxY;y+=2)for(let x=comp.minX;x<=comp.maxX;x+=2){
+        const p=y*w+x;if(kind[p]!==k)continue;
+        if(dist[p]<=Math.max(5*baseS,cfg.bindW+3*baseS))continue;
+        if(k===1&&waistTop!=null&&y>=waistTop-3*baseS)continue;
+        if(k===2&&topTop&&topTop[x]>=0&&y<=topTop[x]+cfg.hemW+2*baseS)continue;
+        valid.push(p);
+       }
+       if(!valid.length)return;
+       const count=5+Math.floor(detailRand(k===1?1210:1510)*3);
+       for(let i=0;i<count;i++){
+        const seed=(k===1?1300:1600)+i*37;
+        const p=valid[Math.floor(detailRand(seed)*valid.length)];
+        const ax=p%w,ay=(p/w)|0,halfW=cfg.wComp/2;
+        const side=(ax+.5-cfg.comp.cx)/Math.max(1,halfW);
+        const len=(10+detailRand(seed+1)*11)*baseS;
+        let dx,dy;
+        if(Math.abs(side)>.16){dx=-Math.sign(side)*len*(.40+detailRand(seed+2)*.24);dy=len*(.58+detailRand(seed+3)*.32)}
+        else{dx=(detailRand(seed+2)-.5)*len*.9;dy=(detailRand(seed+3)<.5?-1:1)*len*(.55+detailRand(seed+4)*.25)}
+        if(k===2&&detailRand(seed+5)<.45){const tmp=dx;dx=dy*.55;dy=tmp}
+        const bx=ax+dx,by=ay+dy,mx=(ax+bx)/2,my=(ay+by)/2;
+        const nx=-(dy)/Math.max(1,len),ny=dx/Math.max(1,len),bend=(detailRand(seed+6)-.5)*len*.55;
+        const cx1=mx+nx*bend,cy1=my+ny*bend;
+        const rad=Math.max(.8,1.35*baseS),a=.105+detailRand(seed+7)*.06;
+        clothCurve(ax,ay,cx1,cy1,bx,by,rad,a,foldDark,k);
+        clothCurve(ax-.85*baseS,ay-.85*baseS,cx1-.85*baseS,cy1-.85*baseS,bx-.85*baseS,by-.85*baseS,rad*.82,a*.52,lightRgb,k);
+       }
+      };
+      paintFolds(briefs,cfgBriefs,1);
+      paintFolds(top,cfgTop,2);
+      // Ribbed waistband on the briefs, with a real seam, topstitch and a tiny
+      // deterministic centre label.
+      const ribTone=rib=>{
+       let tone=bandRgb;
+       if(rib>0)tone=blendRgb(tone,lightRgb,rib*.34);
+       else if(rib<0)tone=blendRgb(tone,darkRgb,-rib*.38);
+       return tone;
+      };
+      if(cfgBriefs&&waistTop!=null){
+       const comp=briefs,cfg=cfgBriefs;
+       for(let y=waistTop;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+        const p=y*w+x;if(kind[p]!==1)continue;
+        const rib=Math.sin((x+.5)*Math.PI*2/cfg.ribPeriod)*.75+Math.sin((x+.5)*Math.PI*4/cfg.ribPeriod+1.1)*.25;
+        blendAt(p,ribTone(rib),.90);
+        const dEdge=y+.5-waistTop;
+        if(Math.abs(dEdge)<.9*baseS)blendAt(p,seamRgb,.42);
+        else if(dEdge>1.4*baseS&&dEdge<2.6*baseS)blendAt(p,lightRgb,.14);
+       }
+       const stY=waistTop-2.2*baseS;
+       for(let y=Math.floor(stY-.75*baseS);y<=Math.ceil(stY+.75*baseS);y++){
+        if(y<0||y>=h)continue;
+        const fy=Math.abs(y+.5-stY)/(.75*baseS);if(fy>1)continue;
+        for(let x=comp.minX;x<=comp.maxX;x++){
+         const p=y*w+x;if(kind[p]!==1)continue;
+         const dash=(((x*.9+y*.4)/(3.1*baseS))%1+1)%1;
+         if(dash>.60)continue;
+         blendAt(p,stitchRgb,.34*(1-fy*fy*.6));
+        }
+       }
+       const bandH=comp.maxY-waistTop+1;
+       if(bandH>=4*baseS){
+        const cx1=(lowerLine?lowerLine.u:comp.cx/w)*w;
+        const bars=2+Math.floor(detailRand(1701)*2),barW=Math.max(1.1*baseS,Math.min(1.8*baseS,bandH*.08));
+        const barH=Math.max(2.2*baseS,Math.min(bandH*.28,4.6*baseS)),gap=barW*1.9,cy=waistTop+bandH*.5;
+        const barCol=mainLum>165?darkRgb:lightRgb;
+        for(let b=0;b<bars;b++){
+         const bcx=cx1+(b-(bars-1)/2)*gap;
+         for(let y=Math.max(waistTop,Math.floor(cy-barH/2-.5));y<=Math.min(comp.maxY,Math.ceil(cy+barH/2+.5));y++){
+          const aay=Math.min(1,Math.max(0,(barH/2-Math.abs(y+.5-cy))+.5));
+          if(aay<=0)continue;
+          for(let x=Math.floor(bcx-barW/2-.5);x<=Math.ceil(bcx+barW/2+.5);x++){
+           if(x<comp.minX||x>comp.maxX)continue;
+           const p=y*w+x;if(kind[p]!==1)continue;
+           const aax=Math.min(1,Math.max(0,(barW/2-Math.abs(x+.5-bcx))+.5));
+           if(aax>0)blendAt(p,barCol,.52*aax*aay);
+          }
+         }
+        }
+       }
+      }
+      // Ribbed underbust hem band on the top, plus its seam and topstitch.
+      if(cfgTop){
+       const comp=top,cfg=cfgTop,hW=cfg.hemW;
+       for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+        const p=y*w+x;if(kind[p]!==2||!topTop)continue;
+        const edge=topTop[x];if(edge<0)continue;
+        const d=y+.5-edge;
+        if(d<=hW){
+         const rib=Math.sin((x+.5)*Math.PI*2/cfg.ribPeriod)*.75+Math.sin((x+.5)*Math.PI*4/cfg.ribPeriod+1.1)*.25;
+         blendAt(p,ribTone(rib),.90);
+         if(d>hW-1.8*baseS)blendAt(p,lightRgb,.14);
+        }
+       }
+       for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+        const p=y*w+x;if(kind[p]!==2||!topTop)continue;
+        const edge=topTop[x];if(edge<0)continue;
+        const d=y+.5-(edge+hW);
+        if(d>=-.3*baseS&&d<1.2*baseS)blendAt(p,seamRgb,.40);
+        else if(d>=1.2*baseS&&d<2.6*baseS)blendAt(p,darkRgb,.18);
+        if(Math.abs(d-2.8*baseS)<.7*baseS){
+         const dash=(((x*.9+y*.4)/(3.1*baseS))%1+1)%1;
+         if(dash<.58)blendAt(p,stitchRgb,.34);
+        }
+       }
+      }
+      // Binding and dashed topstitch around the remaining garment openings.
+      const paintBinding=(comp,cfg,k,excluded)=>{
+       if(!comp)return;
+       for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+        const p=y*w+x;if(kind[p]!==k||excluded(x,y))continue;
+        const d=dist[p];
+        if(d<=cfg.bindW){
+         blendAt(p,bindRgb,.60);
+         if(d>cfg.bindW-1.1*baseS)blendAt(p,lightRgb,.12);
+        }else if(d<=cfg.bindW+1.0*baseS)blendAt(p,seamRgb,.20);
+        else if(Math.abs(d-(cfg.bindW+1.9*baseS))<.62*baseS){
+         const dash=(((x*.85+y*.65)/(3.2*baseS))%1+1)%1;
+         if(dash<.58)blendAt(p,stitchRgb,.33);
+        }
+       }
+      };
+      paintBinding(briefs,cfgBriefs,1,(x,y)=>waistTop!=null&&y>=waistTop-1);
+      paintBinding(top,cfgTop,2,(x,y)=>topTop&&topTop[x]>=0&&y<=topTop[x]+cfgTop.hemW+1);
+      // Curved princess/dart seams on the top and a centre gusset seam on the
+      // briefs, each with a soft shadow flank and narrow highlight.
+      if(cfgTop){
+       const comp=top,cfg=cfgTop;
+       const startY=comp.minY+cfg.hemW+3*baseS,seamLen=Math.max(8,(comp.maxY-comp.minY)*.50);
+       const dartOff=cfg.wComp*(.17+detailRand(1801)*.035);
+       const curveA=(detailRand(1802)-.5)*.09*cfg.wComp,curveB=(detailRand(1803)-.5)*.07*cfg.wComp;
+       for(const side of [-1,1])for(let y=Math.floor(startY);y<=Math.min(comp.maxY,Math.ceil(startY+seamLen));y++){
+        const t=(y-startY)/seamLen;
+        if(t<0||t>1)continue;
+        const x=comp.cx+side*dartOff+(side*curveA+curveB)*Math.sin(Math.PI*t);
+        const taper=Math.pow(Math.sin(Math.PI*t),.35);
+        for(let ox=Math.floor(-2*baseS);ox<=Math.ceil(2*baseS);ox++){
+         const xx=Math.round(x+ox);if(xx<0||xx>=w)continue;
+         const p=y*w+xx;if(kind[p]!==2||dist[p]<=cfg.bindW+1.2*baseS)continue;
+         const dxp=xx+.5-x,fall=Math.exp(-(dxp*dxp)/(2*Math.pow(.9*baseS,2)));
+         if(dxp<-.2*baseS)blendAt(p,lightRgb,.11*fall*taper);
+         else blendAt(p,seamRgb,.27*fall*taper);
+        }
+       }
+      }
+      if(cfgBriefs&&waistTop!=null){
+       const comp=briefs,cx=(lowerLine?lowerLine.u:comp.cx/w)*w;
+       const topY=comp.minY+2.5*baseS,endY=waistTop-2*baseS,len=Math.max(1,endY-topY);
+       const drift=(detailRand(1901)-.5)*4*baseS;
+       for(let y=Math.floor(topY);y<=Math.floor(endY);y++){
+        const t=(y-topY)/len;if(t<0||t>1)continue;
+        const x=cx+drift*Math.sin(Math.PI*t),taper=Math.pow(Math.sin(Math.PI*t),.35);
+        for(let ox=Math.floor(-2*baseS);ox<=Math.ceil(2*baseS);ox++){
+         const xx=Math.round(x+ox);if(xx<0||xx>=w)continue;
+         const p=y*w+xx;if(kind[p]!==1)continue;
+         const dxp=xx+.5-x,fall=Math.exp(-(dxp*dxp)/(2*Math.pow(.85*baseS,2)));
+         if(dxp<-.2*baseS)blendAt(p,lightRgb,.10*fall*taper);
+         else blendAt(p,seamRgb,.26*fall*taper);
+        }
+       }
       }
      }
      // Skin level adds the chest dots everywhere; level 2 (and the always-on
