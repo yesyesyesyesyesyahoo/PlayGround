@@ -7,7 +7,7 @@ Scout uses `models/anime/AnimeCharacterAgentFemaleV2.glb`.
 Sniper uses `models/anime/AnimeCharacterFemale010.glb`.
 Medic uses `models/anime/AnimeCharacterTaiwanPackage.glb`.
 Heavy uses `models/anime/AnimeCharacterArmorFemaleV1.glb`.
-Sapper uses `models/anime/AnimeCharacterRei.glb`.
+Sapper uses `models/anime/AnimeCharacterReiDressUnity3D.glb`.
 Breacher uses `models/anime/AnimeCharacterMiaV2.glb`.
 Infantry uses `models/anime/AnimeCharacterArmorFemale.glb`.
 Ranger uses `models/anime/AnimeCharacterFemale1213.glb`.
@@ -88,11 +88,12 @@ Sketchfab Standard license:
 The Sapper model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
 
-- Source: https://sketchfab.com/3d-models/anime-characterrei-unity-3d-b6af12797f4f4bd4934a28d59a56db49
+- Source: https://sketchfab.com/3d-models/anime-characterrei-dressunity-3d-369ffe0ad6a9422d97857af432f8059a
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
-- Metadata: `AnimeCharacterRei.glb.attribution.json`
+- Metadata: `AnimeCharacterReiDressUnity3D.glb.attribution.json`
 - Asset: 16 meshes, 16 materials, 16 embedded textures, rigged skeleton, no embedded animations
+- Texture polish: the embedded body texture (`F00_002_Body_00.png`) adds a matching blue-and-white lace bra so the authored undergarment covers the chest as well as the original panties.
 
 The Medic model is by 3D動漫風角色屋 / 3D Anime Character Store under the
 Sketchfab Standard license:
@@ -173,14 +174,14 @@ for comparison as “【Anime Character】Casual Female (V1/Unity 3D)” by
 - License: https://sketchfab.com/licenses
 - Metadata: `AnimeCharacterCasualFemale.glb.attribution.json`
 
-The previously trialed `anime/AnimeCharacterReiDressUnity3D.glb` remains
-available for comparison as “【Anime Character】Rei (Dress/Unity 3D)” by
+The earlier `anime/AnimeCharacterRei.glb` remains available for comparison
+as the ordinary “【Anime Character】Rei (Unity 3D)” asset by
 3D動漫風角色屋 / 3D Anime Character Store under the Sketchfab Standard license:
 
-- Source: https://sketchfab.com/3d-models/anime-characterrei-dressunity-3d-369ffe0ad6a9422d97857af432f8059a
+- Source: https://sketchfab.com/3d-models/anime-characterrei-unity-3d-b6af12797f4f4bd4934a28d59a56db49
 - Author: https://sketchfab.com/alex94i60
 - License: https://sketchfab.com/licenses
-- Metadata: `AnimeCharacterReiDressUnity3D.glb.attribution.json`
+- Metadata: `AnimeCharacterRei.glb.attribution.json`
 
 The previously trialed `anime/AnimeCharacterChiyaNinjaV3.glb` remains
 available for comparison as “【Anime Character / alex94i60】Chiya (Ninja V3)”
