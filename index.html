@@ -11954,12 +11954,12 @@ scene.add(bloodSplatMesh);
 const bloodSplatScratch={normal:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1),scale:new THREE.Vector3(),matrix:new THREE.Matrix4(),color:new THREE.Color(),pos:new THREE.Vector3()};
 const bloodUp=new THREE.Vector3(0,1,0),bloodGroundPoint=new THREE.Vector3();
 let bloodSplatCount=0,bloodSplatNext=0;
-function placeBloodSplat(point,normal,size=.12,stretch=1){
+function placeBloodSplat(point,normal,size=.12,stretch=1,roll=null){
  if(!bloodSplatterEnabled()||!point)return -1;
  const n=bloodSplatScratch.normal.copy(normal||bloodSplatScratch.z);
  if(n.lengthSq()<1e-8)n.copy(bloodSplatScratch.z);else n.normalize();
  const q=bloodSplatScratch.quat.setFromUnitVectors(bloodSplatScratch.z,n);
- q.multiply(bloodSplatScratch.roll.setFromAxisAngle(bloodSplatScratch.z,Math.random()*6.283));
+ q.multiply(bloodSplatScratch.roll.setFromAxisAngle(bloodSplatScratch.z,roll==null?Math.random()*6.283:roll));
  const s=size*(.75+Math.random()*.5);
  const sx=s/Math.sqrt(stretch),sy=s*Math.sqrt(stretch);
  bloodSplatScratch.pos.copy(point).addScaledVector(n,.012);
@@ -11985,6 +11985,28 @@ function clearBloodEffects(){
  clearBloodParticles();
  clearBloodSplats();
 }
+// First-use hitch guard: the particle and splat materials stay hidden until
+// the first hit, so WebGL would compile their shaders and upload their
+// instance buffers in the middle of that kill frame. Draw one zero-scale
+// (invisible) instance of each once during loading instead, then restore the
+// empty state before the menu's first frame.
+function prewarmBloodEffects(){
+ const particleMatVis=bloodMaterial.visible,splatMatVis=bloodSplatMat.visible;
+ const particleCount=bloodMesh.count,splatCount=bloodSplatMesh.count;
+ bloodMaterial.visible=true;bloodSplatMat.visible=true;
+ bloodMatrix.makeScale(0,0,0);
+ bloodMesh.setMatrixAt(0,bloodMatrix);bloodMesh.count=1;bloodMesh.visible=true;bloodMesh.instanceMatrix.needsUpdate=true;
+ bloodSplatMesh.setMatrixAt(0,bloodMatrix);bloodSplatMesh.count=1;bloodSplatMesh.visible=true;bloodSplatMesh.instanceMatrix.needsUpdate=true;
+ // placeBloodSplat also assigns per-instance tint, which switches the splat
+ // material to its instanced-colour shader variant. Allocate that attribute
+ // here too, otherwise the first kill still recompiles the splat program.
+ bloodSplatMesh.setColorAt(0,bloodSplatScratch.color.setRGB(1,1,1));
+ if(bloodSplatMesh.instanceColor)bloodSplatMesh.instanceColor.needsUpdate=true;
+ renderer.render(scene,camera);
+ bloodMesh.count=particleCount;bloodMesh.visible=particleCount>0;
+ bloodSplatMesh.count=splatCount;bloodSplatMesh.visible=splatCount>0;
+ bloodMaterial.visible=particleMatVis;bloodSplatMat.visible=splatMatVis;
+}
 // Growing corpse pools: a kill leaves blood splats around the corpse that
 // grow in size over about a second, like blood spreading on the floor
 // after the body hits it.
@@ -11994,7 +12016,10 @@ function spawnCorpsePool(center,amount=1){
  const count=2+Math.round((amount||1)*2);
  for(let i=0;i<count;i++){
   const a=Math.random()*Math.PI*2,r=.2+Math.random()*.8;
-  const pt=new THREE.Vector3(center.x+Math.cos(a)*r,.012,center.z+Math.sin(a)*r);
+  const x=center.x+Math.cos(a)*r,z=center.z+Math.sin(a)*r;
+  // Do not paint pools inside walls or off the playable floor.
+  if(blocked(x,z))continue;
+  const pt=new THREE.Vector3(x,.012,z);
   const base=.03+Math.random()*.05;
   const slot=placeBloodSplat(pt,bloodUp,base,1);
   if(slot<0)continue;
@@ -12845,19 +12870,18 @@ function spawnBlood(point,direction,amount=.75){
 // Wall collision for a blood drop: cast a short ray along the drop's sweep
 // this frame. If a cover mesh is hit, splat on the wall at the crossing and
 // drop the droplet - it stops at the wall instead of passing through.
+const bloodDropOrigin=new THREE.Vector3(),bloodDropDir=new THREE.Vector3();
 function dropWallCollision(x,y,z,vx,vy,vz,dt){
- const ex=x+vx*dt,ey=y+vy*dt,ez=z+vz*dt;
- const seg=Math.hypot(ex-x,ey-y,ez-z);
+ const sx=vx*dt,sy=vy*dt,sz=vz*dt;
+ const seg=Math.hypot(sx,sy,sz);
  if(seg<1e-6)return false;
- const dir=new THREE.Vector3((ex-x)/seg,(ey-y)/seg,(ez-z)/seg);
- if(dir.lengthSq()<1e-9)return false;
- dir.normalize();
- splatRaycaster.set(x,y,z,dir);
+ bloodDropOrigin.set(x,y,z);bloodDropDir.set(sx/seg,sy/seg,sz/seg);
+ splatRaycaster.set(bloodDropOrigin,bloodDropDir);
  splatRaycaster.near=0;splatRaycaster.far=seg;
  const hits=splatRaycaster.intersectObjects(coverMeshes,false);
  if(!hits.length)return false;
  const hit=hits[0];
- if(!hit||!(hit.distance>0))return false;
+ if(!hit)return false;
  const nrm=hitWorldNormal(hit);
  if(!nrm)return false;
  if(placeBloodSplat(hit.point,nrm,.1+Math.random()*.1,1)<0)return false;
@@ -12872,20 +12896,23 @@ function updateBlood(dt){
   const d=bloodDrops[i];
   d.life-=dt;if(d.life<=0)continue;
   d.vy-=dt*5.2;d.vx*=drag;d.vz*=drag;
+  const px=d.x,py=d.y,pz=d.z;
   d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
-  if(d.y<=.02&&d.vy<0){
+  if(d.y<=.012&&d.vy<0){
    // Gravity-aligned drip: snap the splat to the exact point where the
    // drop crossed the floor plane, and stretch it along the drop's
    // horizontal speed so fast drops leave a drip trail.
-   let cx=d.x,cz=d.z;
    const t=(.012-d.y)/d.vy;
-   if(t<0){cx=d.x+d.vx*t;cz=d.z+d.vz*t;}
+   const cx=d.x+d.vx*t,cz=d.z+d.vz*t;
    const hs=Math.hypot(d.vx,d.vz);
    const stretch=Math.max(1,Math.min(2.4,1+hs*1.8));
-   if(d.splat)placeBloodSplat(bloodGroundPoint.set(cx,.012,cz),bloodUp,.045+d.splatSize*.9,stretch);
+   // placeBloodSplat's long axis maps to world -Z before roll on the floor,
+   // so this roll turns the elongated drip along the drop's horizontal travel.
+   const roll=hs>1e-4?Math.atan2(-d.vx,-d.vz):null;
+   if(d.splat)placeBloodSplat(bloodGroundPoint.set(cx,.012,cz),bloodUp,.045+d.splatSize*.9,stretch,roll);
    continue;
   }
-  if(dropWallCollision(d.x,d.y,d.z,d.vx,d.vz,dt))continue;
+  if(dropWallCollision(px,py,pz,d.vx,d.vy,d.vz,dt))continue;
   d.size*=shrink;
   bloodDrops[alive]=d;
   bloodMatrix.makeScale(d.size,d.size,d.size);bloodMatrix.setPosition(d.x,d.y,d.z);
@@ -14420,6 +14447,7 @@ for(const e of enemies){
 }
 equip('fists',0);
 camera.position.set(player.x,1.7,player.z);
+prewarmBloodEffects();
 updateMoneyDisplay();
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
