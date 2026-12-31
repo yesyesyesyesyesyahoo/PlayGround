@@ -1475,6 +1475,7 @@ function decorateUndergarments(g,archetype){
  const detailPalette={
   outer:paletteTint(.98,.05),
   areola:paletteTint(.84,.03),
+  rim:paletteTint(.66,.02),
   core:paletteTint(.54,.02),
   papilla:paletteTint(.38,.02),
   light:withLum(blendRgb(skinRgb,[255,240,232],.42),Math.min(248,skinLum*1.22)),
@@ -1951,6 +1952,71 @@ function decorateUndergarments(g,archetype){
         const dth=ditherAt(x,y);
         px[i]=cr+dth;px[i+1]=cg+dth;px[i+2]=cb+dth;
        }
+       // Soft light on the hood apex and a short shadow under it give the
+       // arch some volume without drawing a hard outline.
+       {
+        const aly=hoodApexY,alx=hx+baseHalf*(detailRand(222)-.5)*.35;
+        const alrx=Math.max(1.2,hoodSpread*.34),alry=Math.max(.85,hoodRad*1.25);
+        for(let y=Math.max(0,Math.floor(aly-alry));y<=Math.min(h-1,Math.ceil(aly+alry));y++){
+         for(let x=Math.max(0,Math.floor(alx-alrx));x<=Math.min(w-1,Math.ceil(alx+alrx));x++){
+          const ex=(x+.5-alx)/alrx,ey=(y+.5-aly)/alry,rr=ex*ex+ey*ey;
+          if(rr>=1)continue;
+          const i0=y*w+x;if(blocked&&blocked(i0))continue;
+          tinted(x,y,detailPalette.light,(1-rr)*(1-rr)*.12*strength*depthAtY(y+.5));
+         }
+        }
+        const sly=hoodApexY-yDir*hoodRise*.22;
+        const slrx=Math.max(1.5,hoodSpread*.42),slry=Math.max(.7,hoodRad*.85);
+        for(let y=Math.max(0,Math.floor(sly-slry));y<=Math.min(h-1,Math.ceil(sly+slry));y++){
+         for(let x=Math.max(0,Math.floor(hx-slrx));x<=Math.min(w-1,Math.ceil(hx+slrx));x++){
+          const ex=(x+.5-hx)/slrx,ey=(y+.5-sly)/slry,rr=ex*ex+ey*ey;
+          if(rr>=1)continue;
+          const i0=y*w+x;if(blocked&&blocked(i0))continue;
+          tinted(x,y,detailPalette.creaseCore,(1-rr)*(1-rr)*.11*strength*depthAtY(y+.5));
+         }
+        }
+       }
+       // Paired inner folds flanking the lower cleft: a soft ridge highlight
+       // toward the centre line and a quiet groove on the outer flank, tapered
+       // toward both ends so they blend into the surrounding skin.
+       {
+        const lipP0=.13,lipP1=.45,lipLen=lipP1-lipP0;
+        const yA=pToY(lipP0),yB=pToY(lipP1);
+        for(let y=Math.max(0,Math.floor(Math.min(yA,yB)));y<=Math.min(h-1,Math.ceil(Math.max(yA,yB)));y++){
+         const p=((y+.5-yCrotch)*yDir)/spanFull;
+         const t=(p-lipP0)/lipLen;
+         if(t<=0||t>=1)continue;
+         const edgeRaw=Math.min(1,t/.24,(1-t)/.28);
+         const edge=edgeRaw*edgeRaw*(3-2*edgeRaw);
+         if(edge<=0)continue;
+         const ridge=Math.sin(Math.PI*t);
+         const cx=centerAtY(y+.5)+baseHalf*innerCurve*.45;
+         const depth=depthAtY(y+.5);
+         for(const side of [-1,1]){
+          const spread=baseHalf*(.34+.10*Math.sin(Math.PI*t));
+          const lx=cx+side*spread,half=Math.max(.8,baseHalf*.29);
+          const xa=Math.max(0,Math.floor(lx-half*2)),xb=Math.min(w-1,Math.ceil(lx+half*2));
+          for(let x=xa;x<=xb;x++){
+           const dxl=(x+.5-lx)/half;
+           if(Math.abs(dxl)>=2)continue;
+           const i0=y*w+x;if(blocked&&blocked(i0))continue;
+           const groove=Math.exp(-dxl*dxl*1.6);
+           const inner=Math.exp(-Math.pow(dxl+side*.55,2)*1.8);
+           tinted(x,y,detailPalette.crease,.10*edge*depth*ridge*groove*strength);
+           tinted(x,y,detailPalette.light,.075*edge*depth*ridge*inner*strength);
+          }
+         }
+        }
+       }
+       // A couple of fine skin-tension creases across the middle of the cleft.
+       {
+        const fineRad=Math.max(.85,baseHalf*.24),fineLen=Math.max(5,baseHalf*.95);
+        const folds=[[.42,-1,.115],[.51,1,.095],[.59,-1,.075]];
+        for(const [fp,side,amt] of folds){
+         const fy=pToY(fp),fx=centerAtY(fy)+side*baseHalf*.62;
+         softStroke(fx,fy,fx+side*fineLen,fy+yDir*spanFull*.030,fineRad,amt*strength,detailPalette.fold);
+        }
+       }
        // Pubic hair option: sparse deterministic stipple, or a full patch
        // with a soft underfur shadow and layered strands fanned down/out from
        // the mons toward the cleft. Density varies a little per archetype.
@@ -2077,6 +2143,7 @@ function decorateUndergarments(g,archetype){
        const ph1=detailRand(key+13)*Math.PI*2,ph2=detailRand(key+14)*Math.PI*2;
        const ph3=detailRand(key+15)*Math.PI*2,ph4=detailRand(key+16)*Math.PI*2;
        const ph5=detailRand(key+17)*Math.PI*2;
+       const ph6=detailRand(key+18)*Math.PI*2,ph7=detailRand(key+19)*Math.PI*2;
        // 5-6 tiny Montgomery glands scattered around the outer areola ring.
        const glandCount=5+Math.floor(detailRand(key+20)*2);
        const glands=[];
@@ -2092,7 +2159,7 @@ function decorateUndergarments(g,archetype){
        // every gland bump carries its highlight and shadow the same way.
        const lightU=(-cosR-sinR)*Math.SQRT1_2,lightV=(sinR-cosR)*Math.SQRT1_2;
        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-        const sum={outer:0,areola:0,core:0,grain:0,pap:0,shadow:0,hl:0,gland:0,glandLight:0,glandShade:0};
+        const sum={outer:0,areola:0,rim:0,core:0,grain:0,pap:0,shadow:0,hl:0,spec:0,gland:0,glandLight:0,glandShade:0};
         for(const off of subpixels){
          const sx=x+.5+off[0],sy=y+.5+off[1];
          const dx=sx-cx,dy=sy-cy;
@@ -2101,12 +2168,18 @@ function decorateUndergarments(g,archetype){
          if(tH>=1)continue;
          sum.outer+=.17*Math.pow(1-tH*tH,1.6);
          const ang=Math.atan2(uy/ry,ux/rx);
-         const wobble=1+.07*Math.sin(3*ang+ph1)+.04*Math.sin(5*ang+ph2)+.018*Math.sin(8*ang+ph3);
+         const wobble=1+.07*Math.sin(3*ang+ph1)+.04*Math.sin(5*ang+ph2)+.018*Math.sin(8*ang+ph3)
+          +.011*Math.sin(13*ang+ph6)+.006*Math.sin(21*ang+ph7);
          const t=Math.hypot(ux/rx,uy/ry)/wobble;
          if(t<1){
           const er=Math.min(1,(1-t)/.22);
           const soft=er*er*(3-2*er);
-          sum.areola+=.60*Math.pow(1-t*t,.9)*(.45+.55*soft);
+          // Subtle pigment mottling breaks up the flat disc, and a faintly
+          // duskier border gives the areola a defined edge instead of a blur.
+          const mottle=Math.max(.62,1+.13*Math.sin(ux/(baseRad*.36)+ph1)*Math.sin(uy/(baseRad*.30)+ph2)
+           +.07*Math.sin((ux-uy)/(baseRad*.21)+ph3));
+          sum.areola+=.60*mottle*Math.pow(1-t*t,.9)*(.45+.55*soft);
+          sum.rim+=.15*Math.exp(-Math.pow((t-.90)/.075,2))*(.40+.60*er);
           const t2=t/.58;
           if(t2<1)sum.core+=.26*Math.pow(1-t2*t2,1.2);
           const gf=Math.max(0,Math.min(1,(1-t)/.28))*(t>.14?Math.min(1,(t-.14)/.12):0);
@@ -2122,6 +2195,9 @@ function decorateUndergarments(g,archetype){
          sum.shadow+=.18*ring*Math.max(0,dir);
          const ht=Math.hypot((dx+coreR*.30)/hlR,(dy+coreR*.30)/hlR);
          if(ht<1)sum.hl+=.20*Math.pow(1-ht*ht,1.5);
+         // Small crisp specular just off the papilla apex.
+         const st=Math.hypot((dx+coreR*.34)/(hlR*.44),(dy+coreR*.34)/(hlR*.44));
+         if(st<1)sum.spec+=.16*Math.pow(1-st*st,1.5);
          for(const g of glands){
           const gd=Math.hypot(ux-g.x,uy-g.y)/g.r;
           if(gd<1)sum.gland+=.10*Math.pow(1-gd*gd,1.4);
@@ -2144,11 +2220,13 @@ function decorateUndergarments(g,archetype){
         };
         apply(detailPalette.outer,sum.outer);
         apply(detailPalette.areola,sum.areola);
+        apply(detailPalette.rim,sum.rim);
         apply(detailPalette.areola,sum.grain);
         apply(detailPalette.core,sum.core);
         apply(detailPalette.papilla,sum.pap);
         apply(detailPalette.creaseCore,sum.shadow);
         apply(detailPalette.light,sum.hl);
+        apply(detailPalette.light,sum.spec);
         apply(detailPalette.light,sum.gland);
         apply(detailPalette.light,sum.glandLight);
         apply(detailPalette.creaseCore,sum.glandShade);
