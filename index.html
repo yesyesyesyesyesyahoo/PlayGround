@@ -728,7 +728,14 @@ async function loadEnemyModels(){
 // shading). Only leg-weighted UVs are touched, so the outfit above the hips
 // and the shoes stay exactly as authored.
 const legwearCache=new Map();
+// Repainted leg textures derived from the recoloured body/undergarment maps
+// change whenever the detail options do; their rasterised leg masks do not.
+const legwearDetailCache=new Map();
+const legwearMaskCache=new Map();
 const legwearToneCache=new WeakMap();
+// Per-material leg classification; geometry/bone weights never change, so it
+// is computed once and reused across detail colour/hair option refreshes.
+const legwearPlanCache=new WeakMap();
 const LEG_BONE_RE=/thigh|calf|leg|foot|toe|knee|shin|ankle/i;
 const legwearMaterialSkip=/shoe|boot|sock|hair|eye|face|skin|mouth|brow|lash|line/i;
 function legwearDominantBone(mesh,i){
@@ -770,6 +777,76 @@ function legwearSkinTone(g){
  legwearToneCache.set(g,result);
  return result;
 }
+// Repaint the texels of every UV triangle whose vertices are all masked.
+// mode 'cloth' shifts the colour to the skin tone, preserving shading;
+// mode 'stocking' only touches dark texels so real skin is left alone.
+function repaintLegwearTexture(o,mat,legVert,tone,maskKey,key,mode,srcTex,minVerts=3,cacheMap=legwearCache){
+ if(!srcTex||!srcTex.image)return null;
+ const srcMap=srcTex,img=srcMap.image,flip=!!srcMap.flipY;
+ const geo=o.geometry,uv=geo.attributes.uv;
+ const w=img.width,h=img.height;
+ let cached=cacheMap.get(key);
+ if(!cached){
+  let maskData=legwearMaskCache.get(maskKey);
+  if(!maskData||maskData.w!==w||maskData.h!==h){
+   const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+   const mctx=mask.getContext('2d');mctx.fillStyle='#fff';
+   const index=geo.index;
+   const triCount=index?index.count/3:geo.attributes.position.count/3;
+   const ux=tu=>tu*w,uy=tv=>(flip?1-tv:tv)*h;
+   for(let tri=0;tri<triCount;tri++){
+    const ia=index?index.getX(tri*3):tri*3,ib=index?index.getX(tri*3+1):tri*3+1,ic=index?index.getX(tri*3+2):tri*3+2;
+    if((legVert[ia]?1:0)+(legVert[ib]?1:0)+(legVert[ic]?1:0)<minVerts)continue;
+    mctx.beginPath();
+    mctx.moveTo(ux(uv.getX(ia)),uy(uv.getY(ia)));
+    mctx.lineTo(ux(uv.getX(ib)),uy(uv.getY(ib)));
+    mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
+    mctx.closePath();mctx.fill();
+   }
+   const md=mctx.getImageData(0,0,w,h).data;
+   const bits=new Uint8Array(w*h);
+   for(let i=0,j=0;i<bits.length;i++,j+=4)if(md[j+3]>=16)bits[i]=1;
+   maskData={bits,w,h};
+   legwearMaskCache.set(maskKey,maskData);
+  }
+  const src=document.createElement('canvas');src.width=w;src.height=h;
+  const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
+  const sd=sctx.getImageData(0,0,w,h);
+  const px=sd.data,bits=maskData.bits;
+  for(let i=0;i<bits.length;i++){
+   if(!bits[i])continue;
+   const k=i*4;
+   const luma=(px[k]*.299+px[k+1]*.587+px[k+2]*.114)/255;
+   // Stockings are removed entirely: every masked texel becomes the skin
+   // tone with only a whisper of its original shading, so no darker sock
+   // band is left behind. Garment pieces keep slightly more shading.
+   const shade=mode==='stocking'?.96+.04*luma:.92+.08*luma;
+   px[k]=Math.min(255,Math.round(tone.r*255*shade));
+   px[k+1]=Math.min(255,Math.round(tone.g*255*shade));
+   px[k+2]=Math.min(255,Math.round(tone.b*255*shade));
+  }
+  sctx.putImageData(sd,0,0);
+  const tex=new THREE.CanvasTexture(src);
+  tex.flipY=flip;tex.colorSpace=srcMap.colorSpace;tex.wrapS=srcMap.wrapS;tex.wrapT=srcMap.wrapT;
+  tex.minFilter=srcMap.minFilter;tex.magFilter=srcMap.magFilter;
+  tex.needsUpdate=true;
+  cached={tex};
+  cacheMap.set(key,cached);
+ }
+ // Keep the authored legwear while alive; swap to the repainted skin
+ // texture only once the enemy dies (setEnemyFace restores it on revive).
+ return cached.tex;
+}
+function legwearSwapTexture(sw,kind){
+ const entry=sw.underEntry,plan=sw.legPlan;
+ if(!entry||!plan)return null;
+ if(kind==='skin'){
+  const src=entry.ensureSkin();
+  return repaintLegwearTexture(plan.o,sw.mat,plan.hipVert,plan.tone,plan.maskBase+'|hip',plan.maskBase+'|skin|'+(src.uuid||''),'stocking',src,2,legwearDetailCache);
+ }
+ const src=entry.ensureCloth();
+ return repaintLegwearTexture(plan.o,sw.mat,plan.legVert,plan.tone,plan.maskBase,plan.maskBase+'|cloth|'+(src.uuid||''),'stocking',src,2,legwearDetailCache);
+}
 function skinLegwear(g,archetype){
  // Heavy and Scout keep their authored bodysuits and legwear.
  if(archetype==='Heavy'||archetype==='Scout')return;
@@ -782,58 +859,6 @@ function skinLegwear(g,archetype){
  const kneeY=[jointY(u&&u.leftKnee),jointY(u&&u.rightKnee)].filter(v=>v!=null);
  const hipY=thighY.length?Math.max(...thighY):1.04;
  const kneeCut=kneeY.length?Math.min(...kneeY)+.1:.62;
-
- // Repaint the texels of every UV triangle whose vertices are all masked.
- // mode 'cloth' shifts the colour to the skin tone, preserving shading;
- // mode 'stocking' only touches dark texels so real skin is left alone.
- const repaint=(o,mat,legVert,key,mode,srcTex,minVerts=3)=>{
-  const srcMap=srcTex||mat.map;
-  const geo=o.geometry,uv=geo.attributes.uv,img=srcMap.image,flip=!!srcMap.flipY;
-  let cached=legwearCache.get(key);
-  if(!cached){
-   const mask=document.createElement('canvas');mask.width=img.width;mask.height=img.height;
-   const mctx=mask.getContext('2d');mctx.fillStyle='#fff';
-   const index=geo.index;
-   const triCount=index?index.count/3:geo.attributes.position.count/3;
-   const ux=tu=>tu*img.width,uy=tv=>(flip?1-tv:tv)*img.height;
-   for(let tri=0;tri<triCount;tri++){
-    const ia=index?index.getX(tri*3):tri*3,ib=index?index.getX(tri*3+1):tri*3+1,ic=index?index.getX(tri*3+2):tri*3+2;
-    if((legVert[ia]?1:0)+(legVert[ib]?1:0)+(legVert[ic]?1:0)<minVerts)continue;
-    mctx.beginPath();
-    mctx.moveTo(ux(uv.getX(ia)),uy(uv.getY(ia)));
-    mctx.lineTo(ux(uv.getX(ib)),uy(uv.getY(ib)));
-    mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
-    mctx.closePath();mctx.fill();
-   }
-   const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
-   const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
-   const sd=sctx.getImageData(0,0,img.width,img.height);
-   const md=mctx.getImageData(0,0,img.width,img.height).data;
-   const px=sd.data;
-   for(let i=0;i<md.length;i+=4){
-    if(md[i+3]<16)continue;
-    const k=i;
-    const luma=(px[k]*.299+px[k+1]*.587+px[k+2]*.114)/255;
-    // Stockings are removed entirely: every masked texel becomes the skin
-    // tone with only a whisper of its original shading, so no darker sock
-    // band is left behind. Garment pieces keep slightly more shading.
-    const shade=mode==='stocking'?.96+.04*luma:.92+.08*luma;
-    px[k]=Math.min(255,Math.round(tone.r*255*shade));
-    px[k+1]=Math.min(255,Math.round(tone.g*255*shade));
-    px[k+2]=Math.min(255,Math.round(tone.b*255*shade));
-   }
-   sctx.putImageData(sd,0,0);
-   const tex=new THREE.CanvasTexture(src);
-   tex.flipY=flip;tex.colorSpace=mat.map.colorSpace;tex.wrapS=mat.map.wrapS;tex.wrapT=mat.map.wrapT;
-   tex.minFilter=mat.map.minFilter;tex.magFilter=mat.map.magFilter;
-   tex.needsUpdate=true;
-   cached={tex};
-   legwearCache.set(key,cached);
-  }
-   // Keep the authored legwear while alive; swap to the repainted skin
-   // texture only once the enemy dies (setEnemyFace restores it on revive).
-   return cached.tex;
-  };
 
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -848,39 +873,45 @@ function skinLegwear(g,archetype){
    if(!isSkin&&legwearMaterialSkip.test(name))continue;
    // Classify this material's vertices once: is a vertex on a leg, and
    // where is it vertically?
-   const legVert=new Uint8Array(pos.count),vertY=new Float32Array(pos.count);
-   let coversKnee=false,legCount=0;
-   for(let i=0;i<pos.count;i++){
-    const bone=legwearDominantBone(o,i);
-    if(!bone||!LEG_BONE_RE.test(bone.name))continue;
-    v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);o.localToWorld(v);
-    vertY[i]=v.y;
-    if(v.y<hipY+.06){legVert[i]=1;legCount++}
-    if(v.y<kneeCut)coversKnee=true;
+   let classified=legwearPlanCache.get(mat);
+   if(!classified||classified.geo!==geo||classified.archetype!==archetype||classified.tone!==tone){
+    const legVert=new Uint8Array(pos.count),vertY=new Float32Array(pos.count);
+    let coversKnee=false,legCount=0;
+    for(let i=0;i<pos.count;i++){
+     const bone=legwearDominantBone(o,i);
+     if(!bone||!LEG_BONE_RE.test(bone.name))continue;
+     v.fromBufferAttribute(pos,i);o.applyBoneTransform(i,v);o.localToWorld(v);
+     vertY[i]=v.y;
+     if(v.y<hipY+.06){legVert[i]=1;legCount++}
+     if(v.y<kneeCut)coversKnee=true;
+    }
+    let hipVert=null;
+    if(coversKnee&&isSkin&&legCount){
+     // The level-2 copy stops at the knee so the class-coloured undergarment
+     // around the hips survives; the level-3 copy uses the full hip-to-ankle
+     // mask, since bare skin is wanted everywhere.
+     hipVert=legVert.slice();
+     for(let i=0;i<pos.count;i++)if(vertY[i]>=kneeCut+.08)legVert[i]=0;
+    }
+    classified={geo,archetype,tone,name,isSkin,coversKnee,legCount,legVert,hipVert};
+    legwearPlanCache.set(mat,classified);
    }
-   if(!coversKnee)continue;
-   if(isSkin){
-    // Knee-down only: the body texture can carry dark stockings, while the
-    // hip area holds underwear that must not be lightened.
-    if(!legCount)continue;
-    // The level-2 copy stops at the knee so the class-coloured undergarment
-    // around the hips survives; the level-3 copy uses the full hip-to-ankle
-    // mask, since bare skin is wanted everywhere, and catches thigh-high
-    // stockings, garters and sock tops above the knee.
-    const hipVert=legVert.slice();
-    for(let i=0;i<pos.count;i++)if(vertY[i]>=kneeCut+.08)legVert[i]=0;
-    const under=g.userData.underlayTex&&g.userData.underlayTex.get(mat);
-    const key='skin|'+archetype+'|'+name+'|'+tone.getHexString();
-    // Two of three vertices is enough at the mask edge: boundary triangles
-    // otherwise leave a dark one-triangle strip of stocking behind.
-    const tex=repaint(o,mat,legVert,key,'stocking',under&&under.tex,2);
-    // The undergarment and the legs share one texture, so paint the legs on
-    // top of the skin-toned undergarment too and keep both variants.
-    const skinTex=repaint(o,mat,hipVert,key+'|skin','stocking',(under&&under.skinTex)||mat.map,2);
-    if(tex){pushDeathSwap(g,mat,tex,skinTex);if(under)g.userData.underlayTex.delete(mat);}
+   if(!classified.coversKnee)continue;
+   if(classified.isSkin){
+    if(!classified.legCount)continue;
+    const plan={
+     o,legVert:classified.legVert,hipVert:classified.hipVert,tone,
+     maskBase:'skin|'+archetype+'|'+name+'|'+tone.getHexString()
+    };
+    // Register the swap now; the repainted textures themselves are built on
+    // demand when a body actually needs to appear wounded or dead.
+    const sw=pushDeathSwap(g,mat,()=>null,undefined,{legPlan:plan});
+    sw.deadTex=()=>legwearSwapTexture(sw,'cloth');
+    sw.skinTex=()=>legwearSwapTexture(sw,'skin');
    }else{
-    if(!legCount)continue;
-    const tex=repaint(o,mat,legVert,archetype+'|'+name+'|'+tone.getHexString(),'cloth');
+    if(!classified.legCount)continue;
+    const clothKey=archetype+'|'+name+'|'+tone.getHexString();
+    const tex=repaintLegwearTexture(o,mat,classified.legVert,tone,clothKey,clothKey,'cloth',mat.map);
     if(tex)pushDeathSwap(g,mat,tex);
    }
   }
@@ -998,6 +1029,10 @@ const ENEMY_UNDERWEAR_TINT={
  Officer:0xe0c46a
 };
 const undergarmentCache=new Map();
+// Option-independent per-model preparation (masks, layout, base pixels, cloth
+// texture). Kept across colour/hair changes so those only repaint the detail
+// layers instead of rebuilding masks, components, folds and flood fills.
+const undergarmentPrepCache=new Map();
 const undergarmentBaseMaps=new WeakMap();
 const undergarmentLayouts=new WeakMap();
 const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|shoulder|clavicle|upperleg|thigh/i;
@@ -1006,16 +1041,44 @@ const TORSO_BONE_RE=/hips|pelvis|spine|chest|torso|abdomen|waist|breast|shoulder
 // undergarment mask (the panties' leg openings sit there) but never the latter.
 const UPPER_LEG_BONE_RE=/upperleg|thigh|_leg_/i;
 const LOWER_LEG_BONE_RE=/lowerleg|calf|knee|ankle|foot|toe|shin/i;
-function pushDeathSwap(g,mat,deadTex,skinTex){
+function pushDeathSwap(g,mat,deadTex,skinTex,extra){
  if(!g.userData.legwearSwap)g.userData.legwearSwap=[];
  const existing=g.userData.legwearSwap.find(sw=>sw.mat===mat);
- if(existing){existing.aliveMap=mat.map;existing.deadTex=deadTex;if(skinTex)existing.skinTex=skinTex;return}
- g.userData.legwearSwap.push({mat,aliveMap:mat.map,aliveColor:mat.color.clone(),aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex,skinTex});
+ if(existing){
+  existing.aliveMap=mat.map;
+  existing.deadTex=deadTex;
+  if(skinTex!==undefined)existing.skinTex=skinTex;
+  if(extra)Object.assign(existing,extra);
+  return existing;
+ }
+ const entry=Object.assign({
+  mat,aliveMap:mat.map,aliveColor:mat.color.clone(),
+  aliveEmissive:mat.emissive?mat.emissive.clone():null,deadTex,skinTex
+ },extra||{});
+ g.userData.legwearSwap.push(entry);
+ return entry;
 }
 function flushUnderlaySwaps(g){
  const swaps=g.userData.underlayTex;
  if(!swaps)return;
- for(const [mat,entry] of swaps)pushDeathSwap(g,mat,entry.tex,entry.skinTex);
+ for(const [mat,entry] of swaps){
+  const existing=g.userData.legwearSwap&&g.userData.legwearSwap.find(sw=>sw.mat===mat);
+  if(existing){
+   existing.aliveMap=mat.map;
+   existing.underEntry=entry;
+   if(existing.legPlan){
+    // Body texture with stockings/leggings: paint the legs over whichever
+    // detail variant is requested, lazily.
+    existing.deadTex=()=>legwearSwapTexture(existing,'cloth');
+    existing.skinTex=()=>legwearSwapTexture(existing,'skin');
+   }else{
+    existing.deadTex=()=>entry.ensureCloth();
+    existing.skinTex=()=>entry.ensureSkin();
+   }
+  }else{
+   pushDeathSwap(g,mat,()=>entry.ensureCloth(),()=>entry.ensureSkin(),{underEntry:entry});
+  }
+ }
  swaps.clear();
 }
 // Find the left/right breast apex UVs on the body mesh so skimpy level 3 can
@@ -1319,16 +1382,20 @@ function decorateUndergarments(g,archetype){
  const rawAccent=blendRgb(accent,[110,66,50],darkAmount*.55);
  const rawAccentLum=lumRgb(rawAccent);
  const detailAccent=blendRgb(rawAccent,[rawAccentLum,rawAccentLum,rawAccentLum],darkAmount*.35);
+ // Keep enough of the chosen accent in each layer that the colour presets
+ // stay distinguishable even on very pale skins; blending too far toward the
+ // skin tone previously washed the dark/brown/pink choices together.
+ const hairTarget=Math.max(46,Math.min(74,44+skinLum*.10));
  const detailPalette={
-  outer:withLum(blendRgb(detailAccent,skinRgb,.68),Math.min(245,skinLum*.92)),
-  areola:withLum(blendRgb(detailAccent,darkSkin,.42),Math.min(240,skinLum*.78)),
-  core:withLum(blendRgb(scaleRgb(detailAccent,.66),[84,42,42],.30),Math.min(225,skinLum*.55)),
-  papilla:withLum(blendRgb(scaleRgb(detailAccent,.50),[54,26,30],.38),Math.min(210,skinLum*.42)),
+  outer:withLum(blendRgb(detailAccent,skinRgb,.46),Math.min(242,skinLum*.85)),
+  areola:withLum(blendRgb(detailAccent,darkSkin,.22),Math.min(236,skinLum*.66)),
+  core:withLum(blendRgb(scaleRgb(detailAccent,.62),[76,36,38],.28),Math.min(205,skinLum*.42)),
+  papilla:withLum(blendRgb(scaleRgb(detailAccent,.46),[44,20,24],.34),Math.min(190,skinLum*.30)),
   light:withLum(blendRgb(skinRgb,[255,240,232],.42),Math.min(248,skinLum*1.22)),
-  crease:withLum(blendRgb(detailAccent,darkSkin,.62),Math.min(238,skinLum*.74)),
-  creaseCore:withLum(blendRgb(scaleRgb(detailAccent,.55),[58,28,32],.34),Math.min(215,skinLum*.50)),
-  fold:withLum(blendRgb(detailAccent,scaleRgb(skinRgb,.80),.64),Math.min(242,skinLum*.84)),
-  hair:withLum(blendRgb(scaleRgb(detailAccent,.30),[30,19,20],.45),Math.min(180,skinLum*.36))
+  crease:withLum(blendRgb(detailAccent,darkSkin,.42),Math.min(232,skinLum*.62)),
+  creaseCore:withLum(blendRgb(scaleRgb(detailAccent,.50),[50,24,28],.30),Math.min(200,skinLum*.40)),
+  fold:withLum(blendRgb(detailAccent,scaleRgb(skinRgb,.78),.48),Math.min(240,skinLum*.78)),
+  hair:withLum(blendRgb(scaleRgb(detailAccent,.50),[32,20,18],.50),hairTarget)
  };
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -1341,11 +1408,11 @@ function decorateUndergarments(g,archetype){
    // never stacks new details on top of the previous option's texture.
    let baseMap=undergarmentBaseMaps.get(mat);
    if(!baseMap){baseMap=mat.map;undergarmentBaseMaps.set(mat,baseMap)}
-   let layout=undergarmentLayouts.get(mat);
    const img=baseMap.image,flip=!!baseMap.flipY;
-   const key='under|'+archetype+'|'+img.uuid;
-   let cached=undergarmentCache.get(key);
-   if(cached===undefined){
+   const key=archetype+'|'+img.uuid;
+   let prep=undergarmentPrepCache.get(key);
+   let md=null,layout=null;
+   if(!prep){
     const torso=new Uint8Array(pos.count);
     for(let i=0;i<pos.count;i++){
      const bone=legwearDominantBone(o,i);
@@ -1370,7 +1437,7 @@ function decorateUndergarments(g,archetype){
      mctx.lineTo(ux(uv.getX(ic)),uy(uv.getY(ic)));
      mctx.closePath();mctx.fill();
     }
-    const md=mctx.getImageData(0,0,img.width,img.height).data;
+    md=mctx.getImageData(0,0,img.width,img.height).data;
     // The painted undergarment is surrounded by its own dark outline and trim,
     // which the bone mask does not capture. Pull every non-skin texel within a
     // few pixels of the mask into it, so the outline is removed with the rest.
@@ -1394,25 +1461,21 @@ function decorateUndergarments(g,archetype){
     }
     // Derive the body layout once at spawn so live option refreshes paint the
     // same anchors even if the skeleton has moved since.
-    if(!layout){
-     layout={
-      dots:chestDotUVs(g,o,pos,uv,img.width,img.height,flip),
-      lowerLine:lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb),
-      details:bodyDetailUVs(g,o,pos,uv)
-     };
-     undergarmentLayouts.set(mat,layout);
-    }
-    const dots=layout.dots;
-    const lowerLine=layout.lowerLine;
-    const details=layout.details?{navel:layout.details.navel?{...layout.details.navel}:null,underBreast:layout.details.underBreast.map(d=>({...d}))}:null;
+    layout={
+     dots:chestDotUVs(g,o,pos,uv,img.width,img.height,flip),
+     lowerLine:lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb),
+     details:bodyDetailUVs(g,o,pos,uv)
+    };
+    undergarmentLayouts.set(mat,layout);
+    const prepDetails=layout.details?{navel:layout.details.navel?{...layout.details.navel}:null,underBreast:layout.details.underBreast.map(d=>({...d}))}:null;
     // Snap the navel to the authored dimple in the original skin before the
     // undergarment region is repainted, so level 3 does not lose it.
-    if(details&&details.navel){
+    if(prepDetails&&prepDetails.navel){
      const w=img.width,h=img.height;
      const c=document.createElement('canvas');c.width=w;c.height=h;
      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
      const data=ctx.getImageData(0,0,w,h).data;
-     const cx=details.navel.u*w,cy=(flip?1-details.navel.v:details.navel.v)*h;
+     const cx=prepDetails.navel.u*w,cy=(flip?1-prepDetails.navel.v:prepDetails.navel.v)*h;
      const wx=Math.max(5,w*.035),wy=Math.max(7,w*.055);
      let bx=cx,by=cy,bl=Infinity,ring=0,ringN=0;
      for(let y=Math.floor(cy-wy);y<=Math.ceil(cy+wy);y++){
@@ -1427,9 +1490,20 @@ function decorateUndergarments(g,archetype){
        if(rr<=.7&&lum<bl){bl=lum;bx=x;by=y}
       }
      }
-     if(ringN&&Number.isFinite(bl)&&bl<ring/ringN*.9)details.navel={u:bx/w,v:flip?1-by/h:by/h};
+     if(ringN&&Number.isFinite(bl)&&bl<ring/ringN*.9)prepDetails.navel={u:bx/w,v:flip?1-by/h:by/h};
     }
-    if(details&&dots.length>=2)details.sternum={u:(dots[0].u+dots[1].u)/2,v:(dots[0].v+dots[1].v)/2};
+    if(prepDetails&&layout.dots.length>=2)prepDetails.sternum={u:(layout.dots[0].u+layout.dots[1].u)/2,v:(layout.dots[0].v+layout.dots[1].v)/2};
+    layout.details=prepDetails;
+    prep={w:img.width,h:img.height,flip,layout,md,clothMask:null,origLum:null,basePixels:null,clothBase:null,skinBase:null};
+    undergarmentPrepCache.set(key,prep);
+   }else{
+    md=prep.md;
+    layout=prep.layout;
+    undergarmentLayouts.set(mat,layout);
+   }
+   const dots=layout.dots;
+   const lowerLine=layout.lowerLine;
+   const details=layout.details;
     // Small anatomical hints on bare skin: a navel dimple, a faint sternum
     // midline, and an under-breast crease at skin level. All are shading-only,
     // so they follow the surrounding skin tone instead of looking painted on.
@@ -1499,27 +1573,41 @@ function decorateUndergarments(g,archetype){
     // clothMask marks original undergarment cloth (not bare skin inside the
     // bone-derived torso mask). Level 2 and the always-on level-1 skin details
     // use it so only details not covered by undergarments are painted.
-    let clothMask=null;
-    const paint=(tintColor,exact,dots,alive=false)=>{
-     const src=document.createElement('canvas');src.width=img.width;src.height=img.height;
-     const sctx=src.getContext('2d');sctx.drawImage(img,0,0);
+    const getBasePixels=()=>{
+     if(!prep.basePixels){
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+      const x=c.getContext('2d');x.drawImage(img,0,0);
+      prep.basePixels=x.getImageData(0,0,img.width,img.height).data;
+     }
+     return prep.basePixels;
+    };
+    const paint=(tintColor,exact,dots,alive=false,fromBase=null,baseOnly=false)=>{
      const w=img.width,h=img.height;
-     const sd=sctx.getImageData(0,0,w,h);
-     const px=sd.data;
-     const orig=new Uint8ClampedArray(px);
+     const px=new Uint8ClampedArray(fromBase||getBasePixels());
+     let clothMask=prep.clothMask;
      if(!clothMask){
       clothMask=new Uint8Array(w*h);
       for(let i=0;i<w*h;i++){
-       if(md[i*4+3]<16||orig[i*4+3]<16)continue;
-       if(!isSkinRgb(orig[i*4],orig[i*4+1],orig[i*4+2]))clothMask[i]=1;
+       if(md[i*4+3]<16||px[i*4+3]<16)continue;
+       if(!isSkinRgb(px[i*4],px[i*4+1],px[i*4+2]))clothMask[i]=1;
       }
+      prep.clothMask=clothMask;
      }
+     let origLum=prep.origLum;
+     if(!origLum){
+      origLum=new Uint8Array(w*h);
+      for(let i=0;i<w*h;i++)origLum[i]=px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114;
+      prep.origLum=origLum;
+     }
+     // Base passes (cloth construction or skin flood fill) are option
+     // independent: snapshot them once, then only repaint the detail layers
+     // when colour/hair settings change.
+     const orig=baseOnly?new Uint8ClampedArray(px):null;
      // Modulate every painted skin detail by the texel's original brightness
      // so areolae and creases inherit the body's existing shading instead of
      // sitting on top as flat marks.
      const shadeFactor=i0=>{
-      const j=i0*4;
-      const srcLum=orig[j]*.299+orig[j+1]*.587+orig[j+2]*.114;
+      const srcLum=origLum[i0];
       return Math.max(.55,Math.min(1.28,srcLum/Math.max(1,skinLum)));
      };
      // Draw the lower-garment front crease along the mesh-derived centreline:
@@ -1798,7 +1886,7 @@ function decorateUndergarments(g,archetype){
           softStroke(x,y,x1,y1,rad,maxA*strength,detailPalette.hair);
          }
         }else{
-         const pLo=.16,pHi=.86;
+         const pLo=.14,pHi=.88;
          const yLo=pToY(pLo),yHi=pToY(pHi);
          const minY=Math.max(0,Math.floor(Math.min(yLo,yHi)));
          const maxY=Math.min(h-1,Math.ceil(Math.max(yLo,yHi)));
@@ -1820,14 +1908,14 @@ function decorateUndergarments(g,archetype){
            const d=Math.abs(x+.5-cx)/spread;
            if(d>=1)continue;
            const i0=y*w+x;if(blocked&&blocked(i0))continue;
-           const a=(1-d*d)*(1-d*d)*.10*strength*edge;
+           const a=(1-d*d)*(1-d*d)*.22*strength*edge;
            const i=i0*4,sf=shadeFactor(i0);
            px[i]=px[i]*(1-a)+detailPalette.hair[0]*sf*a;
            px[i+1]=px[i+1]*(1-a)+detailPalette.hair[1]*sf*a;
            px[i+2]=px[i+2]*(1-a)+detailPalette.hair[2]*sf*a;
           }
          }
-         const count=Math.round((250+Math.floor(detailRand(311)*90))*density);
+         const count=Math.round((460+Math.floor(detailRand(311)*140))*density);
          for(let i=0;i<count;i++){
           const s=i*23+1400;
           const p=.17+detailRand(s)*.67;
@@ -1839,21 +1927,21 @@ function decorateUndergarments(g,archetype){
           const ratio=.10+.90*Math.pow(detailRand(s+2),.85);
           const lateral=spread*ratio;
           const x=cx+side*lateral;
-          const len=baseHalf*(.48+detailRand(s+4)*(.55+.75*growth));
+          const len=baseHalf*(.55+detailRand(s+4)*(.62+.85*growth));
           const out=side*(.16+.48*ratio+.22*detailRand(s+5));
           const dirLen=Math.hypot(out,1);
           const x1=x+(out/dirLen)*len;
           const y1=y-yDir*(1/dirLen)*len;
-          const rad=Math.max(.55,baseHalf*(.13+detailRand(s+6)*.16));
-          const maxA=(.13+detailRand(s+7)*.12)*(1-.35*ratio);
+          const rad=Math.max(.6,baseHalf*(.16+detailRand(s+6)*.20));
+          const maxA=(.20+detailRand(s+7)*.15)*(1-.30*ratio);
           softStroke(x,y,x1,y1,rad,maxA*strength,detailPalette.hair);
           // Extra short under-layer strands near the dense centre add body.
-          if(i%4===0&&ratio<.6){
+          if(i%2===0&&ratio<.65){
            const s2=x+side*baseHalf*.35,y2=y+detailRand(s+9)*baseHalf*.4;
-           const len2=baseHalf*(.22+detailRand(s+10)*.4);
+           const len2=baseHalf*(.26+detailRand(s+10)*.45);
            const out2=side*(.10+.35*detailRand(s+11));
            const dl2=Math.hypot(out2,1);
-           softStroke(s2,y2,s2+out2/dl2*len2,y2-yDir/dl2*len2,Math.max(.5,rad*.8),(.08+detailRand(s+12)*.07)*strength,detailPalette.hair);
+           softStroke(s2,y2,s2+out2/dl2*len2,y2-yDir/dl2*len2,Math.max(.55,rad*.85),(.16+detailRand(s+12)*.10)*strength,detailPalette.hair);
           }
          }
         }
@@ -1873,7 +1961,7 @@ function decorateUndergarments(g,archetype){
       dots.forEach((d,index)=>{
        const key=(d.side==='R'?53:17)+index*7;
        const sideBias=.92+detailRand(key+11)*.16;
-       const baseRad=Math.max(3,w*.0084)*(.9+detailRand(key)*.20)*sideBias;
+       const baseRad=Math.max(3.2,w*.0094)*(.9+detailRand(key)*.20)*sideBias;
        // Slightly elongated along the breast meridian (local y), which is
        // oriented to the body's up axis through the fitted surface normal.
        const rx=baseRad*(.94+detailRand(key+1)*.08),ry=baseRad*(1.02+detailRand(key+2)*.10);
@@ -1970,7 +2058,7 @@ function decorateUndergarments(g,archetype){
        }
       });
      };
-     if(exact){
+     if(baseOnly&&exact){
       // Skin level: flood the undergarment region inward from its outline,
       // each texel taking the average of the already-known skin around it.
       // The patch therefore follows the local skin shading and meets the
@@ -2117,10 +2205,8 @@ function decorateUndergarments(g,archetype){
        px[i*4+1]=Math.max(0,Math.min(255,px[i*4+1]+dl));
        px[i*4+2]=Math.max(0,Math.min(255,px[i*4+2]+dl));
       }
-      // A tapered skin crease along the front centre of the lower
-      // undergarment, with soft flanking relief and gusset folds.
-      paintLowerLine(null);
-     }else if(!alive){
+      return px;
+     }else if(baseOnly&&!alive){
       // THREE.Color(hex) stores working-linear components, while the canvas
       // pixels are authored in sRGB. Convert once so the level-2 class colour
       // matches its declared hex value instead of coming out double-darkened.
@@ -2527,27 +2613,60 @@ function decorateUndergarments(g,archetype){
         }
        }
       }
+      return px;
      }
-     // Skin level adds the chest dots everywhere; level 2 (and the always-on
-     // level-1 skin details) add them only where no undergarment covers them.
-     paintChestDots(exact?null:i=>clothMask[i]);
-     if(!exact)paintLowerLine(i=>clothMask[i]);
-     paintBodyDetails(px,w,h,flip,exact,exact?null:clothMask);
-     sctx.putImageData(sd,0,0);
-     const tex=new THREE.CanvasTexture(src);
+     // Detail layers. Skin level adds the chest dots everywhere and the lower
+     // crease; level 2 (and alive textures) keep details off remaining cloth.
+     if(exact){
+      paintLowerLine(null);
+      paintChestDots(null);
+      paintBodyDetails(px,w,h,flip,true,null);
+     }else{
+      const blocked=i=>clothMask[i];
+      paintChestDots(blocked);
+      paintLowerLine(blocked);
+      paintBodyDetails(px,w,h,flip,false,clothMask);
+     }
+     const out=document.createElement('canvas');out.width=w;out.height=h;
+     out.getContext('2d').putImageData(new ImageData(px,w,h),0,0);
+     const tex=new THREE.CanvasTexture(out);
      tex.flipY=flip;tex.colorSpace=baseMap.colorSpace;tex.wrapS=baseMap.wrapS;tex.wrapT=baseMap.wrapT;
      tex.minFilter=baseMap.minFilter;tex.magFilter=baseMap.magFilter;
      return tex;
     };
-    // The class colour for level 2, the skin tone for level 3, and the
-    // always-visible body texture for exposed skin at level 1 (and alive
-    // enemies), all built from the same mask before an enemy falls.
-    cached={tex:paint(tint,false),skinTex:paint(tone,true,dots),aliveTex:paint(tone,false,dots,true)};
-    undergarmentCache.set(key,cached);
-   }
-   if(cached&&cached.aliveTex){mat.map=cached.aliveTex;mat.needsUpdate=true}
-   if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
-   g.userData.underlayTex.set(mat,cached);
+    const detailKey=key+'|'+skinDetailColour+'|'+pelvicHair;
+    let cached=undergarmentCache.get(detailKey);
+    if(cached===undefined){
+     let aliveTex=null,clothBase=null,skinBase=null,clothTex=null,skinTex=null;
+     // The class-colour and skin-tone bases are only needed once a body is
+     // actually stripped, so build them (and the overlaid legwear textures)
+     // on demand instead of on every spawn or option change.
+     cached={
+      ensureAlive(){
+       if(!aliveTex)aliveTex=paint(tone,false,dots,true);
+       return aliveTex;
+      },
+      ensureCloth(){
+       if(!clothTex){
+        if(!clothBase)clothBase=paint(tint,false,dots,false,null,true);
+        clothTex=paint(tint,false,dots,false,clothBase);
+       }
+       return clothTex;
+      },
+      ensureSkin(){
+       if(!skinTex){
+        if(!skinBase)skinBase=paint(tone,true,dots,false,null,true);
+        skinTex=paint(tone,true,dots,false,skinBase);
+       }
+       return skinTex;
+      }
+     };
+     undergarmentCache.set(detailKey,cached);
+    }
+    const aliveTex=cached.ensureAlive();
+    if(aliveTex){mat.map=aliveTex;mat.needsUpdate=true}
+    if(!g.userData.underlayTex)g.userData.underlayTex=new Map();
+    g.userData.underlayTex.set(mat,cached);
   }
  });
 }
@@ -2941,6 +3060,10 @@ function refreshEnemySkimpy(){
  if(!enemyRosterReady)return;
  for(const e of enemies){
   if(!e||!e.userData)continue;
+  // Inactive pooled bodies are hidden and parked in the dead appearance; do
+  // not build/swap their corpse textures on every option change. Spawning
+  // reuses them through setEnemyFace(false), which picks up the new maps then.
+  if(!e.visible&&!e.userData.alive)continue;
   applyEnemySkimpyState(e);
  }
  updateEnemyHoles();
@@ -2951,7 +3074,7 @@ function refreshEnemySkimpy(){
 function refreshEnemyDetailColour(){
  if(!enemyRosterReady)return;
  undergarmentCache.clear();
- legwearCache.clear();
+ legwearDetailCache.clear();
  for(const e of enemies){
   if(!e||!e.userData)continue;
   const archetype=e.userData.type;
@@ -3340,7 +3463,8 @@ function setEnemyFace(e,dead){
    // Level 3 swaps undergarments to their skin-toned copy; legwear (already
    // repainted to skin) and anything without a skin copy keep deadTex.
    const bare=skim>=3;
-   sw.mat.map=bare&&sw.skinTex?sw.skinTex:sw.deadTex;sw.mat.color.set(0xffffff);
+   const tex=bare&&sw.skinTex?sw.skinTex:sw.deadTex;
+   sw.mat.map=typeof tex==='function'?tex():tex;sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
    sw.mat.map=sw.aliveMap;sw.mat.color.copy(sw.aliveColor);
