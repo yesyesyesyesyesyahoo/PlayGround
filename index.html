@@ -298,6 +298,32 @@ const frondGeo=new THREE.PlaneGeometry(2.9,.66);frondGeo.rotateX(-Math.PI/2);fro
 const shrubMat=new THREE.MeshStandardMaterial({color:0x3f6a3f,roughness:.9});
 const nutMat=new THREE.MeshStandardMaterial({color:0x4a3a20,roughness:.8});
 const obstacles=[];
+// Coarse 2D spatial grid for obstacles. The ragdoll solver and walkability checks
+// query hundreds of positions per frame; scanning the full obstacle list at
+// each point was a large part of the frame cost while a corpse was falling.
+const OBS_GRID_CELL=4,OBS_GRID_PAD=.12;
+let obstacleGrid=null,obstacleGridDirty=true;
+function invalidateObstacleGrid(){obstacleGrid=null;obstacleGridDirty=true}
+function buildObstacleGrid(){
+ const grid=new Map();
+ for(let i=0;i<obstacles.length;i++){
+  const v=obstacles[i];
+  const x0=Math.floor((v.x-OBS_GRID_PAD)/OBS_GRID_CELL),x1=Math.floor((v.z+OBS_GRID_PAD)/OBS_GRID_CELL);
+  const z0=Math.floor((v.y-OBS_GRID_PAD)/OBS_GRID_CELL),z1=Math.floor((v.w+OBS_GRID_PAD)/OBS_GRID_CELL);
+  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+   const key=ix*8192+iz;
+   let list=grid.get(key);
+   if(!list)grid.set(key,list=[]);
+   list.push(v);
+  }
+ }
+ obstacleGrid=grid;obstacleGridDirty=false;
+ return grid;
+}
+function obstaclesAt(x,z){
+ const grid=obstacleGridDirty||!obstacleGrid?buildObstacleGrid():obstacleGrid;
+ return grid.get(Math.floor(x/OBS_GRID_CELL)*8192+Math.floor(z/OBS_GRID_CELL))||null;
+}
 function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);m.position.set(x,s*.55,z);m.scale.y=.55;m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=m.receiveShadow=true;scene.add(m);if(s>=.9)obstacles.push(new THREE.Vector4(x-s*.78,z-s*.78,x+s*.78,z+s*.78));return m}
 // Curved, drooping palms read as a tropical island at a glance.
 function palm(x,z,s=1){
@@ -3334,7 +3360,7 @@ function setupJiggle(e){
    const max=dm?spec.max/(1+(+dm[1])*.16):spec.max;
    list.push({bone:o,restQ:o.quaternion.clone(),k,c:2*spec.zeta*Math.sqrt(k),max,gain:k*max/JIGGLE_ACCEL_REF,
     off:new THREE.Vector3(),vel:new THREE.Vector3(),prevP:new THREE.Vector3(),prevV:new THREE.Vector3(),init:false,
-    total:new THREE.Vector3(),parentSpring:null,relRestInv:null});
+    total:new THREE.Vector3(),parentSpring:null,relRestInv:null,isHair:/hair/i.test(o.name),deadLocked:false});
    soft.add(o);
    break;
   }
@@ -3373,11 +3399,12 @@ function setupJiggle(e){
 }
 function resetJiggle(e){
  const list=e&&e.userData&&e.userData.jiggle;if(!list)return;
- for(const s of list){s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);s.init=false;s.bone.quaternion.copy(s.restQ)}
+ for(const s of list){s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);s.init=false;s.deadLocked=false;s.bone.quaternion.copy(s.restQ)}
 }
 function updateJiggle(e,dt){
  const list=e&&e.userData&&e.userData.jiggle;
  if(!list||!list.length||jiggleLevel<1||!(dt>0))return;
+ const alive=!!(e.userData&&e.userData.alive);
  const mul=jiggleLevel>=3?1.5:1,invDt=1/dt;
  // Integrate the springs with a fixed substep instead of the raw frame time.
  // Explicit Euler is only conditionally stable and its effective stiffness
@@ -3389,15 +3416,18 @@ function updateJiggle(e,dt){
   if(!s.driver)continue;
   // A corpse has no living secondary motion: lock its hair strands to the
   // skull so violent ragdoll or body-shield rotations cannot peel the hair
-  // shell away from the head. The cached frame is kept current so a revival
-  // starts from a clean state instead of a one-frame acceleration spike.
-  if(!(e.userData&&e.userData.alive)&&/hair/i.test(s.bone.name)){
-   _jgTmpP.copy(s.rLocal).applyMatrix4(s.driver.matrixWorld);
-   s.prevP.copy(_jgTmpP);s.prevV.set(0,0,0);
-   s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);
-   s.bone.quaternion.copy(s.restQ);
+  // shell away from the head. Once locked and cleared, subsequent frames skip
+  // the strand entirely; resetJiggle reinitializes it for a revival.
+  if(!alive&&s.isHair){
+   if(!s.deadLocked){
+    s.deadLocked=true;
+    s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);
+    s.bone.quaternion.copy(s.restQ);
+   }
+   s.init=false;
    continue;
   }
+  s.deadLocked=false;
   const pm=s.driver.matrixWorld;
   // Rigid-frame origin of this bone: the driver transform applied to the
   // bone's rest offset. Independent of the chain's own spring motion.
@@ -3433,7 +3463,7 @@ function updateJiggle(e,dt){
   else _jgInherit.set(0,0,0);
   _jgChain.copy(_jgInherit).add(s.off);
   const chainLen=_jgChain.length();
-  const chainCap=(e.userData&&e.userData.alive)?JIGGLE_CHAIN_CAP:JIGGLE_CHAIN_CAP_DEAD;
+  const chainCap=alive?JIGGLE_CHAIN_CAP:JIGGLE_CHAIN_CAP_DEAD;
   if(chainLen>1e-6){
    const limited=chainCap*Math.tanh(chainLen/chainCap);
    if(limited<chainLen)_jgChain.multiplyScalar(limited/chainLen);
@@ -3519,28 +3549,39 @@ function setEnemyFace(e,dead){
   // Dead: every part except skin, face, eyes, and hair (clothes, shoes...)
   // becomes fully transparent so only the body remains visible. Hair and
   // eye layers keep their authored blending.
-  if(t.softAlpha){}
-  else if(stripping&&!t.keepOnDeath&&skim>=2){t.mat.transparent=true;t.mat.opacity=0;t.mat.depthWrite=false}
-  else{t.mat.transparent=false;t.mat.opacity=1;t.mat.depthWrite=true}
-  t.mat.needsUpdate=true;
+  if(!t.softAlpha){
+   const strip=!!(stripping&&!t.keepOnDeath&&skim>=2);
+   const transparent=strip,opacity=strip?0:1,depthWrite=!strip;
+   const blendChanged=t.mat.transparent!==transparent||t.mat.depthWrite!==depthWrite;
+   if(t.mat.transparent!==transparent)t.mat.transparent=transparent;
+   if(t.mat.opacity!==opacity)t.mat.opacity=opacity;
+   if(t.mat.depthWrite!==depthWrite)t.mat.depthWrite=depthWrite;
+   // Color-only changes are plain uniforms. Re-flagging every material on each
+   // death forced needless renderer material refreshes on the kill frame.
+   if(blendChanged)t.mat.needsUpdate=true;
+  }
  }
  // Legwear is only swapped to the repainted skin version once the enemy is
  // dead (or wounded at a stripping Skimpy level), so the authored
  // socks/leggings stay visible otherwise.
  const swap=u.legwearSwap;
  if(swap)for(const sw of swap){
+  let mapChanged=false;
   if(stripping&&skim>=2){
    // Level 3 swaps undergarments to their skin-toned copy; legwear (already
    // repainted to skin) and anything without a skin copy keep deadTex.
    const bare=skim>=3;
    const tex=bare&&sw.skinTex?sw.skinTex:sw.deadTex;
-   sw.mat.map=typeof tex==='function'?tex():tex;sw.mat.color.set(0xffffff);
+   const nextMap=typeof tex==='function'?tex():tex;
+   if(sw.mat.map!==nextMap){sw.mat.map=nextMap;mapChanged=true}
+   sw.mat.color.set(0xffffff);
    if(sw.mat.emissive)sw.mat.emissive.set(0x000000);
   }else{
-   sw.mat.map=sw.aliveMap;sw.mat.color.copy(sw.aliveColor);
+   if(sw.mat.map!==sw.aliveMap){sw.mat.map=sw.aliveMap;mapChanged=true}
+   sw.mat.color.copy(sw.aliveColor);
    if(sw.mat.emissive&&sw.aliveEmissive)sw.mat.emissive.copy(sw.aliveEmissive);
   }
-  sw.mat.needsUpdate=true;
+  if(mapChanged)sw.mat.needsUpdate=true;
  }
 }
 const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-52],[-3,-50],[22,-13],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
@@ -6006,6 +6047,7 @@ function syncMissionGateObstacles(){
   if(!open){const gx=gate.userData.x,gz=gate.userData.z,gw=gate.userData.w,gd=gate.userData.d;const blocker=new THREE.Vector4(gx-gw/2,gz-gd/2,gx+gw/2,gz+gd/2);blocker.userDataGate=true;missionObstacles.push(blocker)}
  }
  if(gameMode===10){obstacles.length=0;for(const obstacle of missionObstacles)obstacles.push(obstacle)}
+ invalidateObstacleGrid();
 }
 function activateMissionStage(stage){
  applyMissionStageLoadouts(stage);
@@ -6023,7 +6065,7 @@ function activateMissionStage(stage){
  refreshShotTargets();
 }
 function applyMode(mode){
- gameMode=mode;
+ gameMode=mode;invalidateObstacleGrid();
  // Start each switch from every world hidden, then reveal only the active one.
  for(const list of [tundraObjects,islandObjects,jungleObjects,ww1Objects,fieldsObjects,dungeonObjects,desertObjects,buildingObjects,spaceObjects,missionObjects,endlessWorldObjects]){
   if(list)for(const o of list)o.visible=false;
@@ -9075,7 +9117,8 @@ function blocked(x,z){
   if(bd){if(x<bd[0]||x>bd[1]||z<bd[2]||z>bd[3])return true}
   else if(!insideIsland(x,z))return true;
  }
- for(let i=0;i<obstacles.length;i++){const v=obstacles[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
+ const near=obstaclesAt(x,z);
+ if(near)for(let i=0;i<near.length;i++){const v=near[i];if(x>v.x&&x<v.z&&z>v.y&&z<v.w)return true}
  return false;
 }
 // Randomized spawns are validated against the active map's walkability test
@@ -9479,7 +9522,10 @@ const RAG_HINGE_PLANE=.38;
 // Gauss-Seidel passes converge links, joint limits and contacts without the
 // old huge drag hacks that made corpses freeze mid-fall.
 const RAG_SUBSTEPS=4;
-const RAG_ITERATIONS=30;
+// The solver runs on a tiny 17-particle body. 18 passes per substep plus a
+// compact tail converges links, limits and contacts; the previous 30 passes
+// spent most of a kill frame re-solving already-satisfied constraints.
+const RAG_ITERATIONS=18;
 const RAG_AIR_DRAG=.42;
 // A held body shield travels with the player, so its hanging limbs should keep
 // up with the hold instead of lagging behind as if they were in molasses. While
@@ -9497,7 +9543,7 @@ const RAG_MAX_SPEED=24;
 // part on the floor, and is barely moving is put to sleep instead of being
 // re-solved forever: the settled pose stays exact and idle corpses cost no
 // solver time. Another hit wakes it (see impulseRagdollDeath).
-const RAG_REST_DELAY=1.35;
+const RAG_REST_DELAY=1.0;
 const RAG_REST_SPEED=.16;
 const RAG_REST_HOLD=.4;
 const _ragFV1=new THREE.Vector3(),_ragFV2=new THREE.Vector3(),_ragFV3=new THREE.Vector3(),_ragFM=new THREE.Matrix4();
@@ -9979,10 +10025,10 @@ function ragdollSolveHinges(d,bendK){
  for(const hj of d.hinges){
   const a=hj.a.pos,b=hj.b.pos,c=hj.c.pos;
   const dx1=b.x-a.x,dy1=b.y-a.y,dz1=b.z-a.z;
-  const l1=Math.hypot(dx1,dy1,dz1);if(l1<1e-6)continue;
+  const l1=Math.sqrt(dx1*dx1+dy1*dy1+dz1*dz1);if(l1<1e-6)continue;
   const ux=dx1/l1,uy=dy1/l1,uz=dz1/l1;
   const dx2=c.x-b.x,dy2=c.y-b.y,dz2=c.z-b.z;
-  const l2=Math.hypot(dx2,dy2,dz2);if(l2<1e-6)continue;
+  const l2=Math.sqrt(dx2*dx2+dy2*dy2+dz2*dz2);if(l2<1e-6)continue;
   const wx=dx2/l2,wy=dy2/l2,wz=dz2/l2;
   // Carry the hinge axis with the upper segment from wherever this solver
   // last left it. Doing this inside each solve (rather than once per
@@ -9998,10 +10044,10 @@ function ragdollSolveHinges(d,bendK){
   // cannot tilt the fold plane.
   const hdot=hj.axis.x*ux+hj.axis.y*uy+hj.axis.z*uz;
   let hx=hj.axis.x-ux*hdot,hy=hj.axis.y-uy*hdot,hz=hj.axis.z-uz*hdot;
-  const hl=Math.hypot(hx,hy,hz);
+  const hl=Math.sqrt(hx*hx+hy*hy+hz*hz);
   if(hl<1e-6){
    hx=uy;hy=-ux;hz=0; // any perpendicular fallback
-   let fl=Math.hypot(hx,hy,hz);
+   let fl=Math.sqrt(hx*hx+hy*hy+hz*hz);
    if(fl<1e-6){hx=1;hy=0;hz=0;fl=1}
    hx/=fl;hy/=fl;hz/=fl;
   }else{hx/=hl;hy/=hl;hz/=hl}
@@ -10035,12 +10081,12 @@ function ragdollSolveHinges(d,bendK){
   // Move the lower endpoint toward the allowed sector at fixed segment
   // length (w is error - current, so subtract the error share).
   let nwx=wx-ex*moc,nwy=wy-ey*moc,nwz=wz-ez*moc;
-  const nwl=Math.hypot(nwx,nwy,nwz)||1;
+  const nwl=Math.sqrt(nwx*nwx+nwy*nwy+nwz*nwz)||1;
   c.x=b.x+nwx/nwl*l2;c.y=b.y+nwy/nwl*l2;c.z=b.z+nwz/nwl*l2;
   // Rotate the upper frame (and the carried hinge axis) toward the current
   // lower direction by the remaining share of the error.
   const cxs=ty*wz-tz*wy,cys=tz*wx-tx*wz,czs=tx*wy-ty*wx;
-  const sinA=Math.hypot(cxs,cys,czs),cosA=Math.max(-1,Math.min(1,tx*wx+ty*wy+tz*wz));
+  const sinA=Math.sqrt(cxs*cxs+cys*cys+czs*czs),cosA=Math.max(-1,Math.min(1,tx*wx+ty*wy+tz*wz));
   if(sinA>1e-6){
    const ang=Math.atan2(sinA,cosA)*k*(1-alpha);
    if(ang>1e-6){
@@ -10061,7 +10107,7 @@ function ragdollSolveHinges(d,bendK){
     let nhx=hx*ca+cxh*sa+nx*dh*om;
     let nhy=hy*ca+cyh*sa+ny*dh*om;
     let nhz=hz*ca+czh*sa+nz*dh*om;
-    const nhl=Math.hypot(nhx,nhy,nhz)||1;
+    const nhl=Math.sqrt(nhx*nhx+nhy*nhy+nhz*nhz)||1;
     hj.axis.set(nhx/nhl,nhy/nhl,nhz/nhl);
    }
   }
@@ -10084,7 +10130,9 @@ function ragdollResolveWorld(p,rescue){
  }
  for(let pass=0;pass<4;pass++){
   let moved=false;
-  for(const v of obstacles){
+  const near=obstaclesAt(p.pos.x,p.pos.z);
+  if(near)for(let oi=0;oi<near.length;oi++){
+   const v=near[oi];
    if(p.pos.x<=v.x-r||p.pos.x>=v.z+r||p.pos.z<=v.y-r||p.pos.z>=v.w+r)continue;
    const dl=p.pos.x-(v.x-r),dr=(v.z+r)-p.pos.x,dn=p.pos.z-(v.y-r),df=(v.w+r)-p.pos.z;
    const m=Math.min(dl,dr,dn,df),corr=Math.min(m,.25);
@@ -10190,7 +10238,7 @@ function ragdollStep(d,dt){
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
+    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
     // Under-relaxed projection so joint limits and links converge together
     // instead of oscillating against each other.
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
@@ -10225,7 +10273,7 @@ function ragdollStep(d,dt){
   // then the torso cone/twist. Ending on the links keeps the neck and
   // shoulders at their rest lengths, and the final torso pass keeps the
   // ribcage from winding up after everything else has settled.
-  for(let pass=0;pass<6;pass++){
+  for(let pass=0;pass<4;pass++){
    for(const p of d.parts){
     if(p.inv<=0)continue;
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
@@ -10234,7 +10282,7 @@ function ragdollStep(d,dt){
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
+    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
    }
@@ -10257,11 +10305,11 @@ function ragdollStep(d,dt){
   // Final closure: joint angles then links, so the visible segment lengths
   // are exact at the end of the substep instead of inheriting whatever the
   // last torso limit left behind.
-  for(let pass=0;pass<3;pass++){
+  for(let pass=0;pass<2;pass++){
    for(const c of d.bendLimits){
     const a=c.a.pos,b=c.c.pos;
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.hypot(dx,dy,dz);if(dist<1e-5)continue;
+    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
     if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
     else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
    }
@@ -14011,7 +14059,7 @@ function animate(now){
    activeFp.position.y=by+Math.sin(now*.0017)*.006-lunge*.025-reloadK*.07;activeFp.rotation.z=br+Math.sin(now*.0011)*.004+lunge*.10+reloadK*.55;if(lunge>0)activeFp.position.z=bayonetLunge.baseZ-lunge*.3;
   }
  frameIndex++;
- for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.sparedFlee){updateSparedFlee(e,dt);updateJiggle(e,dt);continue}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}
+ for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!playing)break;if(e.userData.flashT>0){e.userData.flashT-=dt;e.userData.flash.visible=e.userData.flashT>0}if(e.userData.sparedFlee){updateSparedFlee(e,dt);updateJiggle(e,dt);continue}if(!e.userData.alive&&heldCorpse!==e&&e.userData.death){updateDeath(e,dt);if(!e.userData.death.done)updateJiggle(e,dt)}}
  for(let ei=0;ei<livingEnemies.length;ei++){const e=livingEnemies[ei];if(!playing)break;
   // Face life: an occasional blink and a slow idle eye dart.
   const eyes=e.userData.eyeBones;
