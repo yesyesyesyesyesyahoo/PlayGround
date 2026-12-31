@@ -11954,12 +11954,12 @@ scene.add(bloodSplatMesh);
 const bloodSplatScratch={normal:new THREE.Vector3(),quat:new THREE.Quaternion(),roll:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1),scale:new THREE.Vector3(),matrix:new THREE.Matrix4(),color:new THREE.Color(),pos:new THREE.Vector3()};
 const bloodUp=new THREE.Vector3(0,1,0),bloodGroundPoint=new THREE.Vector3();
 let bloodSplatCount=0,bloodSplatNext=0;
-function placeBloodSplat(point,normal,size=.12,stretch=1){
+function placeBloodSplat(point,normal,size=.12,stretch=1,roll=null){
  if(!bloodSplatterEnabled()||!point)return -1;
  const n=bloodSplatScratch.normal.copy(normal||bloodSplatScratch.z);
  if(n.lengthSq()<1e-8)n.copy(bloodSplatScratch.z);else n.normalize();
  const q=bloodSplatScratch.quat.setFromUnitVectors(bloodSplatScratch.z,n);
- q.multiply(bloodSplatScratch.roll.setFromAxisAngle(bloodSplatScratch.z,Math.random()*6.283));
+ q.multiply(bloodSplatScratch.roll.setFromAxisAngle(bloodSplatScratch.z,roll==null?Math.random()*6.283:roll));
  const s=size*(.75+Math.random()*.5);
  const sx=s/Math.sqrt(stretch),sy=s*Math.sqrt(stretch);
  bloodSplatScratch.pos.copy(point).addScaledVector(n,.012);
@@ -11994,7 +11994,10 @@ function spawnCorpsePool(center,amount=1){
  const count=2+Math.round((amount||1)*2);
  for(let i=0;i<count;i++){
   const a=Math.random()*Math.PI*2,r=.2+Math.random()*.8;
-  const pt=new THREE.Vector3(center.x+Math.cos(a)*r,.012,center.z+Math.sin(a)*r);
+  const x=center.x+Math.cos(a)*r,z=center.z+Math.sin(a)*r;
+  // Do not paint pools inside walls or off the playable floor.
+  if(blocked(x,z))continue;
+  const pt=new THREE.Vector3(x,.012,z);
   const base=.03+Math.random()*.05;
   const slot=placeBloodSplat(pt,bloodUp,base,1);
   if(slot<0)continue;
@@ -12881,7 +12884,10 @@ function updateBlood(dt){
    const cx=d.x+d.vx*t,cz=d.z+d.vz*t;
    const hs=Math.hypot(d.vx,d.vz);
    const stretch=Math.max(1,Math.min(2.4,1+hs*1.8));
-   if(d.splat)placeBloodSplat(bloodGroundPoint.set(cx,.012,cz),bloodUp,.045+d.splatSize*.9,stretch);
+   // placeBloodSplat's long axis maps to world -Z before roll on the floor,
+   // so this roll turns the elongated drip along the drop's horizontal travel.
+   const roll=hs>1e-4?Math.atan2(-d.vx,-d.vz):null;
+   if(d.splat)placeBloodSplat(bloodGroundPoint.set(cx,.012,cz),bloodUp,.045+d.splatSize*.9,stretch,roll);
    continue;
   }
   if(dropWallCollision(px,py,pz,d.vx,d.vy,d.vz,dt))continue;
