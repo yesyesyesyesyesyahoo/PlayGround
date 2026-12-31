@@ -1135,16 +1135,16 @@ let pelvicHair=(()=>{
  }catch{return 'none'}
 })();
 const SKIN_DETAIL_BASES={
- dark:[78,44,48],
- brown:[162,99,84],
- pink:[228,134,160],
- red:[214,58,66]
+ dark:[56,28,34],
+ brown:[140,70,48],
+ pink:[250,98,150],
+ red:[220,34,46]
 };
 const SKIN_DETAIL_RANDOM_STOPS=[
- [78,44,48],
- [154,92,78],
- [226,132,158],
- [214,58,66]
+ [56,28,34],
+ [140,70,48],
+ [250,98,150],
+ [220,34,46]
 ];
 function detailColourUnit(seed,salt){
  let x=(seed^Math.imul((salt|0)+1,0x9e3779b1))>>>0;
@@ -1463,27 +1463,25 @@ function decorateUndergarments(g,archetype){
  const lumRgb=rgb=>rgb[0]*.299+rgb[1]*.587+rgb[2]*.114;
  const withLum=(rgb,lum)=>clampRgb(scaleRgb(rgb,lum/Math.max(1,lumRgb(rgb))));
  const skinRgb=clampRgb([tone.r*255,tone.g*255,tone.b*255]);
- const skinLum=lumRgb(skinRgb),darkSkin=scaleRgb(skinRgb,.62);
- // On darker skin, shift the shared accent toward warm umber and pull some
- // saturation out so the detail layers stay skin-like instead of turning pink.
- const darkAmount=Math.max(0,Math.min(1,(145-skinLum)/95));
- const rawAccent=blendRgb(accent,[110,66,50],darkAmount*.55);
- const rawAccentLum=lumRgb(rawAccent);
- const detailAccent=blendRgb(rawAccent,[rawAccentLum,rawAccentLum,rawAccentLum],darkAmount*.35);
- // Keep enough of the chosen accent in each layer that the colour presets
- // stay distinguishable even on very pale skins; blending too far toward the
- // skin tone previously washed the dark/brown/pink choices together.
- const hairTarget=Math.max(46,Math.min(74,44+skinLum*.10));
+ const skinLum=lumRgb(skinRgb);
+ // Build every detail layer from white shading masks (factor = how much
+ // light the texel holds) and multiply the chosen colour through them. The
+ // old skin-tone mixing and value compression washed pink/red toward brown
+ // on several archetypes. Only a trace of skin remains so highlights still
+ // sit in the body, while the selected colour reads clearly on every class.
+ const skinFactor=Math.max(0,Math.min(1,(skinLum-90)/120));
+ const detailAccent=clampRgb(blendRgb(accent,[46,24,26],Math.max(0,Math.min(1,(145-skinLum)/95))*.06));
+ const paletteTint=(factor,skinMix=0)=>clampRgb(blendRgb(scaleRgb(detailAccent,factor),skinRgb,skinMix));
  const detailPalette={
-  outer:withLum(blendRgb(detailAccent,skinRgb,.46),Math.min(242,skinLum*.85)),
-  areola:withLum(blendRgb(detailAccent,darkSkin,.22),Math.min(236,skinLum*.66)),
-  core:withLum(blendRgb(scaleRgb(detailAccent,.62),[76,36,38],.28),Math.min(205,skinLum*.42)),
-  papilla:withLum(blendRgb(scaleRgb(detailAccent,.46),[44,20,24],.34),Math.min(190,skinLum*.30)),
+  outer:paletteTint(.98,.05),
+  areola:paletteTint(.84,.03),
+  core:paletteTint(.54,.02),
+  papilla:paletteTint(.38,.02),
   light:withLum(blendRgb(skinRgb,[255,240,232],.42),Math.min(248,skinLum*1.22)),
-  crease:withLum(blendRgb(detailAccent,darkSkin,.42),Math.min(232,skinLum*.62)),
-  creaseCore:withLum(blendRgb(scaleRgb(detailAccent,.50),[50,24,28],.30),Math.min(200,skinLum*.40)),
-  fold:withLum(blendRgb(detailAccent,scaleRgb(skinRgb,.78),.48),Math.min(240,skinLum*.78)),
-  hair:withLum(blendRgb(scaleRgb(detailAccent,.50),[32,20,18],.50),hairTarget)
+  crease:paletteTint(.82,.04),
+  creaseCore:paletteTint(.50,.02),
+  fold:paletteTint(1.02,.06),
+  hair:clampRgb(scaleRgb(blendRgb(detailAccent,[16,10,10],.28),.58+.14*skinFactor))
  };
  g.traverse(o=>{
   if(!o.isSkinnedMesh||!o.visible)return;
@@ -1695,6 +1693,11 @@ function decorateUndergarments(g,archetype){
      // so areolae and creases inherit the body's existing shading instead of
      // sitting on top as flat marks.
      const shadeFactor=i0=>{
+      // Texels that used to be cloth carry the authored undergarment's
+      // brightness (often black), not skin shading. Treat them as neutral so
+      // dark-clothed classes are not left with a dimmer detail colour than
+      // pale-clothed ones; bare-skin texels still inherit the body shading.
+      if(clothMask[i0])return 1;
       const srcLum=origLum[i0];
       return Math.max(.55,Math.min(1.28,srcLum/Math.max(1,skinLum)));
      };
@@ -1705,7 +1708,7 @@ function decorateUndergarments(g,archetype){
      // texels covered by remaining cloth/garments.
      const paintLowerLine=blocked=>{
       if(!lowerLine)return;
-      const strength=exact?1:.86;
+      const strength=exact?1.15:.99;
       const baseHalf=Math.max(1.6,w*.0032);
       const rawPath=lowerLine.path&&lowerLine.path.length?lowerLine.path:[{v:lowerLine.v0,u:lowerLine.u},{v:lowerLine.v1,u:lowerLine.u}];
       const path=rawPath.slice().sort((a,b)=>a.v-b.v);
@@ -2134,7 +2137,7 @@ function decorateUndergarments(g,archetype){
         const i=i0*4;let cr=px[i],cg=px[i+1],cb=px[i+2];
         const sf=shadeFactor(i0);
         const apply=(col,val)=>{
-         const a=val*.25*strength;
+         const a=val*.78*strength;
          if(a<=0)return;
          const ar=col[0]*sf*a,ag=col[1]*sf*a,ab=col[2]*sf*a;
          cr=cr*(1-a)+ar;cg=cg*(1-a)+ag;cb=cb*(1-a)+ab;
