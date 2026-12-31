@@ -11985,6 +11985,28 @@ function clearBloodEffects(){
  clearBloodParticles();
  clearBloodSplats();
 }
+// First-use hitch guard: the particle and splat materials stay hidden until
+// the first hit, so WebGL would compile their shaders and upload their
+// instance buffers in the middle of that kill frame. Draw one zero-scale
+// (invisible) instance of each once during loading instead, then restore the
+// empty state before the menu's first frame.
+function prewarmBloodEffects(){
+ const particleMatVis=bloodMaterial.visible,splatMatVis=bloodSplatMat.visible;
+ const particleCount=bloodMesh.count,splatCount=bloodSplatMesh.count;
+ bloodMaterial.visible=true;bloodSplatMat.visible=true;
+ bloodMatrix.makeScale(0,0,0);
+ bloodMesh.setMatrixAt(0,bloodMatrix);bloodMesh.count=1;bloodMesh.visible=true;bloodMesh.instanceMatrix.needsUpdate=true;
+ bloodSplatMesh.setMatrixAt(0,bloodMatrix);bloodSplatMesh.count=1;bloodSplatMesh.visible=true;bloodSplatMesh.instanceMatrix.needsUpdate=true;
+ // placeBloodSplat also assigns per-instance tint, which switches the splat
+ // material to its instanced-colour shader variant. Allocate that attribute
+ // here too, otherwise the first kill still recompiles the splat program.
+ bloodSplatMesh.setColorAt(0,bloodSplatScratch.color.setRGB(1,1,1));
+ if(bloodSplatMesh.instanceColor)bloodSplatMesh.instanceColor.needsUpdate=true;
+ renderer.render(scene,camera);
+ bloodMesh.count=particleCount;bloodMesh.visible=particleCount>0;
+ bloodSplatMesh.count=splatCount;bloodSplatMesh.visible=splatCount>0;
+ bloodMaterial.visible=particleMatVis;bloodSplatMat.visible=splatMatVis;
+}
 // Growing corpse pools: a kill leaves blood splats around the corpse that
 // grow in size over about a second, like blood spreading on the floor
 // after the body hits it.
@@ -14425,6 +14447,7 @@ for(const e of enemies){
 }
 equip('fists',0);
 camera.position.set(player.x,1.7,player.z);
+prewarmBloodEffects();
 updateMoneyDisplay();
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
