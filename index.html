@@ -1197,23 +1197,77 @@ function chestDotUVs(g,o,pos,uv,imgW,imgH,flip){
   sides[side].push({u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz,wx:_chestDotV.x,wy:_chestDotV.y,wz:_chestDotV.z});
  }
  const dots=[];
+ // Tiny 6x6 linear solver used only while preparing each model's layout, so
+ // the cost is paid once per archetype at spawn.
+ const solve6=(M,b)=>{
+  const n=b.length;
+  for(let i=0;i<n;i++){
+   let piv=i;
+   for(let j=i+1;j<n;j++)if(Math.abs(M[j][i])>Math.abs(M[piv][i]))piv=j;
+   if(Math.abs(M[piv][i])<1e-12)return null;
+   if(piv!==i){const tr=M[i];M[i]=M[piv];M[piv]=tr;const tb=b[i];b[i]=b[piv];b[piv]=tb}
+   const div=M[i][i];
+   for(let k=i;k<n;k++)M[i][k]/=div;
+   b[i]/=div;
+   for(let j=0;j<n;j++){
+    if(j===i)continue;
+    const f=M[j][i];if(!f)continue;
+    for(let k=i;k<n;k++)M[j][k]-=f*M[i][k];
+    b[j]-=f*b[i];
+   }
+  }
+  return b;
+ };
  for(const k of ['L','R']){
   const arr=sides[k];if(!arr.length)continue;
   arr.sort((a,b)=>b.p-a.p);
   const top=arr.slice(0,6);let su=0,sv=0,swx=0,swy=0,swz=0;
   for(const t of top){su+=t.u;sv+=t.v;swx+=t.wx;swy+=t.wy;swz+=t.wz}
-  const cu=su/top.length,cv=sv/top.length,cwx=swx/top.length,cwy=swy/top.length,cwz=swz/top.length;
+  const tu=su/top.length,tv=sv/top.length,twx=swx/top.length,twy=swy/top.length,twz=swz/top.length;
+  // The front-most vertices approximate the apex, but averaging the top few
+  // still drifts a couple of texels off the actual peak. Fit a local quadric
+  // to the projecting breast cap and take its stationary point in UV space so
+  // the areola lands directly on the apex for every model.
+  let cu=tu,cv=tv;
+  const cap=arr.slice(0,Math.min(arr.length,28));
+  if(cap.length>=12){
+   const M=Array.from({length:6},()=>new Array(6).fill(0)),B=new Array(6).fill(0);
+   const S=100; // 0.01-UV units keep the normal equations well conditioned
+   let maxDu=0,maxDv=0;
+   for(const q of cap){
+    const du=(q.u-tu)*S,dv=(q.v-tv)*S;
+    maxDu=Math.max(maxDu,Math.abs(du));maxDv=Math.max(maxDv,Math.abs(dv));
+    const basis=[1,du,dv,du*du,du*dv,dv*dv];
+    for(let i=0;i<6;i++){
+     B[i]+=basis[i]*q.p;
+     for(let j=0;j<6;j++)M[i][j]+=basis[i]*basis[j];
+    }
+   }
+   const sol=solve6(M,B);
+   if(sol){
+    const [,gu,gv,quu,quv,qvv]=sol;
+    const det=4*quu*qvv-quv*quv;
+    if(quu<0&&det>1e-9){
+     const du=(-2*qvv*gu+quv*gv)/det;
+     const dv=(quv*gu-2*quu*gv)/det;
+     if(Math.abs(du)<=maxDu*1.05&&Math.abs(dv)<=maxDv*1.05){
+      const fitP=sol[0]+gu*du+gv*dv+quu*du*du+quv*du*dv+qvv*dv*dv;
+      if(fitP>=cap[0].p-.0025){cu=tu+du/S;cv=tv+dv/S}
+     }
+    }
+   }
+  }
   // Fit the local UV->world tangent frame from nearby breast vertices and
   // use the surface normal it defines to project the body's up axis back
   // into texture space. The areola ellipse can then follow the breast
   // meridian instead of a fixed random rotation.
   let rot=null;
-  const near=arr.filter(q=>Math.abs(q.u-cu)<.11&&Math.abs(q.v-cv)<.11);
+  const near=arr.filter(q=>Math.abs(q.u-tu)<.11&&Math.abs(q.v-tv)<.11);
   if(near.length>=4){
    let suu=0,suv=0,svv=0;
    const R=[[0,0],[0,0],[0,0]];
    for(const q of near){
-    const du=q.u-cu,dv=q.v-cv,dx=q.wx-cwx,dy=q.wy-cwy,dz=q.wz-cwz;
+    const du=q.u-tu,dv=q.v-tv,dx=q.wx-twx,dy=q.wy-twy,dz=q.wz-twz;
     suu+=du*du;suv+=du*dv;svv+=dv*dv;
     R[0][0]+=dx*du;R[0][1]+=dx*dv;
     R[1][0]+=dy*du;R[1][1]+=dy*dv;
@@ -1303,9 +1357,13 @@ function lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb){
  // of the atlas orientation.
  const byY=linePts.slice().sort((a,b)=>b.y-a.y);
  const endN=Math.max(1,Math.ceil(byY.length*.2));
- let waistV=0,crotchV=0;
- for(let i=0;i<endN;i++){waistV+=byY[i].v;crotchV+=byY[byY.length-1-i].v}
- waistV/=endN;crotchV/=endN;
+ let waistV=0,crotchV=0,waistY=0,crotchY=0;
+ for(let i=0;i<endN;i++){
+  waistV+=byY[i].v;crotchV+=byY[byY.length-1-i].v;
+  waistY+=byY[i].y;crotchY+=byY[byY.length-1-i].y;
+ }
+ waistV/=endN;crotchV/=endN;waistY/=endN;crotchY/=endN;
+ const spanWorld=Math.abs(waistY-crotchY);
  // Sample the centreline in UV-height bands and smooth it, so a slightly
  // curved pelvis island gets a curved crease instead of one fixed u.
  const bandCount=9,bandPts=Array.from({length:bandCount},()=>[]);
@@ -1332,7 +1390,7 @@ function lowerUndergarmentLine(g,o,pos,uv,img,flip,md,isSkinRgb){
  for(let i=0;i<bandCount;i++)path.push({v:minV+len*(i+.5)/bandCount,u:centers[i]});
  path.push({v:maxV,u:centers[bandCount-1]});
  // Keep the line just inside the waistband and gusset edges.
- return {u:su/linePts.length,v0:minV+len*.08,v1:maxV-len*.08,path,waistV,crotchV};
+ return {u:su/linePts.length,v0:minV+len*.08,v1:maxV-len*.08,path,waistV,crotchV,spanWorld};
 }
 // VRoid underwear is painted into the body texture (often black or blue).
 // Build a class-coloured copy of those texels while leaving skin and shading
@@ -1886,7 +1944,15 @@ function decorateUndergarments(g,archetype){
           softStroke(x,y,x1,y1,rad,maxA*strength,detailPalette.hair);
          }
         }else{
-         const pLo=.14,pHi=.88;
+         // Extend the full patch above the garment/pelvic line so it clearly
+         // covers the mons as well as the cleft below it. Use the measured
+         // world span of the garment line instead of a fixed UV fraction:
+         // higher-cut bodies otherwise stretch the same fraction into a tall
+         // vertical stripe while low-rise bodies stay compact.
+         const spanWorld=Math.max(.015,lowerLine.spanWorld||.055);
+         const pLo=Math.max(.10,1+.020/spanWorld-.085/spanWorld);
+         const pHi=1+.020/spanWorld;
+         const pSpan=pHi-pLo;
          const yLo=pToY(pLo),yHi=pToY(pHi);
          const minY=Math.max(0,Math.floor(Math.min(yLo,yHi)));
          const maxY=Math.min(h-1,Math.ceil(Math.max(yLo,yHi)));
@@ -1895,53 +1961,53 @@ function decorateUndergarments(g,archetype){
          // bare skin.
          for(let y=minY;y<=maxY;y++){
           const p=((y+.5-yCrotch)*yDir)/spanFull;
-          const t=(p-pLo)/(pHi-pLo);
+          const t=(p-pLo)/pSpan;
           if(t<=0||t>=1)continue;
-          const edgeRaw=Math.min(1,t/.16,(1-t)/.20);
+          const edgeRaw=Math.min(1,t/.15,(1-t)/.22);
           const edge=edgeRaw*edgeRaw*(3-2*edgeRaw);
           if(edge<=0)continue;
-          const growth=Math.min(1,Math.max(0,(p-.18)/.52));
-          const spread=baseHalf*(1.15+4.25*growth);
+          const growth=Math.min(1,Math.max(0,(p-.12)/.55));
+          const spread=baseHalf*(1.05+5.15*growth);
           const cx=centerAtY(y+.5);
           const xa=Math.max(0,Math.floor(cx-spread)),xb=Math.min(w-1,Math.ceil(cx+spread));
           for(let x=xa;x<=xb;x++){
            const d=Math.abs(x+.5-cx)/spread;
            if(d>=1)continue;
            const i0=y*w+x;if(blocked&&blocked(i0))continue;
-           const a=(1-d*d)*(1-d*d)*.22*strength*edge;
+           const a=(1-d*d)*(1-d*d)*.40*strength*edge;
            const i=i0*4,sf=shadeFactor(i0);
            px[i]=px[i]*(1-a)+detailPalette.hair[0]*sf*a;
            px[i+1]=px[i+1]*(1-a)+detailPalette.hair[1]*sf*a;
            px[i+2]=px[i+2]*(1-a)+detailPalette.hair[2]*sf*a;
           }
          }
-         const count=Math.round((460+Math.floor(detailRand(311)*140))*density);
+         const count=Math.round((740+Math.floor(detailRand(311)*200))*density);
          for(let i=0;i<count;i++){
           const s=i*23+1400;
-          const p=.17+detailRand(s)*.67;
+          const p=pLo+.04+detailRand(s)*(pSpan-.09);
           const y=pToY(p);
           const cx=centerAtY(y);
-          const growth=Math.min(1,Math.max(0,(p-.18)/.52));
-          const spread=baseHalf*(1.15+4.25*growth);
+          const growth=Math.min(1,Math.max(0,(p-.12)/.55));
+          const spread=baseHalf*(1.05+5.15*growth);
           const side=detailRand(s+1)<.5?-1:1;
-          const ratio=.10+.90*Math.pow(detailRand(s+2),.85);
+          const ratio=.06+.94*Math.pow(detailRand(s+2),.85);
           const lateral=spread*ratio;
           const x=cx+side*lateral;
-          const len=baseHalf*(.55+detailRand(s+4)*(.62+.85*growth));
-          const out=side*(.16+.48*ratio+.22*detailRand(s+5));
+          const len=baseHalf*(.62+detailRand(s+4)*(.72+.85*growth));
+          const out=side*(.18+.50*ratio+.22*detailRand(s+5));
           const dirLen=Math.hypot(out,1);
           const x1=x+(out/dirLen)*len;
           const y1=y-yDir*(1/dirLen)*len;
-          const rad=Math.max(.6,baseHalf*(.16+detailRand(s+6)*.20));
-          const maxA=(.20+detailRand(s+7)*.15)*(1-.30*ratio);
+          const rad=Math.max(.65,baseHalf*(.18+detailRand(s+6)*.22));
+          const maxA=(.30+detailRand(s+7)*.17)*(1-.30*ratio);
           softStroke(x,y,x1,y1,rad,maxA*strength,detailPalette.hair);
           // Extra short under-layer strands near the dense centre add body.
-          if(i%2===0&&ratio<.65){
+          if(i%2===0&&ratio<.68){
            const s2=x+side*baseHalf*.35,y2=y+detailRand(s+9)*baseHalf*.4;
-           const len2=baseHalf*(.26+detailRand(s+10)*.45);
+           const len2=baseHalf*(.30+detailRand(s+10)*.48);
            const out2=side*(.10+.35*detailRand(s+11));
            const dl2=Math.hypot(out2,1);
-           softStroke(s2,y2,s2+out2/dl2*len2,y2-yDir/dl2*len2,Math.max(.55,rad*.85),(.16+detailRand(s+12)*.10)*strength,detailPalette.hair);
+           softStroke(s2,y2,s2+out2/dl2*len2,y2-yDir/dl2*len2,Math.max(.6,rad*.88),(.23+detailRand(s+12)*.12)*strength,detailPalette.hair);
           }
          }
         }
@@ -1967,8 +2033,8 @@ function decorateUndergarments(g,archetype){
        const rx=baseRad*(.94+detailRand(key+1)*.08),ry=baseRad*(1.02+detailRand(key+2)*.10);
        const rot=Number.isFinite(d.rot)?d.rot+(detailRand(key+3)-.5)*.24:(detailRand(key+3)-.5)*.7;
        const cosR=Math.cos(rot),sinR=Math.sin(rot);
-       const cx=d.u*w+(detailRand(key+4)-.5)*baseRad*.18;
-       const cy=(flip?1-d.v:d.v)*h+(detailRand(key+5)-.5)*baseRad*.18;
+       const cx=d.u*w;
+       const cy=(flip?1-d.v:d.v)*h;
        const haloRx=rx*1.55,haloRy=ry*1.55,reach=Math.max(haloRx,haloRy)+1;
        const x0=Math.max(0,Math.floor(cx-reach)),x1=Math.min(w-1,Math.ceil(cx+reach));
        const y0=Math.max(0,Math.floor(cy-reach)),y1=Math.min(h-1,Math.ceil(cy+reach));
