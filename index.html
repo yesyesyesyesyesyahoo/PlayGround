@@ -3060,6 +3060,10 @@ function refreshEnemySkimpy(){
  if(!enemyRosterReady)return;
  for(const e of enemies){
   if(!e||!e.userData)continue;
+  // Inactive pooled bodies are hidden and parked in the dead appearance; do
+  // not build/swap their corpse textures on every option change. Spawning
+  // reuses them through setEnemyFace(false), which picks up the new maps then.
+  if(!e.visible&&!e.userData.alive)continue;
   applyEnemySkimpyState(e);
  }
  updateEnemyHoles();
