@@ -81,7 +81,7 @@ const EXPECTED_WEAPON_GROUPS = [
   ['derringer', 'coltcarbine', 'winchester', 'tabatiere', 'steyr1912', 'madsen', 'dbwild', 'martini', 'sharps', 'c96', 'adams'],
   ['m1911', 'rsc1917', 'trenchgun', 'mp18', 'chauchat', 'dbshotgun', 'lebel', 'springfield', 'smle', 'webley'],
   // Island shares the Trenches roster and swaps in its own period arms.
-  ['tt33', 'svt40', 'mp40', 'm1a1', 'mg34', 'winchester1912', 'm1garand', 'kar98k', 'delisle', 'luger'],
+  ['kolibri', 'tt33', 'svt40', 'mp40', 'm1a1', 'mg34', 'winchester1912', 'm1garand', 'kar98k', 'delisle', 'luger'],
   // Jungle carries the former Island roster.
   ['deserteagle', 'sks', 'famas', 'mp5', 'm60', 'm1014', 'ak47', 'steyrscout', 'uzi', 'python'],
   ['glock', 'dragunov', 'ump45', 'p90', 'm249', 'aa12', 'm4', 'awm', 'mac10', 'sw500'],
@@ -222,7 +222,8 @@ expectFoundIn('m1garand', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE
 expectFoundIn('m1a1', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('mg34', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 expectFoundIn('kar98k', ['ISLAND', 'MISSION', 'ENDLESS'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
-expectFoundIn('knife', ['STARTER · MODES 1–3, 5–9'], ['BUILDING', 'SPACE'])
+expectFoundIn('knife', ['STARTER · MODES 1–3, 5, 7–9'], ['BUILDING', 'SPACE'])
+expectFoundIn('kolibri', ['ISLAND · STARTER'], ['TRENCHES', 'JUNGLE', 'BUILDING', 'SPACE'])
 for (const [id, word] of [['bat', /Tundra/i], ['rapier', /Dungeon/i], ['rock', /Tundra/i]]) {
   const item = byId.get(id)
   if (item && word.test(item.meta.note)) fail(`${id}: wiki note should not reference an unissued or redundant mode (${word})`)
