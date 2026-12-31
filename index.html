@@ -1218,13 +1218,55 @@ function bodyUpVector(g){
 function chestDotUVs(g,o,pos,uv,imgW,imgH,flip){
  const [fx,fz]=bodyFrontVector(g);
  const up=bodyUpVector(g);
+ const count=pos.count;
+ const wx=new Float32Array(count),wy=new Float32Array(count),wz=new Float32Array(count);
+ const vnx=new Float32Array(count),vny=new Float32Array(count),vnz=new Float32Array(count);
+ const sideOf=new Uint8Array(count); // 0 = not breast, 1 = left, 2 = right
  const sides={L:[],R:[]};
- for(let i=0;i<pos.count;i++){
+ for(let i=0;i<count;i++){
+  _chestDotV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_chestDotV);o.localToWorld(_chestDotV);
+  wx[i]=_chestDotV.x;wy[i]=_chestDotV.y;wz[i]=_chestDotV.z;
   const bone=legwearDominantBone(o,i);if(!bone)continue;
   const bn=bone.name||'';if(!/breast/i.test(bn))continue;
   const side=/_l(?:_|\d|$)/i.test(bn)?'L':/_r(?:_|\d|$)/i.test(bn)?'R':(uv.getX(i)>=.5?'L':'R');
-  _chestDotV.fromBufferAttribute(pos,i);o.applyBoneTransform(i,_chestDotV);o.localToWorld(_chestDotV);
-  sides[side].push({u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz,wx:_chestDotV.x,wy:_chestDotV.y,wz:_chestDotV.z});
+  sideOf[i]=side==='L'?1:2;
+  sides[side].push({i,u:uv.getX(i),v:uv.getY(i),p:_chestDotV.x*fx+_chestDotV.z*fz,wx:_chestDotV.x,wy:_chestDotV.y,wz:_chestDotV.z});
+ }
+ // Smooth world-space vertex normals built from the skinned triangles let us
+ // locate the true surface apex: the point whose normal points along the
+ // body's front vector, independent of UV distortion or vertex density.
+ const index=o.geometry.index;
+ const triCount=index?Math.floor(index.count/3):Math.floor(count/3);
+ const cand={L:[],R:[]};
+ for(let t=0;t<triCount;t++){
+  const ia=index?index.getX(t*3):t*3,ib=index?index.getX(t*3+1):t*3+1,ic=index?index.getX(t*3+2):t*3+2;
+  if(!sideOf[ia]&&!sideOf[ib]&&!sideOf[ic])continue;
+  const ax=wx[ia],ay=wy[ia],az=wz[ia];
+  const ux=wx[ib]-ax,uy=wy[ib]-ay,uz=wz[ib]-az;
+  const vx=wx[ic]-ax,vy=wy[ic]-ay,vz=wz[ic]-az;
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  if(nx*nx+ny*ny+nz*nz<1e-16)continue;
+  if(sideOf[ia]){vnx[ia]+=nx;vny[ia]+=ny;vnz[ia]+=nz}
+  if(sideOf[ib]){vnx[ib]+=nx;vny[ib]+=ny;vnz[ib]+=nz}
+  if(sideOf[ic]){vnx[ic]+=nx;vny[ic]+=ny;vnz[ic]+=nz}
+  if(sideOf[ia]&&sideOf[ia]===sideOf[ib]&&sideOf[ia]===sideOf[ic])
+   (sideOf[ia]===1?cand.L:cand.R).push(t);
+ }
+ for(let i=0;i<count;i++){
+  if(!sideOf[i])continue;
+  const l=Math.hypot(vnx[i],vny[i],vnz[i]);
+  if(l>1e-12){vnx[i]/=l;vny[i]/=l;vnz[i]/=l}
+ }
+ // If a rig ships reversed winding, flip the normals so they point out of the
+ // body; otherwise the apex search would look for the opposite surface.
+ let probe=-1,probeP=-Infinity;
+ for(let i=0;i<count;i++){
+  if(!sideOf[i])continue;
+  const p=wx[i]*fx+wz[i]*fz;
+  if(p>probeP){probeP=p;probe=i}
+ }
+ if(probe>=0&&vnx[probe]*fx+vnz[probe]*fz<0){
+  for(let i=0;i<count;i++){if(!sideOf[i])continue;vnx[i]=-vnx[i];vny[i]=-vny[i];vnz[i]=-vnz[i]}
  }
  const dots=[];
  // Tiny 6x6 linear solver used only while preparing each model's layout, so
@@ -1254,13 +1296,33 @@ function chestDotUVs(g,o,pos,uv,imgW,imgH,flip){
   const top=arr.slice(0,6);let su=0,sv=0,swx=0,swy=0,swz=0;
   for(const t of top){su+=t.u;sv+=t.v;swx+=t.wx;swy+=t.wy;swz+=t.wz}
   const tu=su/top.length,tv=sv/top.length,twx=swx/top.length,twy=swy/top.length,twz=swz/top.length;
-  // The front-most vertices approximate the apex, but averaging the top few
-  // still drifts a couple of texels off the actual peak. Fit a local quadric
-  // to the projecting breast cap and take its stationary point in UV space so
-  // the areola lands directly on the apex for every model.
+  // Locate the apex where the interpolated surface normal points straight
+  // along the body's front vector. Sample the breast triangles finely and take
+  // the best-aligned normal, then refine that point in UV space. This puts the
+  // areola on the actual peak of the breast for every model and pose.
   let cu=tu,cv=tv;
-  const cap=arr.slice(0,Math.min(arr.length,28));
-  if(cap.length>=12){
+  let apex=null;
+  const list=cand[k];
+  if(list.length){
+   const N=16;
+   for(const t of list){
+    const ia=index?index.getX(t*3):t*3,ib=index?index.getX(t*3+1):t*3+1,ic=index?index.getX(t*3+2):t*3+2;
+    const ax=vnx[ia],ay=vny[ia],az=vnz[ia],bx=vnx[ib],by=vny[ib],bz=vnz[ib],cx=vnx[ic],cy=vny[ic],cz=vnz[ic];
+    const au=uv.getX(ia),av=uv.getY(ia),bu=uv.getX(ib),bv=uv.getY(ib),cu2=uv.getX(ic),cv2=uv.getY(ic);
+    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){
+     const wa=i/N,wb=j/N,wc=1-wa-wb;
+     let nx=ax*wa+bx*wb+cx*wc,ny=ay*wa+by*wb+cy*wc,nz=az*wa+bz*wb+cz*wc;
+     const l=Math.hypot(nx,ny,nz);if(l<1e-8)continue;
+     const align=(nx*fx+nz*fz)/l;
+     if(!apex||align>apex.align)apex={align,u:au*wa+bu*wb+cu2*wc,v:av*wa+bv*wb+cv2*wc};
+    }
+   }
+  }
+  if(apex&&apex.align>.995){cu=apex.u;cv=apex.v}
+  else if(arr.length>=12){
+   // Fallback for meshes without usable breast triangles: fit a local quadric
+   // to the projecting cap and take its stationary point in UV space.
+   const cap=arr.slice(0,Math.min(arr.length,28));
    const M=Array.from({length:6},()=>new Array(6).fill(0)),B=new Array(6).fill(0);
    const S=100; // 0.01-UV units keep the normal equations well conditioned
    let maxDu=0,maxDv=0;
