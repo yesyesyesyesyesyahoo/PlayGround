@@ -12845,19 +12845,18 @@ function spawnBlood(point,direction,amount=.75){
 // Wall collision for a blood drop: cast a short ray along the drop's sweep
 // this frame. If a cover mesh is hit, splat on the wall at the crossing and
 // drop the droplet - it stops at the wall instead of passing through.
+const bloodDropOrigin=new THREE.Vector3(),bloodDropDir=new THREE.Vector3();
 function dropWallCollision(x,y,z,vx,vy,vz,dt){
- const ex=x+vx*dt,ey=y+vy*dt,ez=z+vz*dt;
- const seg=Math.hypot(ex-x,ey-y,ez-z);
+ const sx=vx*dt,sy=vy*dt,sz=vz*dt;
+ const seg=Math.hypot(sx,sy,sz);
  if(seg<1e-6)return false;
- const dir=new THREE.Vector3((ex-x)/seg,(ey-y)/seg,(ez-z)/seg);
- if(dir.lengthSq()<1e-9)return false;
- dir.normalize();
- splatRaycaster.set(x,y,z,dir);
+ bloodDropOrigin.set(x,y,z);bloodDropDir.set(sx/seg,sy/seg,sz/seg);
+ splatRaycaster.set(bloodDropOrigin,bloodDropDir);
  splatRaycaster.near=0;splatRaycaster.far=seg;
  const hits=splatRaycaster.intersectObjects(coverMeshes,false);
  if(!hits.length)return false;
  const hit=hits[0];
- if(!hit||!(hit.distance>0))return false;
+ if(!hit)return false;
  const nrm=hitWorldNormal(hit);
  if(!nrm)return false;
  if(placeBloodSplat(hit.point,nrm,.1+Math.random()*.1,1)<0)return false;
@@ -12872,20 +12871,20 @@ function updateBlood(dt){
   const d=bloodDrops[i];
   d.life-=dt;if(d.life<=0)continue;
   d.vy-=dt*5.2;d.vx*=drag;d.vz*=drag;
+  const px=d.x,py=d.y,pz=d.z;
   d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
-  if(d.y<=.02&&d.vy<0){
+  if(d.y<=.012&&d.vy<0){
    // Gravity-aligned drip: snap the splat to the exact point where the
    // drop crossed the floor plane, and stretch it along the drop's
    // horizontal speed so fast drops leave a drip trail.
-   let cx=d.x,cz=d.z;
    const t=(.012-d.y)/d.vy;
-   if(t<0){cx=d.x+d.vx*t;cz=d.z+d.vz*t;}
+   const cx=d.x+d.vx*t,cz=d.z+d.vz*t;
    const hs=Math.hypot(d.vx,d.vz);
    const stretch=Math.max(1,Math.min(2.4,1+hs*1.8));
    if(d.splat)placeBloodSplat(bloodGroundPoint.set(cx,.012,cz),bloodUp,.045+d.splatSize*.9,stretch);
    continue;
   }
-  if(dropWallCollision(d.x,d.y,d.z,d.vx,d.vz,dt))continue;
+  if(dropWallCollision(px,py,pz,d.vx,d.vy,d.vz,dt))continue;
   d.size*=shrink;
   bloodDrops[alive]=d;
   bloodMatrix.makeScale(d.size,d.size,d.size);bloodMatrix.setPosition(d.x,d.y,d.z);
