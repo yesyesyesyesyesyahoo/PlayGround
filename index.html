@@ -225,7 +225,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>UNDERGARMENT</span><select id="undergarmentStyleSelect"><option value="regular">REGULAR</option><option value="lingerie">LINGERIE</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -2731,6 +2731,120 @@ function decorateUndergarments(g,archetype){
         dist[p]=d;
        }
       }
+      // Lingerie restyle: satin cups and front panels, scalloped lace trim,
+      // sheer floral-lace side panels, and ribbon bows at each waistband.
+      if(undergarmentStyle==='lingerie'){
+       const satinRgb=mainRgb;
+       const laceDark=clampRgb(blendRgb(scaleRgb(mainRgb,.70),[16,10,22],mainLum>150?.26:.18));
+       const laceLight=clampRgb(blendRgb(mainRgb,[255,246,240],mainLum>165?.62:.58));
+       const tulleSkin=clampRgb(blendRgb(skinRgb,satinRgb,.16));
+       const ribbonRgb=mainLum<115?[248,236,226]:[34,18,26];
+       const ribbonHi=withLum(ribbonRgb,Math.min(246,lumRgb(ribbonRgb)*1.45+32));
+       // Repeating 4-petal floral lace over a fine diamond net.
+       const laceInk=(x,y)=>{
+        const T=Math.max(9,14*baseS);
+        const ra=(x+y)*.70710678/T, rb=(x-y)*.70710678/T;
+        const a=ra-Math.floor(ra), b=rb-Math.floor(rb);
+        const da=Math.min(a,1-a), db=Math.min(b,1-b);
+        const net=Math.max(0,1-Math.min(da,db)*5.2);
+        const rr=Math.hypot(a-.5,b-.5),ang=Math.atan2(b-.5,a-.5);
+        const petal=.5+.5*Math.cos(4*ang);
+        const flower=Math.max(0,1-Math.abs(rr-(.20+.085*petal))*9)+Math.max(0,1-Math.abs(rr-.35)*7)*.55;
+        return Math.min(1,net*.40+flower*.78);
+       };
+       // Scalloped lace trim + tiny picots around every opening.
+       const trimW=Math.max(3.6,cfgBriefs?cfgBriefs.bindW*1.65:4.2);
+       for(let k=1;k<=2;k++){
+        const comp=k===1?briefs:top;if(!comp)continue;
+        const cfg=k===1?cfgBriefs:cfgTop;
+        const band=Math.max(3,cfg.hemW*.78);
+        for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+         const p=y*w+x;if(kind[p]!==k)continue;
+         const isBand=k===1?(waistTop!=null&&y>=waistTop):(topTop&&topTop[x]>=0&&y+.5-(topTop[x])<=cfg.hemW);
+         if(isBand){
+          // Replace the ribbed athletic band with a wide scalloped lace band.
+          const sc=.5+.5*Math.sin((x+.5)/Math.max(2.6,4.2*baseS)*Math.PI*2+(k===1?1.2:0));
+          const ink=laceInk(x,y);
+          blendAt(p,blendRgb(laceDark,laceLight,ink*.72),.66);
+          if(sc>.72)blendAt(p,laceLight,.18*sc);
+          const ey=x%Math.max(4,Math.round(8*baseS));
+          if(ey===0&&laceInk(x+3,y+2)<.4)blendAt(p,tulleSkin,.42);
+         }else{
+          const nx=(x+.5-comp.cx)/Math.max(1,(comp.maxX-comp.minX+1)*.5);
+          const an=Math.abs(nx);
+          // Satin cups/front panel with soft vertical sheen and faint
+          // tone-on-tone lace; outer side panels turn into sheer tulle, and
+          // the upper yoke of the top becomes a sheer lace bralette neckline.
+          const sheer=Math.max(0,Math.min(1,(an-.44)/.21));
+          const sheerS=sheer*sheer*(3-2*sheer);
+          const uy=(y+.5-comp.minY)/Math.max(1,comp.maxY-comp.minY+1);
+          const yoke=k===2?Math.max(0,Math.min(1,(uy-.48)/.26)):0;
+          const yokeS=yoke*yoke*(3-2*yoke);
+          const veil=Math.max(sheerS,yokeS);
+          const sheen=.5+.5*Math.cos(nx*Math.PI*.85);
+          blendAt(p,sheen>.5?lightRgb:darkRgb,Math.min(.16,Math.abs(sheen-.5)*.22)*(1-veil*.75));
+          if(veil>0)blendAt(p,scaleRgb(tulleSkin,clothShade[p]||1),veil*.76);
+          const ink=laceInk(x,y);
+          if(veil>0)blendAt(p,ink>.45?laceLight:laceDark,ink*(.28+.26*veil));
+          else blendAt(p,laceDark,ink*.10);
+         }
+         const d=dist[p];
+         if(d<=trimW){
+          const scallop=.5+.5*Math.sin((x+.5+y*.55)/Math.max(2.5,4.4*baseS)*Math.PI*2);
+          blendAt(p,blendRgb(laceDark,laceLight,.55+scallop*.35),.46+.22*scallop);
+          if(d<=Math.max(1.2,baseS*.9))blendAt(p,laceLight,.26+.24*scallop);
+         }
+        }
+       }
+       // Draw crisp ribbon bows. Upper garment bow sits on the underbust band;
+       // briefs bow sits at the centre front waistband.
+       const drawBow=(bcx,bcy,rx,ry,k)=>{
+        const comp=k===1?briefs:top;if(!comp)return;
+        const boxX=Math.ceil(rx*1.9),boxY=Math.ceil(ry*1.75);
+        for(let y=Math.floor(bcy-boxY);y<=Math.ceil(bcy+boxY);y++){
+         if(y<0||y>=h)continue;
+         for(let x=Math.floor(bcx-boxX);x<=Math.ceil(bcx+boxX);x++){
+          if(x<0||x>=w)continue;
+          const p=y*w+x;if(kind[p]!==k)continue;
+          const dx=x+.5-bcx,dy=y+.5-bcy;
+          let a=0,hi=0;
+          // Two looped wings with a slight upward tilt.
+          for(const s of [-1,1]){
+           const lx=(dx-s*rx*.78),ly=dy-s*dy*.16;
+           const ang=s*.34*Math.PI*.5,ca=Math.cos(ang),sa=Math.sin(ang);
+           const ux=lx*ca+ly*sa,uy=-lx*sa+ly*ca;
+           const rr=(ux/(rx*.86))**2+(uy/(ry*.78))**2;
+           if(rr<1){const e=1-rr;a=Math.max(a,Math.min(1,e*2.2));hi=Math.max(hi,(1-rr)*Math.max(0,-uy/(ry*.78))*.9)}
+          }
+          // Knot in the centre.
+          const kr=Math.hypot(dx/(rx*.30),dy/(ry*.85));
+          if(kr<1){a=1;hi=Math.max(hi,(1-kr)*.5)}
+          // Two short ribbon tails falling from the knot.
+          for(const s of [-1,1]){
+           const t=(dy-ry*.25)/(ry*1.45);
+           if(t>=0&&t<=1){
+            const tx=s*(rx*.34+t*rx*.34),tw=rx*.14*(1-t*.45);
+            const ex=Math.abs(dx-tx);
+            if(ex<tw){a=Math.max(a,Math.min(1,(1-ex/tw)*1.5));hi=Math.max(hi,(1-ex/tw)*.25)}
+           }
+          }
+          if(a<=0)continue;
+          blendAt(p,ribbonRgb,a*.92);
+          if(hi>0)blendAt(p,ribbonHi,Math.min(.5,hi*.6));
+         }
+        }
+       };
+       if(briefs&&waistTop!=null){
+        const bandH=Math.max(2,briefs.maxY-waistTop+1);
+        drawBow((briefs.minX+briefs.maxX)*.5,waistTop+bandH*.52,Math.max(9,17*baseS),Math.max(5,9*baseS),1);
+       }
+       if(top){
+        const tx=Math.round((top.minX+top.maxX)*.5);
+        const edge=topTop&&topTop[tx]>=0?topTop[tx]:top.minY;
+        drawBow((top.minX+top.maxX)*.5,edge+cfgTop.hemW*.52,Math.max(9,16*baseS),Math.max(5,8.5*baseS),2);
+       }
+       return px;
+      }
       // Fabric grain, tone-on-tone side panels and their vertical piping.
       for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){
        const p=y*w+x,k=kind[p];if(!k)continue;
@@ -2982,7 +3096,7 @@ function decorateUndergarments(g,archetype){
      tex.minFilter=baseMap.minFilter;tex.magFilter=baseMap.magFilter;
      return tex;
     };
-    const detailKey=key+'|'+skinDetailColour+'|'+pelvicHair+'|'+pelvicHairColour+'|'+chestDotSize;
+    const detailKey=key+'|'+skinDetailColour+'|'+pelvicHair+'|'+pelvicHairColour+'|'+chestDotSize+'|'+undergarmentStyle;
     let cached=undergarmentCache.get(detailKey);
     if(cached===undefined){
      let aliveTex=null,clothBase=null,skinBase=null,clothTex=null,skinTex=null;
@@ -3328,6 +3442,8 @@ function makeEnemy(archetype='Scout'){
 // 2 strips it down to the body, 3 additionally paints the undergarments
 // in the skin tone.
 let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
+const UNDERGARMENT_STYLES=['regular','lingerie'];
+let undergarmentStyle=(()=>{try{const v=localStorage.getItem('lastStand.undergarment');return UNDERGARMENT_STYLES.includes(v)?v:'regular'}catch{return 'regular'}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
 function storedBloodToggle(key){
  try{const v=localStorage.getItem(key);return v===null?true:v!=='off'}catch{return true}
@@ -6551,6 +6667,17 @@ const optionsModal=document.getElementById('optionsModal');
 let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpawns')==='on'}catch{return false}})();
 const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
 if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
+const undergarmentStyleSelect=document.getElementById('undergarmentStyleSelect');
+if(undergarmentStyleSelect){
+ undergarmentStyleSelect.value=undergarmentStyle;
+ undergarmentStyleSelect.addEventListener('change',()=>{
+  const value=undergarmentStyleSelect.value;
+  undergarmentStyle=UNDERGARMENT_STYLES.includes(value)?value:'regular';
+  undergarmentStyleSelect.value=undergarmentStyle;
+  try{localStorage.setItem('lastStand.undergarment',undergarmentStyle)}catch{}
+  refreshEnemyDetailColour();
+ });
+}
 if(bloodSelect){bloodSelect.value=bloodMode;bloodSelect.addEventListener('change',()=>{setBloodMode(bloodSelect.value);try{localStorage.setItem('lastStand.blood',bloodMode)}catch{}})}
 const bloodSplatterSelect=document.getElementById('bloodSplatterSelect');
 if(bloodSplatterSelect){
