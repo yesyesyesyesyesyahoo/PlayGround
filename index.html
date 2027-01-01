@@ -225,7 +225,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY</span><select id="skimpySelect"><option value="1">1 · OFF</option><option value="2">2 · ON</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>UNDERGARMENT</span><select id="undergarmentStyleSelect"><option value="regular">REGULAR</option><option value="lingerie">LINGERIE</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY · ALIVE</span><select id="skimpyAliveSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · WOUNDED</span><select id="skimpyWoundedSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · DEAD</span><select id="skimpyDeadSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>UNDERGARMENT</span><select id="undergarmentStyleSelect"><option value="regular">REGULAR</option><option value="lingerie">LINGERIE</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -3431,17 +3431,67 @@ function makeEnemy(archetype='Scout'){
  decorateUndergarments(g,archetype);
  skinLegwear(g,archetype);
  flushUnderlaySwaps(g);
- setEnemyWearVisible(g,true);
+ applyEnemySkimpyState(g);
  applyEnemyArmPose(g,0,0);
  syncPose(g);
  updateEnemyRifle(g,0);
  setupJiggle(g);
  return g;
 }
-// Skimpy level for fallen enemies: 1 keeps the full outfit (default),
-// 2 strips it down to the body, 3 additionally paints the undergarments
-// in the skin tone.
-let skimpyLevel=(()=>{try{const n=+(localStorage.getItem('lastStand.skimpy')||1);return n>=1&&n<=3?n:1}catch{return 1}})();
+// Skimpy appearance by enemy state: 1 fully clothed, 2 undergarments,
+// 3 skin-only. Levels must never decrease from alive to wounded to dead.
+const SKIMPY_STATES=['alive','wounded','dead'];
+function clampSkimpyLevel(value,fallback=1){
+ const n=Math.round(+value);
+ return n>=1&&n<=3?n:fallback;
+}
+const skimpyLevels={alive:1,wounded:1,dead:1};
+(()=>{
+ try{
+  const legacy=clampSkimpyLevel(localStorage.getItem('lastStand.skimpy'),1);
+  const aliveRaw=localStorage.getItem('lastStand.skimpyAlive');
+  const woundedRaw=localStorage.getItem('lastStand.skimpyWounded');
+  const deadRaw=localStorage.getItem('lastStand.skimpyDead');
+  if(aliveRaw!==null||woundedRaw!==null||deadRaw!==null){
+   skimpyLevels.alive=clampSkimpyLevel(aliveRaw,1);
+   skimpyLevels.wounded=clampSkimpyLevel(woundedRaw,skimpyLevels.alive);
+   skimpyLevels.dead=clampSkimpyLevel(deadRaw,skimpyLevels.wounded);
+  }else{
+   // Preserve the old single-setting behavior: clothed alive, one step less
+   // undressed when wounded, and the selected level on death.
+   skimpyLevels.alive=1;
+   skimpyLevels.wounded=Math.max(1,legacy-1);
+   skimpyLevels.dead=legacy;
+  }
+ }catch{}
+ skimpyLevels.wounded=Math.max(skimpyLevels.wounded,skimpyLevels.alive);
+ skimpyLevels.dead=Math.max(skimpyLevels.dead,skimpyLevels.wounded);
+})();
+function saveSkimpyLevels(){
+ try{
+  localStorage.setItem('lastStand.skimpyAlive',String(skimpyLevels.alive));
+  localStorage.setItem('lastStand.skimpyWounded',String(skimpyLevels.wounded));
+  localStorage.setItem('lastStand.skimpyDead',String(skimpyLevels.dead));
+ }catch{}
+}
+function setSkimpyLevel(state,value){
+ if(!SKIMPY_STATES.includes(state))return;
+ const v=clampSkimpyLevel(value,skimpyLevels[state]);
+ if(state==='alive'){
+  skimpyLevels.alive=v;
+  skimpyLevels.wounded=Math.max(skimpyLevels.wounded,skimpyLevels.alive);
+  skimpyLevels.dead=Math.max(skimpyLevels.dead,skimpyLevels.wounded);
+ }else if(state==='wounded'){
+  skimpyLevels.wounded=v;
+  skimpyLevels.alive=Math.min(skimpyLevels.alive,skimpyLevels.wounded);
+  skimpyLevels.dead=Math.max(skimpyLevels.dead,skimpyLevels.wounded);
+ }else{
+  skimpyLevels.dead=v;
+  skimpyLevels.wounded=Math.min(skimpyLevels.wounded,skimpyLevels.dead);
+  skimpyLevels.alive=Math.min(skimpyLevels.alive,skimpyLevels.wounded);
+ }
+ saveSkimpyLevels();
+}
 const UNDERGARMENT_STYLES=['regular','lingerie'];
 let undergarmentStyle=(()=>{try{const v=localStorage.getItem('lastStand.undergarment');return UNDERGARMENT_STYLES.includes(v)?v:'regular'}catch{return 'regular'}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
@@ -3457,8 +3507,8 @@ const bloodParticlesEnabled=()=>bloodColourEnabled()&&bloodParticles;
 const bulletHolesEnabled=()=>bloodColourEnabled()&&bloodHoles;
 // Enemy Hurt Behaviour is a single mode: DEATH kills normally, WOUND opens the
 // extra wounded pool, SURRENDER makes badly hurt enemies kneel and allows
-// sparing them for bonus cash. Wounded bodies sit one Skimpy step below the
-// configured level; a real death still uses the configured level.
+// sparing them for bonus cash. Wounded and dead bodies use their own Skimpy
+// levels.
 const ENEMY_HURT_BEHAVIOURS=['death','wound','surrender'];
 let enemyHurtBehaviour=(()=>{
  try{
@@ -3471,18 +3521,12 @@ let enemyHurtBehaviour=(()=>{
 })();
 const enemyWoundingActive=()=>enemyHurtBehaviour==='wound';
 const enemySurrenderActive=()=>enemyHurtBehaviour==='surrender';
-function enemyReviveUnderwear(e){
- const u=e&&e.userData;
- return !!(u&&u.revivedUndressed&&u.alive&&skimpyLevel>=3);
-}
 function enemyAppearanceSkimpy(e){
  const u=e&&e.userData;
- if(!u)return skimpyLevel;
- if(u.wounded)return Math.max(1,skimpyLevel-1);
- // A level-3 revive keeps the undergarment appearance the body had while
- // wounded instead of fully dressing it again.
- if(enemyReviveUnderwear(e))return 2;
- return skimpyLevel;
+ if(!u)return skimpyLevels.alive;
+ if(!u.alive)return skimpyLevels.dead;
+ if(u.wounded)return skimpyLevels.wounded;
+ return skimpyLevels.alive;
 }
 
 // The roster is built after the enemy models load. The Options panel can be
@@ -3510,22 +3554,22 @@ function setEnemyWearVisible(e,visible){
  if(u.rifle){u.rifle.visible=!!visible;if(visible){u._heldKey='';applyHeldWeapon(e)}}
  if(u.flash)u.flash.visible = visible ? !!(u.flashT>0) : false;
 }
-// One entry point for a body's Skimpy appearance in every state. Wounded
-// bodies use the reduced level above; only real corpses are stripped at the
-// configured level.
+// One entry point for a body's Skimpy appearance in every state: each of
+// alive, wounded and dead uses its own configured level.
 function applyEnemySkimpyState(e){
  if(!e||!e.userData)return;
- const u=e.userData,dead=!u.alive;
+ const u=e.userData,dead=!u.alive,skim=enemyAppearanceSkimpy(e);
  setEnemyFace(e,dead);
- if(dead)setEnemyWearVisible(e,false);
- else if(u.wounded){
-  setEnemyWearVisible(e,enemyAppearanceSkimpy(e)<2);
+ if(dead){
+  setEnemyWearVisible(e,false);
+ }else if(u.wounded){
+  setEnemyWearVisible(e,skim<2);
   if(u.rifle)u.rifle.visible=false;
- }else if(enemyReviveUnderwear(e)){
-  setEnemyWearVisible(e,true);
-  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=false;
  }else{
+  // Living enemies keep their weapon; only extra outfit cosmetics hide when
+  // the configured alive level strips down to undergarments or skin.
   setEnemyWearVisible(e,true);
+  if(u.cosmetics)for(const mesh of u.cosmetics)mesh.visible=skim<2;
  }
 }
 // Apply a live Skimpy change to every body already on the map, including
@@ -3535,9 +3579,9 @@ function refreshEnemySkimpy(){
  if(!enemyRosterReady)return;
  for(const e of enemies){
   if(!e||!e.userData)continue;
-  // Inactive pooled bodies are hidden and parked in the dead appearance; do
-  // not build/swap their corpse textures on every option change. Spawning
-  // reuses them through setEnemyFace(false), which picks up the new maps then.
+  // Inactive pooled bodies are hidden and parked; do not build/swap their
+  // textures on every option change. Spawning reuses them through
+  // applyEnemySkimpyState(), which picks up the new maps and levels then.
   if(!e.visible&&!e.userData.alive)continue;
   applyEnemySkimpyState(e);
  }
@@ -3929,12 +3973,13 @@ function updateEnemyRifle(e,aim){
  u.rifle.rotation.set(.02+.34*(1-a),.02+.24*(1-a),.02);
 }
 const DEAD_TINT=new THREE.Color(0x747b76);
-function setEnemyFace(e,dead){
+function setEnemyFace(e,dead,skimOverride){
  const u=e.userData||{},tints=u.tints;if(!tints)return;
- const skim=enemyAppearanceSkimpy(e);
- // A wounded or revived body at Skimpy 3 keeps the level-2 clothing pass:
- // living skin, eyes and hair, never the dead tint, with undergarments left on.
- const stripping=!!dead||!!u.wounded||enemyReviveUnderwear(e);
+ const skim=skimOverride??enemyAppearanceSkimpy(e);
+ // Level 2 strips outer clothing to the undergarments, level 3 replaces the
+ // undergarments with skin. Wounded and living bodies keep living skin, eyes
+ // and hair, never the dead tint.
+ const stripping=skim>=2;
  for(const t of tints){
   if(t.color)t.mat.color.copy(t.color);
   if(t.emissive)t.mat.emissive.copy(t.emissive);
@@ -3954,13 +3999,13 @@ function setEnemyFace(e,dead){
    if(blendChanged)t.mat.needsUpdate=true;
   }
  }
- // Legwear is only swapped to the repainted skin version once the enemy is
- // dead (or wounded at a stripping Skimpy level), so the authored
- // socks/leggings stay visible otherwise.
+ // Legwear swaps to the repainted skin version whenever the body's current
+ // Skimpy level strips it; fully clothed bodies keep the authored socks and
+ // leggings.
  const swap=u.legwearSwap;
  if(swap)for(const sw of swap){
   let mapChanged=false;
-  if(stripping&&skim>=2){
+  if(stripping){
    // Level 3 swaps undergarments to their skin-toned copy; legwear (already
    // repainted to skin) and anything without a skin copy keep deadTex.
    const bare=skim>=3;
@@ -6451,8 +6496,10 @@ function activateMissionStage(stage){
   if(stageSpots){const p=stageSpots[i-stage*10];if(p)e.position.set(p[0],0,p[1])}
   e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.dying=undefined;e.userData.death=null;
-  setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
-  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
+  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);
+  applyEnemySkimpyState(e);
+  if(e.userData.flash)e.userData.flash.visible=false;
+  applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
   assignEnemyPatrol(e,i);
  }
  refreshShotTargets();
@@ -6661,12 +6708,31 @@ if(missionContinueBtn)missionContinueBtn.addEventListener('click',()=>{
 });
 updateMissionContinue();
 updateDifficultyOptions();
-const skimpySelect=document.getElementById('skimpySelect');
+const skimpySelects={
+ alive:document.getElementById('skimpyAliveSelect'),
+ wounded:document.getElementById('skimpyWoundedSelect'),
+ dead:document.getElementById('skimpyDeadSelect')
+};
+function syncSkimpySelects(){
+ for(const state of SKIMPY_STATES){
+  const select=skimpySelects[state];
+  if(select)select.value=String(skimpyLevels[state]);
+ }
+}
+for(const state of SKIMPY_STATES){
+ const select=skimpySelects[state];
+ if(!select)continue;
+ select.addEventListener('change',()=>{
+  setSkimpyLevel(state,select.value);
+  syncSkimpySelects();
+  refreshEnemySkimpy();
+ });
+}
+syncSkimpySelects();
 const bloodSelect=document.getElementById('bloodSelect');
 const optionsModal=document.getElementById('optionsModal');
 let randomizedSpawns=(()=>{try{return localStorage.getItem('lastStand.randomSpawns')==='on'}catch{return false}})();
 const randomSpawnsSelect=document.getElementById('randomSpawnsSelect');
-if(skimpySelect){skimpySelect.value=String(skimpyLevel);skimpySelect.addEventListener('change',()=>{skimpyLevel=+skimpySelect.value||1;try{localStorage.setItem('lastStand.skimpy',String(skimpyLevel))}catch{}refreshEnemySkimpy()})}
 const undergarmentStyleSelect=document.getElementById('undergarmentStyleSelect');
 if(undergarmentStyleSelect){
  undergarmentStyleSelect.value=undergarmentStyle;
@@ -9715,7 +9781,7 @@ function resetEndlessSlot(e){
  if(u.flash)u.flash.visible=false;
  if(u.rifle)u.rifle.visible=true;
  resetWoundedState(e);
- restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
+ restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false,skimpyLevels.alive);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
  e.visible=false;e.position.y=0;
 }
 // Prefer a never-used slot, then recycle the oldest settled corpse. Bodies
@@ -9761,6 +9827,7 @@ function endlessSpawnEnemy(){
  e.position.set(p[0],0,p[1]);
  e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
  e.visible=true;u.alive=true;
+ applyEnemySkimpyState(e);
  updateEnemyRifle(e,0);
  assignEnemyPatrol(e,endlessSpawned);
  endlessSpawned++;
@@ -9863,7 +9930,7 @@ function start(){
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
   e.userData.targetPlayer=false;e.userData.sees=false;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasFleeing=false;e.userData.gasFleeDx=0;e.userData.gasFleeDz=0;e.userData.gasHold=false;e.userData.gasPose=0;
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
-  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
+  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false,skimpyLevels.alive);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
  });
  if(selectedMode===10){
   if(missionRandomSpots){
@@ -9883,6 +9950,7 @@ function start(){
  }else{
   for(let i=0;i<10;i++){
    const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
+   applyEnemySkimpyState(e);
    assignEnemyPatrol(e,i);
   }
  }
@@ -11444,12 +11512,12 @@ function killEnemy(e,hit){
  unlockRevive(e);
  const wasWounded=!!u.wounded;
  u.alive=false;u.dying=0;
- // A wounded body that is finished becomes a normal corpse: Skimpy and the
- // death pose use the configured level, not the reduced wounded appearance.
+ // A wounded body that is finished becomes a normal corpse: appearance uses
+ // the configured dead level and the death pose replaces the wound pose.
  if(wasWounded){u.wounded=false;u.woundRecover=0;u.woundSeekTarget=null;u.woundSeekNext=0}
  refreshShotTargets();
  releaseReviversOf(e);
- setEnemyFace(e,true);setEnemyWearVisible(e,false);
+ applyEnemySkimpyState(e);
  // Settle the eyes open so a mid-blink death does not freeze them shut.
  if(u.eyeBones)for(const b of u.eyeBones){b.scale.y=b.userData.restScaleY;b.rotation.y=b.userData.restRotY}
  const dir=new THREE.Vector3(e.position.x-player.x,0,e.position.z-player.z);
@@ -11516,7 +11584,7 @@ function resetWoundedState(e){
  resetSurrenderState(e);
  releaseReviveClaim(e);
  unlockRevive(e);
- u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.woundSeekTarget=null;u.woundSeekNext=0;u.revivedUndressed=false;
+ u.wounded=false;u.woundedT=0;u.woundRecover=0;u.woundPivot=null;u.woundFall=null;u.woundAngle=0;u.woundRecoverFrom=null;u.woundSeekTarget=null;u.woundSeekNext=0;
  u.bloodTrailX=0;u.bloodTrailZ=0;u.bloodTrailDist=0;
  if(u.deathPivot){u.deathPivot.rotation.set(0,0,0);u.deathPivot.position.y=u.deathPivotY??u.deathPivot.position.y}
 }
@@ -11717,7 +11785,6 @@ function reviveWounded(w,healer,ratio){
  const maxHp=enemyMaxHp(w);
  u.hp=Math.max(1,maxHp*ratio);
  u.wounded=false;u.reviveClaim=null;u.reviveTarget=null;
- u.revivedUndressed=skimpyLevel>=3;
  u.woundSeekTarget=null;u.woundSeekNext=0;
  u.woundRecover=WOUND_RECOVER_TIME;
  const pivot=u.woundPivot||u.deathPivot;
@@ -12822,10 +12889,8 @@ function enemySurfaceVisible(obj,enemy){
 }
 function enemyClothingVisible(e){
  const u=e&&e.userData;if(!u)return true;
- // Wounded and level-3 revived bodies follow their reduced appearance level;
- // stripped bodies no longer carry garment-bound wound decals.
- if(enemyAppearanceSkimpy(e)<2)return true;
- return !(!u.alive||u.wounded||enemyReviveUnderwear(e));
+ // Stripped bodies (level 2/3) no longer carry garment-bound wound decals.
+ return enemyAppearanceSkimpy(e)<2;
 }
 // Cached vertex -> triangle adjacency for the nearest-surface fallback.
 const enemySkinAdjacency=new WeakMap();
