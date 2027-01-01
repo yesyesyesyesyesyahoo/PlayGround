@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Last Stand 3D</title><link rel="icon" href="favicon.svg">
 <style>
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10191a;font-family:Impact,"Arial Narrow",sans-serif;touch-action:none;user-select:none}canvas{display:block}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10191a;font-family:Impact,"Arial Narrow",sans-serif;touch-action:none;user-select:none}canvas{display:block}#scene{position:absolute;inset:0;z-index:0}body.menu-open #scene{display:none}
 .hud{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 6px #000}.hud.hidden{display:none}.top{position:absolute;left:16px;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between}.brand{font-size:16px;letter-spacing:2px}.brand b{display:block;font:800 9px Arial;color:#baff65;letter-spacing:4px}.objective{position:absolute;left:50%;transform:translateX(-50%);text-align:center}.objective small{display:block;font:800 9px Arial;letter-spacing:2px}.objective.extract small{color:#baff65}.objective strong{font-size:22px}.objective strong span{color:#baff65}
 .health{position:absolute;left:16px;bottom:max(18px,env(safe-area-inset-bottom));width:145px}.health b{font-size:17px}.health.heal b{color:#d9ff9a;text-shadow:0 0 12px #baff65}.bar{height:8px;border:1px solid #fff9;background:#1a2525;transform:skewX(-12deg);margin-top:5px}.bar i{display:block;width:100%;height:100%;background:#baff65}.health.heal .bar i{background:#e7ffb0;box-shadow:0 0 12px #baff65}.ammo{position:absolute;right:16px;bottom:max(18px,env(safe-area-inset-bottom));text-align:right}.ammo strong{font-size:38px}.ammo strong span{font-size:18px}.ammo small{display:block;font:800 9px Arial;letter-spacing:2px}.ammo #weaponSpecial{color:#baff65;font:800 8px Arial;letter-spacing:1px;margin-top:3px;max-width:230px;margin-left:auto}
 .crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;box-sizing:border-box;border:1px solid #ffffffcc;border-radius:50%;transform:translate(-50%,-50%)}
@@ -12,7 +12,14 @@
 .crosshair.action-wait{border-color:#ffc65e;box-shadow:0 0 10px #ffc65e66}
 .crosshair.action-wait:before{opacity:1;background:conic-gradient(#ffc65e 360deg,#ffffff26 0);animation:ringWait 1s ease-in-out infinite}
 @keyframes ringWait{0%,100%{opacity:.35}50%{opacity:1}}
-#menu{position:absolute;inset:0;background:linear-gradient(90deg,#07100fef 0%,#07100f99 55%,transparent);display:flex;align-items:center;color:#fff;pointer-events:auto}.panel{margin-left:7vw;width:min(440px,86vw)}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.wallet{display:inline-flex;align-items:baseline;gap:8px;padding:7px 12px;border:1px solid #baff6566;background:#0d1a1899;margin-top:6px}.wallet small{font:800 9px Arial;letter-spacing:2px;color:#baff65}.wallet b{font-size:20px;color:#fff;letter-spacing:1px}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto}
+#menu{position:absolute;inset:0;z-index:10;background:radial-gradient(circle at 82% 16%,#baff6519 0,transparent 34%),radial-gradient(circle at 10% 88%,#5ce8d312 0,transparent 38%),linear-gradient(135deg,#07100f 0%,#0b1817 48%,#040909 100%);display:flex;align-items:center;overflow:auto;padding:clamp(20px,5vh,48px) 0;color:#fff;pointer-events:auto}
+#menu:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#baff650c 1px,transparent 1px),linear-gradient(90deg,#baff650c 1px,transparent 1px);background-size:48px 48px}
+#menu:after{content:'';position:absolute;right:8vw;top:50%;width:min(300px,28vw);aspect-ratio:1;transform:translateY(-50%) rotate(45deg);border:1px solid #baff6522;box-shadow:0 0 0 28px #baff6508,0 0 0 58px #baff6505;pointer-events:none}
+.panel{margin-left:7vw;width:min(480px,86vw);position:relative;z-index:1}
+.panel:before{content:'';display:block;width:54px;height:3px;margin-bottom:16px;background:#baff65;box-shadow:0 0 18px #baff6588}.kicker{font:800 11px Arial;letter-spacing:5px;color:#baff65}.panel h1{font-size:62px;line-height:.82;margin:16px 0}.panel h1 span{display:block;color:#baff65}.panel p{font:600 13px Arial;line-height:1.6;color:#d3ddda}.wallet{display:inline-flex;align-items:baseline;gap:8px;padding:7px 12px;border:1px solid #baff6566;background:#0d1a1899;margin-top:6px}.wallet small{font:800 9px Arial;letter-spacing:2px;color:#baff65}.wallet b{font-size:20px;color:#fff;letter-spacing:1px}.panel button{border:0;background:#baff65;color:#101717;font:900 13px Arial;letter-spacing:2px;padding:15px 28px;margin-top:12px;pointer-events:auto;cursor:pointer;transition:transform .12s ease,box-shadow .15s ease,background .15s ease}
+.panel button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px #0007}
+.panel button:active:not(:disabled){transform:translateY(0)}
+.panel button:focus-visible{outline:2px solid #eaffc8;outline-offset:2px}
 .selectors{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .field{flex:1 1 150px;display:flex;flex-direction:column;gap:6px;font:800 9px Arial;letter-spacing:2px;color:#baff65}
 .field select{-webkit-appearance:none;appearance:none;width:100%;border:1px solid #baff6588;background-color:#0d1a18e6;color:#d3ddda;font:800 11px Arial;letter-spacing:1.5px;padding:12px 32px 12px 12px;margin:0;pointer-events:auto;cursor:pointer;outline:none;border-radius:0;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) calc(50% - 2px),calc(100% - 12px) calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
@@ -25,10 +32,11 @@
 .field select[data-level="4"]{border-color:#d92626;color:#ff6b6b}
 .field select[data-level="5"]{border-color:#8a2be2;color:#c58bff}
 .panel button:disabled{opacity:.5;cursor:default}
-.menu-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #optionsBtn,.menu-actions #extrasBtn,.menu-actions #shopBtn,.menu-actions #wikiBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:14px 18px}.menu-actions #shopBtn{background:#213524;color:#d9ff9a;border-color:#baff65aa}.menu-actions #wikiBtn{background:#142d2b;color:#c9fff6;border-color:#5ce8d3aa}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:14px 18px}
- #pauseOverlay{position:absolute;z-index:30;inset:0;display:none;align-items:center;justify-content:center;background:#07100fbb;pointer-events:auto}.pause-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b;color:#fff}.pause-panel h2{margin:0 0 14px;font-size:34px;letter-spacing:3px}.pause-panel h2 span{color:#baff65}.pause-actions{display:flex;gap:10px;flex-wrap:wrap}.pause-actions button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 18px;pointer-events:auto}.pause-actions #pauseMenu{background:#1a2927;color:#d3ddda;border:1px solid #baff6588}.pauseStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}.pauseStats div{border-top:1px solid #baff6533;padding-top:7px}.pauseStats small{display:block;font:800 9px Arial;letter-spacing:1.5px;color:#a7bab3}.pauseStats b{display:block;margin-top:3px;font-size:18px}.pausePauseBtn{position:absolute;z-index:12;right:16px;top:max(12px,env(safe-area-inset-top));border:1px solid #baff6588;background:#0d1a18cc;color:#dfffe0;width:40px;height:40px;border-radius:50%;font:900 11px Arial;pointer-events:auto;display:none}.pausePauseBtn.show{display:block}
- #optionsModal,#extrasModal,#shopModal,#wikiModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#07100faa;pointer-events:auto}#shopModal{z-index:22;background:#07100fbb}#wikiModal{z-index:26;background:#040b0bd9}
-.options-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}
+.menu-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.menu-actions button{margin-top:12px}.menu-actions #start{padding:14px 24px}.menu-actions #optionsBtn,.menu-actions #extrasBtn,.menu-actions #shopBtn,.menu-actions #wikiBtn{background:#1a2927;color:#d3ddda;border:1px solid #baff6588;padding:13px 15px;font-size:12px;letter-spacing:1.5px}.menu-actions #shopBtn{background:#213524;color:#d9ff9a;border-color:#baff65aa}.menu-actions #wikiBtn{background:#142d2b;color:#c9fff6;border-color:#5ce8d3aa}.menu-actions #missionContinue{background:#16302b;color:#baff65;border:1px solid #baff6588;padding:13px 15px;font-size:12px;letter-spacing:1.5px}
+ body.paused .hud,body.paused .controls,body.paused .pausePauseBtn{opacity:0;pointer-events:none}
+ #pauseOverlay{position:absolute;z-index:30;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,#030a0a8c,#030a0ab3);pointer-events:auto}.pause-panel{width:min(420px,86vw);padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b;color:#fff}.pause-panel h2{margin:0 0 14px;font-size:34px;letter-spacing:3px}.pause-panel h2 span{color:#baff65}.pause-actions{display:flex;gap:10px;flex-wrap:wrap}.pause-actions button{border:0;background:#baff65;color:#101717;font:900 12px Arial;letter-spacing:2px;padding:13px 18px;pointer-events:auto}.pause-actions #pauseMenu{background:#1a2927;color:#d3ddda;border:1px solid #baff6588}.pauseStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}.pauseStats div{border-top:1px solid #baff6533;padding-top:7px}.pauseStats small{display:block;font:800 9px Arial;letter-spacing:1.5px;color:#a7bab3}.pauseStats b{display:block;margin-top:3px;font-size:18px}.pausePauseBtn{position:absolute;z-index:12;right:16px;top:max(12px,env(safe-area-inset-top));border:1px solid #baff6588;background:#0d1a18cc;color:#dfffe0;width:40px;height:40px;border-radius:50%;font:900 11px Arial;pointer-events:auto;display:none}.pausePauseBtn.show{display:block}
+ #optionsModal,#extrasModal,#shopModal,#wikiModal{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#07100faa;pointer-events:auto}#shopModal{z-index:22;background:#07100fbb}#wikiModal{z-index:26;background:#040b0bd9}
+.options-panel{width:min(420px,86vw);max-height:92vh;overflow:auto;padding:22px;border:1px solid #baff6577;background:#0d1a18f5;box-shadow:0 20px 60px #000b}
 .shop-panel{width:min(560px,92vw);max-height:88vh;overflow:auto;padding:22px;border:1px solid #baff6577;background:#0d1a18f7;box-shadow:0 20px 60px #000b}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.shop-panel h2{margin:0;font-size:28px;letter-spacing:2px}.shop-panel h2 span{color:#baff65}
 .shop-balance{font:800 9px Arial;letter-spacing:2px;color:#baff65}.shop-balance b{font-size:20px;color:#fff;margin-left:6px;letter-spacing:1px;text-shadow:0 2px 6px #000}
@@ -211,7 +219,8 @@
 #cheatStatus{color:#ffc49a;margin:0 0 14px;min-height:16px}
 @media(max-width:520px){.shop-panel{padding:16px}.shop-item{grid-template-columns:1fr}.shop-buy{justify-self:start;width:100%}.shop-footer{flex-wrap:wrap}.shop-head{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:699px),(pointer:coarse){.radar{right:14px;top:70px;width:96px;height:96px}.radar:before{height:80px}.radar:after{width:80px}}
-</style></head><body>
+@media(max-width:699px){#menu{align-items:flex-start;padding:24px 0}.panel{margin:0 auto;width:min(480px,90vw)}.panel h1{font-size:46px}.panel p{font-size:12px}.menu-actions{gap:8px}.menu-actions button{flex:1 1 calc(50% - 8px);padding:13px 10px}.menu-actions #start,.menu-actions #missionContinue{flex-basis:100%}.selectors{gap:8px}#menu:after{display:none}.options-panel,.pause-panel{max-height:92vh;overflow:auto}}
+</style></head><body class="menu-open">
 <div id="scene"></div><div class="hud hidden"><div class="top"><div class="brand">LAST STAND<b>SECTOR 9</b></div><div class="objective"><small id="objectiveLabel">ELIMINATION</small><strong><span id="objectiveKills"><span id="kills">0</span> / <span id="total">10</span></span><span id="extractValue" style="display:none"></span></strong></div></div><div class="radar" id="radar" aria-label="Nearby enemy radar"><i></i></div><div class="crosshair"></div><div class="target-info" id="targetInfo" hidden><b class="target-name" id="targetName"></b><div class="target-bar"><i id="targetHealthBar"></i></div><small class="target-hp" id="targetHp"></small></div><div class="damage-numbers" id="damageNumbers" aria-hidden="true"></div><div class="threats" id="threats" aria-hidden="true"></div><div class="damage" id="damage"></div><div class="health"><b id="hpText">100</b><div class="bar"><i id="hpBar"></i></div></div><button class="grenade-hud" id="grenadeHud" type="button" aria-label="Switch grenade"><b id="grenadeName">HE</b><small id="grenadeCount">×2</small><small id="grenadeHint">G THROW · Q SWAP</small></button><div class="ammo"><strong><span id="ammo">—</span></strong><small id="weaponLabel">FISTS</small><small id="weaponSpecial"></small></div><div class="corpse-hint" id="corpseHint"></div></div>
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
@@ -231,7 +240,10 @@ const root=document.getElementById('scene');
 const damageEl=document.getElementById('damage'),crosshairEl=document.querySelector('.crosshair'),menuEl=document.getElementById('menu'),weaponLabelEl=document.getElementById('weaponLabel'),weaponSpecialEl=document.getElementById('weaponSpecial'),killsEl=document.getElementById('kills'),ammoEl=document.getElementById('ammo'),hpTextEl=document.getElementById('hpText'),hpBarEl=document.getElementById('hpBar'),objectiveEl=document.querySelector('.objective'),objectiveLabelEl=document.getElementById('objectiveLabel'),objectiveKillsEl=document.getElementById('objectiveKills'),extractValueEl=document.getElementById('extractValue'),radarEl=document.getElementById('radar'),totalEl=document.getElementById('total'),grenadeNameEl=document.getElementById('grenadeName'),grenadeCountEl=document.getElementById('grenadeCount'),grenadeHintEl=document.getElementById('grenadeHint'),targetInfoEl=document.getElementById('targetInfo'),targetNameEl=document.getElementById('targetName'),targetHealthBarEl=document.getElementById('targetHealthBar'),targetHpEl=document.getElementById('targetHp'),damageNumbersEl=document.getElementById('damageNumbers'),threatsEl=document.getElementById('threats');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x7fa0a1);scene.fog=new THREE.Fog(0x7fa0a1,24,72);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,260);camera.rotation.order='YXZ';
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;root.appendChild(renderer.domElement);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const coarsePointer=matchMedia('(pointer: coarse)').matches;
+const maxPixelRatio=Math.min(window.devicePixelRatio||1,coarsePointer?1:1.5);
+let currentPixelRatio=maxPixelRatio,perfAccum=0,perfFrames=0,perfCooldown=0;
+const renderer=new THREE.WebGLRenderer({antialias:!coarsePointer,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(currentPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;root.appendChild(renderer.domElement);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 scene.add(new THREE.HemisphereLight(0xcfe9df,0x2f4a37,2.2));const sun=new THREE.DirectionalLight(0xffedc2,3);sun.position.set(-18,32,12);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.camera.near=.5;sun.shadow.camera.far=130;sun.shadow.normalBias=.02;scene.add(sun);
 // Semi-realistic tropical island: deep ocean, turquoise shallows, surf line, beach and vegetated interior.
 function skyGradient(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#4e9ec7');g.addColorStop(.5,'#8ac6d2');g.addColorStop(1,'#e2f0e7');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -3111,6 +3123,16 @@ function heldPropTemplate(kind,gearHex){
  heldPropTemplates.set(key,tpl);
  return tpl;
 }
+// Skinned meshes use their bind-pose geometry bounds for frustum culling, which
+// do not cover animated limbs or a ragdolled corpse. Widen each shared geometry
+// sphere once so off-screen characters can be culled safely.
+const skinnedBoundsPrepared=new WeakSet();
+function prepareSkinnedFrustumBounds(geo){
+ if(!geo||skinnedBoundsPrepared.has(geo))return;
+ skinnedBoundsPrepared.add(geo);
+ if(!geo.boundingSphere)geo.computeBoundingSphere();
+ if(geo.boundingSphere)geo.boundingSphere.radius*=2.5;
+}
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
@@ -3147,7 +3169,8 @@ function makeEnemy(archetype='Scout'){
  const skm=cloneSkinned(model.scene);
  skm.traverse(o=>{
   if(!o.isMesh)return;
-  o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;
+  o.castShadow=true;o.receiveShadow=false;o.frustumCulled=true;
+  if(o.isSkinnedMesh)prepareSkinnedFrustumBounds(o.geometry);
   const srcMats=Array.isArray(o.material)?o.material:[o.material];
   const clonedMats=srcMats.map(src=>{
    let mat=armMat.get(src);
@@ -3275,7 +3298,7 @@ function makeEnemy(archetype='Scout'){
  g.userData.leftArm=leftArm;g.userData.rightArm=rightArm;g.userData.leftElbow=leftElbow;g.userData.rightElbow=rightElbow;g.userData.neck=neck;
  g.userData.spine=spine;g.userData.rig=rig;g.userData.modelRoot=modelRoot;
  g.userData.elleWear=[];g.userData.cosmetics=[];
- g.traverse(o=>{ if(o.isMesh){ o.visible=true; o.frustumCulled=false; } });
+ g.traverse(o=>{ if(o.isMesh){ o.visible=true; o.frustumCulled=true; } });
  for(const entry of tintMats){
   if(!ENEMY_WEAR_NAME.test(entry.mat.name||''))continue;
   // Clothing stays fully opaque while alive; setEnemyFace fades it on death.
@@ -3645,6 +3668,20 @@ function updateJiggle(e,dt){
  const list=e&&e.userData&&e.userData.jiggle;
  if(!list||!list.length||jiggleLevel<1||!(dt>0))return;
  const alive=!!(e.userData&&e.userData.alive);
+ // Distance LOD: secondary motion on distant characters is imperceptible, so
+ // sleep the springs at rest and skip their integration until the body is near.
+ if(e!==heldCorpse){
+  const dx=e.position.x-camera.position.x,dz=e.position.z-camera.position.z;
+  const maxDist=alive?24:18;
+  if(dx*dx+dz*dz>maxDist*maxDist){
+   if(!e.userData.jiggleSleep){
+    e.userData.jiggleSleep=true;
+    for(const s of list){s.off.set(0,0,0);s.vel.set(0,0,0);s.total.set(0,0,0);s.init=false;s.deadLocked=false;s.bone.quaternion.copy(s.restQ)}
+   }
+   return;
+  }
+  e.userData.jiggleSleep=false;
+ }
  const mul=jiggleLevel>=3?1.5:1,invDt=1/dt;
  // Integrate the springs with a fixed substep instead of the raw frame time.
  // Explicit Euler is only conditionally stable and its effective stiffness
@@ -6409,6 +6446,7 @@ const modeSelect=document.getElementById('modeSelect');
 if(modeSelect)modeSelect.addEventListener('change',()=>{
  selectedMode=+modeSelect.value;
  applyMode(selectedMode);
+ resetMenuHeader();
  updateMissionContinue();
 });
 // Difficulty only changes enemy health/damage and kill healing; the world and
@@ -6457,6 +6495,7 @@ if(difficultySelect)difficultySelect.addEventListener('change',()=>{
  difficultySelect.value=String(selectedDifficulty);
  difficultySelect.dataset.level=String(selectedDifficulty);
  missionCheckpoint=loadMissionCheckpoint();
+ resetMenuHeader();
  updateMissionContinue();
 });
 // ---------- Mission checkpoints ----------
@@ -8573,9 +8612,15 @@ const pauseOverlay=document.getElementById('pauseOverlay'),pausePauseBtn=documen
 pausePauseBtn.addEventListener('click',pauseGame);
 document.getElementById('resumeBtn').addEventListener('click',resumeGame);
 document.getElementById('pauseMenu').addEventListener('click',returnToMenu);
-function pauseGame(){if(!playing||paused)return;runElapsedMs=currentRunTime();paused=true;clearHeldControls();pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
-function resumeGame(){if(!paused)return;paused=false;runStartedAt=performance.now();last=performance.now();pauseOverlay.style.display='none';clearHeldControls()}
-function returnToMenu(){paused=false;pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');menuEl.style.display='flex';updateMissionContinue()}
+function pauseGame(){if(!playing||paused)return;runElapsedMs=currentRunTime();paused=true;clearHeldControls();document.body.classList.add('paused');pauseOverlay.style.display='flex';document.exitPointerLock&&document.exitPointerLock();updatePauseStats()}
+function resumeGame(){if(!paused)return;paused=false;runStartedAt=performance.now();last=performance.now();document.body.classList.remove('paused');pauseOverlay.style.display='none';clearHeldControls()}
+function resetMenuHeader(){
+ const kicker=menuEl.querySelector('.kicker');if(kicker)kicker.textContent='SOLO SURVIVAL';
+ const title=menuEl.querySelector('h1');if(title)title.innerHTML='LAST <span>STAND</span>';
+ if(menuTextEl){let text=MENU_TEXTS[selectedMode]||'';if(selectedMode===11&&endlessBest>0)text+=' Personal best: wave '+endlessBest+'.';menuTextEl.textContent=text}
+ const startBtn=document.getElementById('start');if(startBtn&&!startBtn.disabled)startBtn.textContent='DEPLOY';
+}
+function returnToMenu(){paused=false;document.body.classList.remove('paused');pauseOverlay.style.display='none';playing=false;runElapsedMs=0;clearHeldControls();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();document.querySelector('.controls').classList.add('hidden');document.querySelector('.hud').classList.add('hidden');pausePauseBtn.classList.remove('show');resetMenuHeader();document.body.classList.add('menu-open');menuEl.style.display='flex';updateMissionContinue()}
 // Accumulated shot bloom in spread units, decaying back to zero between
 // shots. Declared with the rest of the player state so equip() can clear it.
 let recoil=0,recoilAt=0;
@@ -9059,7 +9104,7 @@ function updateHud(){
 // Radar markers are pooled instead of rebuilt every frame: updateHud runs
 // each frame while playing, and creating/removing up to twenty DOM nodes per
 // frame churned the DOM (and forced a layout read) for no visual gain.
-let radarW=0,radarH=0,radarDisplayState=null;
+let radarW=0,radarH=0,radarDisplayState=null,radarLabelState='';
 const radarMarkers={};
 function sizeRadar(){if(!radarEl)return;radarW=radarEl.clientWidth;radarH=radarEl.clientHeight}
 function markerPool(type){return radarMarkers[type]||(radarMarkers[type]=[])}
@@ -9071,7 +9116,7 @@ function updateRadar(){
   radarEl.style.display=show?'':'none';
  }
  if(!show||!playing){
-  for(const type in radarMarkers)for(const m of radarMarkers[type]){m.used=false;m.el.style.display='none'}
+  for(const type in radarMarkers)for(const m of radarMarkers[type]){m.used=false;if(m.display!=='none'){m.display='none';m.el.style.display='none'}}
   return;
  }
  if(!radarW)sizeRadar();
@@ -9079,7 +9124,7 @@ function updateRadar(){
  if(lvl===1)label='Radar · enemy, corpse and dropped weapon detection';
  else if(lvl>=4)label='Radar · '+(lvl>=3?'medkits, engaging contacts and ':'enemy contacts and ')+'permanent path preview';
  else label='Radar · '+(lvl>=3?'medkits and engaging contacts':'enemy contacts')+' · path pulse every 8 seconds';
- radarEl.setAttribute('aria-label',label);
+ if(radarLabelState!==label){radarLabelState=label;radarEl.setAttribute('aria-label',label)}
  const sin=Math.sin(player.angle),cos=Math.cos(player.angle),range=42,scale=radarW*.44/range;
  for(const type in radarMarkers)for(const m of radarMarkers[type])m.used=false;
  const add=(x,z,type,opts)=>{
@@ -9108,8 +9153,8 @@ function updateRadar(){
   // player sit above the radar centre (the player arrow points up).
   const px=Math.max(4,Math.min(radarW-4,radarW/2+mx));
   const py=Math.max(4,Math.min(radarH-4,radarH/2+my));
-  marker.el.style.left=px+'px';
-  marker.el.style.top=py+'px';
+  if(marker.px!==px){marker.px=px;marker.el.style.left=px+'px'}
+  if(marker.py!==py){marker.py=py;marker.el.style.top=py+'px'}
  };
  if(lvl>=1){
   for(const pickup of pickups)add(pickup.position.x,pickup.position.z,'pickup');
@@ -9159,7 +9204,10 @@ function updateRadar(){
    add(kit.position.x,kit.position.z,'medkit');
   }
  }
- for(const type in radarMarkers)for(const m of radarMarkers[type])m.el.style.display=m.used?'':'none';
+ for(const type in radarMarkers)for(const m of radarMarkers[type]){
+  const shown=m.used?'':'none';
+  if(m.display!==shown){m.display=shown;m.el.style.display=shown}
+ }
 }
 // ---------- Radar path prediction ----------
 // Level 2 pulses short predicted routes on the ground ahead of living enemies;
@@ -9643,6 +9691,7 @@ function startEndlessRun(){
 // Weapon slots are replaced by dropped-weapon pickups.
 function start(){
  dropCorpse();applyMode(selectedMode);
+ document.body.classList.remove('menu-open','paused');
  missionRandomSpots=null;
  // Endless uses its own fixed spawn ring; with randomized spawns enabled it
  // randomizes each hostile's weapon instead of the spawn points.
@@ -13865,7 +13914,7 @@ function end(win){
  const newlyUnlocked=win&&gameMode!==11?recordDifficultyWin(selectedDifficulty):0;
  const payoutLine='<br><b>MONEY</b> +$'+payout.earned+' ('+(payout.winReward?'Win $'+payout.winReward+hurtBehaviourPayoutTag()+' · ':'')+'Spared '+runStats.spared+' × $'+MONEY_SPARE_BONUS+') · Balance $'+money;
  const unlockLine=newlyUnlocked?'<br><b>DIFFICULTY UNLOCKED</b> '+DIFFICULTY_SPECS[newlyUnlocked].label:'';
- sfx(win?'win':'hurt');playing=false;paused=false;pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;resetThrowState();updateFireHud();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();
+ sfx(win?'win':'hurt');playing=false;paused=false;document.body.classList.remove('paused');document.body.classList.add('menu-open');pauseOverlay.style.display='none';pausePauseBtn.classList.remove('show');firing=false;resetThrowState();updateFireHud();dropCorpse();resetRadarPathEffects();clearGrenadeEffects();
  if(gameMode===11){
   if(endlessWave>endlessBest){endlessBest=endlessWave;try{localStorage.setItem('lastStand.bestWave',String(endlessBest))}catch{}}
   endlessState='idle';
@@ -14469,11 +14518,29 @@ function markEnemyAlerted(e){
 }
 function animate(now){
  requestAnimationFrame(animate);
- if(paused){last=now;return}
+ // Normal menus hide the world entirely, so idle without simulating or
+ // rendering. Pausing keeps the last rendered frame visible behind the pause
+ // overlay and also halts simulation and rendering.
+ if(paused||!playing){last=now;return}
  // Half-rate shadow refresh: the shadow pass is a full extra scene render
- // and one frame of lag is invisible at speed.
- renderer.shadowMap.needsUpdate=(frameIndex&1)===0;
- const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
+ // and one frame of lag is invisible at speed. Touch devices update less often.
+ renderer.shadowMap.needsUpdate=(frameIndex%(coarsePointer?3:2))===0;
+ const rawDt=Math.max(0,(now-last)/1000);last=now;
+ // Adaptive render resolution: trade internal resolution for framerate when a
+ // device cannot hold a smooth frame budget, and recover on fast screens.
+ if(rawDt<.25){
+  perfAccum+=rawDt;perfFrames++;
+  if(perfAccum>=1.2&&perfFrames>=3){
+   const avg=perfAccum/perfFrames;perfAccum=0;perfFrames=0;
+   if(perfCooldown>0)perfCooldown--;
+   else if(avg>.021&&currentPixelRatio>.65){
+    currentPixelRatio=Math.max(.65,currentPixelRatio-(avg>.04?.25:.15));renderer.setPixelRatio(currentPixelRatio);perfCooldown=1;
+   }else if(avg<.0135&&currentPixelRatio<maxPixelRatio){
+    currentPixelRatio=Math.min(maxPixelRatio,currentPixelRatio+.1);renderer.setPixelRatio(currentPixelRatio);perfCooldown=2;
+   }
+  }
+ }
+ const dt=Math.min(.033,rawDt);
  surfMat.opacity=.64+Math.sin(now*.0012)*.07;
  updateTimedEffects(dt);updateBlood(dt);updateCorpsePools(performance.now());updateTracers(dt);updateGrenadeEffects(dt,now);
  if(playing){updateStimRegen(now,dt);updateFireHud(now)}
@@ -14666,7 +14733,7 @@ function animate(now){
  if(reviveMode===2)applyRevivePose(e,now,dt);
  else updateGasPanicPose(e,now,dt,gasFleeing);
  if(d<=30||(frameIndex&1)){syncPose(e);updateEnemyRifle(e,aim);}
- }if(playing)updateExtraction(now,dt);}else{for(let ei=0;ei<enemies.length;ei++){const e=enemies[ei];if(!e.userData.alive&&e.userData.death){updateDeath(e,dt);updateJiggle(e,dt)}}}if(playing)updateRadarPaths(now);updateEnemyHoles();flushDamageNumbers();renderFrame()}
+ }if(playing)updateExtraction(now,dt);}if(!playing){last=now;return}updateRadarPaths(now);updateEnemyHoles();flushDamageNumbers();renderFrame()}
 // Weapon templates are defined after the roster is created: resolve the
 // default loadout silhouettes now and place the held models for the preview.
 for(const e of enemies){
@@ -14680,5 +14747,5 @@ updateMoneyDisplay();
 const deployBtn=document.getElementById('start');
 deployBtn.disabled=false;deployBtn.textContent='DEPLOY';
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);crosshairScalePerSpread=(innerHeight/2)/HALF_FOV_TAN/CROSSHAIR_RADIUS;lastCrosshairSpread=null;sizeRadar();if(paused)renderFrame()});
 </script></body></html>
