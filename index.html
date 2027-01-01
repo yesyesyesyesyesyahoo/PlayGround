@@ -52,7 +52,7 @@
 @media(min-width:700px) and (hover:hover) and (pointer:fine){.controls{display:none}.health{bottom:24px}.ammo{right:16px;bottom:24px}}
 .crosshair.target{border-color:#ffe45c;box-shadow:0 0 12px #ffd84d}
 .crosshair.hit{border-color:#ff5c5c;box-shadow:0 0 12px #ff3b3b}
-.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#b44bff;color:#b44bff;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}.radar b.dead{width:13px;height:13px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e8ece6' stroke='%23101817' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M4.5 4.5l15 15M19.5 4.5l-15 15' stroke='%23e8ece6' stroke-width='3.2'/%3E%3Ccircle cx='12' cy='9.2' r='5.6'/%3E%3Crect x='8.6' y='12.2' width='6.8' height='5.4' rx='2.2'/%3E%3C/g%3E%3Ccircle cx='9.8' cy='9.2' r='1.45' fill='%23101817'/%3E%3Ccircle cx='14.2' cy='9.2' r='1.45' fill='%23101817'/%3E%3Cpath d='M12 10.8l-1.15 1.9h2.3z' fill='%23101817'/%3E%3Cpath d='M10 15v2.2M12 15v2.2M14 15v2.2' stroke='%23101817' stroke-width='1'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #ff4d5588);opacity:.96}
+.radar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 58px));width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#101817cc 0,#101817aa 48%,#10181755 49%,#10181755 100%),repeating-radial-gradient(circle,#fff1 0,#fff1 1px,transparent 1px,transparent 28px);overflow:hidden}.radar:before,.radar:after{content:'';position:absolute;background:#ffffff33}.radar:before{left:50%;top:8px;width:1px;height:96px}.radar:after{left:8px;top:50%;width:96px;height:1px}.radar i{position:absolute;left:50%;top:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #dce9e5;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}.radar b{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px currentColor}.radar b.enemy{background:#ff4d55;color:#ff4d55}.radar b.enemy.engaging{background:#b44bff;color:#b44bff;box-shadow:0 0 7px currentColor}.radar b.pickup{background:#ffb94a;color:#ffb94a}.radar b.medkit{background:#7dffb0;color:#7dffb0}.radar b.enemy.faced::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:4px solid #fff;transform:translate(-50%,-50%) rotate(var(--facing,0rad)) translateY(-6px);filter:drop-shadow(0 0 2px #000)}.radar b.dead{width:13px;height:13px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e8ece6' stroke='%23101817' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M4.5 4.5l15 15M19.5 4.5l-15 15' stroke='%23e8ece6' stroke-width='3.2'/%3E%3Ccircle cx='12' cy='9.2' r='5.6'/%3E%3Crect x='8.6' y='12.2' width='6.8' height='5.4' rx='2.2'/%3E%3C/g%3E%3Ccircle cx='9.8' cy='9.2' r='1.45' fill='%23101817'/%3E%3Ccircle cx='14.2' cy='9.2' r='1.45' fill='%23101817'/%3E%3Cpath d='M12 10.8l-1.15 1.9h2.3z' fill='%23101817'/%3E%3Cpath d='M10 15v2.2M12 15v2.2M14 15v2.2' stroke='%23101817' stroke-width='1'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #ff4d5588);opacity:.96}.radar b.enemy.wounded,.radar b.enemy.surrendered{width:12px;height:12px;border-radius:0;box-shadow:none;opacity:.98}.radar b.enemy.wounded{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'10.5'%20fill%3D'%23101817'%20stroke%3D'%23ff7a59'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M9.6%204.5h4.8v5.1h5.1v4.8h-5.1v5.1H9.6v-5.1H4.5V9.6h5.1z'%20fill%3D'%23ff7a59'%20stroke%3D'%23101817'%20stroke-width%3D'.9'%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #ff7a5988)}.radar b.enemy.surrendered{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cg%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M6.5%2021.5V2.8'%20stroke%3D'%23101817'%20stroke-width%3D'5'%2F%3E%3Cpath%20d%3D'M6.5%2021.5V2.8'%20stroke%3D'%23eaf6f2'%20stroke-width%3D'2.4'%2F%3E%3Cpath%20d%3D'M7.7%204h12l-3.4%204.8L19.7%2014h-12z'%20fill%3D'%239fe9ff'%20stroke%3D'%23101817'%20stroke-width%3D'1.8'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #9fe9ff88)}
 .wiki-panel{width:min(1080px,95vw);height:min(660px,92vh);display:flex;flex-direction:column;border:1px solid #baff6577;background:linear-gradient(145deg,#0d201ef7 0%,#091513fa 55%,#07110ff8 100%);box-shadow:0 24px 70px #000c;overflow:hidden;color:#fff;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
 .wiki-head{display:flex;align-items:center;gap:22px;padding:18px 24px;border-bottom:1px solid #baff6533;background:#0a1816b8;flex:none}
 .wiki-titleblock{min-width:190px}
@@ -9088,19 +9088,27 @@ function updateRadar(){
  // skull-and-crossbones, so cleared ground and bodies to loot stay readable.
  for(const enemy of enemies){
   const u=enemy.userData;
-  // Any visible non-living enemy counts: ordinary corpses, finished wounded
-  // bodies and spared enemies that set alive=false. Hidden roster slots stay
-  // off the radar. The marker has no facing arrow, so it is directionless.
-  if(!u||u.alive||!enemy.visible)continue;
+  // Ordinary corpses and finished wounded bodies count. Hidden roster slots
+  // and spared enemies stay off the radar: spared enemies flee and disappear,
+  // so they should not leave a lingering contact while running away.
+  if(!u||u.spared||u.sparedFlee||u.alive||!enemy.visible)continue;
   add(enemy.position.x,enemy.position.z,'dead');
  }
  for(const enemy of livingEnemies){
   const u=enemy.userData;
+  if(u.spared||u.sparedFlee)continue;
   let cls='enemy';
-  if(lvl>=3&&(u.sees||u.burstLeft>0))cls+=' engaging';
-  if(lvl>=5)cls+=' faced';
+  // Surrendered and wounded bodies get their own directionless status icons
+  // instead of the standard hostile contact dot or its facing arrow.
+  const downed=!!(u.surrendered||u.wounded);
+  if(u.surrendered)cls+=' surrendered';
+  else if(u.wounded)cls+=' wounded';
+  else{
+   if(lvl>=3&&(u.sees||u.burstLeft>0))cls+=' engaging';
+   if(lvl>=5)cls+=' faced';
+  }
   const opts={cls,edge:lvl>=5};
-  if(lvl>=5){
+  if(lvl>=5&&!downed){
    const fx=Math.sin(enemy.rotation.y),fz=Math.cos(enemy.rotation.y);
    const rightF=fx*cos-fz*sin,forwardF=-(fx*sin+fz*cos);
    opts.facing=Math.atan2(rightF,forwardF).toFixed(3)+'rad';
