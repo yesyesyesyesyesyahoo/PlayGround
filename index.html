@@ -6804,7 +6804,7 @@ const WIKI_WEAPON_FILES={
  crossbow:{kind:'Crossbow',note:`A five-bolt crossbow. Fire one bolt, then manually cock the action before the next shot; bolts embed in surfaces.`},
  longbow:{kind:'Longbow',note:`A six-arrow longbow with the longest draw in the armory. Hold to charge at full draw, then release to loose; impacts embed arrows.`},
  derringer:{kind:'Pocket pistol',note:`A two-round pocket pistol. Both barrels fire on separate trigger presses, then the break action reloads itself automatically.`},
- kolibri:{kind:'Pocket pistol',note:`A seven-round 2.7 mm pocket pistol. Its tiny cartridge demands precise shot placement, but the slide reloads itself automatically whenever the magazine runs dry.`},
+ kolibri:{kind:'Pocket pistol',note:`A four-round 2.7 mm pocket pistol. Its tiny cartridge demands precise shot placement, but the slide reloads itself automatically whenever the magazine runs dry.`},
  coltcarbine:{kind:'Revolving carbine',note:`A six-round revolving carbine. Each shot is followed by a short hand-cycled cylinder action; Armour Penetrating torso and limb hits.`},
  winchester:{kind:'Lever-action rifle',note:`A twelve-round lever rifle. Work the lever after each shot; Powerful Shots extend enemy flinch.`},
  dbwild:{kind:'Sawed-off shotgun',note:`A two-shell sawed-off shotgun firing 14 pellets. Adrenaline speeds fire and steadies aim at low health.`},
@@ -8063,9 +8063,9 @@ const weaponSpecs={
  // like a bolt action internally; the Derringer is the player's starting arm
  // and never runs dry.
  derringer:{name:'DERRINGER',mag:2,damage:40,interval:480,model:'derringer',fireType:'semi',spread:.05,autoReload:true,reloadTime:1300},
- // Island starter. The tiny round is accurate but deliberately weak, with a
- // slow self-loading cycle: raw 14 folds to 11 after the global 0.75x pass.
- kolibri:{name:'KOLIBRI',mag:7,damage:14,interval:215,model:'kolibri',fireType:'semi',spread:.015,autoReload:true,reloadTime:1200},
+ // Island starter. The original raw 19 folds to 14 after the global 0.75x
+ // pass; the tiny round is accurate, but the magazine holds only four.
+ kolibri:{name:'KOLIBRI',mag:4,damage:19,interval:190,model:'kolibri',fireType:'semi',spread:.015,autoReload:true,reloadTime:1050},
  coltcarbine:{name:'COLT REVOLVING CARBINE',mag:6,damage:46,interval:650,model:'sks',fireType:'bolt',spread:.022,boltTime:300},
  winchester:{name:'WINCHESTER 1873',mag:12,damage:60,interval:700,model:'sks',fireType:'bolt',spread:.014,boltTime:280},
  dbwild:{name:'SAWED-OFF SHOTGUN',mag:2,damage:200,interval:700,model:'m1014',fireType:'semi',spread:.16,pellets:14},
