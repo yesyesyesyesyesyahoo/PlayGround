@@ -1266,8 +1266,8 @@ function flushUnderlaySwaps(g){
  }
  swaps.clear();
 }
-// Find the left/right breast apex UVs on the body mesh so skimpy level 3 can
-// add detailed areolae only where the top undergarment sits.
+// Find the left/right breast UV anchors from the mesh's UV density so skimpy
+// level 3 can add detailed areolae only where the top undergarment sits.
 const _chestDotV=new THREE.Vector3(),_chestEye=new THREE.Vector3(),_chestHead=new THREE.Vector3();
 // Chest dots and the pelvic crease share one accent per enemy: a warm brown at
 // one end of the range, a soft pink at the other, picked deterministically
@@ -1450,76 +1450,179 @@ function chestDotUVs(g,o,pos,uv,imgW,imgH,flip){
   }
   return b;
  };
+  // UV-space concentration anchor. Rather than trusting a single geometric
+  // apex (which shifts with pose, tilt, winding gaps and uneven tessellation),
+  // accumulate the breast triangles' UV footprint weighted by how directly
+  // they face forward, smooth that density, then take the centroid of the
+  // dominant UV cluster. This lands inside the painted breast island even on
+  // classes whose chest surface normal never quite matches the front vector.
+  const uvConcentrationAnchor=(k,tris)=>{
+   const samples=[];
+   const addSample=(u,v,w)=>{if(Number.isFinite(u)&&Number.isFinite(v)&&w>0)samples.push({u,v,w})};
+   for(const t of tris){
+    const ia=index?index.getX(t*3):t*3,ib=index?index.getX(t*3+1):t*3+1,ic=index?index.getX(t*3+2):t*3+2;
+    if(sideOf[ia]!==sideOf[ib]||sideOf[ia]!==sideOf[ic])continue;
+    const au=uv.getX(ia),av=uv.getY(ia),bu=uv.getX(ib),bv=uv.getY(ib),cu2=uv.getX(ic),cv2=uv.getY(ic);
+    const uvArea=Math.abs((bu-au)*(cv2-av)-(bv-av)*(cu2-au))*.5;
+    if(uvArea<1e-12)continue;
+    let nx=(vnx[ia]+vnx[ib]+vnx[ic])/3,ny=(vny[ia]+vny[ib]+vny[ic])/3,nz=(vnz[ia]+vnz[ib]+vnz[ic])/3;
+    const nl=Math.hypot(nx,ny,nz);
+    const align=.05+(nl>1e-8?Math.max(0,(nx*fx+nz*fz)/nl):0);
+    addSample((au+bu+cu2)/3,(av+bv+cv2)/3,uvArea*align*align);
+   }
+   if(!samples.length){
+    for(const q of sides[k]){
+     const align=.05+Math.max(0,vnx[q.i]*fx+vnz[q.i]*fz);
+     addSample(q.u,q.v,align*align);
+    }
+   }
+   if(!samples.length)return null;
+   let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
+   for(const s of samples){
+    if(s.u<minU)minU=s.u;if(s.u>maxU)maxU=s.u;
+    if(s.v<minV)minV=s.v;if(s.v>maxV)maxV=s.v;
+   }
+   const rawSpan=Math.max(maxU-minU,maxV-minV,1e-4),pad=rawSpan*.12;
+   minU-=pad;maxU+=pad;minV-=pad;maxV+=pad;
+   const span=Math.max(maxU-minU,maxV-minV),N=96,cell=span/N,grid=new Float32Array(N*N);
+   for(const s of samples){
+    const gx=(s.u-minU)/cell-.5,gy=(s.v-minV)/cell-.5;
+    const ix=Math.floor(gx),iy=Math.floor(gy),tx=gx-ix,ty=gy-iy;
+    if(ix>=0&&ix<N-1&&iy>=0&&iy<N-1){
+     const i0=iy*N+ix,i1=i0+1,i2=i0+N,i3=i2+1;
+     grid[i0]+=s.w*(1-tx)*(1-ty);grid[i1]+=s.w*tx*(1-ty);
+     grid[i2]+=s.w*(1-tx)*ty;grid[i3]+=s.w*tx*ty;
+    }else{
+     const cx=Math.max(0,Math.min(N-1,Math.floor((s.u-minU)/cell)));
+     const cy=Math.max(0,Math.min(N-1,Math.floor((s.v-minV)/cell)));
+     grid[cy*N+cx]+=s.w;
+    }
+   }
+   // [1,4,6,4,1]/16 separable blur, two passes, merges small UV seam splits.
+   const kern=[1,4,6,4,1];let src=grid,dst=new Float32Array(N*N),tmp=new Float32Array(N*N);
+   for(let pass=0;pass<2;pass++){
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+     let s=0;
+     for(let o=-2;o<=2;o++){const xx=x+o;if(xx>=0&&xx<N)s+=src[y*N+xx]*kern[o+2]}
+     dst[y*N+x]=s/16;
+    }
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+     let s=0;
+     for(let o=-2;o<=2;o++){const yy=y+o;if(yy>=0&&yy<N)s+=dst[yy*N+x]*kern[o+2]}
+     tmp[y*N+x]=s/16;
+    }
+    src=tmp;tmp=new Float32Array(N*N);
+   }
+   let peak=-1,pi=0;
+   for(let i=0;i<src.length;i++)if(src[i]>peak){peak=src[i];pi=i}
+   if(!(peak>0))return null;
+   const seen=new Uint8Array(N*N),queue=[pi],core=[];seen[pi]=1;let head=0;
+   while(head<queue.length){
+    const idx=queue[head++];core.push(idx);const cx=idx%N,cy=(idx/N)|0;
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+     if(!ox&&!oy)continue;
+     const xx=cx+ox,yy=cy+oy;if(xx<0||xx>=N||yy<0||yy>=N)continue;
+     const ni=yy*N+xx;if(seen[ni]||src[ni]<peak*.35)continue;
+     seen[ni]=1;queue.push(ni);
+    }
+   }
+   let cu=0,cv=0,cw=0;
+   for(const idx of core){const w=src[idx],cx=idx%N,cy=(idx/N)|0;cu+=(minU+(cx+.5)*cell)*w;cv+=(minV+(cy+.5)*cell)*w;cw+=w;}
+   if(!(cw>0))return null;
+   cu/=cw;cv/=cw;
+   let varU=0,varV=0;
+   for(const idx of core){
+    const w=src[idx],cx=idx%N,cy=(idx/N)|0,du=minU+(cx+.5)*cell-cu,dv=minV+(cy+.5)*cell-cv;
+    varU+=du*du*w;varV+=dv*dv*w;
+   }
+   const sigma=Math.sqrt((varU+varV)/(2*cw));
+   const radius=Math.max(cell*3,Math.min(rawSpan*.45,sigma*2.4));
+   let su=0,sv=0,sw=0;
+   for(const s of samples){
+    const d=Math.hypot(s.u-cu,s.v-cv);if(d>radius)continue;
+    const f=1-(d/radius)*(d/radius);
+    su+=s.u*s.w*f;sv+=s.v*s.w*f;sw+=s.w*f;
+   }
+   if(sw>0&&Number.isFinite(su/sw)&&Number.isFinite(sv/sw))return {u:su/sw,v:sv/sw};
+   return {u:cu,v:cv};
+  };
  for(const k of ['L','R']){
   const arr=sides[k];if(!arr.length)continue;
   arr.sort((a,b)=>b.p-a.p);
   const top=arr.slice(0,6);let su=0,sv=0,swx=0,swy=0,swz=0;
   for(const t of top){su+=t.u;sv+=t.v;swx+=t.wx;swy+=t.wy;swz+=t.wz}
   const tu=su/top.length,tv=sv/top.length,twx=swx/top.length,twy=swy/top.length,twz=swz/top.length;
-  // Locate the apex where the interpolated surface normal points straight
-  // along the body's front vector. Sample the breast triangles finely and take
-  // the best-aligned normal, then refine that point in UV space. This puts the
-  // areola on the actual peak of the breast for every model and pose.
   let cu=tu,cv=tv;
-  let apex=null;
-  const list=cand[k];
-  if(list.length){
-   const N=16;
-   for(const t of list){
-    const ia=index?index.getX(t*3):t*3,ib=index?index.getX(t*3+1):t*3+1,ic=index?index.getX(t*3+2):t*3+2;
-    const ax=vnx[ia],ay=vny[ia],az=vnz[ia],bx=vnx[ib],by=vny[ib],bz=vnz[ib],cx=vnx[ic],cy=vny[ic],cz=vnz[ic];
-    const au=uv.getX(ia),av=uv.getY(ia),bu=uv.getX(ib),bv=uv.getY(ib),cu2=uv.getX(ic),cv2=uv.getY(ic);
-    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){
-     const wa=i/N,wb=j/N,wc=1-wa-wb;
-     let nx=ax*wa+bx*wb+cx*wc,ny=ay*wa+by*wb+cy*wc,nz=az*wa+bz*wb+cz*wc;
-     const l=Math.hypot(nx,ny,nz);if(l<1e-8)continue;
-     const align=(nx*fx+nz*fz)/l;
-     if(!apex||align>apex.align)apex={align,u:au*wa+bu*wb+cu2*wc,v:av*wa+bv*wb+cv2*wc};
+  const concentration=uvConcentrationAnchor(k,cand[k]);
+  if(concentration){
+   cu=concentration.u;cv=concentration.v;
+  }else{
+   // Fallback for meshes without usable breast triangles: locate the apex
+   // where the interpolated surface normal points along the front vector.
+   let apex=null;
+   const list=cand[k];
+   if(list.length){
+    const N=16;
+    for(const t of list){
+     const ia=index?index.getX(t*3):t*3,ib=index?index.getX(t*3+1):t*3+1,ic=index?index.getX(t*3+2):t*3+2;
+     const ax=vnx[ia],ay=vny[ia],az=vnz[ia],bx=vnx[ib],by=vny[ib],bz=vnz[ib],cx=vnx[ic],cy=vny[ic],cz=vnz[ic];
+     const au=uv.getX(ia),av=uv.getY(ia),bu=uv.getX(ib),bv=uv.getY(ib),cu2=uv.getX(ic),cv2=uv.getY(ic);
+     for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){
+      const wa=i/N,wb=j/N,wc=1-wa-wb;
+      let nx=ax*wa+bx*wb+cx*wc,ny=ay*wa+by*wb+cy*wc,nz=az*wa+bz*wb+cz*wc;
+      const l=Math.hypot(nx,ny,nz);if(l<1e-8)continue;
+      const align=(nx*fx+nz*fz)/l;
+      if(!apex||align>apex.align)apex={align,u:au*wa+bu*wb+cu2*wc,v:av*wa+bv*wb+cv2*wc};
+     }
     }
    }
-  }
-  if(apex&&apex.align>.995){cu=apex.u;cv=apex.v}
-  else if(arr.length>=12){
-   // Fallback for meshes without usable breast triangles: fit a local quadric
-   // to the projecting cap and take its stationary point in UV space.
-   const cap=arr.slice(0,Math.min(arr.length,28));
-   const M=Array.from({length:6},()=>new Array(6).fill(0)),B=new Array(6).fill(0);
-   const S=100; // 0.01-UV units keep the normal equations well conditioned
-   let maxDu=0,maxDv=0;
-   for(const q of cap){
-    const du=(q.u-tu)*S,dv=(q.v-tv)*S;
-    maxDu=Math.max(maxDu,Math.abs(du));maxDv=Math.max(maxDv,Math.abs(dv));
-    const basis=[1,du,dv,du*du,du*dv,dv*dv];
-    for(let i=0;i<6;i++){
-     B[i]+=basis[i]*q.p;
-     for(let j=0;j<6;j++)M[i][j]+=basis[i]*basis[j];
+   if(apex&&apex.align>.995){cu=apex.u;cv=apex.v}
+   else if(arr.length>=12){
+    // Fit a local quadric to the projecting cap and take its stationary point.
+    const cap=arr.slice(0,Math.min(arr.length,28));
+    const M=Array.from({length:6},()=>new Array(6).fill(0)),B=new Array(6).fill(0);
+    const S=100; // 0.01-UV units keep the normal equations well conditioned
+    let maxDu=0,maxDv=0;
+    for(const q of cap){
+     const du=(q.u-tu)*S,dv=(q.v-tv)*S;
+     maxDu=Math.max(maxDu,Math.abs(du));maxDv=Math.max(maxDv,Math.abs(dv));
+     const basis=[1,du,dv,du*du,du*dv,dv*dv];
+     for(let i=0;i<6;i++){
+      B[i]+=basis[i]*q.p;
+      for(let j=0;j<6;j++)M[i][j]+=basis[i]*basis[j];
+     }
     }
-   }
-   const sol=solve6(M,B);
-   if(sol){
-    const [,gu,gv,quu,quv,qvv]=sol;
-    const det=4*quu*qvv-quv*quv;
-    if(quu<0&&det>1e-9){
-     const du=(-2*qvv*gu+quv*gv)/det;
-     const dv=(quv*gu-2*quu*gv)/det;
-     if(Math.abs(du)<=maxDu*1.05&&Math.abs(dv)<=maxDv*1.05){
-      const fitP=sol[0]+gu*du+gv*dv+quu*du*du+quv*du*dv+qvv*dv*dv;
-      if(fitP>=cap[0].p-.0025){cu=tu+du/S;cv=tv+dv/S}
+    const sol=solve6(M,B);
+    if(sol){
+     const [,gu,gv,quu,quv,qvv]=sol;
+     const det=4*quu*qvv-quv*quv;
+     if(quu<0&&det>1e-9){
+      const du=(-2*qvv*gu+quv*gv)/det;
+      const dv=(quv*gu-2*quu*gv)/det;
+      if(Math.abs(du)<=maxDu*1.05&&Math.abs(dv)<=maxDv*1.05){
+       const fitP=sol[0]+gu*du+gv*dv+quu*du*du+quv*du*dv+qvv*dv*dv;
+       if(fitP>=cap[0].p-.0025){cu=tu+du/S;cv=tv+dv/S}
+      }
      }
     }
    }
   }
-  // Fit the local UV->world tangent frame from nearby breast vertices and
-  // use the surface normal it defines to project the body's up axis back
-  // into texture space. The areola ellipse can then follow the breast
-  // meridian instead of a fixed random rotation.
+  // Fit the local UV->world tangent frame around the chosen anchor and use
+  // the surface normal it defines to project the body's up axis back into
+  // texture space. The areola ellipse can then follow the breast meridian.
   let rot=null;
-  const near=arr.filter(q=>Math.abs(q.u-tu)<.11&&Math.abs(q.v-tv)<.11);
+  let near=arr.filter(q=>Math.abs(q.u-cu)<.11&&Math.abs(q.v-cv)<.11);
+  if(near.length<4){
+   near=arr.slice().sort((a,b)=>Math.hypot(a.u-cu,a.v-cv)-Math.hypot(b.u-cu,b.v-cv)).slice(0,12);
+  }
   if(near.length>=4){
+   let nwx=0,nwy=0,nwz=0;
+   for(const q of near){nwx+=q.wx;nwy+=q.wy;nwz+=q.wz}
+   nwx/=near.length;nwy/=near.length;nwz/=near.length;
    let suu=0,suv=0,svv=0;
    const R=[[0,0],[0,0],[0,0]];
    for(const q of near){
-    const du=q.u-tu,dv=q.v-tv,dx=q.wx-twx,dy=q.wy-twy,dz=q.wz-twz;
+    const du=q.u-cu,dv=q.v-cv,dx=q.wx-nwx,dy=q.wy-nwy,dz=q.wz-nwz;
     suu+=du*du;suv+=du*dv;svv+=dv*dv;
     R[0][0]+=dx*du;R[0][1]+=dx*dv;
     R[1][0]+=dy*du;R[1][1]+=dy*dv;
@@ -2380,7 +2483,7 @@ function decorateUndergarments(g,archetype){
        }
       }
      };
-     // Layered areolae at the breast apex UVs: skin-luminance-shaded halo,
+     // Layered areolae at the UV-concentration breast anchors: skin-luminance-shaded halo,
      // irregular feathered disc, radial grain, darker central zone, papilla
      // with crescent shadow and highlight, Montgomery glands, plus 2x2
      // supersampling for clean tiny borders. Deterministic per-side size,
