@@ -3247,6 +3247,52 @@ function prepareSkinnedFrustumBounds(geo){
  if(!geo.boundingSphere)geo.computeBoundingSphere();
  if(geo.boundingSphere)geo.boundingSphere.radius*=2.5;
 }
+// A ragdolled or carried corpse can move far from its enemy root, while the
+// cached SkinnedMesh spheres stay behind at the old root position. Re-center
+// each dead body's cull sphere on its solved particles so carried/dropped
+// bodies never vanish part-by-part when the death spot leaves the view.
+const _cullCenter=new THREE.Vector3(),_cullLocal=new THREE.Vector3();
+function resetEnemyCullBounds(e){
+ const meshList=e&&e.userData&&e.userData.skinnedMeshes;
+ if(!meshList)return;
+ for(const mesh of meshList){
+  const base=mesh.userData.restBoundingSphere;
+  if(!base)continue;
+  if(!mesh.boundingSphere)mesh.boundingSphere=base.clone();
+  else mesh.boundingSphere.copy(base);
+ }
+}
+function updateEnemyRagdollCullBounds(e,d){
+ const meshList=e&&e.userData&&e.userData.skinnedMeshes;
+ const parts=d&&d.parts;
+ if(!meshList||!meshList.length||!parts||!parts.length)return;
+ let cx=0,cy=0,cz=0;
+ for(const p of parts){cx+=p.pos.x;cy+=p.pos.y;cz+=p.pos.z}
+ cx/=parts.length;cy/=parts.length;cz/=parts.length;
+ let reach=0;
+ for(const p of parts){
+  const dx=p.pos.x-cx,dy=p.pos.y-cy,dz=p.pos.z-cz;
+  const r=Math.sqrt(dx*dx+dy*dy+dz*dz)+p.r;
+  if(r>reach)reach=r;
+ }
+ _cullCenter.set(cx,cy,cz);
+ const radius=reach+.35;
+ for(const mesh of meshList){
+  if(!mesh.boundingSphere){
+   const base=mesh.userData.restBoundingSphere;
+   mesh.boundingSphere=base?base.clone():new THREE.Sphere();
+  }
+  _cullLocal.copy(_cullCenter);
+  mesh.worldToLocal(_cullLocal);
+  mesh.boundingSphere.center.copy(_cullLocal);
+  const m=mesh.matrixWorld.elements;
+  const sx=Math.hypot(m[0],m[1],m[2]);
+  const sy=Math.hypot(m[4],m[5],m[6]);
+  const sz=Math.hypot(m[8],m[9],m[10]);
+  const minScale=Math.min(sx,sy,sz)||1;
+  mesh.boundingSphere.radius=radius/minScale;
+ }
+}
 function makeEnemy(archetype='Scout'){
  const g=new THREE.Group(),spec=archetypes[archetype];
  const sharedFallback=enemyModelAssets.Sapper||enemyModelAssets.Heavy||enemyModelAssets.Medic||Object.values(enemyModelAssets)[0];
@@ -3421,7 +3467,18 @@ function makeEnemy(archetype='Scout'){
  }
  const modelMeshes=new Set();skm.traverse(o=>{if(o.isMesh)modelMeshes.add(o)});
  g.traverse(o=>{if(o.isMesh&&o!==flash&&!modelMeshes.has(o))g.userData.cosmetics.push(o)});
- const skinnedMeshes=[];skm.traverse(o=>{if(o.isSkinnedMesh)skinnedMeshes.push(o)});
+ const skinnedMeshes=[];skm.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  // SkinnedMesh lazily builds its own bind-pose bound on first render and
+  // then never updates it during animation. Start it from the widened
+  // geometry sphere so living limbs and poses stay safely covered.
+  const gs=o.geometry&&o.geometry.boundingSphere;
+  if(gs){
+   o.boundingSphere=gs.clone();
+   o.userData.restBoundingSphere=o.boundingSphere.clone();
+  }
+  skinnedMeshes.push(o);
+ });
  g.userData.skinnedMeshes=skinnedMeshes;
  g.userData.hp=100;g.userData.alive=true;g.userData.phase=Math.random()*6;g.userData.fireCd=1+Math.random()*2;g.userData.burstLeft=0;g.userData.hitReact=null;g.userData.hitReactT=0;g.userData.hitReactZone=null;g.userData.dropPickup=null;g.userData.gearColor=gearHex;
  g.scale.setScalar(.98*(spec.size||1));
@@ -11111,6 +11168,7 @@ function applyRagdollPose(e,d,dt,snap=false){
   mod.bone.position.copy(_ragP3);
   mod.bone.updateMatrixWorld(true);
  }
+ updateEnemyRagdollCullBounds(e,d);
 }
 // Later shots still move a corpse: the impulse is spread over the ragdoll
 // parts nearest the wound, and a settled body is woken so it rocks and
@@ -11581,6 +11639,7 @@ function enemyMaxHp(e){
 }
 function resetWoundedState(e){
  const u=e&&e.userData;if(!u)return;
+ resetEnemyCullBounds(e);
  resetSurrenderState(e);
  releaseReviveClaim(e);
  unlockRevive(e);
