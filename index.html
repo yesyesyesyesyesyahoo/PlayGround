@@ -480,6 +480,33 @@ const crateEdge=new THREE.MeshStandardMaterial({color:0x5d4f37,roughness:.95});
 function crate(x,z,s=1,rot=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;const b=new THREE.Mesh(new THREE.BoxGeometry(.9*s,.7*s,.9*s),crateMat);b.position.y=.35*s;b.castShadow=b.receiveShadow=true;g.add(b);coverMeshes.push(b);for(const side of [-1,1]){const slat=new THREE.Mesh(new THREE.BoxGeometry(.94*s,.09*s,.06*s),crateEdge);slat.position.set(0,.18*s,side*.46*s);g.add(slat);const slat2=slat.clone();slat2.position.y=.5*s;g.add(slat2)}scene.add(g);obstacles.push(new THREE.Vector4(x-.45*s,z-.45*s,x+.45*s,z+.45*s))}
 crate(3,4,1.1,.3);crate(8,6,1,.5);crate(-9,1,.9,-.3);
 shrub(3,6,.85);rock(7,6,.6);
+// Stone fort ruins and timber palisades cut the beach approach into lanes:
+// a central breach, west/east flank corridors and a northern redoubt with
+// firing gaps so both sides can use the walls as cover.
+const fortStoneMat=new THREE.MeshStandardMaterial({color:0x8b887a,roughness:.96});
+const fortCapMat=new THREE.MeshStandardMaterial({color:0x6f6c60,roughness:.95});
+const palisadeMat=new THREE.MeshStandardMaterial({color:0x5a4530,roughness:.98});
+function fortWall(x,z,w,d,h=2.1){
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),fortStoneMat);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;scene.add(body);coverMeshes.push(body);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.16,.18,d+.16),fortCapMat);cap.position.set(x,h+.06,z);cap.castShadow=true;scene.add(cap);coverMeshes.push(cap);
+ obstacleAt(x-w/2,z-d/2,x+w/2,z+d/2);
+}
+function palisade(x,z,w,d,h=1.85){
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),palisadeMat);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;scene.add(body);coverMeshes.push(body);
+ for(let i=-Math.max(w,d)/2+.3;i<Math.max(w,d)/2;i+=.7){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,h+.45,6),barkMat);
+  if(w>=d)post.position.set(x+i,(h+.45)/2,z);else post.position.set(x,(h+.45)/2,z+i);
+  post.castShadow=true;scene.add(post);
+ }
+ obstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+}
+function obstacleAt(x0,z0,x1,z1){obstacles.push(new THREE.Vector4(x0,z0,x1,z1))}
+fortWall(-4,-14,8,1.2,2.1);
+fortWall(-19,-7,1.2,9,2.1);
+fortWall(18,-8,1.2,8,2.1);
+fortWall(-2,-33,8,1.2,2.0);
+palisade(12,-29,1.0,6,1.85);
+palisade(14,10,6,1.0,1.5);
 // Merge decorative props that share materials into single draw calls. This cuts
 // hundreds of main-pass and shadow-pass draws without changing the scene layout.
 (function mergeStaticProps(){
@@ -4340,7 +4367,7 @@ const tundraCover=[],tundraObstacles=[];
 // from the deploy point at (0,24) so nobody spots the player on the first
 // frame. Random positions are opt-in through the Randomized Enemy Spawns
 // setting, which generates fresh validated spots at deploy for every mode.
-const tundraSpots=[[-26,-30],[26,-28],[-8,-22],[8,-20],[-26,-10],[26,-8],[-12,2],[12,4],[-20,14],[20,14]];
+const tundraSpots=[[-27,-26],[27,-24],[-9,-33],[9,-32],[-27,-9],[27,-7],[-16,-14],[16,-16],[-23,8],[23,9]];
 function buildTundraWorld(){
  if(tundraObjects)return tundraObjects;
  const objects=[];tundraObjects=objects;
@@ -4423,10 +4450,25 @@ function buildTundraWorld(){
   bone.position.set((Math.random()-.5)*55,.05,-32+Math.random()*52);
   bone.rotation.set(Math.PI/2,(Math.random()-.5)*.6,Math.random()*6.28);add(bone);
  }
+ // Wind-carved ice ramparts break the open snowfield into covered lanes.
+ // Central bastion walls leave two choke points; side walls form flank
+ // corridors; the northern redoubt creates a fallback position.
+ function iceWall(x,z,w,d,h=2.3){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),iceDeepMat);body.position.set(x,h*.42,z);body.castShadow=body.receiveShadow=true;add(body);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(w*.94,h*.72,d*.92),iceMat);face.position.set(x,h*.46,z);face.castShadow=true;add(face);
+  const snowCap=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.22,d+.18),driftMat);snowCap.position.set(x,h*.86+.1,z);snowCap.castShadow=true;add(snowCap);
+  tundraCover.push(body);
+  tundraObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ iceWall(-13,-4,8,1.1,2.4);iceWall(13,-4,8,1.1,2.4);iceWall(0,-7,4,1.1,2.0);
+ iceWall(-22,-4,1.1,10,2.5);iceWall(22,-2,1.1,10,2.5);
+ iceWall(14,-28,6,1.1,2.2);iceWall(17,-25.2,1.1,5,2.2);
+ iceWall(-14,-30,7,1.1,2.2);iceWall(-10.5,-27.5,1.1,5,2.2);
+ iceWall(-15,4,4,1.2,1.2);iceWall(15,4,4,1.2,1.2);iceWall(0,8,4,1.2,1.1);
  return objects;
 }
 
-const ww1Spots=[[-24,-38],[-8,-42],[10,-40],[24,-34],[-28,-18],[-10,-16],[8,-14],[26,-16],[-18,6],[16,4]];
+const ww1Spots=[[-26,-38],[-4,-42],[11,-40],[25,-36],[-29,-18],[-10,-16],[8,-14],[26,-18],[-28,10],[16,4]];
 let ww1Objects=null;
 const ww1Cover=[],ww1Obstacles=[];
 function overcastSky(){const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#8e918a');g.addColorStop(.55,'#b3b0a2');g.addColorStop(1,'#d8d2bd');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -4503,6 +4545,19 @@ function buildWW1World(){
   ww1Obstacles.push(new THREE.Vector4(x-ex,z-ez,x+ex,z+ez));
  }
  bagWall(-8,-8,4.2,2,.2);bagWall(14,-14,4.6,2,-.3);bagWall(-20,-24,4,2,.1);bagWall(6,-32,4.4,2,-.15);
+ // Extended trench network: timber-and-earth revetments form covered lanes,
+ // sandbag parapets create fire steps with crossing angles, and two concrete
+ // strongpoints anchor the flanks.
+ function revetment(x,z,w,d,h=2.2){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),woodMat);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;add(body);
+  const earth=new THREE.Mesh(new THREE.BoxGeometry(w+.16,.2,d+.16),darkMat);earth.position.set(x,h+.06,z);earth.castShadow=true;add(earth);
+  ww1Cover.push(body);
+  ww1Obstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ revetment(-24,-5,1.2,10,2.2);revetment(23,-8,1.2,10,2.2);revetment(-4,-22,6,1.1,1.9);
+ bagWall(-18,10,6,3,.05);bagWall(10,8,6,3,-.08);bagWall(-4,-4,8,2,0);
+ bagWall(20,-24,5,2,.15);bagWall(-14,-34,6,2,-.1);
+ bunker(24,14,5,2.4,4);bunker(-25,22,5,2.4,4);
  // Shell craters.
  function crater(x,z,r){
   const disc=new THREE.Mesh(new THREE.CircleGeometry(r,18),craterMat);disc.rotation.x=-Math.PI/2;disc.position.set(x,.008,z);add(disc);
@@ -4548,7 +4603,7 @@ let fieldsObjects=null;
 const fieldsCover=[],fieldsObstacles=[];
 // Kept well outside the largest detection radius (19) from the deploy point
 // at (0,22) so nobody spots the player on the first frame.
-const fieldsSpots=[[-30,-26],[4,-36],[30,-24],[-34,6],[-2,-16],[32,-2],[-24,16],[14,-16],[22,16],[12,-8]];
+const fieldsSpots=[[-30,-26],[4,-36],[30,-24],[-34,6],[-4,-30],[33,-10],[-24,16],[22,16],[-10,-14],[10,-13]];
 function buildFieldsWorld(){
  if(fieldsObjects)return fieldsObjects;
  const objects=[];fieldsObjects=objects;
@@ -4663,6 +4718,19 @@ function buildFieldsWorld(){
  // A low stone boundary wall on the far edge.
  const wall=new THREE.Mesh(new THREE.BoxGeometry(34,1.1,.6),stoneMat);wall.position.set(0,.55,-41);wall.castShadow=wall.receiveShadow=true;add(wall);fieldsCover.push(wall);
  fieldsObstacles.push(new THREE.Vector4(-17,-41.4,17,-40.6));
+ // Dry-stone field walls divide the open pasture into a centre lane, two
+ // flanking runs and a broken northern pasture. Gaps at the junctions keep
+ // every field connected while giving reliable cover on each approach.
+ function dryWall(x,z,w,d,h=1.5){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stoneMat);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;add(body);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.16,d+.12),hedgeMat);cap.position.set(x,h+.05,z);cap.castShadow=true;add(cap);
+  fieldsCover.push(body);
+  fieldsObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ dryWall(-11,-9,6,1.1,1.5);dryWall(11,-9,6,1.1,1.5);dryWall(26,-9,6,1.1,1.4);
+ dryWall(-18,8,10,1.1,1.5);dryWall(-18,13,1.1,7,1.5);
+ dryWall(20,6,10,1.1,1.5);
+ dryWall(-12,-29,12,1.1,1.5);dryWall(10,-33,10,1.1,1.5);
  return objects;
 }
 // ---------- Dungeon ----------
@@ -4670,7 +4738,7 @@ function dungeonSky(){const c=document.createElement('canvas');c.width=2;c.heigh
 const dungeonSkyTex=dungeonSky();
 let dungeonObjects=null;
 const dungeonCover=[],dungeonObstacles=[];
-const dungeonSpots=[[-28,-34],[28,-34],[-8,-24],[8,-24],[-28,-12],[28,-12],[-12,0],[12,0],[-20,18],[20,18]];
+const dungeonSpots=[[-28,-32],[28,-32],[-12,-32],[12,-32],[-28,-9],[28,-8],[-16,2],[16,0],[-24,18],[24,18]];
 function buildDungeonWorld(){
  if(dungeonObjects)return dungeonObjects;
  const objects=[];dungeonObjects=objects;
@@ -4697,6 +4765,12 @@ function buildDungeonWorld(){
  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(70,74),new THREE.MeshBasicMaterial({color:0x0b0c0e,side:THREE.DoubleSide}));ceiling.rotation.x=Math.PI/2;ceiling.position.set(0,7.6,-5);add(ceiling);
  for(let bz=-36;bz<=26;bz+=8)slab(0,7.1,bz,68,.35,.45,woodMat);
  function slab(x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;add(m);return m}
+ function cryptWall(x,z,w,d,h=2.8){
+  const body=slab(x,h/2,z,w,h,d,wallMat);
+  slab(x,h+.09,z,w+.16,.18,d+.16,darkStone);
+  dungeonCover.push(body);
+  dungeonObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
  // Perimeter walls, matching the Dungeon play bounds. They are also shot
  // targets, so arrows and bullets can stick into them.
  dungeonCover.push(slab(0,3.5,30,70,7,2,wallMat));dungeonObstacles.push(new THREE.Vector4(-35,29,35,31));
@@ -4777,6 +4851,14 @@ function buildDungeonWorld(){
   const pts=[];for(let i=0;i<=4;i++)pts.push(new THREE.Vector3(cx+(i%2?.06:0),5.4-i*.9,-2+(i%2?.04:0)));
   add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2c2e30})));
  }
+ // Crypt wings and sanctum partitions turn the open hall into rooms and
+ // flanking aisles. Every wall ends short of the next one to leave real
+ // choke points and side routes instead of sealing off any sector.
+ cryptWall(-22,-4,1.2,10,2.8);cryptWall(23.5,-6,1.2,10,2.8);
+ cryptWall(-22,9,8,1.2,2.6);cryptWall(21,6,8,1.2,2.6);
+ cryptWall(-21,-23,7,1.2,2.8);cryptWall(21,-23,7,1.2,2.8);
+ cryptWall(-7,15,4,1,1.25);cryptWall(7,15,4,1,1.25);
+ cryptWall(-5,-8,5,1,1.25);cryptWall(5,-8,5,1,1.25);
  return objects;
 }
 // ---------- Desert ----------
@@ -4786,7 +4868,7 @@ let desertObjects=null;
 const desertCover=[],desertObstacles=[];
 // All spots stay well outside the 19-unit max detection radius of the
 // deploy point at (0,24).
-const desertSpots=[[-25,-30],[-5,-34],[7,-25],[25,-22],[-26,-6],[-5,-8],[16,-6],[31,-1],[-26,18],[26,17]];
+const desertSpots=[[-25,-30],[-5,-36],[7,-33],[25,-22],[-30,-5],[31,-1],[16,-6],[-26,18],[26,17],[0,-18]];
 function buildDesertWorld(){
  if(desertObjects)return desertObjects;
  const objects=[];desertObjects=objects;
@@ -4885,6 +4967,21 @@ function buildDesertWorld(){
   bone.position.set((Math.random()-.5)*55,.05,-32+Math.random()*52);
   bone.rotation.set(Math.PI/2,(Math.random()-.5)*.6,Math.random()*6.28);add(bone);
  }
+ // Broken adobe compound walls split the open desert into a central lane,
+ // side canyons and two fortified corners. Low walls near the drop point give
+ // the player local cover while the taller walls block sightlines across map.
+ function adobeWall(x,z,w,d,h=2.0){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),adobeMat);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;add(body);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.16,d+.12),rockDark);cap.position.set(x,h+.04,z);cap.castShadow=true;add(cap);
+  desertCover.push(body);
+  desertObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ adobeWall(-12,-10,10,1.1,2.0);adobeWall(12,-10,10,1.1,2.0);adobeWall(0,-12,4,1,1.45);
+ adobeWall(-22,-7,1.2,10,2.0);adobeWall(23.5,-3,1.2,10,2.0);
+ adobeWall(-17,10,8,1.2,1.8);adobeWall(-21,14,1.2,6,1.8);
+ adobeWall(17,11,8,1.2,1.8);adobeWall(21,15,1.2,6,1.8);
+ adobeWall(-15,-31,10,1.2,1.9);adobeWall(15,-30,10,1.2,1.9);adobeWall(20,-27,1.2,5,1.9);
+ adobeWall(-8,18,4,1.1,1.15);adobeWall(8,18,4,1.1,1.15);
  return objects;
 }
 // ---------- Space ----------
@@ -4995,6 +5092,23 @@ function buildSpaceWorld(){
   const spore=new THREE.Mesh(new THREE.SphereGeometry(.05+Math.random()*.05,5,4),i%2?bulbMat:crystalMat);
   spore.position.set((Math.random()-.5)*60,.06,-30+Math.random()*50);add(spore);
  }
+ // Prefab outpost bulkheads wrap the crashed survey ship in a defended
+ // compound and create covered lanes on both flanks. Glowing trim marks the
+ // hard edges without changing the alien skyline.
+ function bulkheadWall(x,z,w,d,h=2.3){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),hullDark);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;add(body);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.08,.14,d+.08),panelMat);cap.position.set(x,h+.03,z);cap.castShadow=true;add(cap);
+  const alongX=w>=d;
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(alongX?Math.min(Math.max(w-1,1.2),w*.72):.12,.07,alongX?.12:Math.min(Math.max(d-1,1.2),d*.72)),glowCyan);
+  strip.position.set(x,h+.13,z);add(strip);
+  spaceCover.push(body);
+  spaceObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+ }
+ bulkheadWall(14,-17,12,1.2,2.3);
+ bulkheadWall(8.5,-9,1.2,8,2.3);bulkheadWall(20,-9,1.2,8,2.3);
+ bulkheadWall(-14,-24,10,1.2,2.2);bulkheadWall(10,-26,8,1.2,2.2);
+ bulkheadWall(-26,-8,1.2,10,2.3);bulkheadWall(26,-4,1.2,10,2.3);
+ bulkheadWall(-10,12,5,1,1.3);bulkheadWall(10,14,5,1,1.3);bulkheadWall(0,4,4,1,1.25);
  return objects;
 }
 // ---------- Jungle ----------
@@ -5128,6 +5242,13 @@ function buildJungleWorld(){
   if(horizontal)obs(x-len/2,z-.42,x+len/2,z+.42);else obs(x-.42,z-len/2,x+.42,z+len/2);
  }
  fallenLog(10,4,3.6,'z');fallenLog(-14,-27,3.8,'x');fallenLog(25,1,3.2,'x');
+ // Inner temple walls and a broken gate turn the clearing into a central
+ // avenue, two side hunting trails and a northern shrine court. The walls
+ // stop well short of each other and the tree line so every route stays open.
+ ruinWall(-8,-13,1,8,2.5);ruinWall(7,-16,1,8,2.5);
+ ruinWall(-14,12,6,1,2.2);ruinWall(14,12,7,1,2.2);
+ ruinWall(0,-31,5,1,2.2);
+ ruinPillar(-4,-22,2.6);ruinPillar(6,-24,2.4);
  // Instanced ferns and broad-leaf ground cover keep the forest floor lush
  // without adding draw-call weight.
  const fernGeo=new THREE.ConeGeometry(.15,.85,4);fernGeo.translate(0,.42,0);
@@ -5156,12 +5277,12 @@ const buildingSkyTex=buildingSky();
 let buildingObjects=null;
 const buildingCover=[],buildingObstacles=[];
 // Spawns stay well beyond the 19-unit max detection radius of the (0,18) start.
-const buildingSpots=[[-23,-9],[-5,-15],[0,-12],[18,-15],[-23,-3],[-18,-14],[6,-14],[23,1],[-24,3],[23,-6]];
+const buildingSpots=[[-24,-18],[-8,-15],[4,-14],[22,-17],[-26,-7],[25,-5],[-24,10],[24,11],[10,-3],[19,2]];
 // Initial guard facings on Building. Entry-side guards mostly look away or
-// sideways so the stealth kit can open the fight, while the guards along the
-// opposite wall face the approach and cover each other once the player is
+// sideways so the stealth kit can open the fight, while the guards behind
+// office partitions face the approach and cover each other once the player is
 // armed for a straight fight. Detection ranges and accuracy stay unchanged.
-const buildingFacing=[3.70,.15,0,-.50,2.25,.51,2.82,.45,4.28,-.95];
+const buildingFacing=[3.70,.12,3.02,-.45,2.25,5.55,1.25,4.98,2.70,5.40];
 function cityFacadeTexture(){
  const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
  x.fillStyle='#23272e';x.fillRect(0,0,64,128);
@@ -5240,6 +5361,17 @@ function buildBuildingWorld(){
   buildingObstacles.push(new THREE.Vector4(px-.6,pz-.6,px+.6,pz+.6));
   buildingCover.push(shaft);
  }
+ // Full-height drywall partitions break the open-plan floor into offices and
+ // corridors. Each wall stops short of the next so there is always a doorway
+ // or flanking route; the taller walls also block sightlines completely.
+ function officeWall(x,z,w,d,h=2.4){
+  const body=solid(w,h,d,paintMat,x,h/2,z);
+  solid(w+.1,.12,d+.1,trimMat,x,h+.03,z);
+  buildingObstacles.push(new THREE.Vector4(x-w/2,z-d/2,x+w/2,z+d/2));
+  buildingCover.push(body);
+ }
+ officeWall(-23,-14.5,9,.3);officeWall(-22.5,-4,.3,8);officeWall(-23,6,9,.3);
+ officeWall(22,2,.3,8);officeWall(22,-13.5,8,.3);officeWall(20,8,8,.3);
  // Cubicle banks: a spine partition with desks and chairs on both sides.
  function partition(x,z,len){
   const m=solid(len,1.35,.12,partitionMat,x,.675,z);
