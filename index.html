@@ -8416,6 +8416,76 @@ for(const type of ['m1911','rsc1917','dbshotgun','mp18','chauchat','m1a1','mg34'
 // The old hidden 0.75x player damage multiplier is folded into the table now,
 // rounded to whole numbers, so the listed damage is the damage dealt.
 for(const spec of Object.values(weaponSpecs))spec.damage=Math.round(spec.damage*.75);
+// Post-Trenches gun balance. Recoil is explicit here instead of being inferred
+// from spread, so shotguns can stay inaccurate without kicking like a cannon
+// and machine guns can stay accurate while bucking hard unless the bipod is
+// braced. Earlier-era arms (and the Derringer/Kolibri starters) keep their
+// original spread-derived recoil.
+const POST_TRENCH_GUN_BALANCE={
+ // Pistols: steady accuracy, low recoil.
+ glock:{spread:.030,kick:.0085,cap:.030},
+ deserteagle:{spread:.032,kick:.010,cap:.034},
+ python:{spread:.026,kick:.009,cap:.030},
+ sw500:{spread:.032,kick:.0105,cap:.036},
+ m1911:{spread:.029,kick:.0085,cap:.029},
+ tt33:{spread:.030,kick:.008,cap:.028},
+ luger:{spread:.026,kick:.0075,cap:.026},
+ webley:{spread:.030,kick:.009,cap:.031},
+ lightpistol:{spread:.028,kick:.0075,cap:.026},
+ goldenrevolver:{spread:.020,kick:.009,cap:.030},
+ // SMGs: decent accuracy, high recoil.
+ mp5:{spread:.038,kick:.022,cap:.105},
+ uzi:{spread:.044,kick:.020,cap:.100},
+ mp18:{spread:.042,kick:.021,cap:.105},
+ mp40:{spread:.042,kick:.021,cap:.100},
+ m1a1:{spread:.040,kick:.020,cap:.095},
+ p90:{spread:.040,kick:.021,cap:.100},
+ ump45:{spread:.034,kick:.024,cap:.105},
+ mac10:{spread:.048,kick:.020,cap:.105},
+ electrozapper:{spread:.046,kick:.018,cap:.100},
+ syringegun:{spread:.045,kick:.018,cap:.095},
+ // Machine guns: good accuracy, very high recoil until braced on the bipod.
+ m249:{spread:.028,kick:.045,cap:.180},
+ m60:{spread:.030,kick:.048,cap:.190},
+ chauchat:{spread:.030,kick:.046,cap:.185},
+ mg34:{spread:.030,kick:.047,cap:.190},
+ plasmacannon:{spread:.032,kick:.058,cap:.175},
+ // Assault rifles: good accuracy, medium recoil (Burst Fire resets it anyway).
+ m4:{spread:.026,kick:.014,cap:.065},
+ ak47:{spread:.030,kick:.015,cap:.070},
+ famas:{spread:.029,kick:.014,cap:.065},
+ steelgun:{spread:.027,kick:.014,cap:.065},
+ laserrifle:{spread:.022,kick:.014,cap:.065},
+ rsc1917:{spread:.016,kick:.014,cap:.065},
+ svt40:{spread:.014,kick:.014,cap:.065},
+ sks:{spread:.016,kick:.015,cap:.068},
+ m1garand:{spread:.012,kick:.015,cap:.070},
+ // Sniper and marksman arms: good accuracy, medium recoil.
+ awm:{spread:.004,kick:.021,cap:.090},
+ steyrscout:{spread:.004,kick:.021,cap:.090},
+ dragunov:{spread:.008,kick:.018,cap:.080},
+ springfield:{spread:.0025,kick:.022,cap:.095},
+ kar98k:{spread:.004,kick:.022,cap:.095},
+ lebel:{spread:.006,kick:.020,cap:.085},
+ smle:{spread:.012,kick:.019,cap:.082},
+ delisle:{spread:.014,kick:.018,cap:.078},
+ technosniper:{spread:.006,kick:.019,cap:.085},
+ railgun:{spread:.002,kick:.024,cap:.100},
+ // Shotguns: low accuracy, low recoil.
+ m1014:{spread:.125,kick:.012,cap:.042},
+ aa12:{spread:.145,kick:.013,cap:.046},
+ dbshotgun:{spread:.130,kick:.013,cap:.044},
+ trenchgun:{spread:.135,kick:.013,cap:.044},
+ winchester1912:{spread:.130,kick:.012,cap:.042},
+ pulsemachine:{spread:.120,kick:.014,cap:.050}
+};
+for(const [type,balance] of Object.entries(POST_TRENCH_GUN_BALANCE)){
+ const spec=weaponSpecs[type];
+ if(!spec)continue;
+ if(balance.spread!==undefined)spec.spread=balance.spread;
+ spec.recoilKick=balance.kick;
+ spec.recoilCap=balance.cap;
+}
 // Physical shove carried by one shot or swing, roughly proportional to its
 // momentum. Shotguns get a little extra because the whole pellet cluster
 // arrives together. Used for living flinches and the death ragdoll impulse.
@@ -12194,10 +12264,11 @@ function tryBayonetStab(now){
  // Reused per-shot scratch maps; shoot() never runs re-entrantly.
 const shotDamageByEnemy=new Map(),shotEnemyHoleCount=new Map();
 // ---------- Gun recoil ----------
-// Every shot adds bloom that decays over time. Held full-auto stacks it fast;
-// slow semi-auto and bolt arms shed most of it between shots, so their climb
-// is subtler. Burst Fire recovers instantly, a braced Bipod cuts it hard and
-// Adrenaline steadies it as HP falls.
+// Every shot adds bloom that decays over time. Post-Trenches arms carry their
+// own recoilKick/recoilCap from the balance table; older arms derive it from
+// spread. Held full-auto stacks it fast; slow semi-auto and bolt arms shed most
+// of it between shots, so their climb is subtler. Burst Fire recovers
+// instantly, a braced Bipod cuts it hard and Adrenaline steadies it as HP falls.
 const RECOIL_RECOVERY=2.6;
 function updateRecoil(now=performance.now()){
  if(recoil>0){
@@ -12218,8 +12289,9 @@ function recoilSpread(){return updateRecoil()*recoilAccuracyScale()}
 function addRecoil(spec,special){
  updateRecoil();
  if(special==='burst'){recoil=0;recoilAt=performance.now();return}
- const kick=((spec.spread||.008)*.45+.0015)*(spec.pellets?1.25:1);
- const cap=(spec.spread||.008)*1.8+.01;
+ const base=spec.spread||.008;
+ const kick=spec.recoilKick??((base*.45+.0015)*(spec.pellets?1.25:1));
+ const cap=spec.recoilCap??(base*1.8+.01);
  recoil=Math.min(cap,recoil+kick);
  recoilAt=performance.now();
 }
