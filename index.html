@@ -225,7 +225,7 @@
 <div class="controls hidden"><div class="stick" id="stick"><i id="knob"></i></div><button class="nade" id="nadeBtn" type="button" aria-label="Throw grenade">GRENADE</button><button class="fire" id="fire">FIRE</button></div>
 <button class="pausePauseBtn" id="pausePauseBtn" type="button" aria-label="Pause game">Ⅱ</button>
 <div id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">GAME <span>PAUSED</span></h2><div class="pauseStats"><div><small>TIME</small><b id="pauseTime">0:00</b></div><div><small>KILLS</small><b id="pauseKills">0</b></div><div><small>ACCURACY</small><b id="pauseAccuracy">0%</b></div><div><small>DAMAGE DEALT</small><b id="pauseDamage">0</b></div><div><small>SHOTS FIRED</small><b id="pauseShots">0</b></div><div><small>DAMAGE TAKEN</small><b id="pauseTaken">0</b></div><div><small>GRENADES</small><b id="pauseGrenades">0</b></div><div><small>SPARED</small><b id="pauseSpared">0</b></div></div><div class="pause-actions"><button id="resumeBtn" type="button">RESUME</button><button id="pauseMenu" type="button">RETURN TO MENU</button></div></div></div>
-<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY · ALIVE</span><select id="skimpyAliveSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · WOUNDED</span><select id="skimpyWoundedSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · DEAD</span><select id="skimpyDeadSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>UNDERGARMENT</span><select id="undergarmentStyleSelect"><option value="regular">REGULAR</option><option value="lingerie">LINGERIE</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
+<div id="menu"><div class="panel"><div class="kicker">SOLO SURVIVAL</div><h1>LAST <span>STAND</span></h1><div class="wallet"><small>MONEY</small><b>$<span id="money">0</span></b></div><p id="menuText">Sector 9 is occupied. Start with the Trench Knife, take the trench-era weapons dropped by the fallen - rifles, an SMG, shotguns, a machine gun, a pistol and a revolver - and eliminate every hostile.</p><div class="selectors"><label class="field"><span>MODE</span><select id="modeSelect"><option value="1">MODE 1 · TUNDRA</option><option value="2">MODE 2 · DUNGEON</option><option value="3">MODE 3 · FIELDS</option><option value="4">MODE 4 · DESERT</option><option value="5">MODE 5 · TRENCHES</option><option value="6" selected>MODE 6 · ISLAND</option><option value="7">MODE 7 · JUNGLE</option><option value="8">MODE 8 · BUILDING</option><option value="9">MODE 9 · SPACE</option><option value="10">MODE 10 · MISSION</option><option value="11">MODE 11 · ENDLESS</option></select></label><label class="field"><span>DIFFICULTY</span><select id="difficultySelect" data-level="1"><option value="1" selected>EASY</option><option value="2">NORMAL</option><option value="3">HARD</option><option value="4">INSANE</option><option value="5">IMPOSSIBLE</option></select></label></div><div class="menu-actions"><button id="start" disabled>LOADING…</button><button id="missionContinue" type="button" style="display:none">CONTINUE</button><button id="shopBtn" type="button">SHOP</button><button id="wikiBtn" type="button">WIKI</button><button id="optionsBtn" type="button">OPTIONS</button><button id="extrasBtn" type="button">EXTRAS</button></div></div></div><div id="optionsModal" role="dialog" aria-modal="true" aria-labelledby="optionsTitle"><div class="options-panel"><h2 id="optionsTitle">GAME <span>OPTIONS</span></h2><div class="options-tabs" role="tablist" aria-label="Option categories"><button class="options-tab active" id="optionsTabGameplay" type="button" role="tab" aria-selected="true" aria-controls="optionsGameplay">GAMEPLAY</button><button class="options-tab" id="optionsTabBlood" type="button" role="tab" aria-selected="false" aria-controls="optionsBlood" tabindex="-1">BLOOD</button><button class="options-tab" id="optionsTabSkimpy" type="button" role="tab" aria-selected="false" aria-controls="optionsSkimpy" tabindex="-1">SKIMPY</button></div><section id="optionsGameplay" class="options-section" role="tabpanel" aria-labelledby="optionsTabGameplay"><div class="options-grid"><label class="field"><span>RANDOMIZED ENEMY SPAWNS</span><select id="randomSpawnsSelect"><option value="off" selected>OFF</option><option value="on">ON</option></select></label><label class="field"><span>ENEMY HURT BEHAVIOUR</span><select id="enemyHurtSelect"><option value="death">DEATH</option><option value="wound">WOUND</option><option value="surrender">SURRENDER</option></select></label></div></section><section id="optionsBlood" class="options-section" role="tabpanel" aria-labelledby="optionsTabBlood" hidden><div class="options-grid"><label class="field"><span>BLOOD COLOUR</span><select id="bloodSelect"><option value="regular">REGULAR</option><option value="dark">DARK</option><option value="none">NONE</option></select></label><label class="field"><span>SPLATTER</span><select id="bloodSplatterSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BLOOD PARTICLES</span><select id="bloodParticlesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label><label class="field"><span>BULLET HOLES</span><select id="bloodHolesSelect"><option value="on">ON</option><option value="off">OFF</option></select></label></div></section><section id="optionsSkimpy" class="options-section" role="tabpanel" aria-labelledby="optionsTabSkimpy" hidden><div class="options-grid"><label class="field"><span>SKIMPY · ALIVE</span><select id="skimpyAliveSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · WOUNDED</span><select id="skimpyWoundedSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>SKIMPY · DEAD</span><select id="skimpyDeadSelect"><option value="1">1 · FULLY CLOTHED</option><option value="2">2 · UNDERGARMENTS</option><option value="3">3 · SKIN</option></select></label><label class="field"><span>UNDERGARMENT</span><select id="undergarmentStyleSelect"><option value="regular">REGULAR</option><option value="lingerie">LINGERIE</option><option value="sport">SPORT</option><option value="sheer">SHEER</option></select></label><label class="field"><span>CHEST DOT &amp; CREASE COLOUR</span><select id="detailColourSelect"><option value="preset">PRESET</option><option value="dark">DARK</option><option value="brown">BROWN</option><option value="pink">PINK</option><option value="red">RED</option><option value="random">RANDOM</option></select></label><label class="field"><span>CHEST DOT SIZE</span><select id="chestDotSizeSelect"><option value="large" selected>LARGE</option><option value="medium">MEDIUM</option><option value="small">SMALL</option></select></label><label class="field"><span>PELVIC HAIR</span><select id="pelvicHairSelect"><option value="none">NO HAIR</option><option value="stipple">STIPPLE</option><option value="full">FULL PELVIC HAIR</option></select></label><label class="field"><span>PELVIC HAIR COLOUR</span><select id="pelvicHairColourSelect"><option value="natural" selected>NATURAL</option><option value="match">MATCH HAIR</option></select></label></div></section><div class="options-footer"><button id="closeOptions" type="button">DONE</button></div></div></div>
 <div id="extrasModal" role="dialog" aria-modal="true" aria-labelledby="extrasTitle"><div class="options-panel"><h2 id="extrasTitle">GAME <span>EXTRAS</span></h2><p class="options-note" id="cheatStatus" aria-live="polite">Cheats apply instantly and persist.</p><div class="cheat-grid"><button class="cheat-btn" id="cheatMoney" type="button">MONEY CHEAT<small>GIVE $1,000,000</small></button><button class="cheat-btn" id="cheatShop" type="button">SHOP CHEAT<small>MAX EVERY SHOP UPGRADE</small></button><button class="cheat-btn" id="cheatUnlock" type="button">UNLOCK CHEAT<small>UNLOCK ALL DIFFICULTIES</small></button><button class="cheat-btn" id="cheatInfinite" type="button">INFINITE GRENADES<small>OFF · TAP TO ENABLE ∞ COUNTS</small></button><button class="cheat-btn" id="cheatReset" type="button">RESET PROGRESS<small>WIPE MONEY, SHOP, UNLOCKS AND RECORDS</small></button></div><div class="options-footer"><button id="closeExtras" type="button">DONE</button></div></div></div>
 <div id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-panel"><div class="shop-head"><h2 id="shopTitle">SUPPLY <span>SHOP</span></h2><div class="shop-balance">MONEY<b>$<span id="shopMoney">0</span></b></div></div><div class="shop-grid" id="shopGrid"></div><div class="shop-footer"><span class="options-note">Upgrades are permanent and apply to every mode.</span><button id="closeShop" type="button">DONE</button></div></div></div>
 <div id="wikiModal" role="dialog" aria-modal="true" aria-labelledby="wikiTitle"><div class="wiki-panel"><div class="wiki-head"><div class="wiki-titleblock"><div class="wiki-kicker">SECTOR 9 // FIELD MANUAL</div><h2 id="wikiTitle">FIELD <span>WIKI</span></h2></div><div class="wiki-tabs" role="tablist" aria-label="Wiki sections"><button class="wiki-tab active" id="wikiTabEnemies" type="button" role="tab" aria-selected="true" aria-controls="wikiEnemies">ENEMIES</button><button class="wiki-tab" id="wikiTabWeapons" type="button" role="tab" aria-selected="false" aria-controls="wikiWeapons">WEAPONS</button></div><button class="wiki-close" id="closeWiki" type="button">DONE</button></div><div class="wiki-body"><section id="wikiEnemies" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabEnemies"><aside class="wiki-roster" id="wikiRoster" aria-label="Enemy roster"></aside><div class="wiki-detail" id="wikiEnemyDetail"></div></section><section id="wikiWeapons" class="wiki-section" role="tabpanel" aria-labelledby="wikiTabWeapons" hidden><div class="weapon-toolbar"><label class="weapon-search"><span>SEARCH</span><input id="wikiWeaponSearch" type="search" placeholder="Find a weapon..." autocomplete="off" spellcheck="false" aria-label="Search weapons"></label><div class="weapon-filters" id="wikiWeaponFilters" role="group" aria-label="Filter weapons by fire mode"></div><span class="weapon-count" id="wikiWeaponCount" aria-live="polite"></span></div><div class="weapon-browser"><aside class="wiki-roster" id="wikiWeaponRoster" aria-label="Weapon roster"></aside><div class="wiki-detail" id="wikiWeaponDetail"></div></div></section></div></div></div>
@@ -2931,73 +2931,77 @@ function decorateUndergarments(g,archetype){
         dist[p]=d;
        }
       }
-      // Lingerie restyle: satin cups and front panels, scalloped lace trim,
-      // sheer floral-lace side panels, and ribbon bows at each waistband.
+      // Lingerie restyle: glossy satin cups and front panels, bold scalloped
+      // lace trim, sheer floral-lace side panels, and large contrast ribbon
+      // bows at each waistband. The colours and pattern scale are deliberately
+      // high-contrast so selecting Lingerie reads at gameplay distance.
       if(undergarmentStyle==='lingerie'){
        const satinRgb=mainRgb;
-       const laceDark=clampRgb(blendRgb(scaleRgb(mainRgb,.70),[16,10,22],mainLum>150?.26:.18));
-       const laceLight=clampRgb(blendRgb(mainRgb,[255,246,240],mainLum>165?.62:.58));
-       const tulleSkin=clampRgb(blendRgb(skinRgb,satinRgb,.16));
-       const ribbonRgb=mainLum<115?[248,236,226]:[34,18,26];
-       const ribbonHi=withLum(ribbonRgb,Math.min(246,lumRgb(ribbonRgb)*1.45+32));
-       // Repeating 4-petal floral lace over a fine diamond net.
+       const satinHi=clampRgb(blendRgb(mainRgb,[255,250,246],.70));
+       const laceDark=clampRgb(blendRgb(scaleRgb(mainRgb,.54),[11,7,16],mainLum>150?.30:.22));
+       const laceLight=clampRgb(blendRgb(mainRgb,[255,248,242],.84));
+       const tulleSkin=clampRgb(blendRgb(skinRgb,satinRgb,.12));
+       const ribbonRgb=mainLum<120?[255,110,150]:[164,20,58];
+       const ribbonHi=withLum(ribbonRgb,Math.min(252,lumRgb(ribbonRgb)*1.55+38));
+       const ribbonLo=clampRgb(blendRgb(scaleRgb(ribbonRgb,.48),[26,8,14],.22));
+       // Repeating 4-petal floral lace over a fine diamond net, enlarged so
+       // the floral pattern remains legible on the body from a distance.
        const laceInk=(x,y)=>{
-        const T=Math.max(9,14*baseS);
+        const T=Math.max(11,18*baseS);
         const ra=(x+y)*.70710678/T, rb=(x-y)*.70710678/T;
         const a=ra-Math.floor(ra), b=rb-Math.floor(rb);
         const da=Math.min(a,1-a), db=Math.min(b,1-b);
-        const net=Math.max(0,1-Math.min(da,db)*5.2);
+        const net=Math.max(0,1-Math.min(da,db)*4.8);
         const rr=Math.hypot(a-.5,b-.5),ang=Math.atan2(b-.5,a-.5);
         const petal=.5+.5*Math.cos(4*ang);
-        const flower=Math.max(0,1-Math.abs(rr-(.20+.085*petal))*9)+Math.max(0,1-Math.abs(rr-.35)*7)*.55;
-        return Math.min(1,net*.40+flower*.78);
+        const flower=Math.max(0,1-Math.abs(rr-(.20+.095*petal))*9.5)+Math.max(0,1-Math.abs(rr-.36)*7.5)*.60;
+        return Math.min(1,net*.42+flower*.92);
        };
-       // Scalloped lace trim + tiny picots around every opening.
-       const trimW=Math.max(3.6,cfgBriefs?cfgBriefs.bindW*1.65:4.2);
+       // Wide scalloped lace trim + picots around every opening.
+       const trimW=Math.max(5.2,cfgBriefs?cfgBriefs.bindW*2.15:6.0);
        for(let k=1;k<=2;k++){
         const comp=k===1?briefs:top;if(!comp)continue;
         const cfg=k===1?cfgBriefs:cfgTop;
-        const band=Math.max(3,cfg.hemW*.78);
         for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
          const p=y*w+x;if(kind[p]!==k)continue;
          const isBand=k===1?(waistTop!=null&&y>=waistTop):(topTop&&topTop[x]>=0&&y+.5-(topTop[x])<=cfg.hemW);
          if(isBand){
-          // Replace the ribbed athletic band with a wide scalloped lace band.
-          const sc=.5+.5*Math.sin((x+.5)/Math.max(2.6,4.2*baseS)*Math.PI*2+(k===1?1.2:0));
+          // Wide scalloped lace band replaces the athletic elastic.
+          const sc=.5+.5*Math.sin((x+.5)/Math.max(2.8,4.4*baseS)*Math.PI*2+(k===1?1.2:0));
           const ink=laceInk(x,y);
-          blendAt(p,blendRgb(laceDark,laceLight,ink*.72),.66);
-          if(sc>.72)blendAt(p,laceLight,.18*sc);
+          blendAt(p,blendRgb(laceDark,laceLight,.45+ink*.55),.80);
+          if(sc>.68)blendAt(p,laceLight,.30*sc);
           const ey=x%Math.max(4,Math.round(8*baseS));
-          if(ey===0&&laceInk(x+3,y+2)<.4)blendAt(p,tulleSkin,.42);
+          if(ey===0&&laceInk(x+3,y+2)<.42)blendAt(p,tulleSkin,.50);
          }else{
           const nx=(x+.5-comp.cx)/Math.max(1,(comp.maxX-comp.minX+1)*.5);
           const an=Math.abs(nx);
-          // Satin cups/front panel with soft vertical sheen and faint
-          // tone-on-tone lace; outer side panels turn into sheer tulle, and
-          // the upper yoke of the top becomes a sheer lace bralette neckline.
-          const sheer=Math.max(0,Math.min(1,(an-.44)/.21));
+          // Glossy satin centre panels with a strong vertical sheen and
+          // visible lace veil; outer side panels and upper yoke become sheer.
+          const sheer=Math.max(0,Math.min(1,(an-.42)/.20));
           const sheerS=sheer*sheer*(3-2*sheer);
           const uy=(y+.5-comp.minY)/Math.max(1,comp.maxY-comp.minY+1);
-          const yoke=k===2?Math.max(0,Math.min(1,(uy-.48)/.26)):0;
+          const yoke=k===2?Math.max(0,Math.min(1,(uy-.46)/.25)):0;
           const yokeS=yoke*yoke*(3-2*yoke);
           const veil=Math.max(sheerS,yokeS);
-          const sheen=.5+.5*Math.cos(nx*Math.PI*.85);
-          blendAt(p,sheen>.5?lightRgb:darkRgb,Math.min(.16,Math.abs(sheen-.5)*.22)*(1-veil*.75));
-          if(veil>0)blendAt(p,scaleRgb(tulleSkin,clothShade[p]||1),veil*.76);
+          const sheen=.5+.5*Math.cos(nx*Math.PI*.95);
+          blendAt(p,sheen>.55?satinHi:darkRgb,Math.min(.28,Math.abs(sheen-.5)*.36)*(1-veil*.78));
+          if(sheen>.78)blendAt(p,satinHi,.16*(sheen-.78)/.22*(1-veil*.7));
+          if(veil>0)blendAt(p,scaleRgb(tulleSkin,.98),veil*.84);
           const ink=laceInk(x,y);
-          if(veil>0)blendAt(p,ink>.45?laceLight:laceDark,ink*(.28+.26*veil));
-          else blendAt(p,laceDark,ink*.10);
+          if(veil>0)blendAt(p,ink>.40?laceLight:laceDark,ink*(.40+.30*veil));
+          else blendAt(p,ink>.42?laceLight:laceDark,ink*.22);
          }
          const d=dist[p];
          if(d<=trimW){
-          const scallop=.5+.5*Math.sin((x+.5+y*.55)/Math.max(2.5,4.4*baseS)*Math.PI*2);
-          blendAt(p,blendRgb(laceDark,laceLight,.55+scallop*.35),.46+.22*scallop);
-          if(d<=Math.max(1.2,baseS*.9))blendAt(p,laceLight,.26+.24*scallop);
+          const scallop=.5+.5*Math.sin((x+.5+y*.55)/Math.max(2.6,4.5*baseS)*Math.PI*2);
+          blendAt(p,blendRgb(laceDark,laceLight,.45+scallop*.45),.58+.24*scallop);
+          if(d<=Math.max(1.3,baseS*1.05))blendAt(p,laceLight,.34+.30*scallop);
          }
         }
        }
-       // Draw crisp ribbon bows. Upper garment bow sits on the underbust band;
-       // briefs bow sits at the centre front waistband.
+       // Draw crisp high-contrast ribbon bows. Upper garment bow sits on the
+       // underbust band; briefs bow sits at the centre front waistband.
        const drawBow=(bcx,bcy,rx,ry,k)=>{
         const comp=k===1?briefs:top;if(!comp)return;
         const boxX=Math.ceil(rx*1.9),boxY=Math.ceil(ry*1.75);
@@ -3007,41 +3011,202 @@ function decorateUndergarments(g,archetype){
           if(x<0||x>=w)continue;
           const p=y*w+x;if(kind[p]!==k)continue;
           const dx=x+.5-bcx,dy=y+.5-bcy;
-          let a=0,hi=0;
+          let a=0,hi=0,lo=0;
           // Two looped wings with a slight upward tilt.
           for(const s of [-1,1]){
            const lx=(dx-s*rx*.78),ly=dy-s*dy*.16;
            const ang=s*.34*Math.PI*.5,ca=Math.cos(ang),sa=Math.sin(ang);
            const ux=lx*ca+ly*sa,uy=-lx*sa+ly*ca;
            const rr=(ux/(rx*.86))**2+(uy/(ry*.78))**2;
-           if(rr<1){const e=1-rr;a=Math.max(a,Math.min(1,e*2.2));hi=Math.max(hi,(1-rr)*Math.max(0,-uy/(ry*.78))*.9)}
+           if(rr<1){
+            const e=1-rr;a=Math.max(a,Math.min(1,e*2.4));
+            hi=Math.max(hi,e*Math.max(0,-uy/(ry*.78))*.95);
+            lo=Math.max(lo,e*Math.max(0,uy/(ry*.78))*.45);
+           }
           }
           // Knot in the centre.
           const kr=Math.hypot(dx/(rx*.30),dy/(ry*.85));
-          if(kr<1){a=1;hi=Math.max(hi,(1-kr)*.5)}
+          if(kr<1){a=1;hi=Math.max(hi,(1-kr)*.62);lo=Math.max(lo,(1-kr)*.35)}
           // Two short ribbon tails falling from the knot.
           for(const s of [-1,1]){
            const t=(dy-ry*.25)/(ry*1.45);
            if(t>=0&&t<=1){
-            const tx=s*(rx*.34+t*rx*.34),tw=rx*.14*(1-t*.45);
+            const tx=s*(rx*.34+t*rx*.34),tw=rx*.16*(1-t*.42);
             const ex=Math.abs(dx-tx);
-            if(ex<tw){a=Math.max(a,Math.min(1,(1-ex/tw)*1.5));hi=Math.max(hi,(1-ex/tw)*.25)}
+            if(ex<tw){a=Math.max(a,Math.min(1,(1-ex/tw)*1.6));hi=Math.max(hi,(1-ex/tw)*.30);lo=Math.max(lo,(1-ex/tw)*.22)}
            }
           }
           if(a<=0)continue;
-          blendAt(p,ribbonRgb,a*.92);
-          if(hi>0)blendAt(p,ribbonHi,Math.min(.5,hi*.6));
+          blendAt(p,lo>hi?ribbonLo:ribbonRgb,a*.97);
+          if(lo>0)blendAt(p,ribbonLo,Math.min(.5,lo*.6));
+          if(hi>0)blendAt(p,ribbonHi,Math.min(.78,hi*.74));
          }
         }
        };
        if(briefs&&waistTop!=null){
         const bandH=Math.max(2,briefs.maxY-waistTop+1);
-        drawBow((briefs.minX+briefs.maxX)*.5,waistTop+bandH*.52,Math.max(9,17*baseS),Math.max(5,9*baseS),1);
+        drawBow((briefs.minX+briefs.maxX)*.5,waistTop+bandH*.52,Math.max(12,24*baseS),Math.max(7,12.5*baseS),1);
        }
        if(top){
         const tx=Math.round((top.minX+top.maxX)*.5);
         const edge=topTop&&topTop[tx]>=0?topTop[tx]:top.minY;
-        drawBow((top.minX+top.maxX)*.5,edge+cfgTop.hemW*.52,Math.max(9,16*baseS),Math.max(5,8.5*baseS),2);
+        drawBow((top.minX+top.maxX)*.5,edge+cfgTop.hemW*.52,Math.max(11,22*baseS),Math.max(6.5,11.5*baseS),2);
+       }
+       return px;
+      }
+      // Sport restyle: bold class-colour body with a high-contrast athletic
+      // elastic, racing side blocks, perforated mesh panels and crisp piping.
+      if(undergarmentStyle==='sport'){
+       const accent=mainLum<130?[250,250,253]:[23,25,31];
+       const accentRgb=clampRgb(blendRgb(mainRgb,accent,.90));
+       const accentHi=clampRgb(blendRgb(accentRgb,[255,255,255],mainLum<130?.24:.55));
+       const accentLo=clampRgb(blendRgb(scaleRgb(accentRgb,.48),[8,10,14],.24));
+       const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+       for(let k=1;k<=2;k++){
+        const comp=k===1?briefs:top;if(!comp)continue;
+        const cfg=k===1?cfgBriefs:cfgTop;
+        const compW=Math.max(1,comp.maxX-comp.minX+1);
+        const compH=Math.max(1,comp.maxY-comp.minY+1);
+        const bandH=k===1&&waistTop!=null?Math.max(2,comp.maxY-waistTop+1):cfg.hemW;
+        const bandMidY=k===1&&waistTop!=null?waistTop+bandH*.5:null;
+        for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+         const p=y*w+x;if(kind[p]!==k)continue;
+         const nx=(x+.5-comp.cx)/(compW*.5);
+         const an=Math.abs(nx);
+         const uy=(y+.5-comp.minY)/compH;
+         const isBand=k===1?(waistTop!=null&&y>=waistTop):(topTop&&topTop[x]>=0&&y+.5-(topTop[x])<=cfg.hemW);
+         if(isBand){
+          // Flat athletic elastic with a class-colour centre stripe and fine
+          // vertical ribbing.
+          blendAt(p,accentRgb,.96);
+          const rib=.5+.5*Math.sin((x+.5)*Math.PI*2/Math.max(2.8,4.2*baseS));
+          blendAt(p,rib>.5?accentHi:accentLo,Math.abs(rib-.5)*.22);
+          const by=k===1&&waistTop!=null?y+.5-bandMidY:y+.5-((topTop[x]>=0?topTop[x]:comp.minY)+cfg.hemW*.5);
+          const stripeHalf=Math.max(1.1,bandH*.16);
+          if(Math.abs(by)<stripeHalf){
+           blendAt(p,mainRgb,.94);
+           if(Math.abs(Math.abs(by)-stripeHalf)<.8)blendAt(p,accentLo,.35);
+          }
+          if(Math.abs(by)>bandH*.5-1.2)blendAt(p,accentLo,.42);
+         }else{
+          // Diagonal racing side blocks. The outer panels switch to the
+          // contrast colour and carry a perforated mesh pattern.
+          const bnd=.56+(uy-.5)*.10;
+          const sideMix=smooth01((an-bnd+.07)/.12);
+          if(sideMix>0){
+           blendAt(p,accentRgb,sideMix*.92);
+           const pitch=Math.max(4.0,5.6*baseS);
+           const row=Math.floor((y+.5)/pitch);
+           const gx=(((x+.5)/pitch)+(row%2)*.5)%1-.5;
+           const gy=((y+.5)/pitch)%1-.5;
+           const hole=Math.max(0,1-Math.hypot(gx,gy)*3.0);
+           if(hole>0)blendAt(p,scaleRgb(mainRgb,.78),hole*sideMix*.58);
+          }
+          // Thin centre racing stripe and crisp boundary piping.
+          const stripe=smooth01((.105-an)/.045);
+          if(stripe>0)blendAt(p,accentRgb,stripe*.88);
+          const edge=Math.max(0,1-Math.abs(an-bnd)/.035);
+          if(edge>0)blendAt(p,mainLum<130?darkRgb:lightRgb,edge*.28);
+          // Small contrasting chest emblem on the top keeps it clearly
+          // sportswear rather than plain underwear.
+          if(k===2){
+           const ex=(x+.5-comp.cx)/baseS,ey=(y+.5-(comp.minY+compH*.42))/baseS;
+           const bars=Math.abs(ey)<4.2&&ex>=-7&&ex<=7&&Math.abs(((ex+7)%4.6)-2.3)<.9;
+           if(bars&&Math.abs(ey)<4.2-1.2*Math.abs(ex)/7)blendAt(p,accentRgb,.82);
+          }
+         }
+         const d=dist[p];
+         const bindW=cfg.bindW*1.45;
+         if(d<=bindW&&!isBand){
+          blendAt(p,accentRgb,.94);
+          if(d>bindW-1.05*baseS)blendAt(p,accentHi,.30);
+          if(d<Math.max(1.0,.9*baseS))blendAt(p,mainRgb,.45);
+         }else if(d>bindW&&d<=bindW+1.0*baseS){
+          blendAt(p,accentLo,.28);
+         }
+        }
+       }
+       return px;
+      }
+      // Sheer restyle: translucent mesh over the body with the class colour
+      // reduced to a tinted film, stockings-style bound edges, opaque-ish
+      // elastic bands and a fine diamond net.
+      if(undergarmentStyle==='sheer'){
+       const sheerFilm=clampRgb(blendRgb(skinRgb,mainRgb,.18));
+       const sheerDeep=clampRgb(blendRgb(skinRgb,mainRgb,.34));
+       const sheerEdge=clampRgb(blendRgb(mainRgb,mainLum<120?[248,242,248]:[27,22,32],.70));
+       const sheerHi=clampRgb(blendRgb(sheerEdge,[255,250,252],.45));
+       const sheerLine=clampRgb(blendRgb(mainRgb,[18,12,24],mainLum>150?.38:.34));
+       const n=w*h;
+       // Replace every garment texel with the translucent skin-tinted film.
+       for(let i=0;i<n;i++){
+        if(!clothMask[i])continue;
+        blendAt(i,sheerFilm,.84);
+       }
+       const meshLine=(x,y)=>{
+        const T=Math.max(4.2,6.2*baseS);
+        const ra=(x+y)*.70710678/T, rb=(x-y)*.70710678/T;
+        const a=ra-Math.floor(ra), b=rb-Math.floor(rb);
+        const da=Math.min(a,1-a), db=Math.min(b,1-b);
+        return Math.max(0,1-Math.min(da,db)*4.6);
+       };
+       for(let k=1;k<=2;k++){
+        const comp=k===1?briefs:top;if(!comp)continue;
+        const cfg=k===1?cfgBriefs:cfgTop;
+        const compW=Math.max(1,comp.maxX-comp.minX+1);
+        for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+         const p=y*w+x;if(kind[p]!==k)continue;
+         const nx=(x+.5-comp.cx)/(compW*.5);
+         const an=Math.abs(nx);
+         const isBand=k===1?(waistTop!=null&&y>=waistTop):(topTop&&topTop[x]>=0&&y+.5-(topTop[x])<=cfg.hemW);
+         if(isBand){
+          // Satin edge band remains more opaque so the sheer body reads as a
+          // deliberate garment rather than a texture ghost.
+          blendAt(p,sheerEdge,.74);
+          const sheen=.5+.5*Math.cos((x+.5-comp.cx)/Math.max(3,baseS*4));
+          if(sheen>.55)blendAt(p,sheerHi,(sheen-.55)*.50);
+         }else{
+          // Outer mesh is nearly pure skin-through-film; the centre panel is
+          // slightly denser, then both receive the diamond net pattern.
+          const centre=Math.max(0,1-Math.max(0,(an-.28)/.24));
+          blendAt(p,sheerDeep,centre*.20);
+          const net=meshLine(x,y);
+          if(net>0){
+           blendAt(p,sheerLine,net*(.19+.10*centre));
+           const hi=meshLine(x+1.4,y+1.4);
+           if(hi>0&&net<.55)blendAt(p,sheerHi,hi*.10);
+          }
+          const sheen=.5+.5*Math.cos(nx*Math.PI*1.1);
+          if(sheen>.66)blendAt(p,sheerHi,(sheen-.66)*.44);
+         }
+         const d=dist[p];
+         const trimW=Math.max(3.2,cfg.bindW*1.35);
+         if(d<=trimW){
+          blendAt(p,sheerEdge,.80);
+          if(d<=Math.max(1.1,baseS*.85))blendAt(p,sheerHi,.36);
+          else if(d>trimW-.9*baseS)blendAt(p,sheerLine,.25);
+         }else if(d<=trimW+1.2*baseS){
+          blendAt(p,sheerLine,.18);
+         }
+        }
+       }
+       // Fine vertical seaming on the top and a clean centre-back/front seam
+       // on the briefs to emphasise the translucent panel construction.
+       if(top){
+        const comp=top;
+        for(let y=comp.minY;y<=comp.maxY;y++)for(let x=comp.minX;x<=comp.maxX;x++){
+         const p=y*w+x;if(kind[p]!==2)continue;
+         const nx=(x+.5-comp.cx)/Math.max(1,(comp.maxX-comp.minX+1)*.5);
+         if(Math.abs(Math.abs(nx)-.42)<.018){blendAt(p,sheerEdge,.42);blendAt(p,sheerHi,.16)}
+        }
+       }
+       if(briefs&&waistTop!=null){
+        const comp=briefs,cx=(lowerLine?lowerLine.u:comp.cx/w)*w;
+        for(let y=comp.minY;y<waistTop;y++)for(let ox=-1;ox<=1;ox++){
+         const xx=Math.round(cx+ox);if(xx<comp.minX||xx>comp.maxX)continue;
+         const p=y*w+xx;if(kind[p]!==1)continue;
+         if(ox===0)blendAt(p,sheerEdge,.36);else blendAt(p,sheerHi,.12);
+        }
        }
        return px;
       }
@@ -3755,7 +3920,7 @@ function setSkimpyLevel(state,value){
  }
  saveSkimpyLevels();
 }
-const UNDERGARMENT_STYLES=['regular','lingerie'];
+const UNDERGARMENT_STYLES=['regular','lingerie','sport','sheer'];
 let undergarmentStyle=(()=>{try{const v=localStorage.getItem('lastStand.undergarment');return UNDERGARMENT_STYLES.includes(v)?v:'regular'}catch{return 'regular'}})();
 let bloodMode=(()=>{try{const v=localStorage.getItem('lastStand.blood');return ['regular','dark','none'].includes(v)?v:'regular'}catch{return 'regular'}})();
 function storedBloodToggle(key){
