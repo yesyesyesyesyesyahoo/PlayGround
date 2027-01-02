@@ -4288,7 +4288,14 @@ function setEnemyFace(e,dead,skimOverride){
 const spots=[[-34,-5],[29,-9],[-8,-30],[16,-20],[7,-36],[-31,-36],[25,-39],[3,-52],[-3,-50],[22,-13],[-33,-18],[34,-2],[-5,-34],[18,-30],[-27,-34],[0,-18]];
 const enemySpots=spots.slice(0,10);
 const enemyModelAssets=await loadEnemyModels();
-const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;scene.add(e);return e});document.getElementById('total').textContent=10;enemyRosterReady=true;
+const enemies=Array.from({length:80},(_,i)=>{const p=enemySpots[i%enemySpots.length],type=enemyTypes[i%enemyTypes.length],e=makeEnemy(type);e.position.set(p[0],0,p[1]);e.rotation.y=Math.PI;e.userData.type=type;e.userData.hp=archetypes[type].hp;e.scale.setScalar(.98*archetypes[type].size);e.visible=i<10;if(i<10)scene.add(e);return e});
+// Inactive roster slots stay detached from the scene graph. Keeping all 80
+// skinned bodies parented made scene.updateMatrixWorld walk roughly 10k hidden
+// nodes every frame; active spawns reattach through this helper.
+function setEnemySceneActive(e,active){
+ if(active){e.visible=true;if(e.parent!==scene)scene.add(e)}
+ else{e.visible=false;if(e.parent===scene)scene.remove(e)}
+}document.getElementById('total').textContent=10;enemyRosterReady=true;
 // Keep the living set separately so hot loops avoid revisiting the 70 inactive
 // enemies on every frame and on repeated radar/raycast work.
 let livingEnemies=[];
@@ -6862,7 +6869,7 @@ function activateMissionStage(stage){
  for(let i=stage*10;i<Math.min(stage*10+10,enemies.length);i++){
   const e=enemies[i];
   if(stageSpots){const p=stageSpots[i-stage*10];if(p)e.position.set(p[0],0,p[1])}
-  e.visible=true;e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
+  setEnemySceneActive(e,true);e.userData.alive=true;e.userData.hp=archetypes[e.userData.type].hp*activeDifficulty.enemyHp;
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.dying=undefined;e.userData.death=null;
   resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);
   applyEnemySkimpyState(e);
@@ -10224,7 +10231,7 @@ function resetEndlessSlot(e){
  if(u.rifle)u.rifle.visible=true;
  resetWoundedState(e);
  restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false,skimpyLevels.alive);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);
- e.visible=false;e.position.y=0;
+ setEnemySceneActive(e,false);e.position.y=0;
 }
 // Prefer a never-used slot, then recycle the oldest settled corpse. Bodies
 // that are still falling or being carried are left alone.
@@ -10268,7 +10275,7 @@ function endlessSpawnEnemy(){
  const p=endlessSpawnPoint();
  e.position.set(p[0],0,p[1]);
  e.rotation.set(0,Math.atan2(player.x-p[0],player.z-p[1]),0);
- e.visible=true;u.alive=true;
+ setEnemySceneActive(e,true);u.alive=true;
  applyEnemySkimpyState(e);
  updateEnemyRifle(e,0);
  assignEnemyPatrol(e,endlessSpawned);
@@ -10372,7 +10379,7 @@ function start(){
   e.userData.fireCd=1+Math.random()*2;e.userData.burstLeft=0;e.userData.hitReact=null;e.userData.hitReactT=0;e.userData.hitReactZone=null;
   e.userData.targetPlayer=false;e.userData.sees=false;e.userData.dropPickup=null;e.userData.gasUntil=0;e.userData.gasLockedUntil=0;e.userData.gasFleeing=false;e.userData.gasFleeDx=0;e.userData.gasFleeDz=0;e.userData.gasHold=false;e.userData.gasPose=0;
   e.userData.missionStage=Math.floor(i/10);setEnemyWearVisible(e,true);if(e.userData.flash)e.userData.flash.visible=false;if(e.userData.rifle)e.userData.rifle.visible=true;
-  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false,skimpyLevels.alive);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);e.visible=false;
+  resetWoundedState(e);restoreRagdollBones(e);resetJiggle(e);resetPose(e);setEnemyFace(e,false,skimpyLevels.alive);applyEnemyArmPose(e,0,0);syncPose(e);updateEnemyRifle(e,0);setEnemySceneActive(e,false);
  });
  if(selectedMode===10){
   if(missionRandomSpots){
@@ -10391,7 +10398,7 @@ function start(){
   startEndlessRun();
  }else{
   for(let i=0;i<10;i++){
-   const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);e.visible=true;
+   const e=enemies[i];e.userData.alive=true;e.position.set(activeSpots[i][0],0,activeSpots[i][1]);e.rotation.set(0,activeSpots===buildingSpots?(buildingFacing[i]||0):0,0);setEnemySceneActive(e,true);
    applyEnemySkimpyState(e);
    assignEnemyPatrol(e,i);
   }
@@ -10529,6 +10536,8 @@ const RAG_KNEE_MAX_FLEX=2.1;
 // cutoff chattered every frame while a resting knee hovered at the boundary.
 const RAG_HINGE_STRAIGHT=.055;
 const RAG_HINGE_PLANE=.38;
+const RAG_HINGE_STRAIGHT_COS=Math.cos(RAG_HINGE_STRAIGHT);
+const RAG_HINGE_PLANE_COS=Math.cos(RAG_HINGE_PLANE);
 // Solver quality and damping. Four substeps keep fast impacts stable; twelve
 // Gauss-Seidel passes converge links, joint limits and contacts without the
 // old huge drag hacks that made corpses freeze mid-fall.
@@ -10591,10 +10600,10 @@ function ragdollTorsoTwist(P){
  _ragT2.normalize();_ragT3.normalize();
  return Math.atan2(_ragT1.dot(_ragT4.crossVectors(_ragT3,_ragT2)),_ragT3.dot(_ragT2));
 }
-function ragdollRotatePart(p,origin,axis,ang){
- if(!p||!ang)return;
+function ragdollRotatePart(p,origin,axis,c,s){
+ if(!p)return;
  _ragT4.subVectors(p.pos,origin);
- const c=Math.cos(ang),s=Math.sin(ang),k=axis.dot(_ragT4)*(1-c);
+ const k=axis.dot(_ragT4)*(1-c);
  _ragT5.crossVectors(axis,_ragT4);
  p.pos.set(
   origin.x+_ragT4.x*c+_ragT5.x*s+axis.x*k,
@@ -10606,7 +10615,7 @@ function ragdollLimitTorsoTwist(d){
  const twist=ragdollTorsoTwist(d.P);
  if(!Number.isFinite(twist))return;
  let rel=twist-(d.twistRest||0);
- rel=Math.atan2(Math.sin(rel),Math.cos(rel));
+ if(rel>Math.PI)rel-=Math.PI*2;else if(rel<-Math.PI)rel+=Math.PI*2;
  const limit=d.maxTwist??RAG_TORSO_TWIST;
  const over=rel-Math.max(-limit,Math.min(limit,rel));
  if(Math.abs(over)<1e-5)return;
@@ -10615,11 +10624,12 @@ function ragdollLimitTorsoTwist(d){
  // shoulder/hip joints would stretch the socket links to the neck/waist; a
  // rigid block rotation preserves every internal link and moves the visual
  // chest and hips frames with the particles.
+ const cU=Math.cos(-half),sU=Math.sin(-half),cL=Math.cos(half),sL=Math.sin(half);
  for(const key of ['neck','head','leftArm','rightArm','leftElbow','rightElbow','leftHand','rightHand']){
-  ragdollRotatePart(P[key],P.chest.pos,_ragT1,-half);
+  ragdollRotatePart(P[key],P.chest.pos,_ragT1,cU,sU);
  }
  for(const key of ['waist','leftLeg','rightLeg','leftKnee','rightKnee','leftFoot','rightFoot']){
-  ragdollRotatePart(P[key],P.pelvis.pos,_ragT1,half);
+  ragdollRotatePart(P[key],P.pelvis.pos,_ragT1,cL,sL);
  }
 }
 
@@ -10699,6 +10709,71 @@ function ragdollSolveDistance(a,b,target,wa,wb){
  a.x+=dx*ka;a.y+=dy*ka;a.z+=dz*ka;
  b.x-=dx*kb;b.y-=dy*kb;b.z-=dz*kb;
 }
+// Free-falling bodies keep every inverse mass fixed, so mass shares can be
+// baked once when the ragdoll is built instead of re-divided on each of the
+// ~88 solver passes per frame. Carried bodies pin their torso particles and
+// keep the dynamic-weight path above.
+function ragdollSolveDistancePrepared(a,b,target,fa,fb){
+ const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+ const d2=dx*dx+dy*dy+dz*dz;if(d2<1e-12)return;
+ const d=Math.sqrt(d2),diff=(d-target)/d;
+ const ka=diff*fa,kb=diff*fb;
+ a.x+=dx*ka;a.y+=dy*ka;a.z+=dz*ka;
+ b.x-=dx*kb;b.y-=dy*kb;b.z-=dz*kb;
+}
+function ragdollSolveLinks(d){
+ if(d.carryHold){
+  for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
+ }else{
+  for(const c of d.links)ragdollSolveDistancePrepared(c.a.pos,c.b.pos,c.len,c.fa,c.fb);
+ }
+}
+function ragdollSolveBends(d,bendK){
+ if(d.carryHold){
+  for(const c of d.bendLimits){
+   const a=c.a.pos,b=c.c.pos;
+   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+   const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
+   if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
+   else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
+  }
+ }else{
+  for(const c of d.bendLimits){
+   const a=c.a.pos,b=c.c.pos;
+   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+   const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
+   if(dist>c.max)ragdollSolveDistancePrepared(a,b,dist+(c.max-dist)*.8*bendK,c.fa,c.fb);
+   else if(dist<c.min)ragdollSolveDistancePrepared(a,b,dist+(c.min-dist)*.8*bendK,c.fa,c.fb);
+  }
+ }
+}
+function ragdollSolveCollisions(d){
+ if(d.carryHold){
+  for(const c of d.collide){
+   const a=c.a.pos,b=c.b.pos;
+   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+   const d2=dx*dx+dy*dy+dz*dz,cr=c.r;
+   if(d2>=cr*cr||d2<1e-10)continue;
+   const dist=Math.sqrt(d2),push=(cr-dist)/dist;
+   const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
+   if(wsum<=0)continue;
+   const ka=push*(wa/wsum),kb=push*(wb/wsum);
+   a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
+   b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
+  }
+ }else{
+  for(const c of d.collide){
+   const a=c.a.pos,b=c.b.pos;
+   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+   const d2=dx*dx+dy*dy+dz*dz;
+   if(d2>=c.r2||d2<1e-10)continue;
+   const dist=Math.sqrt(d2),push=(c.r-dist)/dist;
+   const ka=push*c.fa,kb=push*c.fb;
+   a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
+   b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
+  }
+ }
+}
 function restoreRagdollBones(e){
  const list=e&&e.userData&&e.userData.ragdollRest;if(!list)return;
  for(const r of list){r.bone.quaternion.copy(r.q);if(r.p)r.bone.position.copy(r.p)}
@@ -10767,7 +10842,8 @@ function beginRagdoll(e,hit){
  const addLink=(a,b)=>{
   if(!a||!b)return;
   const len=a.pos.distanceTo(b.pos);if(len<.012)return;
-  links.push({a,b,len});
+  const wsum=a.inv+b.inv;
+  links.push({a,b,len,fa:a.inv/wsum,fb:b.inv/wsum});
   const key=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key;
   linkPairs.add(key);
  };
@@ -10795,7 +10871,8 @@ function beginRagdoll(e,hit){
   if(l1<.02||l2<.02)return;
   const minD=Math.sqrt(Math.max(.0004,l1*l1+l2*l2-2*l1*l2*Math.cos(maxBend)));
   const maxD=(l1+l2)*.999;
-  bendLimits.push({a,b,c,min:Math.min(minD,maxD),max:maxD});
+  const wsum=a.inv+c.inv;
+  bendLimits.push({a,b,c,min:Math.min(minD,maxD),max:maxD,fa:a.inv/wsum,fb:c.inv/wsum});
  };
  // Hinge joints (elbows and knees) get a directional plane as well as a bend
  // range: the lower segment may only fold in the natural direction from the
@@ -10835,7 +10912,8 @@ function beginRagdoll(e,hit){
   }
   if(axis.lengthSq()<1e-8)return;
   axis.normalize();
-  hinges.push({a,b,c,l1,l2,maxFlex,axis,prevU:u0.clone()});
+  const wa=a.inv,wc=c.inv,wsum=wa+wc;
+  hinges.push({a,b,c,l1,l2,maxFlex,axis,prevU:u0.clone(),cosMax:Math.cos(maxFlex),sinMax:Math.sin(maxFlex),alpha:wc/wsum});
  };
  const bodyRight=new THREE.Vector3().subVectors(P.rightLeg.pos,P.leftLeg.pos).normalize();
  addHinge(P.leftArm,P.leftElbow,P.leftHand,RAG_ELBOW_MAX_FLEX,ragFront);
@@ -10874,7 +10952,10 @@ function beginRagdoll(e,hit){
    // shoves an already-resting corpse.
    const initial=a.pos.distanceTo(b.pos);
    const cr=Math.min(r,initial*.98);
-   if(cr>1e-4)collide.push({a,b,r:cr});
+   if(cr>1e-4){
+    const wsum=a.inv+b.inv;
+    collide.push({a,b,r:cr,r2:cr*cr,fa:a.inv/wsum,fb:b.inv/wsum});
+   }
   }
  }
 
@@ -11066,17 +11147,25 @@ function ragdollSolveHinges(d,bendK){
   // Fade the directional constraint in as the joint actually bends. When a
   // knee or elbow is nearly straight there is no meaningful fold plane, and
   // enforcing one there fights floor contact and makes the limb buzz.
-  const bendAng=Math.acos(Math.max(-1,Math.min(1,ux*wx+uy*wy+uz*wz)));
-  let ramp=(bendAng-RAG_HINGE_STRAIGHT)/(RAG_HINGE_PLANE-RAG_HINGE_STRAIGHT);
-  if(ramp<=0)continue;
-  if(ramp>1)ramp=1;
-  ramp=ramp*ramp*(3-2*ramp);
+  const bendDot=ux*wx+uy*wy+uz*wz;
+  if(bendDot<=RAG_HINGE_STRAIGHT_COS)continue;
+  let ramp=1;
+  if(bendDot<RAG_HINGE_PLANE_COS){
+   const bendAng=Math.acos(Math.max(-1,Math.min(1,bendDot)));
+   ramp=(bendAng-RAG_HINGE_STRAIGHT)/(RAG_HINGE_PLANE-RAG_HINGE_STRAIGHT);
+   if(ramp<=0)continue;
+   ramp=ramp*ramp*(3-2*ramp);
+  }
   const fx=hy*uz-hz*uy,fy=hz*ux-hx*uz,fz=hx*uy-hy*ux;
   const dotU=wx*ux+wy*uy+wz*uz,dotF=wx*fx+wy*fy+wz*fz;
-  let phi=Math.atan2(dotF,dotU);
-  if(phi<0)phi=0;else if(phi>hj.maxFlex)phi=hj.maxFlex;
-  const cs=Math.cos(phi),sn=Math.sin(phi);
-  const tx=ux*cs+fx*sn,ty=uy*cs+fy*sn,tz=uz*cs+fz*sn;
+  // Inside the allowed fold sector the current direction is already the
+  // target, so there is no error to project. Clamp directly to either bound
+  // instead of evaluating atan2/cos/sin for every hinge on every solver pass;
+  // the corner cases match atan2(dotF,dotU) clamped to [0,maxFlex].
+  if(dotF>=0&&dotU>=hj.cosMax)continue;
+  let tx,ty,tz;
+  if(dotF<0){tx=ux;ty=uy;tz=uz}
+  else{tx=ux*hj.cosMax+fx*hj.sinMax;ty=uy*hj.cosMax+fy*hj.sinMax;tz=uz*hj.cosMax+fz*hj.sinMax}
   // Error between the current lower direction and the allowed sector.
   const ex=wx-tx,ey=wy-ty,ez=wz-tz;
   const err2=ex*ex+ey*ey+ez*ez;if(err2<1e-10)continue;
@@ -11085,9 +11174,7 @@ function ragdollSolveHinges(d,bendK){
   // hand/foot. The softness keeps alternating projections from pumping
   // energy while still converging over the iterations.
   const k=.2*bendK*ramp;
-  const wa=hj.a.inv,wc=hj.c.inv;
-  if(wa+wc<=0)continue;
-  const alpha=wc/(wa+wc);
+  const alpha=hj.alpha;
   const moc=k*alpha;
   // Move the lower endpoint toward the allowed sector at fixed segment
   // length (w is error - current, so subtract the error share).
@@ -11129,10 +11216,9 @@ function ragdollSolveHinges(d,bendK){
 // revert left parts fused inside walls while the solver kept pushing, which
 // reads as violent snapping; resolving the penetration lets the body slide
 // along the surface. The map-boundary fallback walks toward the arena centre.
-function ragdollResolveWorld(p,rescue){
+function ragdollResolveWorld(p,rescue,bd){
  const r=Math.max(.04,p.r*.7);
  const startX=p.pos.x,startZ=p.pos.z;
- const bd=arenaBounds();
  if(bd){
   if(p.pos.x<bd[0]+r)p.pos.x=bd[0]+r;
   else if(p.pos.x>bd[1]-r)p.pos.x=bd[1]-r;
@@ -11221,6 +11307,7 @@ function ragdollStep(d,dt){
  // of running the full solver forever.
  const lateDamp=d.carryHold?0:Math.min(14,Math.max(0,d.t-2.4)*3.2);
  const speedCap=Math.min(RAG_MAX_SPEED,4.8+5.2*Math.min(1,Math.max(0,(d.t-.35)/.9)));
+ const bd=arenaBounds();
  for(let s=0;s<steps;s++){
   let keBefore=0;
   for(const p of d.parts){
@@ -11249,38 +11336,21 @@ function ragdollStep(d,dt){
    keBefore+=.5*p.vel.lengthSq()/p.inv;
   }
   for(let it=0;it<RAG_ITERATIONS;it++){
-   for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
-   for(const c of d.bendLimits){
-    const a=c.a.pos,b=c.c.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
-    // Under-relaxed projection so joint limits and links converge together
-    // instead of oscillating against each other.
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
-   }
+   ragdollSolveLinks(d);
+   // Under-relaxed projection so joint limits and links converge together
+   // instead of oscillating against each other.
+   ragdollSolveBends(d,bendK);
    ragdollSolveHinges(d,bendK);
    if(!d.carryHold)ragdollLimitTorsoTwist(d);
-   for(const c of d.collide){
-    const a=c.a.pos,b=c.b.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const d2=dx*dx+dy*dy+dz*dz,cr=c.r;
-    if(d2>=cr*cr||d2<1e-10)continue;
-    const dist=Math.sqrt(d2),push=(cr-dist)/dist;
-    // Inverse-mass split: momentum-conserving. The head's small inverse mass
-    // makes arms and legs yield to it without shoving back on the torso.
-    const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
-    if(wsum<=0)continue;
-    const ka=push*(wa/wsum),kb=push*(wb/wsum);
-    a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
-    b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
-   }
+   // Inverse-mass splits are momentum-conserving: the head's small inverse
+   // mass makes arms and legs yield to it without shoving back on the torso.
+   ragdollSolveCollisions(d);
    // Contacts are always the last constraint of the pass, so the solved
    // pose never ends a frame with a limb pushed through the floor or a wall.
    for(const p of d.parts){
     if(p.inv<=0)continue;
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
-    ragdollResolveWorld(p,it===RAG_ITERATIONS-1);
+    ragdollResolveWorld(p,it===RAG_ITERATIONS-1,bd);
    }
   }
   // Tail passes, ordered so the constraints that show finish last: map
@@ -11292,43 +11362,20 @@ function ragdollStep(d,dt){
    for(const p of d.parts){
     if(p.inv<=0)continue;
     if(p.pos.y<p.r+floorLift){p.pos.y=p.r+floorLift;p.hit=true}
-    ragdollResolveWorld(p,true);
+    ragdollResolveWorld(p,true,bd);
    }
-   for(const c of d.bendLimits){
-    const a=c.a.pos,b=c.c.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
-   }
+   ragdollSolveBends(d,bendK);
    ragdollSolveHinges(d,bendK);
-   for(const c of d.collide){
-    const a=c.a.pos,b=c.b.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const d2=dx*dx+dy*dy+dz*dz,cr=c.r;
-    if(d2>=cr*cr||d2<1e-10)continue;
-    const dist=Math.sqrt(d2),push=(cr-dist)/dist;
-    const wa=c.a.inv,wb=c.b.inv,wsum=wa+wb;
-    if(wsum<=0)continue;
-    const ka=push*(wa/wsum),kb=push*(wb/wsum);
-    a.x-=dx*ka;a.y-=dy*ka;a.z-=dz*ka;
-    b.x+=dx*kb;b.y+=dy*kb;b.z+=dz*kb;
-   }
-   for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
+   ragdollSolveCollisions(d);
+   ragdollSolveLinks(d);
    if(!d.carryHold)ragdollLimitTorsoTwist(d);
   }
   // Final closure: joint angles then links, so the visible segment lengths
   // are exact at the end of the substep instead of inheriting whatever the
   // last torso limit left behind.
   for(let pass=0;pass<2;pass++){
-   for(const c of d.bendLimits){
-    const a=c.a.pos,b=c.c.pos;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-    const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist<1e-5)continue;
-    if(dist>c.max)ragdollSolveDistance(a,b,dist+(c.max-dist)*.8*bendK,c.a.inv,c.c.inv);
-    else if(dist<c.min)ragdollSolveDistance(a,b,dist+(c.min-dist)*.8*bendK,c.a.inv,c.c.inv);
-   }
-   for(const c of d.links)ragdollSolveDistance(c.a.pos,c.b.pos,c.len,c.a.inv,c.b.inv);
+   ragdollSolveBends(d,bendK);
+   ragdollSolveLinks(d);
   }
   for(const p of d.parts){
    p.vel.x=(p.pos.x-p.prev.x)/h;
@@ -12462,7 +12509,7 @@ function updateSparedFlee(e,dt){
  if(f.t>2.3||Math.hypot(e.position.x-player.x,e.position.z-player.z)>42){
   u.sparedFlee=null;
   resetPose(e,false);applyEnemyArmPose(e,0,0);syncPose(e);
-  e.visible=false;
+  setEnemySceneActive(e,false);
  }
 }
 function shotDirection(spread=0){
